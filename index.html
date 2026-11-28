@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 127 · Nov 28 2026</div>
+  <div id="build">build 128 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1994,7 +1994,7 @@ const PST = [], PST_META = {"ax": 132, "ground": 300, "frames": 14}, PST_JOIN = 
 // (video 0..96 every 2nd), 49..80 the grab, swing and landing (97..128), 81..98 lying flat (134..236 every 6th)). MNT_OX: from his body to the
 // block's near end in the video (648.5 to 820 at 288/347.25), the deck's rear end in the game; MNT_DECK: the block's height, in pack units
 const CRH = [], CRH_META = {"ax": 225, "ground": 345, "frames": 97}, MNT = [], MNT_META = {"ax": 531, "ground": 417, "frames": 99};
-const MNT_OX = (648.5 - 820) * 288 / 347.25, MNT_DECK = (646 - 370) * 288 / 347.25, MNT_IN = 190, MNT_LIE = { lx: 149, by: 253, w: 669, len: 375 };      // MNT_LIE (build 124): the lying frames' boots (x) and underside (y), their width, and the length he should lie (1.3 times his 288 standing)      // MNT_IN: he grabs the hull a little in from its rear end, so he lies along it, not off its back
+const MNT_OX = (648.5 - 820) * 288 / 347.25, MNT_DECK = (646 - 370) * 288 / 347.25, MNT_IN = 190, MNT_LIE = { lx: 149, by: 253 }, MNT_GROW = .8, MNT_CORNER = [673, 188];      // MNT_CORNER: the block's near top corner in pack units (820 in the video, 229 above the ground)      // MNT_LIE (build 124): the lying frames' boots (x) and underside (y), their width, and the length he should lie (1.3 times his 288 standing)      // MNT_IN: he grabs the hull a little in from its rear end, so he lies along it, not off its back
 const pstOn = () => pwOn() && PST.ready;
 const chrPose = () => P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META]) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META];
 // Walking and standing join frame to frame. Running does not, so going into or out of the run the old picture dissolves
@@ -3066,16 +3066,19 @@ function tankJump() {      // the touch: he springs out of hiding
 // his mount, drawn on the tank's deck, lifted as he comes up onto it so he lies on the deck's top (the video's block was a little lower)
 function drawMount(cam) {
   const T = G.tank, M = P.mount; if (!T || !M || !MNT.ready) return false;
-  const lift = (GY - tankDeckY(T)) - MNT_DECK * CHR_K, u = smooth(52, 78, M.t), x0 = MNT_X(T, cam), y0 = GY - lift * u, jit = T.v > .05 ? Math.sin(G.t * 1.9) * .35 + Math.sin(G.t * .7) * .25 : 0;
-  // build 124 (owner: "When lying on the tank, he's way too big and not on the right part"): the video drew him lying far bigger than he
-  // stood (about 1.8 times), so as he comes down onto the hull his frames settle to his true size lying (MNT_LIE.len: about 1.3 times his
-  // height, arms out ahead) and to their place: his boots at the hull's back end, his body along the engine deck behind the turret,
-  // lying on the deck's top line (MNT_LIE.lx, .by: the lying frames' boots and underside, in pack units)
-  const K1 = CHR_K * tankP(T) * MNT_LIE.len / MNT_LIE.w, v = smooth(56, 80, M.t);
-  const x1 = tankDeckX(T, cam, 0) + 4 - (MNT_LIE.lx - MNT_META.ax) * K1, y1 = tankDeckY(T) + 3 - (MNT_LIE.by - MNT_META.ground) * K1;
+  // build 128 (owner: "He looks too big when he's climbing too"): measured frame by frame (his area), the video draws him steadily bigger
+  // from the leap on, about 1.8 times by the time he lies flat; so his size is brought back by the same amount as it grows (MNT_GROW), and
+  // he is scaled about the corner of the block he grabs (MNT_CORNER, in pack units), which is held on the hull's back edge, so his hands
+  // stay where they grip. As he comes down (u) the corner goes from the video's block height to the deck's real top; lying (v), his boots
+  // go to the hull's back end and his underside onto the deck's top line (MNT_LIE).
+  const u = smooth(52, 78, M.t), v = smooth(56, 80, M.t), K = CHR_K / (1 + MNT_GROW * smooth(22, 74, M.t)) * lerp(1, tankP(T), u);
+  const cx = MNT_X(T, cam) + (MNT_CORNER[0] - MNT_META.ax) * CHR_K, cy = lerp(GY - (MNT_META.ground - MNT_CORNER[1]) * CHR_K, tankDeckY(T), u);
+  const xa = cx - (MNT_CORNER[0] - MNT_META.ax) * K, ya = cy + (MNT_META.ground - MNT_CORNER[1]) * K;
+  const x1 = tankDeckX(T, cam, 0) + 4 - (MNT_LIE.lx - MNT_META.ax) * K, y1 = tankDeckY(T) + 3 - (MNT_LIE.by - MNT_META.ground) * K;
+  const jit = T.v > .05 ? Math.sin(G.t * 1.9) * .35 + Math.sin(G.t * .7) * .25 : 0;
   const f = GATE_P && GATE_META ? gateFit() : null, hy = f ? f.y + GATE_META.hole[1] * f.k : GY - 236; ctx.save();      // into the gateway with the tank: cut off as it is
   ctx.beginPath(); ctx.rect(-9999, -9999, DOOR0 - cam + 9999, 99999); ctx.rect(DOOR0 - cam, hy, DOOR1 - DOOR0, 9999); ctx.clip();
-  NO_PATCH = M.t >= 46; drawFrame(MNT[Math.min(MNT.length - 1, Math.floor(M.t))], MNT_META, lerp(x0, x1, v), lerp(y0, y1, v) + jit * u, 1, 1, lerp(CHR_K, K1, v)); NO_PATCH = false; ctx.restore(); return true;
+  NO_PATCH = M.t >= 46; drawFrame(MNT[Math.min(MNT.length - 1, Math.floor(M.t))], MNT_META, lerp(xa, x1, v), lerp(ya, y1, v) + jit * u, 1, 1, K); NO_PATCH = false; ctx.restore(); return true;
 }
 // two old oil drums by the road, in front of everything (he hides behind them)
 function drumPair(cam) {
@@ -3372,7 +3375,7 @@ const WALL_TOP = 112;
 // poles standing up out of the barricade. Grey pictures; baked like the paintings (bakeTint).
 function barricade() {
   const Rb = rng(1500), r = (a, b) => a + (b - a) * Rb();
-  const body = (c, x0, x1, top, bot, seed) => {      // a stretch of barricade from x0 to x1, its top near 'top', standing on 'bot'
+  const body = (c, x0, x1, top, bot, seed, wire = true) => {      // a stretch of barricade from x0 to x1, its top near 'top', standing on 'bot'
     const prof = []; for (let x = x0; x <= x1 + 8; x += 8) prof.push([Math.min(x, x1), top + 16 * Math.sin(x * .013 + seed) + 9 * Math.sin(x * .041 + seed * 3) + r(-4, 4)]);
     c.save(); c.beginPath(); c.moveTo(x0, bot); for (const [x, y] of prof) c.lineTo(x, y); c.lineTo(x1, bot); c.closePath(); c.fillStyle = '#8e8e8e'; c.fill(); c.clip();
     for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${Rb() < .5 ? '255,255,255' : '0,0,0'},${r(.03, .08)})`; c.beginPath(); c.ellipse(r(x0, x1), r(top - 20, bot), r(6, 22), r(3, 8), r(-.3, .3), 0, 7); c.fill(); }      // snow and earth packed in
@@ -3381,6 +3384,13 @@ function barricade() {
     for (let i = 0; i < (x1 - x0) / 260; i++) { const x = r(x0, x1 - 90), w = r(60, 110), y = r(top + 10, top + 50), h = r(70, 120), sk = r(-8, 8); c.fillStyle = '#757575'; c.beginPath(); c.moveTo(x + sk, y); c.lineTo(x + w + sk, y + r(-6, 6)); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.fill(); c.fillStyle = 'rgba(0,0,0,.18)'; for (let k = x + 4; k < x + w; k += 7) c.fillRect(k + sk * .5, y + 2, 2, h - 4); }      // corrugated sheets
     for (let i = 0; i < (x1 - x0) / 420; i++) { const x = r(x0, x1 - 220), w = r(180, 300), y = r(top + 40, top + 80), h = r(38, 56); c.fillStyle = '#a8a8a8'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y + 7, x + w, y); c.lineTo(x + w, y + h); c.quadraticCurveTo(x + w / 2, y + h + 5, x, y + h); c.fill(); c.fillStyle = '#7e7e7e'; c.fillRect(x + 6, y + h * .42, w - 12, 3); }      // a long blank banner
     c.restore();
+    // build 128 (owner: "are flags adding much - maybe just two and have something else"): a coil of razor wire along the top, loop after
+    // loop, sagging a little between the stakes that hold it, thin and dark, following the barricade's own top line
+    if (wire) { c.save(); c.strokeStyle = '#555555'; c.lineWidth = 1.3;
+      for (let x = x0 + 6; x < x1 - 6; x += 8.5) { const i = Math.min(prof.length - 1, Math.max(0, Math.round((x - x0) / 8))), y = prof[i][1] - 9 + 3 * Math.sin((x - x0) / 95 * Math.PI) ** 2;
+        c.globalAlpha = .55 + .25 * Rb(); c.beginPath(); c.ellipse(x, y, 11, 12.5, -.35 + .12 * Rb(), 0, 7); c.stroke(); }
+      c.globalAlpha = 1; c.fillStyle = '#4c4c4c'; for (let x = x0 + 40; x < x1 - 20; x += 190 + 40 * Rb()) { const i = Math.min(prof.length - 1, Math.round((x - x0) / 8)); c.fillRect(x - 1.5, prof[i][1] - 24, 3, 22); }      // the stakes
+      c.restore(); }
   };
   const wall = mk(1047, 288); body(wall.getContext('2d'), 0, 1047, 70, 288, 1);
   const gate = mk(646, 700), c = gate.getContext('2d'), [h0, ht, h1] = GATE_META.hole;
@@ -3389,7 +3399,7 @@ function barricade() {
   for (const x of [h0 - 12, h1]) { c.fillRect(x, 330, 12, 370); c.fillRect(x - 3, 326, 18, 6); }      // two scaffold poles framing the way through
   c.fillStyle = '#a4a4a4'; c.beginPath(); c.moveTo(h0 - 6, 352); c.quadraticCurveTo((h0 + h1) / 2, 362, h1 + 6, 352); c.lineTo(h1 + 6, 412); c.quadraticCurveTo((h0 + h1) / 2, 420, h0 - 6, 412); c.fill();      // the banner across, blank
   c.fillStyle = '#808080'; c.fillRect(h0 + 10, 380, h1 - h0 - 20, 3);
-  for (const [x, top, w, wave] of [[70, 150, 78, 1], [150, 250, 62, -1], [500, 190, 70, 1], [584, 290, 58, 1]]) {      // flags on poles, plain, hanging in the rain
+  for (const [x, top, w, wave] of [[150, 250, 62, -1], [500, 190, 70, 1]]) {      // flags on poles, plain, hanging in the rain (build 128: two, was four)
     c.fillStyle = '#545454'; c.fillRect(x - 2.5, top, 5, 480 - top);
     c.fillStyle = '#6e6e6e'; c.beginPath(); c.moveTo(x + 2, top + 4); c.quadraticCurveTo(x + w * .5, top + 4 + 10 * wave, x + w, top + 10); c.quadraticCurveTo(x + w * .8, top + w * .45, x + w * .9, top + w * .72); c.quadraticCurveTo(x + w * .45, top + w * .62 + 10 * wave, x + 2, top + w * .66); c.fill();
     c.fillStyle = '#8a8a8a'; c.beginPath(); c.moveTo(x + 2, top + w * .33); c.quadraticCurveTo(x + w * .5, top + w * .3 + 8 * wave, x + w * .86, top + w * .4); c.lineTo(x + w * .85, top + w * .52); c.quadraticCurveTo(x + w * .45, top + w * .45 + 8 * wave, x + 2, top + w * .5); c.fill();      // a band of a second tone
@@ -3539,7 +3549,7 @@ let STEPS = 1;
 // the camera steps left so Christian keeps his place, and everything is lowered (OYD) so the road keeps its place at
 // the bottom and more sky shows above. G.zoom eases from 1 to ZOOM_GATE as he walks up to the gate. Touches are
 // mapped back the same way (scenePt). Everything is put back after the frame.
-const ZOOM_GATE = .48;      // build 93 (owner: "gate needs to be larger (it's a city gate!)"): was .8
+const ZOOM_GATE = .62;      // build 128 (owner: "Don't need to be zoomed out quite so much at gate"): was .48 (build 93, owner: "gate needs to be larger (it's a city gate!)"; before that .8)
 let OYD = 0, ZCAM = 0; const bandC = mk(48, 1);
 function draw() {
   const Z = G.zoom || 1;
