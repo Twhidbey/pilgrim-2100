@@ -39,3 +39,10 @@ far-gunfire.mp3 (build 72: far-off gunfire near the barricade in Level 1)
   https://opengameart.org/content/25-cc0-bang-firework-sfx)
   Licence: CC0 (public domain)
   Changes: single shots cut out, muffled, given a long echo, laid sparsely into a 32 s loop with a few short bursts and one far boom.
+
+timp-c.mp3, timp-g.mp3, light-call.mp3 (build 126: the far windows' and crane lamps' drum strokes, and the far trumpet when
+the light is touched, in Level 1)
+  Made from the Versilian Studios Chamber Orchestra 2 Community Edition (VSCO-2 CE), https://github.com/sgossner/VSCO-2-CE
+  ("Timpani1_Hit_v3_rr1_Sum.wav", "Sum_SHTrumpet_sus_C3_v1_rr1.wav")
+  Licence: CC0 (public domain)
+  Changes: retuned (timpani to C2 and G2; the trumpet to G3 and C4, two notes joined), low-passed, given a long hall echo.

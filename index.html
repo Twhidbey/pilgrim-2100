@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 125 · Nov 28 2026</div>
+  <div id="build">build 126 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1122,8 +1122,8 @@ function knockBuf(seed) {
 // step in Level 1's wheat). stepOn(surface, v, heavy) plays one, with the burden's quiet creak by heavy; sfx.step stands in until loaded.
 const STEP_N = { grass: 6, dirt: 6, stone: 6, gravel: 4, wood: 6, leaves: 4 };
 const STEP_FILES = Object.entries(STEP_N).flatMap(([k, n]) => [...Array(n).keys()].map(i => 'step-' + k + '-' + i));
-const SFX_V = 494, SFX_FILES = [...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
-  ...[0, 1, 2, 3, 4, 5].map(i => 'bog-wade-' + i), ...[0, 1, 2].map(i => 'bog-plop-' + i), ...[0, 1, 2].map(i => 'bog-suck-' + i), 'bog-heave-0', 'bog-heave-1', 'tank-rumble', 'far-gunfire'], SFXB = {};
+const SFX_V = 495, SFX_FILES = [...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
+  ...[0, 1, 2, 3, 4, 5].map(i => 'bog-wade-' + i), ...[0, 1, 2].map(i => 'bog-plop-' + i), ...[0, 1, 2].map(i => 'bog-suck-' + i), 'bog-heave-0', 'bog-heave-1', 'tank-rumble', 'far-gunfire', 'timp-c', 'timp-g', 'light-call'], SFXB = {};
 const SFXL = {}, sfxLast = {};
 // build 506 (owner: "the footprints sounds ... needs to be lowered too (make consistent rule please)"): THE RULE FOR FOOTSTEPS: every
 // footfall of his in every level is played at STEP_VOL, walking 1, running STEP_RUN; the wheat's rustle .8 of a step, a squelch in
@@ -2224,6 +2224,10 @@ function lightSwell() {
   // build 92 (owner: "Did not notice special sound when I click light"): build 79's swell sat at G2 to D4, too low and soft for a
   // phone's speaker. Now one warm open chord in the middle (G3, D4, G4, B4, a faint D5), soft sines with a breath of shimmer,
   // in over half a second and dying away over five, into the echo: heard on a phone, still never a jingle.
+  // build 126 (owner chose demo C: "when he touches [the light] could it make a somber clarinet sound or trumpet sound"): an open
+  // trumpet very far off across the city, G3 rising to C4, held, a long echo (assets/sfx/light-call.mp3); the chord below until it loads
+  if (SFXB['light-call'] && performance.now() - (lightSwell.at || -1e9) < 6000) return;      // not a new call over one still ringing (a child taps again and again)
+  if (playRec('light-call')) { lightSwell.at = performance.now(); return; }
   if (!audio()) return; const t = AC.currentTime;
   for (const [m, v, dt] of [[60, .07, 0], [67, .06, .04], [72, .05, .09], [77, .022, .16], [79, .016, .24]]) {      // build 94: in the music's key (C, G, C, F, G), was G major
     for (const d of [-5, 5]) {
@@ -2442,8 +2446,13 @@ function tubeLevel(t) {
   if (t < TUBE_ON - 40) return 1; if (t < TUBE_ON) { const u = (t - (TUBE_ON - 40)) / 40; return (1 - u) * (Math.sin(t * 1.7) > -.6 ? 1 : .3); } return 0;
 }
 // its sound: the ballast's buzz at the note, warming over half a second into the note itself, soft (no chime, no echo of a harp)
+// build 126 (owner chose demo A: "The lights he triggers in windows as he walks should be an ominous drumming"): each lamp, the far
+// windows and the crane lamps alike, is one far timpani stroke, deep C for the line's low notes, G for the rest (assets/sfx/timp-c.mp3,
+// timp-g.mp3, CC0 VSCO-2 CE samples baked by sources/sfx/make-lamp-sounds.py); build 94's soft note only until they have loaded
+const LAMP_SND = { 'timp-c': .276, 'timp-g': .297, 'light-call': .457 };      // each file's peak in the approved demo / .9
+function playRec(n) { if (!audio() || !SFXB[n]) return false; try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = SFXB[n]; g.gain.value = LAMP_SND[n]; s.connect(g); g.connect(CLEAR); s.start(); return true; } catch (e) { return false; } }
 function tubeHum(midi) {      // build 94: one soft clear note in the music's key, no buzz (the saw buzz of builds 81 to 93 fought the soundtrack)
-  note(midi, .05, 2.8, 0);
+  if (!playRec(midi <= 60 ? 'timp-c' : 'timp-g')) note(midi, .05, 2.8, 0);
 }
 // each light, once sung, drifts up and away toward the far light, slowly, and fades on the way; the far light answers a little
 function motes() {
