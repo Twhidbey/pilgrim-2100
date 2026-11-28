@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 132 · Nov 28 2026</div>
+  <div id="build">build 133 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -287,6 +287,9 @@ const SNT = [], SNT_META = {"ax": 132, "ground": 303, "frames": 80};      // bui
 // build 115 (owner: "guard lifts gun and trains it on them as they walk but doesn't shoot"): the sentry raises his rifle (sources/gate/aim.mp4):
 // pictures 0..65 are video frames 0..130 every 2nd (hands out, the rifle off his shoulder, up to aim), 66..101 the held aim, every 3rd
 const SNA = [], SNA_META = {"ax": 184, "ground": 304, "frames": 102}, SNA_FROM = 24, SNA_HOLD = 66;
+// build 133 (owner: "Can he push his chest and say something right before he passes"; "He pushes but traveler chest moves a tad bit he doesn't step back"; "you should put in pilgrim into video too (with right spacing)"):
+// the shove, both men in one video (sources/townsfolk/push2.mp4, video frames 20..100 every 2nd): drawn BMP_PG right of the traveler, the big man BMP_GAP right of him
+const BMP = [], BMP_META = {"ax": 187, "ground": 309, "frames": 41}, BMP_PG = 23.7, BMP_GAP = 56.4, BMP_K = .97, BMP_SAY = 11;
 const BMS = [], BMS_META = {"ax": 130, "ground": 303}, YMS = [], YMS_META = {"ax": 134, "ground": 304};
 const obsSet = () => BMW.ready ? [BMW, BMW_META, BMS[0] || BMW[22], BMS[0] ? BMS_META : BMW_META] : [OBS, OBS_META, OBS_ST, OBS_ST_META];
 const pliSet = () => YMW.ready && !SL.on ? [YMW, YMW_META, YMS[0] || YMW[0], YMS[0] ? YMS_META : YMW_META] : [PLI, PLI_META, PLI_ST, PLI_ST_META];
@@ -1457,7 +1460,7 @@ function next(force) {
 // ---------- the voices: one small recording per line, in assets/voice (made by tools/make-voice.py) ----------
 // A line's file is named by a sum of who says it and the words, so the words on screen and the recording always belong together.
 // A line with no recording is simply silent.
-const VOX = new Map(), VOICE_V = 19;       // bump VOICE_V when recordings change, so phones fetch the new ones
+const VOX = new Map(), VOICE_V = 20;       // bump VOICE_V when recordings change, so phones fetch the new ones
 let voxSrc = null, sayN = 0;
 function voiceName(who, txt) { let h = 0x811c9dc5; const t = who + '|' + txt; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); }
 function vox(who, txt) {
@@ -1499,7 +1502,7 @@ async function say(who, txt) {
 }
 // fetch every line's recording quietly, in story order, while the child is already playing
 async function fetchVoices() {
-  const all = [...INTRO, ...TV_NEWS, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
+  const all = [...INTRO, ...TV_NEWS, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
   for (const [who, txt] of all) { if (who === TIP) continue; const v = vox(who, txt); await v.raw; await voxBuf(v); }
 }
 function caption(arr) { for (const l of arr) G.capQ.push(l); }
@@ -1603,6 +1606,7 @@ const NEIGH_CALL = [[BM, 'Where you running to?'], [PG, 'Out of this forsaken pl
   [PG, 'Nothing of yours.'], [BM, 'Out here, everything\'s ours.'], [YM, 'Open it.']];      // build 124 (owner: "a little more back and forth before moving on- think tense standoff before they decide he's not worth the trouble"): three lines more, then a long silence before the choice
 const NEIGH_BURN = [[PG, 'Nothing you\'d want. It\'s all going to burn.'], [BM, 'Burn?'], [PG, 'All of it.'], [YM, 'He\'s crazy.']], NEIGH_HOME = [[PG, 'Let me pass.'], [BM, 'Or what?']];
 const NEIGH_WALK = [[PG, 'I\'m just walking.']], NEIGH_WORTH = [[YM, 'He\'s got nothing. He\'s not worth it.']];      // build 124: after "Or what?" a long pause (owner: "Or what? *long pause* I'm just walking")
+const NEIGH_SHOVE = [[BM, 'Next time, I won\'t ask.']];      // build 133: said with his hand on the traveler's chest, the owner's pick of four
 const NEIGH_GO = [[BM, 'You\'re out of your mind. Go on, then. Get out of here.']], YOUNG_ASK = [[YM, 'Where would you even go?']];
 const YOUNG_LIGHT = [[PG, 'Do you see that light?']], YOUNG_AWAY = [[PG, 'Away from here.'], [YM, 'That\'s not a place.']];
 const NEIGH = [
@@ -1912,7 +1916,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 55;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 56;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2369,13 +2373,19 @@ function people() {
   // build 124 (owner: big man walks back past him): going home he stops a moment beside the traveler (o.pz ticks), silent, then walks on
   // build 132 (owner: "stop right in front of him instead of behind"): he stops a step in front of him, face to face, then walks on past (at walk frame 7, his other feet-together pose, half a stride sooner than rest frame 23)
   if (o && o.mode === 'home' && !o.paused && !o.stopping && o.x - P.x < 110) o.stopping = true;      // a step in front of him: he finishes his stride and stops
-  if (o && o.stopping && (rest(o, obsSet()[1]) || Math.floor(o.anim) % obsSet()[1].frames === 7)) { o.stopping = false; o.paused = true; o.pz = 130; }
-  if (o && o.pz > 0) o.pz--;
+  if (o && o.stopping && (rest(o, obsSet()[1]) || Math.floor(o.anim) % obsSet()[1].frames === 7)) { o.stopping = false; o.paused = true; o.pz = BMP.ready ? 45 : 130; }
+  // build 133: standing, he closes the last few units to the video's spacing; then the shove (o.push counts ticks, 5 a picture: the video's 12 a second), his line with his hand on the chest, a beat, and on
+  if (o && o.paused && !o.pushed && o.pz > 0 && BMP.ready) o.x += (P.x + BMP_GAP - o.x) * .12;
+  if (o && o.paused && !o.pushed && o.pz === 1 && BMP.ready) { o.pushed = true; o.push = 0; o.x = P.x + BMP_GAP; }
+  if (o && o.push != null) { o.push++; const f = Math.floor(o.push / 5);
+    if (f === BMP_SAY && o.push % 5 === 0) talk(NEIGH_SHOVE, () => { G.state = 'wait'; });
+    if (f >= BMP_META.frames - 1 && f > BMP_SAY && !saying() && G.state === 'wait') { o.push = null; o.pz = 40; } }
+  if (o && o.pz > 0 && o.push == null) o.pz--;
   if (o && o.paused && !o.passed && !(o.pz > 0) && o.x < P.x - 90) o.passed = true;      // he has walked on past him
   if (o && o.mode === 'home' && !o.paused && o.x < P.x - 260) { o.paused = o.passed = true; o.stopping = false; }      // (he never stopped)
-  if (o) o.st = clamp((o.st || 0) + ((o.mode === 'talk' || o.mode === 'block' || o.pz > 0) && (rest(o, obsSet()[1]) || o.pz > 0) && obsSet()[2] ? .035 : -.06));
+  if (o) o.st = clamp((o.st || 0) + ((o.mode === 'talk' || o.mode === 'block' || o.pz > 0 || o.push != null) && (rest(o, obsSet()[1]) || o.pz > 0 || o.push != null) && obsSet()[2] ? .035 : -.06));
   if (o && o.wait && !G.capQ.length && (G.t > (G.capEnd || 0) + 20 || G.cap <= 0)) { o.wait = false; o.mode = 'home'; }      // his last line said: now he turns for home
-  if (o && o.mode === 'home') { o.face = -1; if (!(o.pz > 0) && o.st <= 0 && o.x > G.cam - 200) o.x -= obsSet()[1].vpx * CHR_K * .4; }      // his video's own walking pace (back to town)
+  if (o && o.mode === 'home') { o.face = -1; if (!(o.pz > 0) && o.push == null && o.st <= 0 && o.x > G.cam - 200) o.x -= obsSet()[1].vpx * CHR_K * .4; }      // his video's own walking pace (back to town)
   if (p && p.mode === 'home') { p.face = -1; if (p.st <= 0 && p.x > G.cam - 200) p.x -= pliSet()[1].vpx * CHR_K * .4; else if (p.x <= G.cam - 200) p.mode = 'gone'; }      // build 64: he stays behind with the big man
   if (p && p.mode === 'follow') p.face = 1;
   if (G.leaving && (!p || p.mode !== 'follow')) { G.leaving = false; finish(); }      // build 64: through the gate alone
@@ -3730,7 +3740,9 @@ function drawWorld() {
   // comes in on top, then the walking one goes: the background never shows through him)
   const walker = (w, fr, meta, stIm, stMeta, face, a) => { const st = w.st || 0; if (st < 1) drawFrame(fr, meta, w.x - cam, GY, face, a * (st < .5 ? 1 : 2 * (1 - st))); if (st > 0) drawFrame(stIm, stMeta, w.x - cam, GY, w.face || 1, a * (st < .5 ? 2 * st : 1)); };      // build 64: a standing man may face either way
   TALKM = talkMove(O);
-  if (G.obst && G.obst.x > cam - 100) { const [W, M, S, SM] = obsSet(); walker(G.obst, W[Math.floor(G.obst.anim ?? M.rest[0]) % W.length], M, S, SM, G.obst.face || (G.obst.mode === 'home' ? -1 : 1), G.obst.al ?? 1); }
+  const shove = G.obst && G.obst.push != null;      // build 133: both men in the shove video
+  if (shove) drawFrame(BMP[Math.min(BMP_META.frames - 1, Math.floor(G.obst.push / 5))], BMP_META, P.x + BMP_PG - cam, GY - 1, 1, G.obst.al ?? 1, CHR_K * BMP_K);
+  else if (G.obst && G.obst.x > cam - 100) { const [W, M, S, SM] = obsSet(); walker(G.obst, W[Math.floor(G.obst.anim ?? M.rest[0]) % W.length], M, S, SM, G.obst.face || (G.obst.mode === 'home' ? -1 : 1), G.obst.al ?? 1); }
   TALKM = talkMove(PL);
   if (G.pli && G.pli.mode !== 'gone' && G.pli.mode !== 'trainhop' && G.pli.mode !== 'tankhop') { const [W, M, S, SM] = pliSet(); figure(G.pli.x, a => walker(G.pli, W[Math.floor(G.pli.anim ?? 0) % W.length], M, S, SM, G.pli.face || 1, a * (G.pli.al ?? 1))); }
   { const dxs = P.x - cam - doorX(cam), a = G.door * smooth(300, 60, Math.abs(dxs)); RIM = a > .02 ? { dir: dxs > 0 ? -1 : 1, a } : null; }      // the door's light on him
@@ -3744,7 +3756,7 @@ function drawWorld() {
       if (A.fk < 1) drawFrame(SNA[i], SNA_META, x, GY, -1, m * (A.fk < .5 ? 1 : 2 * (1 - A.fk))); if (A.fk > 0) drawFrame(SNA[i], SNA_META, x, GY, 1, m * (A.fk < .5 ? 2 * A.fk : 1)); }
     else { if (k < 1) drawFrame(f, SNT_META, SENTRY_X - cam, GY, -1, k < .5 ? 1 : 2 * (1 - k)); if (k > 0) drawFrame(f, SNT_META, SENTRY_X - cam, GY, 1, k < .5 ? 2 * k : 1); } }
   TALKM = talkMove(C);
-  if (!(P.mount && drawMount(cam))) figure(P.x, a => drawChristian(P.x - cam, P.y + 1, P.crouch ? 1 : P.face, (G.train && G.train.pOn) || (G.tank && G.tank.pOn) ? 0 : a)); RIM = null; TALKM = null;
+  if (!(P.mount && drawMount(cam))) figure(P.x, a => drawChristian(P.x - cam, P.y + 1, P.crouch ? 1 : P.face, (G.train && G.train.pOn) || (G.tank && G.tank.pOn) || shove ? 0 : a)); RIM = null; TALKM = null;
   drumPair(cam);      // build 119: the old drums by the road, in front of him
   // birds in the air
   ctx.lineCap = 'round'; ctx.strokeStyle = css(mix(gcol[0], gcol[1], warm(.5)), .9);
@@ -4475,7 +4487,7 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
   // If it is not ready by its line he simply stands (WEEP.ready is checked there).
   loadPack('christian-weep', WEEP).catch(() => {}).then(() => loadPack('christian-turn', TURN)).then(() => bookLoaded('TURN')).catch(() => {}).then(nbLoad);
   Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS), loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); }), ...['a', 'b', 'c'].map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...['a', 'b', 'c'].map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), loadPack('christian-run-plain', RUNP)]))
-    .then(() => Promise.all([loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('tank.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]));
+    .then(() => Promise.all([loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('tank.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]));
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
