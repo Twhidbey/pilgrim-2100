@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 120 · Nov 28 2026</div>
+  <div id="build">build 121 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -280,7 +280,7 @@ const OBS_META={"ax": 95, "ground": 307, "frames": 32, "vpx": 6.0, "rest": [23]}
 // build 42: the big man and the young man of scene 5 as 2100 figures (sources/townsfolk: gen-man.py, video-walk.py), in Level 1 only; each stands
 // on his walk's feet-together frame (rest), so the dissolve from walking to standing never changes his legs. Level 2 keeps the old Pliable.
 // build 52 (owner): the big man muscular in a ball cap and puffy jacket, a pistol holstered; the young man in a beanie, a rifle slung on his back
-const BMW = [], BMW_META = {"ax": 132, "ground": 307, "frames": 36, "vpx": 5.4, "rest": [22]}, YMW = [], YMW_META = {"ax": 132, "ground": 299, "frames": 33, "vpx": 5.0, "rest": [0]};
+const BMW = [], BMW_META = {"ax": 132, "ground": 307, "frames": 36, "vpx": 5.4, "rest": [22]}, YMW = [], YMW_META = {"ax": 134, "ground": 304, "frames": 33, "vpx": 5.1, "rest": [0]};
 // build 71 (owner: "they stand there half walking half standing awkwardly - can we make them just stand"): their standing
 // pictures are their videos' first frames (a real stand, video frame 0), not a walk frame
 const SNT = [], SNT_META = {"ax": 132, "ground": 303, "frames": 80};      // build 77: the sentry
@@ -1893,7 +1893,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 53;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 54;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
