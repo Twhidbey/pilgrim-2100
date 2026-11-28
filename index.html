@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 118 · Nov 28 2026</div>
+  <div id="build">build 119 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1361,7 +1361,7 @@ function reset() {
   G.lf = null; G.sunUp = 0; G.waitFn = null; G.drone = null; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
   G.through = false; G.homeTo = null; G.autoRun = 0; G.calm = 0; G.doorSaid = false; G.choiceKind = null; G.sawLight = !!TEST_X && TEST_X > EVAN_X; G.nchose = false; G.alone = false;
   G.zoom = 1 - (1 - ZOOM_GATE) * smooth(GATE - 1300, GATE - 380, START_X);      // starting near the gate (?at=gate): already drawn back
-  G.evan.pt = TEST_X ? 239 : 0; G.evan.go = false; G.evan.st = EVS_META.frames * 100; downs.clear(); pushing = false; keys.r = keys.push = false;
+  G.evan.pt = TEST_X ? 239 : 0; G.evan.go = false; G.turnWait = false; G.evan.st = EVS_META.frames * 100; downs.clear(); pushing = false; keys.r = keys.push = false;
   if (TEST_X) for (const l of LIGHTS) if (l.x < Math.max(TEST_X, 2000)) l.got = true;
   for (const c of CAPS) if (c.x < TEST_X) c.done = true;
   if (G.neigh) G.pli = { x: START_X - 70, mode: 'follow' };
@@ -1560,7 +1560,7 @@ const EVAN = [
 ];
 const ASK_GO = [[PG, 'Where do I go?']], ASK_NO = [[PG, 'Leave me alone.']];
 const EVAN2 = [
-  [PH, 'Do you see that gate over there?', 0, () => { G.evan.go = true; turnToLight(); }],
+  [PH, 'Do you see that gate over there?', 0, () => { G.evan.go = true; G.turnWait = true; }],
   [PG, 'No.'],
   [PH, 'Do you see that light?', 'light', () => { turnToLight(); P.lookUp = 1; }],
   [PG, 'I think I do.'],
@@ -1881,7 +1881,7 @@ const KNEEL = [], KNEEL_META = {"ax": 336, "ground": 298, "frames": 96, "step": 
 const WEEP = [], WEEP_META = {"ax": 101, "ground": 302, "frames": 96, "step": .13};      // Christian opens his book, reads, weeps and trembles (assets/christian-weep.pack); step = stored frames per tick
 // build 36: Phillip, the 2100 Evangelist, in Level 1 (sources/phillip: gen-phillip.py, video-point.py, point.mp4). PHS: standing, video frames 0..24 and back (a seamless
 // loop); PHP: video frames by src, he stands, raises his arm (video 48..90) and holds the point (120..239 played slowly back and forth). The old EVA/EVS stay for Level 3.
-const PHS = [], PHS_META = {"ax": 132, "ground": 404, "frames": 48}, PHP = [], PHP_META = {"ax": 132, "ground": 404, "frames": 73, "src": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 148, 152, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192, 196, 200, 204, 208, 212, 216, 220, 224, 228, 232, 236]};
+const PHS = [], PHS_META = {"ax": 132, "ground": 404, "frames": 48}, PHP = [], PHP_META = {"ax": 114, "ground": 404, "frames": 73, "src": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 148, 152, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192, 196, 200, 204, 208, 212, 216, 220, 224, 228, 232, 236]};
 const PHN = () => PHS.ready && PHP.ready;
 const EVS = [], EVS_META = {"ax": 82, "ground": 311, "frames": 48};      // Evangelist standing, facing right, breathing
 const RUNP_META = {"ax": 132, "ground": 298, "frames": 28, "start": 20, "vpx": 16.6, "steps": [0, 15]}, RUNP = [];
@@ -1964,7 +1964,7 @@ const figC = mk(8, 8), shC = mk(8, 8), FEET_SINK = 9;
 // his turn round, from sources/pilgrim/turn.mp4 (made for this in the opening-artistry chat: head, then shoulders and pack, one small
 // pivoting step, about a second), video frames 8..44 at the walk's size (--height 463, toned to the walk): frame 0 faces right, the last
 // left. Played BACKWARDS for his turn toward the light (left to right), at the video's own pace (24 a second), then he stands (PST[0]).
-const PTN = [], PTN_META = {"ax": 134, "ground": 304, "frames": 15, "step": .55};      // build 107 (owner: "Should be super quick, as requested"): only the turn itself (video 8..36, every 2nd frame), played in about half a second
+const PTN = [], PTN_META = {"ax": 134, "ground": 304, "frames": 15, "step": .35};      // build 119 (owner: "turns a little too fast"): about .7 s (was .55 a tick, about half a second)      // build 107 (owner: "Should be super quick, as requested"): only the turn itself (video 8..36, every 2nd frame), played in about half a second
 const PW = [], PW_META = {"ax": 132, "ground": 299, "frames": 37, "vpx": 5.1, "rest": [10, 28]}, PW_STAND = 6, PW_STEP = PW_META.vpx * CHR_K;
 const pwOn = () => PW.ready && !SL.on && !HL.on && !CR.on;
 const pwFrame = () => ((Math.floor(P.anim) % PW.length) + PW.length) % PW.length;
@@ -2241,9 +2241,13 @@ function update() {
   // picture as frame 178 of his pointing video). When he is to point, the breath first runs quickly on to frame 0, then
   // the pointing video plays from 178: he raises his arm and points on past Christian to the light (180..239).
   G.evan.idle = 178;
-  if (!G.evan.pt && G.evanDone && (G.evanGone || G.evan.go)) { const f = G.evan.st % EVS_META.frames; if (!EVS.ready || f < .5 || f > EVS_META.frames - .5) G.evan.pt = PHN() ? 40 : 178; else G.evan.st += f < EVS_META.frames / 2 ? -.5 : .5; }
+  // build 119 (owner: "When Phillip points at light, his sprite jumps a little"): the pointing pack stands 18 pack px left of the standing one in
+  // its own picture (PHP_META.ax 114, was 132), and the standing loop now settles to its middle frame (video 24) and the point starts there, so
+  // nothing jumps; the traveler's turn waits until Phillip's arm is out (G.turnWait, video 75)
+  if (!G.evan.pt && G.evanDone && (G.evanGone || G.evan.go)) { const N = PHN() ? 48 : EVS_META.frames, f = G.evan.st % N, to = PHN() ? 24 : 0; if (!(PHN() || EVS.ready) || Math.abs(f - to) < .5 || (!PHN() && f > N - .5)) G.evan.pt = PHN() ? 24 : 178; else G.evan.st += (PHN() ? f < to : f >= N / 2) ? .5 : -.5; }
   else if (!G.evan.pt) G.evan.st += .1;
   if (G.evan.pt) G.evan.pt = Math.min(239, G.evan.pt + .4);
+  if (G.turnWait && (G.evan.pt >= 75 || !PHN())) { G.turnWait = false; turnToLight(); }
   // walking
   let dir = 0;
   if (G.state === 'auto' && G.auto) dir = G.auto.dir;
