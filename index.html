@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 133 · Nov 28 2026</div>
+  <div id="build">build 134 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1358,7 +1358,7 @@ const lightPos = () => { const t = smooth(0, 1, (1 - (G.zoom || 1)) / (1 - ZOOM_
 function reset() {
   seed = 99; buildLevel(); for (const it of ROW) if (it.who) { it.on = false; it.open = 0; }      // build 51: no door opens
   for (const Lr of SCN) for (const w of Lr.wins) w[5] = false;
-  Object.assign(P, { x: START_X, y: GY, vx: 0, face: TEST_X ? 1 : -1, anim: 1, stand: { t: QUIET[0] }, turn: 0, run: false, ranim: 0, blend: null, weep: null, turnTo: 0, turnV: null, lookUp: 0, lookA: 0, wantBack: false, bk: 0, crouch: null, mount: null });
+  Object.assign(P, { x: START_X, y: GY, vx: 0, face: TEST_X ? 1 : -1, anim: 1, stand: { t: QUIET[0] }, turn: 0, run: false, ranim: 0, blend: null, weep: null, turnTo: 0, turnV: null, lookUp: 0, lookA: 0, wantBack: false, bk: 0, crouch: null, mount: null, climb: null, overFence: false, climbWait: false });
   Object.assign(G, { cam: Math.max(0, Math.min(OLD_W - VW, TEST_X ? START_X - VW * .38 + 40 : START_X - VW * .62 - 40)), t: 0, got: 0, extra: 0, motes: [], flyers: [], ripples: [], glints: [], taps: [], litw: [], capQ: [], cap: 0, hint: null,
     pli: null, obst: null, flare: 0, gloom: 0, gloomTo: 0, gateOpen: 0, act: null, actT: 0, ring: null, auto: null, finale: null, guard: 0, idle: 0, wins: 0,
     evanDone: !!TEST_X, evanGone: TEST_X ? 1 : 0, neigh: TEST_X > NEIGH_X + 300, gateSeen: false, walked: false, touched: false, leaving: false, fam: TEST_X > HOME_X ? 2 : 0, door: 0,      // build 13 (owner: "as far as we know pilgrim has no family, for now"): his door stays shut
@@ -1659,9 +1659,18 @@ const GUARD_NO = [[SN, 'Orders. Nobody goes out. Go home, friend.']];
 const FACE = [[PG, 'Open the gate.'], [SN, 'You deaf? Nobody goes out. Turn around.'], [PG, 'No.'], [SN, 'I said turn around. I won\'t say it again.'],
   [PG, 'This city is going to burn. I\'ve seen it. I\'m not staying. And you shouldn\'t either.', null, () => { G.flare = 1.2; lightSwell(); G.hushT = 360; }],
   [SN, '...Who are you?'], [PG, 'Nobody.']];
+// BUILD 134: OVER THE FENCE (owner, build 119: "run back a bit and then scale fence"; build 134: "Yes please do", the climb cut into the
+// game in place of the gate opening). Confronting the guard, the words are the same, but on "Nobody." he does not wait for the gate: he
+// runs back to where the barricade's left end is a chain-link fence (FENCE_A..FENCE_B, drawn in code, fenceGap()), climbs it, sits astride
+// its top rail, climbs down the far side facing us, drops, stands and walks off behind the barricade. The sentry raises his rifle at him
+// as he climbs, and when he is down on the far side lowers it: "He's going to die anyway." Two videos cut into one pack (pilgrim-climb,
+// sources/fence/cut-climb.py): CLB_META.off is each picture's top left from the fence's middle on the ground, in pack units; 'behind'
+// marks the pictures where he is on the far side, drawn before the barricade so the wire and the wall cover him (fenceBehind()).
+const FENCE_A = GATE - 730, FENCE_B = FENCE_A + 300, FENCE_C = FENCE_A + 150, FENCE_H = 254;      // 254: the video's fence at his true size (2.9 m)
+const FENCE_SAY = [[SN, 'He\'s going to die anyway.']];
 const TANK_WAIT = [[PG, 'Wait.']], TANK_NOW = [[PG, 'Now.']];
 const TRAIN_SEE = [[PG, 'A train. It\'s going out.']], TRAIN_RUN = [[YM, 'It\'s moving!'], [PG, 'Run.']], TRAIN_RUN1 = [[PG, 'Run.']];
-const GATE_ALL = [...FACE, ...SENTRY_STOP, ...GUARD_ASK, ...GUARD_ASK1, ...GUARD_YES, ...GUARD_NO, ...TANK_WAIT, ...TANK_NOW, ...TRAIN_SEE, ...TRAIN_RUN];
+const GATE_ALL = [...FACE, ...FENCE_SAY, ...SENTRY_STOP, ...GUARD_ASK, ...GUARD_ASK1, ...GUARD_YES, ...GUARD_NO, ...TANK_WAIT, ...TANK_NOW, ...TRAIN_SEE, ...TRAIN_RUN];
 // BUILD 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle when guy at gate threatens - that simplifies
 // level two significantly"): as the sentry says "That's far enough" he raises his rifle at them (SNA); the young man turns and goes back toward
 // the town (his walk, mode 'home') and is gone; the sentry lowers the rifle (the raise played back, then his standing loop); the traveler
@@ -1670,6 +1679,35 @@ function youngFlees() {
   const p = G.pli; if (p) { p.mode = 'home'; p.st = 1; p.face = -1; }
   G.alone = true; try { localStorage.setItem('pp-alone', '1'); } catch (e) {}
   G.state = 'wait'; later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; later(90, gateChoice); });
+}
+const climbX = i => FENCE_C + (CLB_META.off[i][0] + CLB[i].width * .55) * CHR_K;      // his body in picture i, on the road
+const climbMeta = i => ({ ax: (P.x - FENCE_C) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] });
+const fenceBehind = () => P.climb ? CLB_META.behind[Math.floor(P.climb.i)] === '1' : !!P.overFence;
+function fenceRun() {
+  if (!CLB.ready) { G.sentryAim = { t: 0, face: -1 }; openGate(false); return; }      // the pictures not here yet: the old way out
+  G.state = 'auto'; G.auto = { dir: -1, to: climbX(0), wait: true, then: () => { G.state = 'wait'; P.climbWait = true; turnToLight(); } };      // he stops, turns to the fence (his quick turn), and climbs
+}
+function climbTick() {
+  if (P.climbWait && !P.turnV && P.face > 0) { P.climbWait = false; poseChange(10); P.climb = { i: 0 }; }
+  const C = P.climb; if (!C || !CLB.ready) return;
+  const N = CLB.length, D = CLB_META.down;
+  C.i = Math.min(N - 1, C.i + .2);      // at the videos' own pace (12 pictures a second)
+  if (!C.aim && C.i > 6) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }      // he raises his rifle and keeps it on him as he climbs
+  if (!C.said && C.i > D + 78) { C.said = true; caption(FENCE_SAY); later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; }); }      // down on the far side: he lowers it
+  if (C.i >= N - 1) {      // standing on the far side, a step to the right: on he walks, behind the barricade, and out of sight
+    poseChange(8, true); P.x = climbX(N - 1); P.climb = null; P.overFence = true; P.face = 1; P.stand = null; P.anim = PW_META.rest[0];
+    G.state = 'auto'; G.auto = { dir: 1, to: FENCE_B + 150, then: () => { G.state = 'wait'; finish(); } };
+  }
+}
+// the chain-link fence at the barricade's left end (build 134): two posts, a top rail, the diamond mesh; the wall is cut away behind it, so
+// the misty yard shows through
+function fenceGap() {
+  const c = ctx, y0 = GY + 2, y1 = GY - FENCE_H;
+  c.save(); c.beginPath(); c.rect(FENCE_A, y1, FENCE_B - FENCE_A, y0 - y1); c.clip();
+  c.strokeStyle = SETC; c.globalAlpha = .5; c.lineWidth = .8; c.beginPath();
+  for (let x = FENCE_A - FENCE_H; x < FENCE_B + FENCE_H; x += 13) { c.moveTo(x, y0); c.lineTo(x + (y0 - y1), y1); c.moveTo(x, y1); c.lineTo(x + (y0 - y1), y0); }
+  c.stroke(); c.restore();
+  c.fillStyle = SETC; c.fillRect(FENCE_A - 2, y1 - 4, 6, y0 - y1 + 4); c.fillRect(FENCE_B - 4, y1 - 4, 6, y0 - y1 + 4); c.fillRect(FENCE_A, y1, FENCE_B - FENCE_A, 4);
 }
 function gateChoice() {
   if (!G.hornFar) { G.hornFar = true; trainHorn(.025); }      // build 78: a train's horn, far off: the third way
@@ -1843,7 +1881,7 @@ function pick(home) {
     choiceEl.className = ''; document.body.classList.remove('talking'); document.getElementById('chThird').style.display = 'none'; G.choiceKind = null;
     const way = G.gateOpts[home === true ? 0 : home === false ? 1 : 2];
     try { localStorage.setItem('pp-gate', way); } catch (e) {}
-    if (way === 'face') talk(FACE, () => { G.sentryAim = { t: 0, face: -1 }; openGate(false); });      // build 115: they just go; he raises his rifle and keeps it on them
+    if (way === 'face') talk(FACE, fenceRun);      // build 134: he goes over the fence (build 115's walking out through the opened gate is gone)
     else if (way === 'guard') talk(G.alone ? GUARD_ASK1 : GUARD_ASK, () => G.alone ? talk(GUARD_NO, () => { (G.gateTried = G.gateTried || {}).guard = 1; gateChoice(); }) : talk(GUARD_YES, () => openGate(false)));
     else if (way === 'tank') talk(TANK_WAIT, () => { if (G.tank && TANK_IM) tankBack(); else { G.state = 'wait'; later(60, () => openGate(false)); } });      // build 111: it comes back for them
     else talk(TRAIN_SEE, () => { trainGo(); talk(G.alone ? TRAIN_RUN1 : TRAIN_RUN, toTrain); });
@@ -2001,15 +2039,20 @@ const PST = [], PST_META = {"ax": 132, "ground": 300, "frames": 14}, PST_JOIN = 
 // 22..120 every 2nd), 71..96 the spring (121..146)) and his mount (mount.mp4 with its stand-in block taken out by unblock.py: 0..48 running in
 // (video 0..96 every 2nd), 49..80 the grab, swing and landing (97..128), 81..98 lying flat (134..236 every 6th)). MNT_OX: from his body to the
 // block's near end in the video (648.5 to 820 at 288/347.25), the deck's rear end in the game; MNT_DECK: the block's height, in pack units
+const CLB = [], CLB_META = {"frames":191,"down":91,"off":[[-181.6,-283.3],[-179.4,-283.3],[-176.5,-282.6],[-173.7,-282.6],[-169.4,-281.9],[-163.6,-281.2],[-157.2,-280.5],[-149.3,-279.8],[-143.5,-280.5],[-138.5,-280.5],[-136.4,-280.5],[-134.9,-282.6],[-132.8,-284.1],[-132.0,-284.8],[-130.6,-287.8],[-128.5,-290.9],[-125.6,-294.7],[-123.4,-297.8],[-121.3,-330.3],[-119.8,-321.9],[-119.1,-337.9],[-117.0,-341.7],[-115.5,-334.8],[-113.4,-345.1],[-114.1,-348.9],[-116.3,-352.7],[-117.0,-360.8],[-119.8,-364.6],[-121.3,-368.4],[-120.6,-372.2],[-117.0,-376.0],[-110.5,-379.8],[-101.9,-383.6],[-91.1,-389.6],[-83.2,-399.8],[-76.1,-415.8],[-71.8,-411.8],[-71.0,-414.1],[-68.9,-414.4],[-65.3,-415.3],[-61.7,-416.2],[-60.3,-420.0],[-58.8,-426.7],[-61.0,-436.3],[-71.0,-451.5],[-76.1,-464.0],[-78.9,-459.2],[-79.7,-460.8],[-78.9,-461.0],[-78.2,-461.2],[-77.5,-463.6],[-76.8,-469.6],[-74.6,-478.4],[-72.5,-487.2],[-70.3,-492.5],[-69.6,-494.1],[-68.2,-495.8],[-68.2,-498.9],[-68.2,-506.3],[-70.3,-517.3],[-75.4,-531.1],[-76.1,-541.2],[-79.7,-550.5],[-77.5,-557.7],[-76.1,-563.4],[-76.8,-569.1],[-78.2,-572.7],[-78.9,-575.6],[-79.7,-577.8],[-77.5,-578.5],[-73.2,-580.6],[-68.9,-582.1],[-66.7,-583.5],[-63.9,-584.2],[-61.0,-585.6],[-57.4,-587.8],[-54.5,-590.7],[-51.7,-592.8],[-53.1,-594.3],[-56.7,-595.0],[-53.1,-597.8],[-45.2,-601.4],[-45.2,-603.6],[-45.9,-604.3],[-48.8,-604.3],[-53.1,-605.0],[-57.4,-605.0],[-61.0,-607.2],[-63.2,-608.6],[-65.3,-610.0],[-66.0,-610.8],[-71.4,-619.1],[-71.4,-619.1],[-71.4,-619.1],[-71.4,-618.0],[-70.3,-618.0],[-71.4,-616.8],[-76.0,-616.8],[-72.7,-610.3],[-71.9,-608.5],[-66.3,-607.9],[-94.1,-609.1],[-113.3,-612.9],[-117.5,-617.1],[-111.7,-621.8],[-102.6,-623.8],[-91.9,-622.8],[-81.4,-616.8],[-70.8,-612.9],[-61.2,-612.9],[-54.3,-612.2],[-55.7,-611.5],[-56.3,-610.2],[-57.7,-608.1],[-61.2,-604.7],[-63.2,-601.2],[-66.0,-596.4],[-68.0,-592.3],[-69.4,-589.5],[-70.1,-588.9],[-70.1,-586.1],[-70.8,-583.4],[-70.8,-579.9],[-70.8,-576.5],[-70.1,-573.0],[-70.1,-570.3],[-70.1,-569.6],[-70.8,-568.9],[-71.5,-567.5],[-72.2,-565.5],[-71.5,-562.1],[-70.1,-557.9],[-65.3,-553.8],[-62.5,-551.1],[-58.4,-550.4],[-58.4,-552.4],[-57.7,-555.2],[-58.4,-555.2],[-58.4,-554.5],[-58.4,-552.4],[-58.4,-550.4],[-59.1,-548.3],[-60.5,-545.6],[-59.8,-542.1],[-61.2,-536.6],[-63.2,-531.1],[-65.3,-526.3],[-65.3,-525.6],[-66.0,-526.3],[-66.7,-527.0],[-66.7,-527.0],[-66.0,-524.3],[-66.0,-520.1],[-65.3,-515.3],[-64.6,-490.6],[-66.0,-482.7],[-66.0,-463.0],[-63.9,-443.2],[-61.8,-423.5],[-61.2,-403.8],[-61.8,-384.7],[-65.3,-366.4],[-67.3,-341.8],[-66.7,-315.9],[-65.3,-282.5],[-66.7,-261.3],[-65.3,-244.2],[-67.3,-225.6],[-67.3,-209.8],[-63.9,-198.1],[-61.2,-183.0],[-58.4,-175.4],[-61.2,-172.7],[-62.5,-172.7],[-61.2,-174.8],[-62.5,-178.9],[-57.0,-185.7],[-56.3,-198.8],[-57.0,-213.2],[-56.3,-229.0],[-56.3,-243.5],[-56.3,-258.6],[-56.3,-274.4],[-55.7,-290.2],[-54.3,-292.3],[-54.3,-290.9],[-54.3,-290.9],[-52.2,-291.6],[-53.6,-291.6],[-55.7,-290.9],[-54.3,-291.6]],"behind":"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"};      // build 134: sources/fence/cut-climb.py
 const CRH = [], CRH_META = {"ax": 225, "ground": 345, "frames": 97}, MNT = [], MNT_META = {"ax": 531, "ground": 417, "frames": 99};
 const MNT_OX = (648.5 - 820) * 288 / 347.25, MNT_DECK = (646 - 370) * 288 / 347.25, MNT_IN = 190, MNT_LIE = { lx: 149, by: 253 }, MNT_GROW = .8, MNT_CORNER = [673, 188];      // MNT_CORNER: the block's near top corner in pack units (820 in the video, 229 above the ground)      // MNT_LIE (build 124): the lying frames' boots (x) and underside (y), their width, and the length he should lie (1.3 times his 288 standing)      // MNT_IN: he grabs the hull a little in from its rear end, so he lies along it, not off its back
 const pstOn = () => pwOn() && PST.ready;
-const chrPose = () => P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META]) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META];
+const chrPose = () => P.climb && CLB.ready ? [CLB[Math.floor(P.climb.i)], climbMeta(Math.floor(P.climb.i))] : P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META]) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META];
 // Walking and standing join frame to frame. Running does not, so going into or out of the run the old picture dissolves
 // into the new one over a fifth of a second (the new one comes in on top, then the old one goes: nothing shows through).
 // n = ticks; quick = the new picture is there at once and the old one fades off it (used into and out of the run:
 // owner, build 76, "when christian switches to run he gets thicker": a slow dissolve showed both figures at once)
 function poseChange(n = 12, quick = false) { const [im, meta] = chrPose(); P.blend = { im, meta, face: P.face, t: 0, n, quick }; }
+function drawClimber(cam, hide) {      // build 134: him, with no dark patch under him while he is up on the fence
+  const C = P.climb, np = NO_PATCH; if (C && C.i > 12 && C.i < CLB_META.down + 72) NO_PATCH = true;
+  figure(P.x, a => drawChristian(P.x - cam, P.y + 1, P.crouch ? 1 : P.face, (G.train && G.train.pOn) || (G.tank && G.tank.pOn) || hide ? 0 : a)); NO_PATCH = np;
+}
 function drawChristian(x, y, face, alpha) {
   const [im, meta] = chrPose(), b = P.blend, bk = BACK && !pwOn() ? P.bk || 0 : 0;
   if (P.turnV) face = Math.abs(face);      // the turn's frames face their own way
@@ -2310,7 +2353,7 @@ function update() {
   // build 51 (owner: "when [he] runs can we not have doors fly open"): the neighbours' doors stay shut (a little crowd of onlookers is to come)
   if (!G.tvRun && P.x > TV_RUN_A - 240 && P.x < TV_RUN_A + 400 && !SPK) { G.tvRun = true; tvNews(); }      // build 51: the news from the window as he runs by
   if (G.roll) G.roll.t++; if (G.hint === 'roll' && --G.rollT <= 0) clearHint('roll');
-  people(); gather(); if (!SL.on && !HL.on && !CR.on) { droneTick(); tankTick(); gateTick(); trainTick(); } motes(); effects(); capTick(); acts(); ambience(); opening();
+  people(); gather(); if (!SL.on && !HL.on && !CR.on) { droneTick(); tankTick(); gateTick(); climbTick(); trainTick(); } motes(); effects(); capTick(); acts(); ambience(); opening();
   if (G.state === 'play') story();
   // build 108 (owner: "When turn after Philip points, screen jumps ... make it smooth"): the room kept in front of him follows the way he
   // faces through an eased value (G.lf), which starts moving as his turn begins, so the camera glides instead of setting off at full pace
@@ -3442,14 +3485,14 @@ function gatePainted() {
   };
   // the wall: one unbroken line from far to the left (it thins into the mist there), through the gate, and off the right
   // build 100: 3.5 m of wall to the walkway (308 units), the battlements above
-  const kw = 308 / WALL_META.solid, ww = WALL_META.w * kw, wh = (WALL_META.h - WALL_TOP) * kw, W0 = GATE - 760;
+  const kw = 308 / WALL_META.solid, ww = WALL_META.w * kw, wh = (WALL_META.h - WALL_TOP) * kw, W0 = FENCE_A - 260;      // build 134: the slope of rubble rises to the fence (was GATE - 760)
   let n = 0;
   // Build 90 (owner: "the walls of city gate are transparent"): every piece is solid. Build 92 (owner: "why is left end
   // of wall faded? shouldn't it just start"): no fade at the far end either; the wall simply begins.
   // build 112 (owner: "the wall flickers there and then disappears"): the last piece on the left reached up to a whole
   // piece further left than W0, and was only drawn while the gate was near the screen, so it came and went as the
   // camera moved. Now the wall is cut off cleanly at W0, and drawn whenever any of it is on the screen (see draw()).
-  c.save(); c.beginPath(); c.moveTo(W0, GY + 10); c.quadraticCurveTo(W0 + 90, GY - 200, W0 + 260, GY - 420); c.lineTo(W0 + 260, -5000); c.lineTo(1e5, -5000); c.lineTo(1e5, 5000); c.lineTo(W0, 5000); c.clip();      // build 15: the barricade begins in a slope of rubble, not a cut
+  c.save(); c.beginPath(); c.moveTo(W0, GY + 10); c.quadraticCurveTo(W0 + 90, GY - 200, W0 + 260, GY - 420); c.lineTo(W0 + 260, -5000); c.lineTo(FENCE_A + 2, -5000); c.lineTo(FENCE_A + 2, 5000); c.lineTo(W0, 5000); c.closePath(); c.rect(FENCE_B - 2, -5000, 1e5, 10000); c.clip();      // build 134: the fence stands in a gap in it      // build 15: the barricade begins in a slope of rubble, not a cut
   for (let x = f.x + 14 - ww; x + ww > W0; x -= ww - 1, n++) if (x < cam + VW + 40 && x + ww > cam - 40) both(WALL_P, x, GY + 2 - wh, ww, wh, n % 2);
   c.restore();
   n = 0;
@@ -3640,7 +3683,8 @@ function drawWorld() {
   const grad = hGrad(ctx, gcol[0], gcol[1], 1, 1, cam);
   INK = grad; SETC = hGrad(ctx, ...layerCol(.66), 1, 1, cam); DOORC = hGrad(ctx, ...layerCol(.86), 1, 1, cam);
   HINT = hGrad(ctx, PAL.hazeC, PAL.hazeW, .13, .17, cam);
-  if (on(GATE - 760, LEVEL_W - GATE + 760)) { doors(); gate(); }
+  if (fenceBehind()) { ctx.save(); ctx.translate(cam, 0); drawClimber(cam); ctx.restore(); }      // build 134: over the fence he is behind it and the barricade
+  if (on(GATE - 1000, LEVEL_W - GATE + 1000)) { doors(); gate(); if (on(FENCE_A, 300)) fenceGap(); }
   // build 88: the train runs just in front of the barricade (after it, before the people), into the rail tunnel at its far end
   if (on(HW.x0 - 280, LEVEL_W)) railPortal(cam);      // the embankment and its tunnel, behind the track
   ctx.save(); ctx.translate(cam, 0); drawOutTrain(cam, false); ctx.restore();
@@ -3756,7 +3800,7 @@ function drawWorld() {
       if (A.fk < 1) drawFrame(SNA[i], SNA_META, x, GY, -1, m * (A.fk < .5 ? 1 : 2 * (1 - A.fk))); if (A.fk > 0) drawFrame(SNA[i], SNA_META, x, GY, 1, m * (A.fk < .5 ? 2 * A.fk : 1)); }
     else { if (k < 1) drawFrame(f, SNT_META, SENTRY_X - cam, GY, -1, k < .5 ? 1 : 2 * (1 - k)); if (k > 0) drawFrame(f, SNT_META, SENTRY_X - cam, GY, 1, k < .5 ? 2 * k : 1); } }
   TALKM = talkMove(C);
-  if (!(P.mount && drawMount(cam))) figure(P.x, a => drawChristian(P.x - cam, P.y + 1, P.crouch ? 1 : P.face, (G.train && G.train.pOn) || (G.tank && G.tank.pOn) || shove ? 0 : a)); RIM = null; TALKM = null;
+  if (!fenceBehind() && !(P.mount && drawMount(cam))) drawClimber(cam, shove); RIM = null; TALKM = null;
   drumPair(cam);      // build 119: the old drums by the road, in front of him
   // birds in the air
   ctx.lineCap = 'round'; ctx.strokeStyle = css(mix(gcol[0], gcol[1], warm(.5)), .9);
@@ -4460,7 +4504,7 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
 (async function boot() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#5d6b80'; ctx.fillRect(0, 0, VW, VH);
   await new Promise(r => setTimeout(r, 30));
-  const chr = Promise.all([loadPack('christian-walk', CHR), loadPack('pilgrim-walk', PW).catch(() => {}), loadPack('pilgrim-crouch', CRH).catch(() => {}), loadPack('pilgrim-mount', MNT).catch(() => {}), loadPack('pilgrim-run', PR).catch(() => {}), loadPack('pilgrim-start', PST).catch(() => {}), loadPack('pilgrim-turn', PTN).catch(() => {}), loadPack('christian-stand', STD), 
+  const chr = Promise.all([loadPack('christian-walk', CHR), loadPack('pilgrim-walk', PW).catch(() => {}), loadPack('pilgrim-crouch', CRH).catch(() => {}), loadPack('pilgrim-mount', MNT).catch(() => {}), loadPack('pilgrim-climb', CLB).catch(() => {}), loadPack('pilgrim-run', PR).catch(() => {}), loadPack('pilgrim-start', PST).catch(() => {}), loadPack('pilgrim-turn', PTN).catch(() => {}), loadPack('christian-stand', STD), 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
     // house and its row, the trees, his wife in the door) now loads before "Open the book" appears, not after
     Promise.resolve().then(() => { HOUSE = bakeTint(streetFront('h'), HOUSE_DEPTH, HOUSE_DETAIL); for (const key of ['b', 'c']) NB[key] = bakeTint(streetFront(key), HOUSE_DEPTH, HOUSE_DETAIL); buildRow(); }),      // build 13: city buildings drawn in code, not the cottage paintings
