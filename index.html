@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 121 · Nov 28 2026</div>
+  <div id="build">build 122 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1355,7 +1355,7 @@ const lightPos = () => { const t = smooth(0, 1, (1 - (G.zoom || 1)) / (1 - ZOOM_
 function reset() {
   seed = 99; buildLevel(); for (const it of ROW) if (it.who) { it.on = false; it.open = 0; }      // build 51: no door opens
   for (const Lr of SCN) for (const w of Lr.wins) w[5] = false;
-  Object.assign(P, { x: START_X, y: GY, vx: 0, face: TEST_X ? 1 : -1, anim: 1, stand: { t: QUIET[0] }, turn: 0, run: false, ranim: 0, blend: null, weep: null, turnTo: 0, turnV: null, lookUp: 0, lookA: 0, wantBack: false, bk: 0 });
+  Object.assign(P, { x: START_X, y: GY, vx: 0, face: TEST_X ? 1 : -1, anim: 1, stand: { t: QUIET[0] }, turn: 0, run: false, ranim: 0, blend: null, weep: null, turnTo: 0, turnV: null, lookUp: 0, lookA: 0, wantBack: false, bk: 0, crouch: null, mount: null });
   Object.assign(G, { cam: Math.max(0, Math.min(OLD_W - VW, TEST_X ? START_X - VW * .38 + 40 : START_X - VW * .62 - 40)), t: 0, got: 0, extra: 0, motes: [], flyers: [], ripples: [], glints: [], taps: [], litw: [], capQ: [], cap: 0, hint: null,
     pli: null, obst: null, flare: 0, gloom: 0, gloomTo: 0, gateOpen: 0, act: null, actT: 0, ring: null, auto: null, finale: null, guard: 0, idle: 0, wins: 0,
     evanDone: !!TEST_X, evanGone: TEST_X ? 1 : 0, neigh: TEST_X > NEIGH_X + 300, gateSeen: false, walked: false, touched: false, leaving: false, fam: TEST_X > HOME_X ? 2 : 0, door: 0,      // build 13 (owner: "as far as we know pilgrim has no family, for now"): his door stays shut
@@ -1974,8 +1974,14 @@ const pwFrame = () => ((Math.floor(P.anim) % PW.length) + PW.length) % PW.length
 // first frames are a real stand-to-walk start (assets/pilgrim-start.pack, video 0..13; 0 is his standing picture) and video 13 meets the loop's frame 31.
 // Stopping, he walks on to loop frame 31 and plays the start backwards to stand (P.stand.st 13 -> 0); setting off, it plays forwards (P.sp 0 -> 13) and joins the loop at 31.
 const PST = [], PST_META = {"ax": 132, "ground": 300, "frames": 14}, PST_JOIN = 31, PST_END = 13;
+// build 119, the tank way: his crouch behind the drums (sources/tankway/crouch.mp4: 0..20 down, 21..70 the held crouch with a look back (video
+// 22..120 every 2nd), 71..96 the spring (121..146)) and his mount (mount.mp4 with its stand-in block taken out by unblock.py: 0..48 running in
+// (video 0..96 every 2nd), 49..80 the grab, swing and landing (97..128), 81..98 lying flat (134..236 every 6th)). MNT_OX: from his body to the
+// block's near end in the video (648.5 to 820 at 288/347.25), the deck's rear end in the game; MNT_DECK: the block's height, in pack units
+const CRH = [], CRH_META = {"ax": 225, "ground": 345, "frames": 97}, MNT = [], MNT_META = {"ax": 382, "ground": 417, "frames": 99};
+const MNT_OX = (648.5 - 820) * 288 / 347.25, MNT_DECK = (646 - 370) * 288 / 347.25, MNT_IN = 190;      // MNT_IN: he grabs the hull a little in from its rear end, so he lies along it, not off its back
 const pstOn = () => pwOn() && PST.ready;
-const chrPose = () => P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META]) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META];
+const chrPose = () => P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META]) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META];
 // Walking and standing join frame to frame. Running does not, so going into or out of the run the old picture dissolves
 // into the new one over a fifth of a second (the new one comes in on top, then the old one goes: nothing shows through).
 // n = ticks; quick = the new picture is there at once and the old one fades off it (used into and out of the run:
@@ -2049,7 +2055,7 @@ function walkTick(dir, max) {
   // the run: from Evangelist he runs, past his own door with his fingers in his ears, until the burden tires him (G.runZone)
   // (build 107 dropped him to a walk near the next place while words were still being said; build 110 gave the street
   // room instead, owner: "maybe we should put more space between things so timing works out")
-  const run = !!(((G.runZone && dir > 0) || (G.train && G.train.ph === 'back' && dir < 0)) && RUN.ready);      // build 78: he also runs back to the train
+  const run = !!(((G.runZone && dir > 0) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0)) && RUN.ready);      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
   if (run !== P.run) {
     poseChange(6, true); P.run = run;
     if (run) P.ranim = runNow()[1].start || 0;      // he sets off from the run's narrowest stride, the frame nearest a standing figure
@@ -2314,7 +2320,8 @@ function story() {
   // build 64: the two strangers are already standing in his way when he comes; they fade in out of the dark between the containers
   if (!G.obst && !G.neigh && P.x > NEIGH_X - 700 && OBS.ready && PLI.ready) { G.obst = { x: NEIGH_X + 190, mode: 'block', st: 1, al: 0, face: -1 }; G.pli = { x: NEIGH_X + 275, mode: 'block', st: 1, al: 0, face: -1 }; }
   if (!G.neigh && G.obst && P.x > NEIGH_X && G.state === 'play' && !saying()) { G.neigh = true; G.obst.mode = G.pli.mode = 'talk'; talk(NEIGH_CALL, () => offer('neigh', 'Nothing you\'d want. It\'s all going to burn.', 'Let me pass.')); }
-  if (!G.gateSeen && P.x > GATE_STOP) { G.gateSeen = true; const w = G.alone ? GATE_ALONE : GATEWORDS; const ask = () => talk(SENTRY_STOP, gateChoice); if (w.length) talk(w, ask); else ask(); }      // build 74: the sentry, then choice 6
+  if (!G.gateSeen && P.x > GATE_STOP && (!G.tank || !G.tank.go || G.tank.gone || G.tank.ret)) {      // build 119: not until the tank that came out of the gate has gone by
+    G.gateSeen = true; const w = G.alone ? GATE_ALONE : GATEWORDS; const ask = () => talk(SENTRY_STOP, gateChoice); if (w.length) talk(w, ask); else ask(); }      // build 74: the sentry, then choice 6
   if (G.through && !G.leaving && P.x >= outX() - 1) { G.state = 'auto'; G.leaving = true; clearHint('walk'); }      // through the gate (the child walked him there): Pliable follows, then the end
   if (G.homeTo && P.x <= G.homeTo.to + 1) { const h = G.homeTo; G.homeTo = null; clearHint('walk'); h.then(); return; }
   if (G.homeTo && P.stand && G.idle === 150) hint('walk', 'Hold to walk back toward home.');
@@ -2925,7 +2932,8 @@ function drawDrone(cam) {
 // level between the rails and the fence (p .7), well behind him, at real scale (2.6 m high against a man's 1.8 m; 61 px a metre at p .7).
 // It waits past the drone and, as he comes, rolls slowly toward the town (about 5 km/h) with a little shudder and a low rumble made in code.
 const TANK_IN = 1050;      // build 120: how far ahead of him the tank starts when it follows the two men's scene
-const TANK = { a: 9650, p: .95, k: .289, gnd: 904, deck: [60, 330, 405], go: 8500, run: 380 }; let TANK_IM = null, TANK_SND = null;      // build 108 (owner: "The tank should roll by well before barricade"): it sets off as he reaches 8500 (was 9400), so it rolls out and stops by the barricade while he is still well back
+// build 119: TANK.go is where the gate opens and the tank comes out through it
+const TANK = { a: 9650, p: .95, k: .289, gnd: 904, deck: [60, 330, 405], go: 9300, run: 380 }; let TANK_IM = null, TANK_SND = null;      // build 108 (owner: "The tank should roll by well before barricade"): it sets off as he reaches 8500 (was 9400), so it rolls out and stops by the barricade while he is still well back
 function bakeTank(im) { const out = {}; for (const [n, i] of [['cool', 0], ['warm', 1]]) { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(layerCol(TANK.p)[i], .8); q.fillRect(0, 0, im.width, im.height); out[n] = c; } return out; }
 function tankSound(v) {
   if (!AC || muted) { if (TANK_SND) TANK_SND.g.gain.value = 0; return; }
@@ -2956,10 +2964,19 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   if (!TANK_IM) return; const T = G.tank || (G.tank = { a: TANK.a, go: false });
   // build 109 (owner: "The tank - how can you make it continue on and not come back"): it rolls out from behind the barricade's slope as he
   // reaches TANK.go, eases up to speed and keeps on toward the town, past him, and is gone once it is far behind (T.gone)
-  if (!T.go && !T.ret && G.neigh && G.obst && G.obst.mode === 'home' && G.state === 'play') { T.go = true; T.a = Math.min(T.a, P.x + TANK_IN); }      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge
-  if (P.x > TANK.go) T.go = true;
+  // build 119 (owner: "the first tank we see should come out of the gate and that is the tank he gets on ... it just disappears to left"):
+  // as he nears the barricade the sentry opens the gate, the tank rolls out through it onto the road (T.road, cut off inside the gateway),
+  // the gate shuts behind it, and it rumbles on past him toward the town and away off the left of the picture (T.gone)
+  const cam = G.camDraw ?? G.cam;
+  if (P.x > TANK.go && !T.go) { T.go = true; Object.assign(T, { road: true, p: TW_P, dir: -1, sx: 1, v: 0, ru: 0, out: 'open' }); T.a = tankAt(T, DOORM - cam + TANK_IM.cool.width * tankK(T) * .55); }
+  if (!T.go && !T.ret && G.neigh && G.obst && G.obst.mode === 'home' && G.state === 'play') { T.go = true; Object.assign(T, { road: true, p: TW_P, dir: -1, sx: 1, v: 0, ru: 0, out: 'roll' }); T.a = P.x + TANK_IN; }      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
   if (T.ret) tankRide(T);
-  else if (T.go && !T.gone) { T.ru = (T.ru || 0) + 1; T.v = 1.7 * smooth(0, 110, T.ru); T.a -= T.v; if (T.a < P.x - 2600) { T.gone = true; T.v = 0; } }
+  else if (T.go && !T.gone) {
+    if (T.out === 'open') { G.gateOpen = Math.min(.999, G.gateOpen + .006); if (G.gateOpen > .6) T.out = 'roll'; }
+    else { T.ru++; T.v = 2.2 * smooth(0, 110, T.ru); T.a -= T.v; const cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T);
+      if (T.out === 'roll' && cx + W / 2 < DOOR0 - cam - 30) T.out = 'shut';
+      if (T.out === 'shut' && !G.gateOpening && !G.through) G.gateOpen = Math.max(0, G.gateOpen - .006);
+      if (cx + W / 2 < -80 && T.a < P.x - 900) { T.gone = true; T.v = 0; } } }
   tankSound(T.go && !T.gone ? (T.v > .05 ? .16 : .09) * (1 - smooth(250, 1300, Math.abs(T.a - P.x))) : 0);
   farGunfire();
 }
@@ -2974,30 +2991,63 @@ const tankP = T => T.p || TANK.p, tankK = T => TANK.k * tankP(T) / TANK.p;
 const tankDeckX = (T, cam, f) => { const p = tankP(T), x = lineUp(T.a, p) - cam * p, d = TANK.deck, px = lerp(d[0], d[1], f) - TANK_IM.cool.width / 2; return x + px * tankK(T) * (T.dir || -1) * (T.sx ?? 1); };
 const tankDeckY = T => HORIZON + 140 * tankP(T) + 2 - (TANK.gnd - TANK.deck[2]) * tankK(T);
 const tankAt = (T, sx) => (sx + (G.camDraw ?? G.cam) * tankP(T) - 325) / tankP(T) + 325;      // the road place whose tank centre is at screen x
+// BUILD 119, THE TANK WAY AGAIN (owner: "once we choose to use tank, we are going to be running left a screen width and hide behind a oil barrel
+// in foreground (layer in front of tank), then when tank come we leap from hiding spot and then like a expert rodeo star mounts a bronco we leap
+// on back of tank"): "Wait."; he runs back left to the old drums by the road (TANK_DRUM, drawn in front of everything, drumPair()); he
+// crouches behind them (assets/pilgrim-crouch.pack: down, the held crouch with a look back, played back and forth, then the spring);
+// the same tank comes back in from the left, heading for the gate, and stops just past the drums, its engine idling; a touch, and he
+// springs out ("Now.") and, in one move, runs, grabs the rear deck and swings up onto it and lies flat (assets/pilgrim-mount.pack, drawn on
+// the deck: the grey block in its video stood where the deck is); as he grabs, it rolls on; the gate opens for it and it carries him in.
+// The young man, if he came, stands behind the second drum and hops up after him (his old hop), then lies low behind the turret (T.dk).
+const TANK_DRUM = GATE_STOP - 860;
 function tankBack() {
-  const T = G.tank; Object.assign(T, { gone: false, go: true, road: true, p: TW_P, dir: -1, sx: 1, v: 0, ru: 0, ret: 'back', h: null, pOn: false, dk: 0 });
-  T.a = tankAt(T, DOORM - (G.camDraw ?? G.cam) + TANK_IM.cool.width * tankK(T) * .55);      // waiting just inside the gateway, out of sight
-  G.state = 'auto'; G.auto = { dir: -1, to: P.x - 330, then: () => { G.state = 'wait'; P.face = 1; T.ret = 'open'; } };      // he steps back from the gate
+  const T = G.tank; Object.assign(T, { gone: true, go: true, road: true, p: TW_P, dir: 1, sx: 1, v: 0, ru: 0, ret: 'hide', h: null, pOn: false, dk: 0 });
+  G.state = 'auto'; G.auto = { dir: -1, to: TANK_DRUM, then: () => { G.state = 'wait'; P.face = 1; P.run = false; P.stand = { t: 0 }; P.crouch = { i: 0, h: 0, in: 0 }; T.ret = 'come'; T.gone = false; T.ru = 0;
+    T.a = tankAt(T, -TANK_IM.cool.width * tankK(T) * .7); } };
   if (G.pli && G.pli.mode === 'follow') G.pli.mode = 'tankrun';
 }
+const MNT_X = (T, cam) => tankDeckX(T, cam, 0) + MNT_OX * CHR_K + MNT_IN * tankK(T) / .295;      // where his mount frames stand: the deck's rear end, as the block's near end in the video
 function tankRide(T) {
-  const cam = G.camDraw ?? G.cam, px = P.x - cam, cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T);
-  if (T.ret === 'open') { G.gateOpen = Math.min(.999, G.gateOpen + .006); if (G.gateOpen > .6) { T.ret = 'out'; T.ru = 0; } }      // the sentry hauls it open
-  else if (T.ret === 'out') { T.ru++; T.v = 1.5 * smooth(0, 80, T.ru); const stopX = px - 300 - W * .1; if (cx < stopX + 160) T.v *= Math.max(0, (cx - stopX) / 160); T.a -= T.v; if (cx <= stopX + 1) { T.ret = 'turn'; T.tu = 0; T.v = 0; } }
-  else if (T.ret === 'turn') { T.tu++; const u = smooth(0, 150, T.tu); T.sx = Math.cos(Math.PI * u); if (T.tu >= 150) { T.dir = 1; T.sx = 1; T.ret = 'come'; T.ru = 0; } }      // swings round: end on for a moment
-  else if (T.ret === 'come') { const dx = tankDeckX(T, cam, .55); T.ru++; T.v = 1.2 * smooth(0, 60, T.ru) * Math.max(0, Math.min(1, (px - dx) / 120)); T.a += T.v;
-    if (px - dx < 3) { T.ret = 'wait'; T.v = 0; talk([[TIP, isTouch ? 'Touch the tank to jump on.' : 'Touch the tank (or the space bar) to jump on.', 'tankjump']]); } }
-  else if (T.ret === 'hop') { T.h.t++; if (T.h.t >= 40) { T.dk = Math.min(1, T.dk + 1 / 30); if (T.dk >= 1) { T.ret = 'ride'; T.ru = 0; } } }
-  else if (T.ret === 'ride') { T.ru++; T.v = 1.3 * smooth(0, 120, T.ru); T.a += T.v; P.x = tankDeckX(T, cam, T.h.f) + cam;
+  const cam = G.camDraw ?? G.cam, px = P.x - cam, cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T), C = P.crouch, M = P.mount;
+  // his crouch: down (24 a second), then held, breathing and looking back (12 a second, back and forth); sprung, it runs on through to the spring
+  if (C) { C.in = Math.min(1, C.in + .1);
+    if (!C.go) { if (C.i < 20) C.i = Math.min(20, C.i + .4); else { C.h += .2; const n = 49, q = C.h % (2 * n); C.i = 21 + (q < n ? q : 2 * n - q); } }
+    else if (C.i < 70) C.i = Math.min(70, C.i + .8); else C.i += .4;
+    if (C.go && C.i >= CRH.length - 1) { P.crouch = null; P.mount = { t: 0 }; T.ret = 'mount'; T.pOn = true; } }
+  if (T.ret === 'come') { const d = px - MNT_X(T, cam); T.ru++; T.v = 1.3 * smooth(0, 80, T.ru) * clamp(d / 220); T.a += T.v;      // it rolls in and stops with its rear deck just past him
+    if (d < 2) { T.ret = 'wait'; T.v = 0; talk([[TIP, isTouch ? 'Touch the tank to jump on.' : 'Touch the tank (or the space bar) to jump on.', 'tankjump']]); } }
+  if (M) { if (M.t < 48) M.t += .2; else if (M.t < 80) M.t += .4; else { M.h = (M.h || 0) + .067; const n = MNT.length - 82, q = M.h % (2 * n); M.t = 81 + (q < n ? q : 2 * n - q); }
+    if (!M.grab && M.t >= 49) { M.grab = true; T.ret = 'ride'; T.ru = 0;      // he has hold of it: it rolls on, and the young man hops up after him
+      const p = G.pli; if (p && p.mode === 'tankrun') { p.mode = 'tankhop'; p.face = 1; p.h = { t: -20, x0: p.x - cam, f: .3 }; } }
+    P.x = MNT_X(T, cam) + cam; }
+  if (T.ret === 'ride') { T.ru++; T.v = 1.2 * smooth(0, 140, T.ru); T.a += T.v;
+    if (cx + W / 2 > DOOR0 - cam - 260) G.gateOpen = Math.min(.999, G.gateOpen + .008);      // the sentry opens the gate for it
     if (cx - W / 2 > DOOR0 - cam + 40 && !T.done) { T.done = true; finish(); } }      // in through the gate: the end
   const p = G.pli;
-  if (p && p.mode === 'tankrun') { p.face = P.face; const tx = P.x + 55; if (p.x > tx) p.x = Math.max(tx, p.x - 2); }
-  if (p && p.mode === 'tankhop') p.h.t = Math.min(40, p.h.t + 1);
+  if (p && p.mode === 'tankrun') { const tx = (G.auto ? P.x + 55 : TANK_DRUM + 40); p.face = p.x > tx + 1 ? -1 : 1; if (p.x > tx) p.x = Math.max(tx, p.x - 2.6); }
+  if (p && p.mode === 'tankhop') { p.h.t = Math.min(40, p.h.t + 1); if (p.h.t >= 40) T.dk = Math.min(1, T.dk + 1 / 30); }
 }
-function tankJump() {      // the touch: he hops up onto the rear deck, the young man after him
-  const T = G.tank; if (!T || T.ret !== 'wait') return; const cam = G.camDraw ?? G.cam;
-  T.ret = 'hop'; T.h = { t: 0, x0: P.x - cam, f: .62 }; T.dk = 0; T.pOn = true; G.ring = null; next(true); G.state = 'wait'; caption(TANK_NOW);
-  const p = G.pli; if (p && p.mode === 'tankrun') { p.mode = 'tankhop'; p.face = 1; p.h = { t: -14, x0: p.x - cam, f: .3 }; }
+function tankJump() {      // the touch: he springs out of hiding
+  const T = G.tank; if (!T || T.ret !== 'wait' || !P.crouch) return;
+  T.ret = 'spring'; P.crouch.go = true; G.ring = null; next(true); G.state = 'wait'; caption(TANK_NOW);
+}
+// his mount, drawn on the tank's deck, lifted as he comes up onto it so he lies on the deck's top (the video's block was a little lower)
+function drawMount(cam) {
+  const T = G.tank, M = P.mount; if (!T || !M || !MNT.ready) return false;
+  const lift = (GY - tankDeckY(T)) - MNT_DECK * CHR_K, u = smooth(52, 78, M.t), x = MNT_X(T, cam), jit = T.v > .05 ? Math.sin(G.t * 1.9) * .35 + Math.sin(G.t * .7) * .25 : 0;
+  const f = GATE_P && GATE_META ? gateFit() : null, hy = f ? f.y + GATE_META.hole[1] * f.k : GY - 236; ctx.save();      // into the gateway with the tank: cut off as it is
+  ctx.beginPath(); ctx.rect(-9999, -9999, DOOR0 - cam + 9999, 99999); ctx.rect(DOOR0 - cam, hy, DOOR1 - DOOR0, 9999); ctx.clip();
+  drawFrame(MNT[Math.min(MNT.length - 1, Math.floor(M.t))], MNT_META, x, GY - lift * u + jit * u, 1, 1); ctx.restore(); return true;
+}
+// two old oil drums by the road, in front of everything (he hides behind them)
+function drumPair(cam) {
+  const x0 = TANK_DRUM - cam; if (x0 < -120 || x0 > VW + 120) return;      // on his own road, drawn after him
+  const c = ctx, k = 1, w0 = warm(x0 / VW), col = css(mix(mix(mix(PAL.nearC, PAL.nearW, w0), [24, 20, 18], .7), [70, 52, 40], .12));      // dark, a breath of rust
+  for (const [dx, h, r] of [[-14, 1, 0], [36, .96, -.03]]) {
+    const w = 46 * k, hh = 66 * k * h, x = x0 + dx * k, y = GY + 6 * k;
+    c.save(); c.translate(x, y); c.rotate(r); c.fillStyle = col; c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(-w / 2, -hh); c.quadraticCurveTo(0, -hh - 5 * k, w / 2, -hh); c.lineTo(w / 2, 0); c.closePath(); c.fill();
+    c.fillStyle = css(mix(mix(PAL.nearC, PAL.nearW, w0), [24, 20, 18], .5)); for (const f of [.3, .68]) c.fillRect(-w / 2 - 1.5 * k, -hh * f - 2 * k, w + 3 * k, 3.4 * k);      // the two rolling hoops, standing proud
+    c.restore(); }
 }
 function drawTank(cam, pass) {
   const T = G.tank; if (!TANK_IM || !T || T.gone || !!T.road !== (pass === 'road')) return;
@@ -3639,7 +3689,8 @@ function drawWorld() {
       if (A.fk < 1) drawFrame(SNA[i], SNA_META, x, GY, -1, m * (A.fk < .5 ? 1 : 2 * (1 - A.fk))); if (A.fk > 0) drawFrame(SNA[i], SNA_META, x, GY, 1, m * (A.fk < .5 ? 2 * A.fk : 1)); }
     else { if (k < 1) drawFrame(f, SNT_META, SENTRY_X - cam, GY, -1, k < .5 ? 1 : 2 * (1 - k)); if (k > 0) drawFrame(f, SNT_META, SENTRY_X - cam, GY, 1, k < .5 ? 2 * k : 1); } }
   TALKM = talkMove(C);
-  figure(P.x, a => drawChristian(P.x - cam, P.y + 1, P.face, (G.train && G.train.pOn) || (G.tank && G.tank.pOn) ? 0 : a)); RIM = null; TALKM = null;
+  if (!(P.mount && drawMount(cam))) figure(P.x, a => drawChristian(P.x - cam, P.y + 1, P.crouch ? 1 : P.face, (G.train && G.train.pOn) || (G.tank && G.tank.pOn) ? 0 : a)); RIM = null; TALKM = null;
+  drumPair(cam);      // build 119: the old drums by the road, in front of him
   // birds in the air
   ctx.lineCap = 'round'; ctx.strokeStyle = css(mix(gcol[0], gcol[1], warm(.5)), .9);
   for (const f of G.flyers) {
@@ -4342,7 +4393,7 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
 (async function boot() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#5d6b80'; ctx.fillRect(0, 0, VW, VH);
   await new Promise(r => setTimeout(r, 30));
-  const chr = Promise.all([loadPack('christian-walk', CHR), loadPack('pilgrim-walk', PW).catch(() => {}), loadPack('pilgrim-run', PR).catch(() => {}), loadPack('pilgrim-start', PST).catch(() => {}), loadPack('pilgrim-turn', PTN).catch(() => {}), loadPack('christian-stand', STD), 
+  const chr = Promise.all([loadPack('christian-walk', CHR), loadPack('pilgrim-walk', PW).catch(() => {}), loadPack('pilgrim-crouch', CRH).catch(() => {}), loadPack('pilgrim-mount', MNT).catch(() => {}), loadPack('pilgrim-run', PR).catch(() => {}), loadPack('pilgrim-start', PST).catch(() => {}), loadPack('pilgrim-turn', PTN).catch(() => {}), loadPack('christian-stand', STD), 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
     // house and its row, the trees, his wife in the door) now loads before "Open the book" appears, not after
     Promise.resolve().then(() => { HOUSE = bakeTint(streetFront('h'), HOUSE_DEPTH, HOUSE_DETAIL); for (const key of ['b', 'c']) NB[key] = bakeTint(streetFront(key), HOUSE_DEPTH, HOUSE_DETAIL); buildRow(); }),      // build 13: city buildings drawn in code, not the cottage paintings
