@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 119 · Nov 28 2026</div>
+  <div id="build">build 120 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -920,13 +920,13 @@ const FIELD_END = 1650;      // where the wheat field ends and the street begins
 const TOWN_END = { 1: 5600, 2: 6600 }, FIELD2 = [6700, 9000];
 // build 71 (owner: "put a little space between [the lights] and gate so we get nice shot with tank"): the run ends and the two men stand 300 sooner (RUN_END was 7700, NEIGH_X 8350)
 // build 108 (owner: "put some space between two bad guys and barricade"): 500 sooner again (RUN_END was 7400, NEIGH_X 8050), so about 1900 of clear road lie between them and the barricade
-// build 119 (owner: "a little further down path. Drone should have been gone a few seconds before he sees them"): NEIGH_X 7850 (was 7550): the drone
+// build 120 (owner: "a little further down path. Drone should have been gone a few seconds before he sees them"): NEIGH_X 7850 (was 7550): the drone
 // leaves the screen about 3.5 s before the two men come into view
 const EVAN_X = 420, HOME_X = 2150, RUN_END = 6900, NEIGH_X = 7850, GATE_STOP = 9770, DOOR0 = 9855, DOOR1 = 10085, DOORM = 9970;      // build 494 (owner: "run a little farther before he stops (no houses in view) ... path thru a field indicating outskirts of town"): everything from his stop on is 1400 further      // build 110: the street after his house is 900 longer, so each line is said where it belongs while he runs, and the road from the neighbours to the gate 600 longer (owner: "need more space here for obstinate and pliable to catch up and narration to read")      // build 100: a 2.6 m gateway (88 units to a metre)      // build 91: the gateway is wider (was 7006 to 7120), so the painted gatehouse is bigger
 // SKIP AHEAD (owner, build 89: "is there a way to skip ahead to a moment?"): add ?at=NAME to the link. Each name starts
 // the level just before that moment, after Evangelist. (?x=N still works for any place on the road; ?level=2 starts
 // at the Slough of Despond.)
-const AT = { door: 1500, neighbours: 3950, obstinate: 7500, gate: 9600 };      // build 119: the two men 300 further on
+const AT = { door: 1500, neighbours: 3950, obstinate: 7500, gate: 9600 };      // build 120: the two men 300 further on
 let TEST_X = +(new URLSearchParams(location.search).get('x')) || AT[new URLSearchParams(location.search).get('at')] || 0, START_X = TEST_X || HOME_X - 280;   // he starts beside his own door; ?x=3600 starts further along, after Evangelist (for testing)
 // (build 472, owner: "if i play and then click worldly wise after completely level it should take me to start of level then, right?"):
 // a link's place (at=, x=, room=) is used by the FIRST level start only; then it is cleared from the address, so choosing a
@@ -2924,7 +2924,7 @@ function drawDrone(cam) {
 // picture (sources/tank: gen-tank.py, cut-tank.py; assets/tank.webp), no markings, gun level, toned to its level like the port: on its own
 // level between the rails and the fence (p .7), well behind him, at real scale (2.6 m high against a man's 1.8 m; 61 px a metre at p .7).
 // It waits past the drone and, as he comes, rolls slowly toward the town (about 5 km/h) with a little shudder and a low rumble made in code.
-const TANK_IN = 1050;      // build 119: how far ahead of him the tank starts when it follows the two men's scene
+const TANK_IN = 1050;      // build 120: how far ahead of him the tank starts when it follows the two men's scene
 const TANK = { a: 9650, p: .95, k: .289, gnd: 904, deck: [60, 330, 405], go: 8500, run: 380 }; let TANK_IM = null, TANK_SND = null;      // build 108 (owner: "The tank should roll by well before barricade"): it sets off as he reaches 8500 (was 9400), so it rolls out and stops by the barricade while he is still well back
 function bakeTank(im) { const out = {}; for (const [n, i] of [['cool', 0], ['warm', 1]]) { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(layerCol(TANK.p)[i], .8); q.fillRect(0, 0, im.width, im.height); out[n] = c; } return out; }
 function tankSound(v) {
@@ -2956,8 +2956,8 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   if (!TANK_IM) return; const T = G.tank || (G.tank = { a: TANK.a, go: false });
   // build 109 (owner: "The tank - how can you make it continue on and not come back"): it rolls out from behind the barricade's slope as he
   // reaches TANK.go, eases up to speed and keeps on toward the town, past him, and is gone once it is far behind (T.gone)
-  if (!T.go && !T.ret && G.neigh && G.obst && G.obst.mode === 'home' && G.state === 'play') { T.go = true; T.a = Math.min(T.a, P.x + TANK_IN); }      // build 119 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge
-  if (P.x > TANK.go) T.go = true;      // build 119 (owner: "after he leaves them tank should be shortly after"): it sets off as the scene with the two men ends
+  if (!T.go && !T.ret && G.neigh && G.obst && G.obst.mode === 'home' && G.state === 'play') { T.go = true; T.a = Math.min(T.a, P.x + TANK_IN); }      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge
+  if (P.x > TANK.go) T.go = true;
   if (T.ret) tankRide(T);
   else if (T.go && !T.gone) { T.ru = (T.ru || 0) + 1; T.v = 1.7 * smooth(0, 110, T.ru); T.a -= T.v; if (T.a < P.x - 2600) { T.gone = true; T.v = 0; } }
   tankSound(T.go && !T.gone ? (T.v > .05 ? .16 : .09) * (1 - smooth(250, 1300, Math.abs(T.a - P.x))) : 0);
