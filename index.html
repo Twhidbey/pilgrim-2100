@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 131 · Nov 28 2026</div>
+  <div id="build">build 132 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2367,11 +2367,13 @@ function people() {
   // standing pose dissolves in (st 0 = walking picture, 1 = standing picture); before he walks again it dissolves out.
   const rest = (w, meta) => meta.rest.includes(Math.floor(w.anim ?? meta.rest[0]) % meta.frames);
   // build 124 (owner: big man walks back past him): going home he stops a moment beside the traveler (o.pz ticks), silent, then walks on
-  if (o && o.mode === 'home' && !o.paused && !o.stopping && o.x - P.x < -30) o.stopping = true;      // just past him, at his back: he finishes his stride and stops
-  if (o && o.stopping && rest(o, obsSet()[1])) { o.stopping = false; o.paused = true; o.pz = 130; }
-  if (o && o.pz > 0) { o.pz--; if (!o.pz) o.passed = true; }
+  // build 132 (owner: "stop right in front of him instead of behind"): he stops a step in front of him, face to face, then walks on past (at walk frame 7, his other feet-together pose, half a stride sooner than rest frame 23)
+  if (o && o.mode === 'home' && !o.paused && !o.stopping && o.x - P.x < 110) o.stopping = true;      // a step in front of him: he finishes his stride and stops
+  if (o && o.stopping && (rest(o, obsSet()[1]) || Math.floor(o.anim) % obsSet()[1].frames === 7)) { o.stopping = false; o.paused = true; o.pz = 130; }
+  if (o && o.pz > 0) o.pz--;
+  if (o && o.paused && !o.passed && !(o.pz > 0) && o.x < P.x - 90) o.passed = true;      // he has walked on past him
   if (o && o.mode === 'home' && !o.paused && o.x < P.x - 260) { o.paused = o.passed = true; o.stopping = false; }      // (he never stopped)
-  if (o) o.st = clamp((o.st || 0) + ((o.mode === 'talk' || o.mode === 'block' || o.pz > 0) && rest(o, obsSet()[1]) && obsSet()[2] ? .035 : -.06));
+  if (o) o.st = clamp((o.st || 0) + ((o.mode === 'talk' || o.mode === 'block' || o.pz > 0) && (rest(o, obsSet()[1]) || o.pz > 0) && obsSet()[2] ? .035 : -.06));
   if (o && o.wait && !G.capQ.length && (G.t > (G.capEnd || 0) + 20 || G.cap <= 0)) { o.wait = false; o.mode = 'home'; }      // his last line said: now he turns for home
   if (o && o.mode === 'home') { o.face = -1; if (!(o.pz > 0) && o.st <= 0 && o.x > G.cam - 200) o.x -= obsSet()[1].vpx * CHR_K * .4; }      // his video's own walking pace (back to town)
   if (p && p.mode === 'home') { p.face = -1; if (p.st <= 0 && p.x > G.cam - 200) p.x -= pliSet()[1].vpx * CHR_K * .4; else if (p.x <= G.cam - 200) p.mode = 'gone'; }      // build 64: he stays behind with the big man
