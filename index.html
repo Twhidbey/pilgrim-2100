@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 117 · Nov 28 2026</div>
+  <div id="build">build 118 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3949,14 +3949,14 @@ function drawDream(c, u, fire) {
 // traced one (no Space Needle; sources/dream/skyline.png), then a video from it: the flash behind the towers at about 2 s, the fireball and
 // the cloud rising, the camera tilting up after it (sources/dream/blast.mp4, 10 s). Silent. The code-drawn dream stays as the fallback.
 const DREAMVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/dream.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=53'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
-const EYEVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=116';      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
+const EYEVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=118';      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
 // Build 37 (owner: "animation of eyes opening didn't work", on the iPhone): Safari may not load or play a video that is not in the
 // page, and plays one only after a touch. So both videos are put in the page (hidden, 1 px), and started and stopped once from the
 // touch that begins Level 1 (primeVids, called by start()); if the eyes still do not play, two stills cross-fade instead (EYESTILL:
 // the first and last frames of the clip, eyes shut and open).
 (() => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; for (const v of [DREAMVID, EYEVID]) if (v) { v.style.width = v.style.height = '1px'; box.appendChild(v); } (document.body || document.documentElement).appendChild(box); })();
 function primeVids() { for (const v of [DREAMVID, EYEVID]) if (v) { try { const pr = v.play(); if (pr && pr.then) pr.then(() => { if (!v.dataset.live) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) {} } }
-const EYESTILL = ['shut', 'open'].map(n => { const im = new Image(); im.src = 'assets/eyes-still-' + n + '.webp?v=116'; return im; });
+const EYESTILL = ['shut', 'open'].map(n => { const im = new Image(); im.src = 'assets/eyes-still-' + n + '.webp?v=118'; return im; });
 const WARMDARK_RGB = [24, 13, 10], WARMDARK = 'rgb(24,13,10)';      // build 116: the warm dark between the dream and his face
 function wakeEyes(then) {
   const ec = document.getElementById('eyes'); if (!ec) { setTimeout(then, 1700); return; }
@@ -3979,7 +3979,7 @@ function wakeEyes(then) {
   // build 57: where the window's reflection sits in each iris (the existing catchlight, up and left of the pupil; in the 960 x 540 clip the
   // pupils hold at (247, 383) and (675, 383) once open), its size, and how far the push goes in (the window then fills the picture)
   // build 98 (the night look, sources/eyes/look-night.py): the pupils hold at (265, 358) and (688, 357); the painted catchlights just up and left
-  const REFL = [[245, 347], [672, 344]], REFL_S = 17;
+  const REFL = [[246, 343], [674, 339]], REFL_S = 17;      // build 118: the moonlight video's catchlights (pupils at (263, 359) and (692, 354) once open)
   const WIN = document.createElement('canvas'), WM = document.createElement('canvas'); WIN.width = WIN.height = 96; WM.width = WM.height = 12;
   { const m = WM.getContext('2d'); m.fillStyle = '#fff'; m.fillRect(3, 3, 6, 6); }      // a soft square: drawn small, stretched up, so its edge is soft at any size
   const DROPS = Array.from({ length: 11 }, (_, i) => ({ x: 8 + ((i * 37) % 80), v: .03 + ((i * 13) % 7) / 220, o: (i * .37) % 1, l: 10 + (i * 7) % 18 }));
@@ -4028,7 +4028,7 @@ function wakeEyes(then) {
       const black = t < 1200 ? 1 - t / 1200 : k > 6100 ? cl((k - 6100) / 600) : 0;
       if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(X0, Y0, BW, BH); }
     }
-    if (!woke && t > T[1] + 3100) { woke = true; say(...WAKE); }      // build 58 (owner: "should be played as he stares with open eyes (starts right after eyes are open)")
+    if (!woke && t > T[1] + 3700) { woke = true; say(...WAKE); }      // build 58 (owner: "should be played as he stares with open eyes (starts right after eyes are open)")
     if (t > T[1] && vid) {
       if (!vidOn) { vidOn = true; vid.dataset.live = 1; const pr = vid.play(); if (pr && pr.catch) pr.catch(() => { still = true; }); }
       if (!still && t > T[1] + 900 && (vid.readyState < 2 || vid.currentTime < .05)) still = true;      // build 37: it will not play here: the stills instead
@@ -4037,7 +4037,7 @@ function wakeEyes(then) {
       const fadeIn = Math.min(1, (t - T[1]) / D.inn), pu = t > T[5] ? cl((t - T[5]) / D.out) : 0;
       // build 61 (owner, of the push into the eye: "don't like"): no push; the eyes go to black, then the street, as before build 57
       let src = null, op = 1, vtm = 0;
-      if (still && EYESTILL[0].complete && EYESTILL[0].naturalWidth) { op = ease(cl((t - T[1] - 2000) / 1000)); vtm = 2.6 + .8 * op; src = 'still'; }      // the eyes open where the clip opens them (build 51: 2 to 3 s)
+      if (still && EYESTILL[0].complete && EYESTILL[0].naturalWidth) { op = ease(cl((t - T[1] - 2400) / 1100)); vtm = 2.7 + .8 * op; src = 'still'; }      // the eyes open where the clip opens them (build 51: 2 to 3 s)
       else if (vid.readyState >= 2 && vid.videoWidth) { vtm = vid.currentTime; src = 'vid'; }
       if (src) {
         const sw = src === 'vid' ? vid.videoWidth : EYESTILL[0].naturalWidth, sh = src === 'vid' ? vid.videoHeight : EYESTILL[0].naturalHeight, sc = Math.max(BW / sw, BH / sh);
@@ -4046,7 +4046,8 @@ function wakeEyes(then) {
         if (src === 'vid') cover(vid, sw, sh);      // build 31: the whole picture, no band, no vignette
         else { cover(EYESTILL[0], sw, sh); if (op > 0 && EYESTILL[1].naturalWidth) { c.globalAlpha = fadeIn * op; cover(EYESTILL[1], sw, sh); } }
         // the window in each iris: fading in as the eyes open (video 2.6 to 3.4 s), gone with the eyes
-        const ra = ease(cl((vtm - 2.6) / .8)), win = winTex(t);
+        const blinkK = vtm < 5.98 || vtm > 7.0 ? 1 : vtm < 6.08 ? 1 - (vtm - 5.98) / .1 : vtm > 6.85 ? (vtm - 6.85) / .15 : 0;      // build 118: hidden while he blinks (clip 6.05 to 6.9 s)
+        const ra = ease(cl((vtm - 2.7) / .8)) * blinkK, win = winTex(t);
         for (const [ex, ey] of REFL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = REFL_S * k * sc;
           c.globalAlpha = ra * .6; c.globalCompositeOperation = 'screen';
