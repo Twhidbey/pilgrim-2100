@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 122 · Nov 28 2026</div>
+  <div id="build">build 123 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1653,6 +1653,15 @@ const FACE = [[PG, 'Open the gate.'], [SN, 'You deaf? Nobody goes out. Turn arou
 const TANK_WAIT = [[PG, 'Wait.']], TANK_NOW = [[PG, 'Now.']];
 const TRAIN_SEE = [[PG, 'A train. It\'s going out.']], TRAIN_RUN = [[YM, 'It\'s moving!'], [PG, 'Run.']], TRAIN_RUN1 = [[PG, 'Run.']];
 const GATE_ALL = [...FACE, ...SENTRY_STOP, ...GUARD_ASK, ...GUARD_ASK1, ...GUARD_YES, ...GUARD_NO, ...TANK_WAIT, ...TANK_NOW, ...TRAIN_SEE, ...TRAIN_RUN];
+// BUILD 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle when guy at gate threatens - that simplifies
+// level two significantly"): as the sentry says "That's far enough" he raises his rifle at them (SNA); the young man turns and goes back toward
+// the town (his walk, mode 'home') and is gone; the sentry lowers the rifle (the raise played back, then his standing loop); the traveler
+// faces the three ways alone, and Level 2 is always alone (slough.js).
+function youngFlees() {
+  const p = G.pli; if (p) { p.mode = 'home'; p.st = 1; p.face = -1; }
+  G.alone = true; try { localStorage.setItem('pp-alone', '1'); } catch (e) {}
+  G.state = 'wait'; later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; later(90, gateChoice); });
+}
 function gateChoice() {
   if (!G.hornFar) { G.hornFar = true; trainHorn(.025); }      // build 78: a train's horn, far off: the third way
   const L = { face: 'Confront the guard', guard: 'Ask the guard', tank: 'Wait for the tank', train: 'Jump the train' }, tried = G.gateTried || {};
@@ -1665,7 +1674,7 @@ function openGate(sneak) { G.state = 'wait'; G.gateOpening = { sneak }; }
 function gateTick() {
   G.hushA = (G.hushA || 0) + (((G.hushT || 0) > 0 ? 1 : 0) - (G.hushA || 0)) * .03; if (G.hushT > 0) G.hushT--;      // build 111: the hush as he faces the guard
   const A = G.sentryAim;      // build 115: the sentry's aim: he faces the gateway and keeps the rifle on them as they walk into it
-  if (A && SNA.ready) { A.t++; A.fk = clamp((A.fk ?? 0) + (A.face > 0 ? .07 : -.07)); }
+  if (A && SNA.ready) { A.t++; A.fk = clamp((A.fk ?? 0) + (A.face > 0 ? .07 : -.07)); if (A.dn != null && ++A.dn > (SNA_HOLD - SNA_FROM) / .3 + 14) G.sentryAim = null; }      // build 123: lowered, he stands again
   const o = G.gateOpening; if (!o) return;
   G.gateOpen = Math.min(1, G.gateOpen + .005);
   if (G.gateOpen >= 1) { G.gateOpening = null; gateOpened(); const go = () => { G.through = true; G.throughT = G.t; G.state = 'play'; G.idle = 0; caption(END); }; if (o.sneak) talk(TANK_NOW, go); else go(); }
@@ -2321,7 +2330,9 @@ function story() {
   if (!G.obst && !G.neigh && P.x > NEIGH_X - 700 && OBS.ready && PLI.ready) { G.obst = { x: NEIGH_X + 190, mode: 'block', st: 1, al: 0, face: -1 }; G.pli = { x: NEIGH_X + 275, mode: 'block', st: 1, al: 0, face: -1 }; }
   if (!G.neigh && G.obst && P.x > NEIGH_X && G.state === 'play' && !saying()) { G.neigh = true; G.obst.mode = G.pli.mode = 'talk'; talk(NEIGH_CALL, () => offer('neigh', 'Nothing you\'d want. It\'s all going to burn.', 'Let me pass.')); }
   if (!G.gateSeen && P.x > GATE_STOP && (!G.tank || !G.tank.go || G.tank.gone || G.tank.ret)) {      // build 119: not until the tank that came out of the gate has gone by
-    G.gateSeen = true; const w = G.alone ? GATE_ALONE : GATEWORDS; const ask = () => talk(SENTRY_STOP, gateChoice); if (w.length) talk(w, ask); else ask(); }      // build 74: the sentry, then choice 6
+    G.gateSeen = true; const w = G.alone ? GATE_ALONE : GATEWORDS; const ask = () => { if (!G.alone && G.pli && G.pli.mode === 'follow') { G.sentryAim = { t: 0, face: -1, warn: true }; talk(SENTRY_STOP, youngFlees); } else talk(SENTRY_STOP, gateChoice); };
+    if (w.length) talk(w, ask); else ask(); }      // build 74: the sentry, then choice 6
+
   if (G.through && !G.leaving && P.x >= outX() - 1) { G.state = 'auto'; G.leaving = true; clearHint('walk'); }      // through the gate (the child walked him there): Pliable follows, then the end
   if (G.homeTo && P.x <= G.homeTo.to + 1) { const h = G.homeTo; G.homeTo = null; clearHint('walk'); h.then(); return; }
   if (G.homeTo && P.stand && G.idle === 150) hint('walk', 'Hold to walk back toward home.');
@@ -3684,7 +3695,8 @@ function drawWorld() {
   // build 74: the sentry beyond the gate, facing the town; for the tank he turns to watch it go out (a short dissolve to his mirror)
   if (SNT.ready && SENTRY_X - cam < VW + 120) { TALKM = talkMove(SN); const L = SNT.length, t = G.t * .133 % (2 * L - 2), f = SNT[Math.floor(t < L ? t : 2 * L - 2 - t)]; G.sentryTw = Math.min(1, (G.sentryTw || 0) + (G.sentryAway ? .04 : 0)); const k = G.sentryTw;
     const A = G.sentryAim && SNA.ready ? G.sentryAim : null;      // build 115: he raises the rifle at the video's pace (12 pictures a second), then holds it, breathing (8 a second, back and forth), facing the gateway they walk into
-    if (A) { const r = SNA_FROM + A.t * .2, h = (A.t - (SNA_HOLD - SNA_FROM) / .2) * .133, n = SNA.length - SNA_HOLD, q = h % (2 * n - 2), i = r < SNA_HOLD ? Math.floor(r) : SNA_HOLD + Math.floor(q < n ? q : 2 * n - 2 - q), m = Math.min(1, A.t / 12), x = SENTRY_X - cam;
+    if (A) { const r = SNA_FROM + A.t * .2, h = (A.t - (SNA_HOLD - SNA_FROM) / .2) * .133, n = SNA.length - SNA_HOLD, q = h % (2 * n - 2), dn = A.dn ?? -1, rd = Math.min(r, SNA_HOLD - 1) - Math.max(0, dn) * .3,
+      i = dn >= 0 ? Math.max(SNA_FROM, Math.floor(rd)) : r < SNA_HOLD ? Math.floor(r) : SNA_HOLD + Math.floor(q < n ? q : 2 * n - 2 - q), m = dn >= 0 ? clamp(1 - (dn - (SNA_HOLD - SNA_FROM) / .3) / 14) : Math.min(1, A.t / 12), x = SENTRY_X - cam;      // build 123: lowered by the raise played back at a calmer pace, then his standing pose comes back
       if (m < 1) drawFrame(f, SNT_META, x, GY, -1, 1 - m);
       if (A.fk < 1) drawFrame(SNA[i], SNA_META, x, GY, -1, m * (A.fk < .5 ? 1 : 2 * (1 - A.fk))); if (A.fk > 0) drawFrame(SNA[i], SNA_META, x, GY, 1, m * (A.fk < .5 ? 2 * A.fk : 1)); }
     else { if (k < 1) drawFrame(f, SNT_META, SENTRY_X - cam, GY, -1, k < .5 ? 1 : 2 * (1 - k)); if (k > 0) drawFrame(f, SNT_META, SENTRY_X - cam, GY, 1, k < .5 ? 2 * k : 1); } }
