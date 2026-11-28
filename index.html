@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 123 · Nov 28 2026</div>
+  <div id="build">build 124 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1499,7 +1499,7 @@ async function say(who, txt) {
 }
 // fetch every line's recording quietly, in story order, while the child is already playing
 async function fetchVoices() {
-  const all = [...INTRO, ...TV_NEWS, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_GO, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
+  const all = [...INTRO, ...TV_NEWS, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
   for (const [who, txt] of all) { if (who === TIP) continue; const v = vox(who, txt); await v.raw; await voxBuf(v); }
 }
 function caption(arr) { for (const l of arr) G.capQ.push(l); }
@@ -1596,8 +1596,10 @@ const FETCH = [];      // build 27: no narrator
 // BUILD 64: SCENE 5 REWRITTEN (owner: "them in front of him stopping him (ominously) ... they aren't friends but potential hooligans"; the pilgrim
 // "not snarky, just man of few words"; approved in the script app). Two strangers stand in his way in the port; choice 4; the big man waves him
 // on and walks back to town; choice 5 decides whether the young man comes (only "Do you see that light?" brings him).
-const NEIGH_CALL = [[BM, 'Where you running to?'], [PG, 'Out of this forsaken place.'], [BM, 'Nobody goes out. Not past us.'], [YM, 'What\'s in the pack?']];
-const NEIGH_BURN = [[PG, 'Nothing you\'d want. It\'s all going to burn.'], [BM, 'Burn?'], [PG, 'All of it.']], NEIGH_HOME = [[PG, 'Let me pass.'], [BM, 'Or what?']];
+const NEIGH_CALL = [[BM, 'Where you running to?'], [PG, 'Out of this forsaken place.'], [BM, 'Nobody goes out. Not past us.'], [YM, 'What\'s in the pack?'],
+  [PG, 'Nothing of yours.'], [BM, 'Out here, everything\'s ours.'], [YM, 'Open it.']];      // build 124 (owner: "a little more back and forth before moving on- think tense standoff before they decide he's not worth the trouble"): three lines more, then a long silence before the choice
+const NEIGH_BURN = [[PG, 'Nothing you\'d want. It\'s all going to burn.'], [BM, 'Burn?'], [PG, 'All of it.'], [YM, 'He\'s crazy.']], NEIGH_HOME = [[PG, 'Let me pass.'], [BM, 'Or what?']];
+const NEIGH_WALK = [[PG, 'I\'m just walking.']], NEIGH_WORTH = [[YM, 'He\'s got nothing. He\'s not worth it.']];      // build 124: after "Or what?" a long pause (owner: "Or what? *long pause* I'm just walking")
 const NEIGH_GO = [[BM, 'You\'re out of your mind. Go on, then. Get out of here.']], YOUNG_ASK = [[YM, 'Where would you even go?']];
 const YOUNG_LIGHT = [[PG, 'Do you see that light?']], YOUNG_AWAY = [[PG, 'Away from here.'], [YM, 'That\'s not a place.']];
 const NEIGH = [
@@ -1823,7 +1825,11 @@ function pick(home) {
   const kind = G.choiceKind;
   if (kind === 'neigh') {      // build 64: choice 4; a long look, the big man waves him on and walks back to town, then the young man asks
     choiceEl.className = ''; document.body.classList.remove('talking'); G.choiceKind = null;
-    talk(home === true ? NEIGH_BURN : NEIGH_HOME, () => { G.state = 'wait'; later(home === true ? 110 : 170, () => talk(NEIGH_GO, () => { G.obst.mode = 'home'; G.state = 'wait'; later(70, () => talk(YOUNG_ASK, () => offer('young', 'Do you see that light?', 'Away from here.', '(say nothing)'))); })); });
+    // build 124: the standoff runs longer: (burn) "He's crazy." or (pass) a long pause, "I'm just walking."; a long look; the young man: "He's got
+    // nothing. He's not worth it."; the big man waves him on and walks back toward town, stopping a moment beside him, silent; once he has passed, the young man asks
+    const look = () => { G.state = 'wait'; later(110, () => talk(NEIGH_WORTH, () => { G.state = 'wait'; later(60, () => talk(NEIGH_GO, () => { G.obst.mode = 'home'; G.state = 'wait';
+      const ask = () => G.obst.passed ? talk(YOUNG_ASK, () => offer('young', 'Do you see that light?', 'Away from here.', '(say nothing)')) : later(15, ask); later(70, ask); })); })); };
+    talk(home === true ? NEIGH_BURN : NEIGH_HOME, () => { if (home === true) return look(); G.state = 'wait'; later(210, () => talk(NEIGH_WALK, look)); });
     return;
   }
   if (kind === 'gate') {      // build 74: choice 6, the way through the barricade
@@ -2328,7 +2334,7 @@ function story() {
   if (G.runZone && P.x > RUN_END) { G.runZone = false; caption(FETCH); }      // by now he is a good way off, and walks
   // build 64: the two strangers are already standing in his way when he comes; they fade in out of the dark between the containers
   if (!G.obst && !G.neigh && P.x > NEIGH_X - 700 && OBS.ready && PLI.ready) { G.obst = { x: NEIGH_X + 190, mode: 'block', st: 1, al: 0, face: -1 }; G.pli = { x: NEIGH_X + 275, mode: 'block', st: 1, al: 0, face: -1 }; }
-  if (!G.neigh && G.obst && P.x > NEIGH_X && G.state === 'play' && !saying()) { G.neigh = true; G.obst.mode = G.pli.mode = 'talk'; talk(NEIGH_CALL, () => offer('neigh', 'Nothing you\'d want. It\'s all going to burn.', 'Let me pass.')); }
+  if (!G.neigh && G.obst && P.x > NEIGH_X && G.state === 'play' && !saying()) { G.neigh = true; G.obst.mode = G.pli.mode = 'talk'; talk(NEIGH_CALL, () => { G.state = 'wait'; later(150, () => offer('neigh', 'Nothing you\'d want. It\'s all going to burn.', 'Let me pass.')); }); }      // build 124: "Open it.", then a long silence
   if (!G.gateSeen && P.x > GATE_STOP && (!G.tank || !G.tank.go || G.tank.gone || G.tank.ret)) {      // build 119: not until the tank that came out of the gate has gone by
     G.gateSeen = true; const w = G.alone ? GATE_ALONE : GATEWORDS; const ask = () => { if (!G.alone && G.pli && G.pli.mode === 'follow') { G.sentryAim = { t: 0, face: -1, warn: true }; talk(SENTRY_STOP, youngFlees); } else talk(SENTRY_STOP, gateChoice); };
     if (w.length) talk(w, ask); else ask(); }      // build 74: the sentry, then choice 6
@@ -2351,9 +2357,14 @@ function people() {
   // Standing (owner: they should stand while talking, not freeze mid-stride): once a walker has come to rest, his painted
   // standing pose dissolves in (st 0 = walking picture, 1 = standing picture); before he walks again it dissolves out.
   const rest = (w, meta) => meta.rest.includes(Math.floor(w.anim ?? meta.rest[0]) % meta.frames);
-  if (o) o.st = clamp((o.st || 0) + ((o.mode === 'talk' || o.mode === 'block') && rest(o, obsSet()[1]) && obsSet()[2] ? .035 : -.06));
+  // build 124 (owner: big man walks back past him): going home he stops a moment beside the traveler (o.pz ticks), silent, then walks on
+  if (o && o.mode === 'home' && !o.paused && !o.stopping && o.x - P.x < -30) o.stopping = true;      // just past him, at his back: he finishes his stride and stops
+  if (o && o.stopping && rest(o, obsSet()[1])) { o.stopping = false; o.paused = true; o.pz = 130; }
+  if (o && o.pz > 0) { o.pz--; if (!o.pz) o.passed = true; }
+  if (o && o.mode === 'home' && !o.paused && o.x < P.x - 260) { o.paused = o.passed = true; o.stopping = false; }      // (he never stopped)
+  if (o) o.st = clamp((o.st || 0) + ((o.mode === 'talk' || o.mode === 'block' || o.pz > 0) && rest(o, obsSet()[1]) && obsSet()[2] ? .035 : -.06));
   if (o && o.wait && !G.capQ.length && (G.t > (G.capEnd || 0) + 20 || G.cap <= 0)) { o.wait = false; o.mode = 'home'; }      // his last line said: now he turns for home
-  if (o && o.mode === 'home') { o.face = -1; if (o.st <= 0 && o.x > G.cam - 200) o.x -= obsSet()[1].vpx * CHR_K * .4; }      // his video's own walking pace (back to town)
+  if (o && o.mode === 'home') { o.face = -1; if (!(o.pz > 0) && o.st <= 0 && o.x > G.cam - 200) o.x -= obsSet()[1].vpx * CHR_K * .4; }      // his video's own walking pace (back to town)
   if (p && p.mode === 'home') { p.face = -1; if (p.st <= 0 && p.x > G.cam - 200) p.x -= pliSet()[1].vpx * CHR_K * .4; else if (p.x <= G.cam - 200) p.mode = 'gone'; }      // build 64: he stays behind with the big man
   if (p && p.mode === 'follow') p.face = 1;
   if (G.leaving && (!p || p.mode !== 'follow')) { G.leaving = false; finish(); }      // build 64: through the gate alone
