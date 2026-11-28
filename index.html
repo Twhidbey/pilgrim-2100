@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 134 · Nov 28 2026</div>
+  <div id="build">build 135 · Nov 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3432,6 +3432,22 @@ const WALL_TOP = 112;
 // sheets of corrugated metal, long banners hung along it (blank: no words, no country's colours). The gate: the same
 // barricade on either side of an opening framed by two scaffold poles with a banner strung across above it, and flags on
 // poles standing up out of the barricade. Grey pictures; baked like the paintings (bakeTint).
+// BUILD 135 (owner: "Can flags flap slightly (without video generating)"): the two flags' cloth stirs a little in the wind: a slow wave
+// runs out from the pole along it, stronger toward the free end (A, a twentieth of its width). FLAG_N shapes of one loop are baked once,
+// tinted like the barricade (bakeTint), and drawn over the gate's picture in turn (gatePainted), one loop in about 3.5 s.
+const FLAGS = [[150, 250, 62, -1], [500, 190, 70, 1]], FLAG_N = 24;      // [pole x, top, width, sag] in the gate picture's units
+let FLAG_P = null;
+function flagCloth(c, x, top, w, wave, ph) {
+  const A = w * .05, off = (px, py) => { const u = clamp((px - x) / w); return [px - A * .25 * u * (1 - Math.cos(u * 6.6 - ph)), py + A * u * Math.sin(u * 6.6 - ph)]; };
+  const Q = (a, b, d) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12, s = 1 - t; pts.push(off(s * s * a[0] + 2 * s * t * b[0] + t * t * d[0], s * s * a[1] + 2 * s * t * b[1] + t * t * d[1])); } return pts; };
+  const fillPts = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.fill(); };
+  fillPts([...Q([x + 2, top + 4], [x + w * .5, top + 4 + 10 * wave], [x + w, top + 10]), ...Q([x + w, top + 10], [x + w * .8, top + w * .45], [x + w * .9, top + w * .72]), ...Q([x + w * .9, top + w * .72], [x + w * .45, top + w * .62 + 10 * wave], [x + 2, top + w * .66])], '#6e6e6e');
+  fillPts([...Q([x + 2, top + w * .33], [x + w * .5, top + w * .3 + 8 * wave], [x + w * .86, top + w * .4]), ...Q([x + w * .85, top + w * .52], [x + w * .45, top + w * .45 + 8 * wave], [x + 2, top + w * .5])], '#8a8a8a');      // a band of a second tone
+}
+function bakeFlags() {
+  FLAG_P = FLAGS.map(([x, top, w, wave]) => { const ox = x - 4, oy = top - 12, cw = Math.ceil(w + 16), ch = Math.ceil(w * .9 + 24);
+    return { ox, oy, cw, ch, f: Array.from({ length: FLAG_N }, (_, k) => { const cv = mk(cw, ch), g = cv.getContext('2d'); g.translate(-ox, -oy); flagCloth(g, x, top, w, wave, k / FLAG_N * 6.2832); return bakeTint(cv, .42, .4); }) }; });
+}
 function barricade() {
   const Rb = rng(1500), r = (a, b) => a + (b - a) * Rb();
   const body = (c, x0, x1, top, bot, seed, wire = true) => {      // a stretch of barricade from x0 to x1, its top near 'top', standing on 'bot'
@@ -3458,11 +3474,7 @@ function barricade() {
   for (const x of [h0 - 12, h1]) { c.fillRect(x, 330, 12, 370); c.fillRect(x - 3, 326, 18, 6); }      // two scaffold poles framing the way through
   c.fillStyle = '#a4a4a4'; c.beginPath(); c.moveTo(h0 - 6, 352); c.quadraticCurveTo((h0 + h1) / 2, 362, h1 + 6, 352); c.lineTo(h1 + 6, 412); c.quadraticCurveTo((h0 + h1) / 2, 420, h0 - 6, 412); c.fill();      // the banner across, blank
   c.fillStyle = '#808080'; c.fillRect(h0 + 10, 380, h1 - h0 - 20, 3);
-  for (const [x, top, w, wave] of [[150, 250, 62, -1], [500, 190, 70, 1]]) {      // flags on poles, plain, hanging in the rain (build 128: two, was four)
-    c.fillStyle = '#545454'; c.fillRect(x - 2.5, top, 5, 480 - top);
-    c.fillStyle = '#6e6e6e'; c.beginPath(); c.moveTo(x + 2, top + 4); c.quadraticCurveTo(x + w * .5, top + 4 + 10 * wave, x + w, top + 10); c.quadraticCurveTo(x + w * .8, top + w * .45, x + w * .9, top + w * .72); c.quadraticCurveTo(x + w * .45, top + w * .62 + 10 * wave, x + 2, top + w * .66); c.fill();
-    c.fillStyle = '#8a8a8a'; c.beginPath(); c.moveTo(x + 2, top + w * .33); c.quadraticCurveTo(x + w * .5, top + w * .3 + 8 * wave, x + w * .86, top + w * .4); c.lineTo(x + w * .85, top + w * .52); c.quadraticCurveTo(x + w * .45, top + w * .45 + 8 * wave, x + 2, top + w * .5); c.fill();      // a band of a second tone
-  }
+  for (const [x, top] of FLAGS) { c.fillStyle = '#545454'; c.fillRect(x - 2.5, top, 5, 480 - top); }      // flags on poles (build 128: two, was four); build 135: the cloth is drawn apart, so it can stir (flagCloth)
   return { gate, wall };
 }
 function wallTop(B) {
@@ -3500,6 +3512,9 @@ function gatePainted() {
   for (let x = f.x + f.w - 14; x < LEVEL_W + 80; x += ww - 1, n++) if (x < cam + VW + 40 && x + ww > cam - 40) both(WALL_P, x, GY + 2 - wh, ww, wh, n % 2);
   c.restore();
   both(GATE_P, f.x, f.y, f.w, f.h, false);
+  if (FLAG_P) FLAG_P.forEach((F, j) => {      // build 135: the cloth, stirring (each flag at its own place in the loop)
+    const k = Math.floor(G.t / 8.75 + j * 9) % FLAG_N, B = F.f[k], x = f.x + F.ox * f.k, y = f.y + F.oy * f.k, w = F.cw * f.k, h = F.ch * f.k, wm = warm((x + w / 2 - cam) / VW), a = c.globalAlpha;
+    c.drawImage(B.cool, x, y, w, h); if (wm > .01) { c.globalAlpha = a * wm; c.drawImage(B.warm, x, y, w, h); c.globalAlpha = a; } });
 }
 function gate() {                          // the city gate: two towers and an arch, a little paler than the road so Christian shows against it
   if (GATE_P && WALL_P && GATE_META && WALL_META) { gatePainted(); return; }
@@ -4530,7 +4545,7 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
   // the weeping (second opening line) is no longer waited for before "Open the book": a third less to fetch first.
   // If it is not ready by its line he simply stands (WEEP.ready is checked there).
   loadPack('christian-weep', WEEP).catch(() => {}).then(() => loadPack('christian-turn', TURN)).then(() => bookLoaded('TURN')).catch(() => {}).then(nbLoad);
-  Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS), loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); }), ...['a', 'b', 'c'].map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...['a', 'b', 'c'].map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), loadPack('christian-run-plain', RUNP)]))
+  Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS), loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); bakeFlags(); }), ...['a', 'b', 'c'].map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...['a', 'b', 'c'].map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), loadPack('christian-run-plain', RUNP)]))
     .then(() => Promise.all([loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('tank.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]));
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
