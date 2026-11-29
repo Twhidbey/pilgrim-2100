@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 137 · Nov 29 2026</div>
+  <div id="build">build 138 · Nov 29 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1441,7 +1441,7 @@ function talk(arr, then) {
 }
 function show() {
   const [who, txt, act, fn] = lines[li];
-  G.act = act || null; G.actT = 0; G.autoT = 0; G.ring = null; dMore.textContent = '';
+  G.act = act || null; G.actT = 0; G.autoT = 0; G.autoWait = false; G.lineEnd = who === TIP || muted ? 0 : G.t + 360; G.ring = null; dMore.textContent = '';      // build 138: lineEnd, when its voice will have finished (6 s at most while it loads)
   // No skipping by accident: a line cannot be tapped away until it has been spoken (say() sets the real length once the
   // recording starts; without a recording, a short reading time). (build 330, owner: "take it out": no "tap ▸" any more; a spoken line moves on by itself, a tap still moves it on sooner, and the corner shows only the gold prompts for acts.)
   // A line already heard once (walking again) can be tapped straight through.
@@ -1493,9 +1493,11 @@ function talkMove(who) {
 }
 function hush() { sayN++; SPK = null; if (voxSrc) { try { voxSrc.stop(); } catch (e) {} voxSrc = null; } }
 async function say(who, txt) {
-  hush(); if (!audio()) return;
+  const mine = () => G.state === 'dialog' && G.guardKey === who + '|' + txt;
+  hush(); if (!audio()) { if (mine()) G.lineEnd = 0; return; }
   const me = sayN, buf = await voxBuf(vox(who, txt));
-  if (!buf || me !== sayN) return;
+  if (!buf || me !== sayN) { if (!buf && me === sayN && mine()) G.lineEnd = 0; return; }
+  if (mine()) G.lineEnd = G.t + Math.ceil(buf.duration * 60);      // build 138
   SPK = { who, t0: AC.currentTime, env: voiceEnv(buf) };
   voxSrc = AC.createBufferSource(); voxSrc.buffer = buf; voxSrc.connect(who === C || who === N ? CLEAR : VOICEG); voxSrc.start();      // Christian and the storyteller stay clear when his fingers are in his ears
   if (G.cap > 0) { G.cap = Math.max(G.cap, Math.ceil(buf.duration * 60) + 50); G.capEnd = G.t + Math.ceil(buf.duration * 60); }     // words said while walking stay until they have been spoken
@@ -2320,7 +2322,11 @@ function gateOpened() {
 function update() {
   G.t++;
   musTick(); sfxTick();
-  if (G.guard > 0 && --G.guard === 0 && G.state === 'dialog') { dlg.classList.remove('wait'); HEARD.add(G.guardKey); if (!G.act) G.autoT = 30; }      // build 175, owner: quicker hand-offs (was 75: 1.25 s)
+  if (G.guard > 0 && --G.guard === 0 && G.state === 'dialog') { dlg.classList.remove('wait'); HEARD.add(G.guardKey); if (!G.act) G.autoWait = true; }      // build 175, owner: quicker hand-offs (was 75: 1.25 s)
+  // build 138 (owner: "Dialogue jumped the last time I played walking up and talking to Phillip"): a line heard before can be tapped past at
+  // once, but it moved on BY ITSELF after 0.8 s too, cutting the voice off mid-line (Phillip's lines on a second visit in one sitting). Now a
+  // line moves on by itself only once its voice has finished (lineEnd; set when the recording starts, 6 s at most while it is still loading).
+  if (G.autoWait && G.state === 'dialog' && !G.act && G.t >= (G.lineEnd || 0)) { G.autoWait = false; G.autoT = 30; }
   // LESS TAPPING (owner, build 73: "there's a lot of click thru text"): a line moves on by itself a moment after it has
   // been spoken; a tap still moves it on sooner. Lines that ask the child to do something wait as before.
   if (G.autoT > 0 && --G.autoT === 0 && G.state === 'dialog' && !G.act) next();
