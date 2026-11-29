@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 141 · Nov 29 2026</div>
+  <div id="build">build 142 · Nov 29 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3597,12 +3597,16 @@ function birdSit(c, x, y, s, f) {
 // core stays hidden behind them: a far light is never drawn in front of a near thing); it never washes the road
 // build 139: the far light past the right edge: its glow comes in from the right, above the ground, drawn with the other shining things
 function edgeGlow() {
-  const l = lightPos(), off = clamp((l.x - VW + 20) / 100);      // build 141: kept at the gate too (it no longer fades as the camera draws back) if (off <= 0) return;
-  const R = 560 + 140 * G.flare, a = Math.min(1, off * (.85 + .3 * G.flare) * (1 - .3 * G.gloom));      // build 140: white (the far light is white in Level 1); .42, the dawn's own glow now adds at the same place
+  const l = lightPos(), off = clamp((l.x - VW + 20) / 100); if (off <= 0) return;
+  // build 142 (owner: "The glow could basically be same across the level, maybe increasing just a little as we move left to right"): the dawn's own glow
+  // (warm(1), the gold at the right edge) grows toward the port and the gate, so this glow is strong while the dawn is faint and eases off as it grows,
+  // with a small rise along the road; both follow the camera smoothly. Measured on stills: the right edge's brightness then holds about level, rising a little.
+  const k = lerp(1.4, .45, smooth(.35, .66, warm(1))) + .15 * clamp(G.cam / PANG);
+  const R = 560 + 140 * G.flare, a = off * k * (1 + .35 * G.flare) * (1 - .3 * G.gloom), A = m => Math.min(1, a * m).toFixed(3);
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.globalCompositeOperation = 'screen';
   const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, R);
-  g.addColorStop(0, `rgba(255,253,248,${a})`); g.addColorStop(.15, `rgba(250,249,244,${a * .85})`); g.addColorStop(.35, `rgba(228,230,236,${a * .4})`); g.addColorStop(.65, `rgba(196,202,214,${a * .12})`); g.addColorStop(1, 'rgba(176,184,200,0)');
-  ctx.fillStyle = g; ctx.fillRect(l.x - R, l.y - R, 2 * R, GY - 40 - (l.y - R)); ctx.restore();      // build 141: the whole circle above the ground (a top cut at -60 showed as a hard edge when the camera drew back)
+  g.addColorStop(0, `rgba(255,253,248,${A(1)})`); g.addColorStop(.15, `rgba(250,249,244,${A(.85)})`); g.addColorStop(.35, `rgba(228,230,236,${A(.4)})`); g.addColorStop(.65, `rgba(196,202,214,${A(.12)})`); g.addColorStop(1, 'rgba(176,184,200,0)');
+  ctx.fillStyle = g; ctx.fillRect(l.x - R, l.y - R, 2 * R, GY - 40 - (l.y - R)); ctx.restore();      // the whole circle above the ground (build 141)
 }
 function lightThrough() {
   const l = lightPos(), near = Math.min(1, G.cam / PANG), r = (22 + 22 * near + G.got * .22 + G.flare * 26) * (1 - .55 * G.gloom), R = r * 6;
