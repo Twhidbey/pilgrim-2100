@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 136 · Nov 29 2026</div>
+  <div id="build">build 137 · Nov 29 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -280,7 +280,8 @@ const OBS_META={"ax": 95, "ground": 307, "frames": 32, "vpx": 6.0, "rest": [23]}
 // build 42: the big man and the young man of scene 5 as 2100 figures (sources/townsfolk: gen-man.py, video-walk.py), in Level 1 only; each stands
 // on his walk's feet-together frame (rest), so the dissolve from walking to standing never changes his legs. Level 2 keeps the old Pliable.
 // build 52 (owner): the big man muscular in a ball cap and puffy jacket, a pistol holstered; the young man in a beanie, a rifle slung on his back
-const BMW = [], BMW_META = {"ax": 132, "ground": 307, "frames": 36, "vpx": 5.4, "rest": [22]}, YMW = [], YMW_META = {"ax": 134, "ground": 304, "frames": 33, "vpx": 5.1, "rest": [0]};
+// build 137: ground 303 (was 307): measured against his standing picture, his walking pictures sat 3 to 5 units high, so each dissolve between them showed a double head
+const BMW = [], BMW_META = {"ax": 132, "ground": 303, "frames": 36, "vpx": 5.4, "rest": [22, 23, 6]}, YMW = [], YMW_META = {"ax": 134, "ground": 304, "frames": 33, "vpx": 5.1, "rest": [0]};
 // build 71 (owner: "they stand there half walking half standing awkwardly - can we make them just stand"): their standing
 // pictures are their videos' first frames (a real stand, video frame 0), not a walk frame
 const SNT = [], SNT_META = {"ax": 132, "ground": 303, "frames": 80};      // build 77: the sentry
@@ -2435,10 +2436,15 @@ function people() {
   const rest = (w, meta) => meta.rest.includes(Math.floor(w.anim ?? meta.rest[0]) % meta.frames);
   // build 124 (owner: big man walks back past him): going home he stops a moment beside the traveler (o.pz ticks), silent, then walks on
   // build 132 (owner: "stop right in front of him instead of behind"): he stops a step in front of him, face to face, then walks on past (at walk frame 7, his other feet-together pose, half a stride sooner than rest frame 23)
-  if (o && o.mode === 'home' && !o.paused && !o.stopping && o.x - P.x < 110) o.stopping = true;      // a step in front of him: he finishes his stride and stops
-  if (o && o.stopping && (rest(o, obsSet()[1]) || Math.floor(o.anim) % obsSet()[1].frames === 7)) { o.stopping = false; o.paused = true; o.pz = BMP.ready ? 45 : 130; }
+  // build 137 (owner: "The interaction with big bad guy is jittery - can you smooth transitions by making sure things are in right spot"): he no
+  // longer stops wherever his stride ends and then slides to the shove's spacing, nor treads on the spot while his standing picture comes in.
+  // Two strides out he picks the stop: walk frame 6 or 23 (his feet nearest together, nearest his standing picture), so many frames on that
+  // his steps, stretched or shortened a little (r), end exactly at P.x + BMP_GAP; there his legs hold still (rest) as he stands.
+  if (o && o.mode === 'home' && !o.paused && !o.stopping && o.x - P.x < 200) { const m = obsSet()[1], u = m.vpx * CHR_K, d = Math.max(1, o.x - P.x - BMP_GAP); let best = null;
+    for (const f of [6, 23]) for (let c = 0; c < 3; c++) { const k = ((f - Math.floor(o.anim ?? 0)) % m.frames + m.frames) % m.frames + c * m.frames - ((o.anim ?? 0) % 1); if (k < 3) continue; const r = k * u / d; if (!best || Math.abs(Math.log(r)) < Math.abs(Math.log(best.r))) best = { f, r }; }
+    o.stopping = { to: P.x + BMP_GAP, f: best.f, r: best.r }; }
+  if (o && o.stopping && o.x <= o.stopping.to + .01) { const m = obsSet()[1]; o.x = o.stopping.to; o.px = o.x; o.anim = Math.floor((o.anim ?? 0) / m.frames) * m.frames + o.stopping.f + .2; o.stopping = false; o.paused = true; o.pz = BMP.ready ? 45 : 130; }
   // build 133: standing, he closes the last few units to the video's spacing; then the shove (o.push counts ticks, 5 a picture: the video's 12 a second), his line with his hand on the chest, a beat, and on
-  if (o && o.paused && !o.pushed && o.pz > 0 && BMP.ready) o.x += (P.x + BMP_GAP - o.x) * .12;
   if (o && o.paused && !o.pushed && o.pz === 1 && BMP.ready) { o.pushed = true; o.push = 0; o.x = P.x + BMP_GAP; }
   if (o && o.push != null) { o.push++; const f = Math.floor(o.push / 5);
     if (f === BMP_SAY && o.push % 5 === 0) talk(NEIGH_SHOVE, () => { G.state = 'wait'; });
@@ -2448,7 +2454,7 @@ function people() {
   if (o && o.mode === 'home' && !o.paused && o.x < P.x - 260) { o.paused = o.passed = true; o.stopping = false; }      // (he never stopped)
   if (o) o.st = clamp((o.st || 0) + ((o.mode === 'talk' || o.mode === 'block' || o.pz > 0 || o.push != null) && (rest(o, obsSet()[1]) || o.pz > 0 || o.push != null) && obsSet()[2] ? .035 : -.06));
   if (o && o.wait && !G.capQ.length && (G.t > (G.capEnd || 0) + 20 || G.cap <= 0)) { o.wait = false; o.mode = 'home'; }      // his last line said: now he turns for home
-  if (o && o.mode === 'home') { o.face = -1; if (!(o.pz > 0) && o.push == null && o.st <= 0 && o.x > G.cam - 200) o.x -= obsSet()[1].vpx * CHR_K * .4; }      // his video's own walking pace (back to town)
+  if (o && o.mode === 'home') { o.face = -1; if (!(o.pz > 0) && o.push == null && o.st <= 0 && o.x > G.cam - 200) o.x = Math.max(o.stopping ? o.stopping.to : -1e9, o.x - obsSet()[1].vpx * CHR_K * .4); }      // his video's own walking pace (back to town)
   if (p && p.mode === 'home') { p.face = -1; if (p.st <= 0 && p.x > G.cam - 200) p.x -= pliSet()[1].vpx * CHR_K * .4; else if (p.x <= G.cam - 200) p.mode = 'gone'; }      // build 64: he stays behind with the big man
   if (p && p.mode === 'follow') p.face = 1;
   if (G.leaving && (!p || p.mode !== 'follow')) { G.leaving = false; finish(); }      // build 64: through the gate alone
@@ -2462,7 +2468,7 @@ function people() {
     p.st = clamp((p.st || 0) + (still && rest(p, pliSet()[1]) && pliSet()[2] ? .035 : -.06));
     if (p.mode === 'follow' && p.go && p.st <= 0) { const gap = (G.leaving ? outX() : P.x - 70) - p.x; p.x += Math.max(0, Math.min(gap, gap > 46 ? 2 : MAXV)); }
   }
-  if (o) { const m = obsSet()[1]; o.anim = stepAnim(o.anim ?? m.rest[0], Math.abs(o.x - (o.px ?? o.x)), m.vpx * CHR_K, m); o.px = o.x; }
+  if (o) { const m = obsSet()[1]; o.anim = stepAnim(o.anim ?? m.rest[0], Math.abs(o.x - (o.px ?? o.x)) * (o.stopping ? o.stopping.r : 1), m.vpx * CHR_K, m); o.px = o.x; }      // build 137: r, his last steps fitted to the stop
   if (p) { const m = pliSet()[1]; p.anim = stepAnim(p.anim ?? m.rest[0], Math.abs(p.x - (p.px ?? p.x)), m.vpx * CHR_K, m); p.px = p.x; }
 }
 // lights on the road: each sings its note as he reaches it, then drifts slowly up and away toward the far light and
