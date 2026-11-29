@@ -849,7 +849,7 @@ const SL = (() => {
         openAt().forEach((x, i) => { if (C2.x > x && !capsSaid.has(i)) { capsSaid.add(i); caption(OPEN_SETS[i][1]); } });
         // BUILD 98, SCENE 2: at the water's edge he stops; the road runs on under the flood, the posts out across it; a drone's hum
         // comes up behind them over the fields; then choice 1 (roadTick)
-        if (!nearSaid && C2.x >= ROAD_STOP - MAXV - 1 && !saying() && G.state === 'play' && C2.sd != null) { nearSaid = true; G.state = 'auto'; talk(alone ? NEAR_ALONE : NEAR_WITH, () => { G.state = 'auto'; roadT = 0; drone = { x: C2.x - 900, y: -250, ph: 'come', t: 0 }; }); }
+        if (!nearSaid && C2.x >= ROAD_STOP - MAXV - 1 && !saying() && G.state === 'play' && C2.sd != null) { nearSaid = true; G.state = 'auto'; talk(alone ? NEAR_ALONE : NEAR_WITH, () => { G.state = 'auto'; roadT = 0; drone = { x: C2.x - 900, y: -360, ph: 'come', t: 0 }; }); }
         if (C2.x >= FALL_X) { C2.stand = 0; C2.sd = null; C2.sp = null; ph = 'fall'; G.state = 'auto'; G.capQ.length = 0; C2.fallT = 0; C2.fy = C2.y; sfxS.fall(); clearHint('walk'); splash(C2.x, 13, 1.15); if (pli) splash(pli.x, 11, 1.1); for (const fx of [C2.x, pli ? pli.x : null]) if (fx != null) { fPush(fx, -3, 9); fPush(fx - 20, 2.4, 8); fPush(fx + 20, 2.4, 8); } }
         if (!G.walked && G.t > 400 && C2.x < START + 20) { G.walked = true; hint('walk', 'Hold to walk.'); }
         if (want) clearHint('walk');
@@ -1025,8 +1025,8 @@ const SL = (() => {
     if (ph !== 'plain' && ph !== 'on') drift += .07;      // the current: the old drums drift slowly by
     if (drone) { const D = drone; D.t++; let tx = D.x, ty = D.y;
       if (D.ph === 'over' && ph !== 'plain') { D.ph = 'leave'; D.t = 0; }
-      if (D.ph === 'come') { tx = C2.x - lerp(900, 560, smooth(0, 220, D.t)); ty = -260; }
-      else if (D.ph === 'over') { const u = smooth(HOME0 - 30, FALL_X, C2.x); tx = C2.x + lerp(-560, road === 'posts' ? 10 : -240, u); ty = lerp(-260, road === 'posts' ? -205 : -245, u); }
+      if (D.ph === 'come') { tx = C2.x - lerp(900, 560, smooth(0, 220, D.t)); ty = -360; }      // build 143 (owner): higher (was -260, over the posts -205)
+      else if (D.ph === 'over') { const u = smooth(HOME0 - 30, FALL_X, C2.x); tx = C2.x + lerp(-560, road === 'posts' ? 10 : -240, u); ty = lerp(-360, road === 'posts' ? -330 : -350, u); }
       if (D.ph === 'leave') { D.vx = Math.min(6, (D.vx > 0 ? D.vx : 1) + .05); D.x += D.vx; D.y -= .8; if (D.t > 320) drone = null; }
       else { const ox = D.x; D.x += (tx - D.x) * .06; D.y += (ty - D.y) * .05; D.vx = D.x - ox; }
       if (typeof droneSound === 'function') { const near = drone ? 1 - smooth(150, 1100, Math.abs(drone.x - C2.x)) : 0; droneSound(drone ? .025 + .11 * near : 0, 1 + Math.min(.25, Math.abs(D.vx || 0) * .03)); } }
@@ -1891,5 +1891,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, nd: nearDk, hw: help && help.w, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();

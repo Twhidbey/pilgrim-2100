@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 142 · Nov 29 2026</div>
+  <div id="build">build 143 · Nov 29 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3034,12 +3034,12 @@ function droneSound(v, pitch = 1) {
   DRONE_SND.os.forEach((o, i) => o.frequency.setTargetAtTime(DRONE_SND.f0[i] * pitch, t, .15));      // it whines higher as it speeds up
 }
 function droneTick() {
-  if (!G.drone) { if (P.x < DRONE_A || (TEST_X && TEST_X > DRONE_A)) return; G.drone = { ph: 'in', t: 0, rx: 760, ry: -310, f: -1, vx: 0 }; }
+  if (!G.drone) { if (P.x < DRONE_A || (TEST_X && TEST_X > DRONE_A)) return; G.drone = { ph: 'in', t: 0, rx: 760, ry: -430, f: -1, vx: 0 }; }
   const D = G.drone; if (D.ph === 'gone') return; D.t++;
   const rx0 = D.rx;
-  if (D.ph === 'in') { const u = Math.min(1, D.t / 170), e = 1 - Math.pow(1 - u, 3); D.rx = lerp(760, 18, e); D.ry = lerp(-310, -212, e); if (u >= 1) { D.ph = 'hover'; D.t = 0; } }
-  else if (D.ph === 'hover') { D.rx = 18 + Math.sin(D.t / 40) * 14; D.ry = -212 + Math.sin(D.t / 55) * 5; if (D.t > 200) { D.ph = 'out'; D.t = 0; } }
-  else if (D.ph === 'out') { const u = D.t / 190; D.rx = 18 + 900 * u * u; D.ry = -212 - 110 * u; if (u >= 1) { D.ph = 'gone'; droneSound(0); return; } }
+  if (D.ph === 'in') { const u = Math.min(1, D.t / 170), e = 1 - Math.pow(1 - u, 3); D.rx = lerp(760, 18, e); D.ry = lerp(-430, -350, e); if (u >= 1) { D.ph = 'hover'; D.t = 0; } }
+  else if (D.ph === 'hover') { D.rx = 18 + Math.sin(D.t / 40) * 14; D.ry = -350 + Math.sin(D.t / 55) * 5; if (D.t > 200) { D.ph = 'out'; D.t = 0; } }      // build 143 (owner: "make drone not fly so low over head, but stay pretty high"): was -212, about 60 over his head
+  else if (D.ph === 'out') { const u = D.t / 190; D.rx = 18 + 900 * u * u; D.ry = -350 - 110 * u; if (u >= 1) { D.ph = 'gone'; droneSound(0); return; } }
   D.vx = D.rx - rx0;
   D.f += ((D.ph === 'out' && D.t > 25 ? 1 : -1) - D.f) * .06;      // it faces him, then turns away to leave
   const near = 1 - smooth(120, 900, Math.abs(D.rx)); droneSound(.13 * near, 1 + Math.min(.25, Math.abs(D.vx) * .03));
@@ -4604,7 +4604,7 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="slough.js?v=86"></script>
+<script src="slough.js?v=87"></script>
 <script src="hill.js?v=662"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
