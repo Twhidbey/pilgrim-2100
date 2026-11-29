@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 140 · Nov 29 2026</div>
+  <div id="build">build 141 · Nov 29 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1356,11 +1356,13 @@ const held = () => { if (autoHeld()) return true; for (const t of downs.values()
 // the gatehouse is tall, so the light stands high in the open sky beside it.
 // build 139 (owner: "put light a glow on right side of screen (off screen) but we see glow so they're looking at it but we can't see it"; "It should be from when Phillip point"):
 // in Level 1 the far light hangs just past the right edge of the screen, a little lower, so only its glow comes in from the right where Phillip points and
-// where the young man is asked "Do you see that light?"; near the gate, as the camera draws back, it comes into view where it stood before (the gate's lerp) and the edge glow fades.
+// where the young man is asked "Do you see that light?"; (build 141: never seen, the gate included.)
 // The child touches the glow at the edge (LIGHT_EDGE) instead of the light.
 const lightOff = () => ({ x: VW + 75, y: 150 }), LIGHT_EDGE = 230;
-const lightPos = () => { const t = smooth(0, 1, (1 - (G.zoom || 1)) / (1 - ZOOM_GATE)), lc = Math.min(G.cam, OLD_W - VW), lo = lightOff(); return { x: lerp(lo.x,      /* build 102 (owner: "Light that Philip point out is kinda under menu button"): 760, was 880; build 124 (owner: "a little close to the overpass pillar"): 615, in the clear gap between the piers where Phillip points */  DOORM - lc + 600, t),      // build 96: past the old end (the train ride) the far light stays put, ahead
- y: lerp(lo.y, -330, t) - 90 * smooth(0, 1, G.sunUp || 0) }; };      // sunUp: once the gate is open it climbs a little higher (build 102)      // build 100: in the open sky to the right of the tall gatehouse
+// build 141 (owner, of the white dot above the gate at the end: "No you never see it - just white glow on right edge of screen"): the far light is NEVER seen in Level 1,
+// not even at the gate: it always stands just past the right edge (VW is widened while the camera is drawn back, so it stays past the edge there too).
+// (Before: lerped at the gate to DOORM - cam + 600, y -330, climbing 90 more once the gate opened (sunUp), builds 96 to 124: in the sky right of the gatehouse.)
+const lightPos = () => lightOff();
 
 function reset() {
   seed = 99; buildLevel(); for (const it of ROW) if (it.who) { it.on = false; it.open = 0; }      // build 51: no door opens
@@ -3595,12 +3597,12 @@ function birdSit(c, x, y, s, f) {
 // core stays hidden behind them: a far light is never drawn in front of a near thing); it never washes the road
 // build 139: the far light past the right edge: its glow comes in from the right, above the ground, drawn with the other shining things
 function edgeGlow() {
-  const l = lightPos(), off = clamp((l.x - VW + 20) / 100) * (1 - smooth(0, .3, (1 - (G.zoom || 1)) / (1 - ZOOM_GATE))); if (off <= 0) return;
-  const R = 560 + 140 * G.flare, a = off * (.42 + .2 * G.flare) * (1 - .3 * G.gloom);      // build 140: white (the far light is white in Level 1); .42, the dawn's own glow now adds at the same place
+  const l = lightPos(), off = clamp((l.x - VW + 20) / 100);      // build 141: kept at the gate too (it no longer fades as the camera draws back) if (off <= 0) return;
+  const R = 560 + 140 * G.flare, a = Math.min(1, off * (.85 + .3 * G.flare) * (1 - .3 * G.gloom));      // build 140: white (the far light is white in Level 1); .42, the dawn's own glow now adds at the same place
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.globalCompositeOperation = 'screen';
   const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, R);
   g.addColorStop(0, `rgba(255,253,248,${a})`); g.addColorStop(.15, `rgba(250,249,244,${a * .85})`); g.addColorStop(.35, `rgba(228,230,236,${a * .4})`); g.addColorStop(.65, `rgba(196,202,214,${a * .12})`); g.addColorStop(1, 'rgba(176,184,200,0)');
-  ctx.fillStyle = g; ctx.fillRect(l.x - R, -60, 2 * R, GY - 40 + 60); ctx.restore();
+  ctx.fillStyle = g; ctx.fillRect(l.x - R, l.y - R, 2 * R, GY - 40 - (l.y - R)); ctx.restore();      // build 141: the whole circle above the ground (a top cut at -60 showed as a hard edge when the camera drew back)
 }
 function lightThrough() {
   const l = lightPos(), near = Math.min(1, G.cam / PANG), r = (22 + 22 * near + G.got * .22 + G.flare * 26) * (1 - .55 * G.gloom), R = r * 6;
@@ -3837,6 +3839,7 @@ function drawWorld() {
   }
   ctx.restore();
   drawTank(cam, 'road');      // build 111: the tank way: the tank on the road, in front of the barricade, coming out of and going back in through the gate
+  edgeGlow();      // build 141: the far light past the right edge, laid over the scenery and BEHIND the people (drawn after them it washed the sentry pale at the edge); strong enough to come through the vignette
   // the people
   TALKM = talkMove(E);
   if (Math.abs(G.evan.x - cam - VW / 2) < VW) { const t = G.evan.pt ? (G.evan.pt < 239 ? G.evan.pt : 212 + 27 * (.5 + .5 * Math.sin(G.t / 50))) : G.evan.idle || 0; const pa = 1 - (G.phFade || 0);
@@ -3891,7 +3894,6 @@ function drawWorld() {
   // everything that shines, drawn last so it glows in the gloom
   ctx.globalCompositeOperation = 'screen';
   const dim = 1 - .7 * G.gloom;
-  edgeGlow();      // build 139: the far light past the right edge, with the other shining things (after the vignette, which would darken it at the edge)
   for (const l of LAMPS) if (l.lit && on(l.x, 60, 160)) { const a = Math.min(1, (G.t - l.lit) / 40) * lerp(1, .45, wAt(l.x)) * (.94 + .06 * Math.sin(G.t / 9 + l.x)); lampLight(l, a, cam); }
   for (const it of ROW) if (it.who && it.open > .02) { const sx = lineUp(it.a, LEVELS.home.par) - cam * LEVELS.home.par; if (sx > -200 && sx < VW + 200) glow(sx, LEVELS.home.base - 55, 170, .22 * it.open); }      // the glow of the neighbours' doors
   if (G.door > .02) glow(doorX(cam) + 3, LEVELS.home.base - 62, 260, .32 * G.door * lerp(1, .5, warm(doorX(cam) / VW)));   // the glow of home
