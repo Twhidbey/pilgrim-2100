@@ -19,6 +19,8 @@ window.HV = (() => {
     g.fillStyle = gr; g.fillRect(0, 0, S, S); return c;
   }
   const CORE = sprite([255, 253, 245], 1.6, 1), BODY = sprite([255, 228, 172], 1.8, .78), REACH = sprite([206, 212, 232], 2.2, .42);
+  // build 140 (owner, Level 1: "I like old dawn - maybe we just make light in the distance white"): opt.white, a white body and a paler silver reach, so the light stands apart from the gold dawn
+  const BODY_W = sprite([255, 251, 242], 1.8, .78), REACH_W = sprite([226, 231, 242], 2.2, .42);
   // how big each part is against the gold body's radius r: core about .9 r, body 1.5 r, the reach 4.4 r wide and 2.8 r high
   const K = { core: .42, body: 1.5, rw: 4.4, rh: 2.8 };
   // one breath: about 8 s at 60 ticks a second
@@ -29,8 +31,9 @@ window.HV = (() => {
     const p = opt.still ? 1 : breath(opt.t != null ? opt.t : (window.G ? G.t : 0)), R = r * p;
     const op = c.globalCompositeOperation, ga = c.globalAlpha;
     c.globalCompositeOperation = 'source-over';
-    c.globalAlpha = Math.min(1, a); c.drawImage(REACH, x - R * K.rw, y - R * K.rh, 2 * R * K.rw, 2 * R * K.rh);
-    c.globalAlpha = Math.min(1, a); c.drawImage(BODY, x - R * K.body, y - R * K.body, 2 * R * K.body, 2 * R * K.body);
+    const reach = opt.white ? REACH_W : REACH, body = opt.white ? BODY_W : BODY;
+    c.globalAlpha = Math.min(1, a); c.drawImage(reach, x - R * K.rw, y - R * K.rh, 2 * R * K.rw, 2 * R * K.rh);
+    c.globalAlpha = Math.min(1, a); c.drawImage(body, x - R * K.body, y - R * K.body, 2 * R * K.body, 2 * R * K.body);
     c.globalAlpha = Math.min(1, a * .95); c.drawImage(CORE, x - R * K.core * 2.2, y - R * K.core * 2.2, 4.4 * R * K.core, 4.4 * R * K.core);
     if (opt.dark) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a * .5); c.drawImage(CORE, x - R * K.core * 2, y - R * K.core * 2, 4 * R * K.core, 4 * R * K.core); }
     c.globalCompositeOperation = op; c.globalAlpha = ga;
