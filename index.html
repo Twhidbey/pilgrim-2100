@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 143 · Nov 29 2026</div>
+  <div id="build">build 144 · Nov 29 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1724,9 +1724,8 @@ function fenceGap() {
   c.fillStyle = SETC; c.fillRect(FENCE_A - 2, y1 - 4, 6, y0 - y1 + 4); c.fillRect(FENCE_B - 4, y1 - 4, 6, y0 - y1 + 4); c.fillRect(FENCE_A, y1, FENCE_B - FENCE_A, 4);
 }
 function gateChoice() {
-  if (!G.hornFar) { G.hornFar = true; trainHorn(.025); }      // build 78: a train's horn, far off: the third way
   const L = { face: 'Confront the guard', guard: 'Ask the guard', tank: 'Wait for the tank', train: 'Jump the train' }, tried = G.gateTried || {};
-  G.gateOpts = ['face', 'tank', 'train'].filter(k => !tried[k]);      // build 111 (owner): confront the guard (in place of asking him), the tank coming back, the train
+  G.gateOpts = ['face', 'tank'].filter(k => !tried[k]);      // build 111 (owner): confront the guard (in place of asking him), the tank coming back; build 144 (owner: "take the train option out"): no train (its code is kept, unused)
   if (G.gateOpts.length === 1) { G.choiceKind = 'gate'; G.state = 'choice'; pick(true); return; }      // build 110: alone, once the guard has said no, the train is the only way left: he takes it
   offer('gate', ...G.gateOpts.map(k => L[k]));
 }
@@ -3002,6 +3001,27 @@ function drawPort(cam) {
         if (kind === 'F2') for (const u of [0, .5]) cbox(c, x + 4 * k + u * (L - 8 * k), cy, (L - 8 * k) / 2 - 1.5, ch, boxCol(.6, x, a0 + i * 9 + u * 4, .24), al, u ? 1 : -1);
         else cbox(c, x + 4 * k, cy, L - 8 * k, ch, boxCol(.6, x, a0 + i * 9, .24), al, 1);
       } });
+    // build 144 (owner: "use the train image I gave you to make a more realistic locomotive and put it in the background rail yard"; the picture,
+    // a stock drawing kept only as a guide in sources/locomotive-reference.jpg): a six-axle diesel freight engine at the head of the string,
+    // its cab toward the gate, after the picture's shape and real size (22.3 m; 4.6 m to the cab roof; 1 m = 20 units here, so it stands a
+    // little above the containers on their flatcars, as in life), in our plain look: one faded rust colour, darker running gear, no markings
+    { const m = 20 * k, x = lineUp(a0, p) - cam * p + cars.length * (L + gap) + gap, Lm = 22.3; if (x < VW + 20 && x + Lm * m > -20) {
+      const col = mix(portCol(.64, x, .05), [176, 98, 50], .22), dk = portCol(.76, x, 0), win = mix(dk, [0, 0, 0], .25);
+      const R = (x0, y0, w, h, k2 = col, a2 = 1) => { c.fillStyle = css(k2, al * a2); c.fillRect(x + x0 * m, base - (y0 + h) * m, w * m, h * m); };
+      for (const tc of [3.9, Lm - 3.9]) { R(tc - 3.1, .55, 6.2, .55, dk); c.fillStyle = css(dk, al); for (const v of [-2, 0, 2]) { c.beginPath(); c.arc(x + (tc + v) * m, base - .52 * m, .5 * m, 0, 7); c.fill(); } }      // two three-axle trucks
+      R(7.6, .55, 7.1, .75, dk); R(9, .3, 4.2, .3, dk, .8);      // the fuel tank between them, and the air reservoirs under it
+      R(.35, 1.1, Lm - .7, .45, dk);      // the deep frame (the dark band under the walkway)
+      R(-.25, .8, .6, .3, dk); R(Lm - .35, .8, .6, .3, dk);      // the couplers
+      R(.55, 1.55, 6.3, 3.05); R(.55, 4.45, 6.3, .2, dk, .7);      // the rear: the radiator section, tallest of the hood, its dark top
+      R(6.85, 1.55, 4.2, 2.6); R(7.3, 4.15, .5, .35, dk);      // the middle of the hood, lower, and the exhaust stack
+      R(11.05, 1.55, 5.6, 2.85);      // the front of the hood
+      R(16.65, 1.55, 3.6, 3.05); R(16.55, 4.6, 3.8, .12, dk);      // the cab and its roof
+      c.fillStyle = css(col, al); c.beginPath(); c.moveTo(x + 20.25 * m, base - 1.55 * m); c.lineTo(x + 20.25 * m, base - 3.85 * m); c.lineTo(x + 21.05 * m, base - 3.75 * m); c.lineTo(x + 21.55 * m, base - 3.2 * m); c.lineTo(x + 21.6 * m, base - 1.55 * m); c.fill();      // the nose, sloping down from the cab's windscreen
+      R(17.15, 3.45, 1.45, .75, win); R(18.85, 3.45, .5, .75, win); R(20.35, 3.35, .45, .35, win);      // the cab windows, dark (no one in it)
+      R(1, 3.4, 5.4, .6, dk, .45); R(7.8, 3.35, 2.6, .45, dk, .4); R(11.5, 3.6, 2.4, .45, dk, .4); R(14.3, 3.6, .9, .45, dk, .4);      // the grilles and louvres, a shade darker
+      R(.1, 2.55, Lm - .2, .06, dk, .8); for (let u = .2; u < Lm - .1; u += 1.9) R(u, 1.55, .05, 1, dk, .7);      // the walkway handrail and its posts
+      R(-.05, .55, .35, 1.1, dk, .7); R(Lm - .3, .55, .35, 1.1, dk, .7);      // the end steps
+    } }
   }
   // the fence along the lane (p .88): posts, a top rail, the mesh as a faint veil
   { const p = .88, base = HORIZON + 140 * p, k = p, h = 120 * k, a0 = PORT_A, a1 = PORT_B - 260;
