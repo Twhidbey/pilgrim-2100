@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 138 · Nov 29 2026</div>
+  <div id="build">build 139 · Nov 29 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1353,8 +1353,13 @@ const held = () => { if (autoHeld()) return true; for (const t of downs.values()
 // camera draws back at the gate, the far light rises to stand above the gateway, in the sky over the gatehouse
 // (Evangelist: "Keep that light in your eye, and go straight up to it. Then you will see the gate."). Since build 100
 // the gatehouse is tall, so the light stands high in the open sky beside it.
-const lightPos = () => { const t = smooth(0, 1, (1 - (G.zoom || 1)) / (1 - ZOOM_GATE)), lc = Math.min(G.cam, OLD_W - VW); return { x: lerp(615 - lc * .02,      /* build 102 (owner: "Light that Philip point out is kinda under menu button"): 760, was 880; build 124 (owner: "a little close to the overpass pillar"): 615, in the clear gap between the piers where Phillip points */  DOORM - lc + 600, t),      // build 96: past the old end (the train ride) the far light stays put, ahead
- y: lerp(96, -330, t) - 90 * smooth(0, 1, G.sunUp || 0) }; };      // sunUp: once the gate is open it climbs a little higher (build 102)      // build 100: in the open sky to the right of the tall gatehouse
+// build 139 (owner: "put light a glow on right side of screen (off screen) but we see glow so they're looking at it but we can't see it"; "It should be from when Phillip point"):
+// in Level 1 the far light hangs just past the right edge of the screen, a little lower, so only its glow comes in from the right where Phillip points and
+// where the young man is asked "Do you see that light?"; near the gate, as the camera draws back, it comes into view where it stood before (the gate's lerp) and the edge glow fades.
+// The child touches the glow at the edge (LIGHT_EDGE) instead of the light.
+const lightOff = () => ({ x: VW + 75, y: 150 }), LIGHT_EDGE = 230;
+const lightPos = () => { const t = smooth(0, 1, (1 - (G.zoom || 1)) / (1 - ZOOM_GATE)), lc = Math.min(G.cam, OLD_W - VW), lo = lightOff(); return { x: lerp(lo.x,      /* build 102 (owner: "Light that Philip point out is kinda under menu button"): 760, was 880; build 124 (owner: "a little close to the overpass pillar"): 615, in the clear gap between the piers where Phillip points */  DOORM - lc + 600, t),      // build 96: past the old end (the train ride) the far light stays put, ahead
+ y: lerp(lo.y, -330, t) - 90 * smooth(0, 1, G.sunUp || 0) }; };      // sunUp: once the gate is open it climbs a little higher (build 102)      // build 100: in the open sky to the right of the tall gatehouse
 
 function reset() {
   seed = 99; buildLevel(); for (const it of ROW) if (it.who) { it.on = false; it.open = 0; }      // build 51: no door opens
@@ -2606,7 +2611,7 @@ function acts() {
   if (G.state !== 'dialog' || !G.act) return;
   G.actT++;
   if (G.act === 'light' && !turnedToLight()) G.actT = Math.min(G.actT, 60);      // the hint waits until he has turned
-  if (G.act === 'light' && G.actT === 150) { dMore.textContent = 'touch the light ✦'; G.ring = () => { const l = lightPos(); return [l.x, l.y]; }; }
+  if (G.act === 'light' && G.actT === 150) { dMore.textContent = 'touch the light ✦'; G.ring = () => { const l = lightPos(); return [Math.min(l.x, VW - 70), l.y]; }; }
   if (G.act === 'walkon') {                                  // heavy steps away from his own door
     if (G.actT === 70) { dMore.textContent = 'hold to run on ✦'; G.ring = () => [P.x + 130 - G.cam, GY - 70]; }
     if (!P.stand && G.ring) G.ring = null;
@@ -3587,6 +3592,15 @@ function birdSit(c, x, y, s, f) {
 // build 79 (owner: "light didn't stay visible throughout level"): along the street the far light sits behind the near
 // buildings, so where they hide it its glow is laid again over them, softly, as light seen through the rain and mist (the
 // core stays hidden behind them: a far light is never drawn in front of a near thing); it never washes the road
+// build 139: the far light past the right edge: its glow comes in from the right, above the ground, drawn with the other shining things
+function edgeGlow() {
+  const l = lightPos(), off = clamp((l.x - VW + 20) / 100) * (1 - smooth(0, .3, (1 - (G.zoom || 1)) / (1 - ZOOM_GATE))); if (off <= 0) return;
+  const R = 560 + 140 * G.flare, a = off * (.5 + .2 * G.flare) * (1 - .3 * G.gloom);      // warm like the far light's gold body near the edge, its silver reach further in
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.globalCompositeOperation = 'screen';
+  const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, R);
+  g.addColorStop(0, `rgba(255,242,208,${a})`); g.addColorStop(.15, `rgba(250,228,186,${a * .85})`); g.addColorStop(.35, `rgba(226,214,194,${a * .4})`); g.addColorStop(.65, `rgba(190,192,202,${a * .12})`); g.addColorStop(1, 'rgba(170,176,190,0)');
+  ctx.fillStyle = g; ctx.fillRect(l.x - R, -60, 2 * R, GY - 40 + 60); ctx.restore();
+}
 function lightThrough() {
   const l = lightPos(), near = Math.min(1, G.cam / PANG), r = (22 + 22 * near + G.got * .22 + G.flare * 26) * (1 - .55 * G.gloom), R = r * 6;
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.globalCompositeOperation = 'screen';
@@ -3876,6 +3890,7 @@ function drawWorld() {
   // everything that shines, drawn last so it glows in the gloom
   ctx.globalCompositeOperation = 'screen';
   const dim = 1 - .7 * G.gloom;
+  edgeGlow();      // build 139: the far light past the right edge, with the other shining things (after the vignette, which would darken it at the edge)
   for (const l of LAMPS) if (l.lit && on(l.x, 60, 160)) { const a = Math.min(1, (G.t - l.lit) / 40) * lerp(1, .45, wAt(l.x)) * (.94 + .06 * Math.sin(G.t / 9 + l.x)); lampLight(l, a, cam); }
   for (const it of ROW) if (it.who && it.open > .02) { const sx = lineUp(it.a, LEVELS.home.par) - cam * LEVELS.home.par; if (sx > -200 && sx < VW + 200) glow(sx, LEVELS.home.base - 55, 170, .22 * it.open); }      // the glow of the neighbours' doors
   if (G.door > .02) glow(doorX(cam) + 3, LEVELS.home.base - 62, 260, .32 * G.door * lerp(1, .5, warm(doorX(cam) / VW)));   // the glow of home
@@ -3978,7 +3993,7 @@ stage.addEventListener('pointerdown', e => {
     if (RM.on && G.act) { if (RM.HOLDS.includes(G.act)) downs.set(e.pointerId, G.t); RM.touch(sx, sy); return; }
     if (HL.on && G.act) { HL.touch(sx, sy); return; }
     if (G.act === 'hand') { SL.touch(sx, sy); return; }
-    if (G.act === 'light') { const l = lightPos(); if (Math.hypot(sx - l.x, sy - l.y) < 95) lightTouched(); else G.actT = Math.max(G.actT, 149); return; }
+    if (G.act === 'light') { const l = lightPos(); if (Math.hypot(sx - l.x, sy - l.y) < 95 || (l.x > VW && sx > VW - LIGHT_EDGE && Math.abs(sy - l.y) < 170)) lightTouched(); else G.actT = Math.max(G.actT, 149); return; }
     if (G.act === 'tankjump') { tankJump(); return; }      // build 111: any touch jumps
     if (G.act === 'walkon') { downs.set(e.pointerId, G.t); return; }
     if (G.act === 'gate') { if (Math.abs(sx - (DOORM - G.cam)) < 120 && sy > GY - 340 && sy < GY + 40) { pushing = true; pushId = e.pointerId; } else G.actT = Math.max(G.actT, 39); return; }
