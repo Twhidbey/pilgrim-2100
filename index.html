@@ -1701,12 +1701,7 @@ function youngFlees() {
   G.state = 'wait'; later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; later(90, gateChoice); });
 }
 const climbX = i => FENCE_C + (CLB_META.off[i][0] + CLB[i].width * .55) * CHR_K;      // his body in picture i, on the road
-// build 148 (owner: "when he climbs fence, the fall on the other side is slightly jerky"): the drop from the fence (pictures FALL[0]..FALL[1]) fell at
-// one speed in steps (8 units a picture, each held 5 ticks) and stopped dead. Now it falls under gravity (FALL[2] ticks, height growing with
-// the square of time) and slides between pictures: the picture nearest his height is drawn, raised by the rest (P.climb.dy), so his feet
-// follow the curve exactly. CLB_FEET: his feet above the road in each picture (road units, with CLB_DROP)
-const CLB_FEET = [91.7, 87.7, 79.2, 67.7, 59.2, 51.2, 43.3, 35.1, 27.3, 19.3, 10.9, 3.0, 1.4], FALL = [153, 165, 24];
-const climbMeta = i => ({ ax: (P.x - FENCE_C) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] - CLB_DROP[i] + (P.climb && P.climb.dy ? P.climb.dy / CHR_K : 0) });
+const climbMeta = i => ({ ax: (P.x - FENCE_C) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] - CLB_DROP[i] });
 const fenceBehind = () => P.climb ? CLB_META.behind[Math.floor(P.climb.i)] === '1' : !!P.overFence;
 function fenceRun() {
   if (!CLB.ready) { G.state = 'wait'; later(20, fenceRun); return; }      // build 145: the pictures not here yet: wait for them (the old way out opened the gate, and he walked through it)
@@ -1716,12 +1711,7 @@ function climbTick() {
   if (P.climbWait && !P.turnV && P.face > 0) { P.climbWait = false; poseChange(10); P.climb = { i: 0 }; }
   const C = P.climb; if (!C || !CLB.ready) return;
   const N = CLB.length, D = CLB_META.down;
-  if (C.i >= FALL[0] && C.i < FALL[1]) {      // build 148: the drop, under gravity
-    C.ft = (C.ft || 0) + 1; const H0 = CLB_FEET[0], H1 = CLB_FEET[CLB_FEET.length - 1], h = H0 - (H0 - H1) * Math.min(1, (C.ft / FALL[2]) ** 2);
-    let k = 0; while (k < CLB_FEET.length - 2 && CLB_FEET[k + 1] > h) k++;
-    C.i = FALL[0] + k; C.dy = h - CLB_FEET[k];
-    if (C.ft >= FALL[2]) { C.i = FALL[1]; C.dy = 0; }
-  } else { C.dy = 0; C.i = Math.min(N - 1, C.i + .2); }      // at the videos' own pace (12 pictures a second)
+  C.i = Math.min(N - 1, C.i + .2);      // at the videos' own pace (12 pictures a second)
   if (!C.aim && C.i > 6) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }      // he raises his rifle and keeps it on him as he climbs
   if (!C.said && C.i > D + 78) { C.said = true; caption(FENCE_SAY); later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; }); }      // down on the far side: he lowers it
   if (C.i >= N - 1) {      // standing on the far side, a step to the right: on he walks, behind the barricade, and out of sight
@@ -3168,7 +3158,9 @@ const tankAt = (T, sx) => (sx + (G.camDraw ?? G.cam) * tankP(T) - 325) / tankP(T
 // the deck: the grey block in its video stood where the deck is); as he grabs, it rolls on; the gate opens for it and it carries him in.
 // The young man, if he came, stands behind the second drum and hops up after him (his old hop), then lies low behind the turret (T.dk).
 const TANK_DRUM = GATE_STOP - 860;
+const tankWayPacks = () => { if (CRH.asked) return; CRH.asked = true; loadPack('pilgrim-crouch', CRH).catch(() => {}); loadPack('pilgrim-mount', MNT).catch(() => {}); };      // build 148: only for the shelved tank way
 function tankBack() {
+  tankWayPacks();
   const T = G.tank; Object.assign(T, { gone: true, go: true, road: true, p: TW_P, dir: 1, sx: 1, v: 0, ru: 0, ret: 'hide', h: null, pOn: false, dk: 0 });
   G.state = 'auto'; G.auto = { dir: -1, to: TANK_DRUM, then: () => { G.state = 'wait'; P.face = 1; P.run = false; P.stand = { t: 0 }; P.crouch = { i: 0, h: 0, in: 0 }; T.ret = 'come'; T.gone = false; T.ru = 0;
     T.a = tankAt(T, -TANK_IM.cool.width * tankK(T) * .7); } };
@@ -4603,7 +4595,10 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
 // that one has a higher build number than this one, it reloads once onto the new build (?v=N, which no cache holds).
 (function freshCopy() {
   const mine = +((document.getElementById('build').textContent.match(/build (\d+)/) || [])[1] || 0);
-  fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+  // build 148: only the page's first part is read (the stamp is near the top), not all 480 KB of it
+  const head = async r => { if (!r.ok) return ''; if (!r.body || !r.body.getReader) return r.text(); const rd = r.body.getReader(), dec = new TextDecoder(); let t = '';
+    for (;;) { const { done, value } = await rd.read(); if (done) break; t += dec.decode(value, { stream: true }); if (/id="build">[^<]*build \d+/.test(t) || t.length > 200000) { try { rd.cancel(); } catch (e) {} break; } } return t; };
+  fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(head).then(t => {
     const n = +((t.match(/id="build">[^<]*build (\d+)/) || [])[1] || 0);
     const q = new URLSearchParams(location.search); if (n > mine && q.get('v') !== String(n)) { q.set('v', n); location.replace(location.pathname + '?' + q); }
   }).catch(() => {});
@@ -4611,7 +4606,7 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
 (async function boot() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#5d6b80'; ctx.fillRect(0, 0, VW, VH);
   await new Promise(r => setTimeout(r, 30));
-  const chr = Promise.all([loadPack('christian-walk', CHR), loadPack('pilgrim-walk', PW).catch(() => {}), loadPack('pilgrim-crouch', CRH).catch(() => {}), loadPack('pilgrim-mount', MNT).catch(() => {}), loadPack('pilgrim-climb', CLB).catch(() => {}), loadPack('pilgrim-run', PR).catch(() => {}), loadPack('pilgrim-start', PST).catch(() => {}), loadPack('pilgrim-turn', PTN).catch(() => {}), loadPack('christian-stand', STD), 
+  const chr = Promise.all([loadPack('christian-walk', CHR), loadPack('pilgrim-walk', PW).catch(() => {}), loadPack('pilgrim-run', PR).catch(() => {}), loadPack('pilgrim-start', PST).catch(() => {}), loadPack('pilgrim-turn', PTN).catch(() => {}), loadPack('christian-stand', STD), 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
     // house and its row, the trees, his wife in the door) now loads before "Open the book" appears, not after
     Promise.resolve().then(() => { HOUSE = bakeTint(streetFront('h'), HOUSE_DEPTH, HOUSE_DETAIL); for (const key of ['b', 'c']) NB[key] = bakeTint(streetFront(key), HOUSE_DEPTH, HOUSE_DETAIL); buildRow(); }),      // build 13: city buildings drawn in code, not the cottage paintings
@@ -4636,6 +4631,9 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
   requestAnimationFrame(t => { lastT = t; loop(t); });
   // the weeping (second opening line) is no longer waited for before "Open the book": a third less to fetch first.
   // If it is not ready by its line he simply stands (WEEP.ready is checked there).
+  // build 148 (owner: "Game is taking a while to load"): the fence climb (1.9 MB) is not waited for before the book opens; it comes a little
+  // after the first pictures (fenceRun waits for it if need be); the crouch and the mount (2.3 MB) load only if the shelved tank way starts (tankWayPacks)
+  setTimeout(() => loadPack('pilgrim-climb', CLB).catch(() => {}), 5000);
   loadPack('christian-weep', WEEP).catch(() => {}).then(() => loadPack('christian-turn', TURN)).then(() => bookLoaded('TURN')).catch(() => {}).then(nbLoad);
   Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS), loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); bakeFlags(); }), ...['a', 'b', 'c'].map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...['a', 'b', 'c'].map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), loadPack('christian-run-plain', RUNP)]))
     .then(() => Promise.all([loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('tank.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]));
