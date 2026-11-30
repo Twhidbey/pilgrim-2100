@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 151 · Nov 30 2026</div>
+  <div id="build">build 152 · Nov 30 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3305,28 +3305,41 @@ function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
   const DY = UP.dy;      // the deck's underside on the screen
-  // build 151 (owner: "make underpass supports more realistic esp how they interact with ground"): the far row stands behind the
-  // highway's embankment (SCN[2]) and is drawn before it ('far', from the layers' loop), so the bank hides its feet and the piers
-  // rise out of it; the near row stands on the lane on a concrete footing, with a contact shadow and the dark wet band of road
-  // splash and grime low on each pier (lighter above), and a faint water stain run down from the deck's joint
+  // build 151 (owner: "make underpass supports more realistic esp how they interact with ground"): the far rows stand behind the
+  // highway's embankment (SCN[2]) and are drawn before it ('far', from the layers' loop), so the bank hides their feet and the piers
+  // rise out of it, each foot following the bank's ridge just inside it.
+  // build 152 (owner's underpass photographs, sources/underpass-reference-1.webp, -2.png): ROUND columns, shaded as cylinders (lit a little
+  // down the side toward the far light, dark on the other), straight up into the deck (no flare, no cap or crossbeam: nothing that
+  // reads as a cross), three rows going back (the farthest paler and thinner); NO footing: a near column goes straight into the dirt,
+  // a little earth heaped against its foot, a few weeds, and a darker band of grime low on it with a soft tide line
   if (part === 'far' || part === 'back') {
-    const far = part === 'far', par = far ? .5 : LEVELS.home.par, d = far ? .55 : .86, wid = far ? 22 : 34, xs = far ? [-60, 380, 820, 1260] : [-160, 260, 700, 1140];
-    const base0 = LEVELS.home.base + 3, k = far ? .7 : 1;
-    for (const a of xs) { const x = lineUp(a, par) - cam * par, w = wid * k; if (x < -60 || x > VW + 60) continue;
-      const N2 = SCN[2], gyAt = sx => Math.min(GY, N2.gy(sx + cam * N2.par) + 3), bl = far ? gyAt(x - w * .5) : base0, br = far ? gyAt(x + w * .5) : base0, base = Math.max(bl, br);      // a far pier's foot follows the bank's ridge, just inside it (the bank is drawn a little see-through)
-      c.fillStyle = col(d);
-      c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, DY + 40); c.lineTo(x - w * .62, DY); c.lineTo(x + w * .62, DY); c.lineTo(x + w * .5, DY + 40); c.lineTo(x + w * .5, br); c.fill();      // a pier, flaring a little into the deck
-      c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x - w * .5, DY + 40, w * .18, bl - DY - 40);      // the faint lit edge of its face
-      if (far) continue;
-      const st = c.createLinearGradient(0, DY + 40, 0, DY + 150); st.addColorStop(0, 'rgba(10,12,18,.16)'); st.addColorStop(1, 'rgba(10,12,18,0)');      // the stain down from the deck joint, fading
-      c.fillStyle = st; c.fillRect(x - w * .2, DY + 40, w * .34, 110);
-      const gr = c.createLinearGradient(0, base - 46, 0, base); gr.addColorStop(0, 'rgba(10,12,18,0)'); gr.addColorStop(.55, 'rgba(10,12,18,.2)'); gr.addColorStop(1, 'rgba(10,12,18,.34)');      // splash and grime, darkest at the foot
-      c.fillStyle = gr; c.fillRect(x - w * .5, base - 46, w, 46);
-      c.save(); c.translate(x, base + 1); c.scale(w * 1.35, 5); const sh = c.createRadialGradient(0, 0, 0, 0, 0, 1); sh.addColorStop(0, 'rgba(6,8,12,.5)'); sh.addColorStop(1, 'rgba(6,8,12,0)');      // its contact shadow on the lane
-      c.fillStyle = sh; c.fillRect(-1, -1, 2, 2); c.restore();
-      const fw = w * 1.32, fh = 6; c.fillStyle = col(.8); c.fillRect(x - fw / 2, base - fh, fw, fh + 2);      // the footing: a low concrete plinth, a little wider, its top catching the light
-      c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x - fw / 2, base - fh, fw, 1.2);
-      c.fillStyle = 'rgba(10,12,18,.3)'; c.fillRect(x - fw / 2, base - 2, fw, 4);
+    const rows = part === 'far' ? [[.36, .45, 13, [160, 600, 1040]], [.5, .55, 15.4, [-60, 380, 820, 1260]]] : [[LEVELS.home.par, .86, 30, [-160, 260, 700, 1140]]];
+    const N2 = SCN[2], gyAt = sx => Math.min(GY, N2.gy(sx + cam * N2.par) + 3), base0 = LEVELS.home.base + 3;
+    for (const [par, d, w, xs] of rows) { const far = part === 'far';
+      if (far) { const xa = lineUp(UP.a, par) - cam * par, xb = lineUp(UP.b, par) - cam * par;      // its own stretch of the deck, farther back and paler: no column stands in the open past the near deck's end
+        if (xb > 0 && xa < VW) { c.fillStyle = col(d + .1); c.fillRect(xa, TOPY - 2, xb - xa, DY - TOPY); c.fillStyle = col(d); c.fillRect(xa, DY - 5, xb - xa, 3); } }
+      for (const a of xs) { const x = lineUp(a, par) - cam * par; if (x < -60 || x > VW + 60) continue;
+        const bl = far ? gyAt(x - w * .5) : base0, br = far ? gyAt(x + w * .5) : base0, base = Math.max(bl, br);
+        c.fillStyle = col(d); c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, DY - 2); c.lineTo(x + w * .5, DY - 2); c.lineTo(x + w * .5, br); c.fill();
+        const cy = c.createLinearGradient(x - w * .5, 0, x + w * .5, 0), sa = far ? .5 : 1;      // the round of the column
+        cy.addColorStop(0, `rgba(8,10,16,${.22 * sa})`); cy.addColorStop(.3, 'rgba(8,10,16,0)'); cy.addColorStop(.68, `rgba(225,232,242,${.075 * sa})`); cy.addColorStop(.86, 'rgba(225,232,242,0)'); cy.addColorStop(1, `rgba(8,10,16,${.18 * sa})`);
+        c.fillStyle = cy; c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, DY - 2); c.lineTo(x + w * .5, DY - 2); c.lineTo(x + w * .5, br); c.fill();
+        const tg = c.createLinearGradient(0, DY - 2, 0, DY + 26); tg.addColorStop(0, 'rgba(8,10,16,.3)'); tg.addColorStop(1, 'rgba(8,10,16,0)'); c.fillStyle = tg; c.fillRect(x - w * .5, DY - 2, w, 28);      // in the deck's shadow at the top
+        if (far) continue;
+        const r = n => { const v = Math.sin(a * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+        const tide = base - 58 - r(1) * 16, gr = c.createLinearGradient(0, tide - 6, 0, base);      // grime and splash, darkest at the foot, below a soft tide line
+        gr.addColorStop(0, 'rgba(10,12,18,0)'); gr.addColorStop(.1, 'rgba(10,12,18,.2)'); gr.addColorStop(.6, 'rgba(10,12,18,.24)'); gr.addColorStop(1, 'rgba(10,12,18,.4)');
+        c.fillStyle = gr; c.fillRect(x - w * .5, tide - 6, w, base - tide + 6);
+        const st = c.createLinearGradient(0, DY + 26, 0, DY + 130); st.addColorStop(0, 'rgba(10,12,18,.12)'); st.addColorStop(1, 'rgba(10,12,18,0)'); c.fillStyle = st; c.fillRect(x - w * (.1 + r(2) * .2), DY + 26, w * .16, 104);      // a water stain down from the deck
+        c.save(); c.translate(x, base + 1); c.scale(w * 1.5, 6); const sh = c.createRadialGradient(0, 0, 0, 0, 0, 1); sh.addColorStop(0, 'rgba(6,8,12,.45)'); sh.addColorStop(1, 'rgba(6,8,12,0)'); c.fillStyle = sh; c.fillRect(-1, -1, 2, 2); c.restore();      // its shadow on the ground
+        const mh = 9 + r(3) * 4, mw = w * (1.5 + r(4) * .5), mA = x - w * .5 - mw * .55, mB = x + w * .5 + mw * .45, sl = (r(5) - .5) * 3;      // the earth heaped against its foot: a broad low mound, a little lopsided
+        const mound = u => base + 2 - (mh + sl * (u - .5)) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), .7);
+        c.fillStyle = col(.95); c.beginPath(); c.moveTo(mA, base + 3); for (let i = 0; i <= 24; i++) { const u = i / 24; c.lineTo(lerp(mA, mB, u), mound(u)); } c.lineTo(mB, base + 3); c.closePath(); c.fill();
+        c.strokeStyle = col(1.04); c.lineWidth = 1.1; c.beginPath();      // a few dry weeds on it
+        for (let i = 0; i < 4; i++) { const u = .1 + r(10 + i) * .8, gx = lerp(mA, mB, u), gy = mound(u) + 1, gh = 4 + r(20 + i) * 5; if (Math.abs(gx - x) < w * .55) continue;      // small clumps, three blades fanning out
+          for (const f of [-1, 0, 1]) { const h = gh * (f ? .75 : 1), lean = f * 2.6 + (r(30 + i) - .5) * 1.5; c.moveTo(gx + f * .8, gy); c.quadraticCurveTo(gx + lean * .2, gy - h * .6, gx + lean, gy - h); } }
+        c.stroke();
+      }
     }
     return;
   }
