@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 150 · Nov 30 2026</div>
+  <div id="build">build 151 · Nov 30 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1514,7 +1514,7 @@ async function say(who, txt) {
 }
 // fetch every line's recording quietly, in story order, while the child is already playing
 async function fetchVoices() {
-  const all = [...INTRO, ...TV_NEWS, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN2_NO, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...CALL_A, ...CALL_B, ...CALL_C, ...CALL_END, ...PACK_ASK, ...PACK_A, ...PACK_B, ...PACK_C, ...PACK_END, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
+  const all = [...INTRO, ...TV_NEWS, ...TV_UP, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN2_NO, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...CALL_A, ...CALL_B, ...CALL_C, ...CALL_END, ...PACK_ASK, ...PACK_A, ...PACK_B, ...PACK_C, ...PACK_END, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
   for (const [who, txt] of all) { if (who === TIP) continue; const v = vox(who, txt); await v.raw; await voxBuf(v); }
 }
 function caption(arr) { for (const l of arr) G.capQ.push(l); }
@@ -1548,12 +1548,12 @@ const INTRO_SAVED = [
 ];
 // build 46 (owner: "The newscaster can just be a screen in storefront in background, not [a] script item ... could it be a touchable item?"):
 // the news is a TV in the shop window of his building (room() style 10); a touch on it plays the report (TV_NEWS). The opening is his line only.
-const TV_NEWS = [INTRO_SAVED[1], [RD2, 'Fighting has spread to the north. All roads out of the city are closed tonight.']];      // build 69: the second announcer after the first
+const TV_NEWS = [INTRO_SAVED[1]], TV_UP = [[RD2, 'Fighting has spread to the north. All roads out of the city are closed tonight.']];      // build 151 (owner: "tv in window should only have one line (womens), male announcer can be another tv later (maybe in window upstairs)"): the shop window's TV has the woman's report only; the man's is on a TV in an upstairs window further on (TV_RUN_A)
 let tvOn = false;
 // the report: the two announcers one after the other; anything else said stops it
-async function tvNews() {
+async function tvNews(news = TV_NEWS) {
   if (tvOn) return; tvOn = true;
-  try { for (const [w, t] of TV_NEWS) {
+  try { for (const [w, t] of news) {
     await say(w, t); const src = voxSrc, me = sayN;
     if (!src || !SPK || SPK.who !== w) return;
     await new Promise(r => { src.onended = r; });
@@ -2404,7 +2404,7 @@ function update() {
   if (P.wantBack && !P.turnTo && (dir > 0 || G.state === 'play')) P.wantBack = false;      // the child holds to run on: he turns away
   P.bk = Math.max(0, Math.min(1, (P.bk || 0) + (P.wantBack && P.stand ? .022 : -.07)));
   // build 51 (owner: "when [he] runs can we not have doors fly open"): the neighbours' doors stay shut (a little crowd of onlookers is to come)
-  if (!G.tvRun && P.x > TV_RUN_A - 240 && P.x < TV_RUN_A + 400 && !SPK) { G.tvRun = true; tvNews(); }      // build 51: the news from the window as he runs by
+  if (!G.tvRun && P.x > TV_RUN_A - 240 && P.x < TV_RUN_A + 400 && !SPK) { G.tvRun = true; tvNews(TV_UP); }      // build 51: the news from the window as he runs by (build 151: the man's report, from upstairs)
   if (G.roll) G.roll.t++; if (G.hint === 'roll' && --G.rollT <= 0) clearHint('roll');
   people(); gather(); if (!SL.on && !HL.on && !CR.on) { droneTick(); tankTick(); gateTick(); climbTick(); trainTick(); } motes(); effects(); capTick(); acts(); ambience(); opening();
   if (G.state === 'play') story();
@@ -2857,7 +2857,8 @@ function buildRow() {
   ROW.forEach((it, i) => { it.st = 1 + i % (WIN_STYLES - 1); });      // each house its own window style (his own is 0), no two alike (build 97)
   // build 51 (owner: "he'll pass an open window with TV lights flickering with news reporters"): the house at road 5250 has a TV left on in its
   // first shop window (room() style 10); the news plays as he runs past it (TV_RUN_A)
-  const tvh = ROW.find(it => it.a === TV_RUN_A); if (tvh) { const M = rowMeta(tvh.key); tvh.tv = M.wins.findIndex(v => v[1] > M.h - 200); if (tvh.tv >= 0) tvh.lit[tvh.tv] = 1; }
+  const tvh = ROW.find(it => it.a === TV_RUN_A); if (tvh) { const M = rowMeta(tvh.key), up = M.wins.map((v, i) => [v, i]).filter(([v]) => v[1] <= M.h - 200), f1 = Math.max(...up.map(([v]) => v[1])), sh = M.wins.find(v => v[1] > M.h - 200) || [0];
+    const pk = up.filter(([v]) => v[1] === f1).sort((p, q) => Math.abs(p[0][0] - sh[0]) - Math.abs(q[0][0] - sh[0]))[0]; tvh.tv = pk ? pk[1] : -1; if (tvh.tv >= 0) tvh.lit[tvh.tv] = 1; }      // build 151: in the window of the first floor up, over the shop window
 }
 // chimney smoke (a touch on a roof): soft pale puffs that swell, drift with the wind and fade
 function drawSmoke(cam) {
@@ -3304,13 +3305,28 @@ function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
   const DY = UP.dy;      // the deck's underside on the screen
-  if (part === 'back') {
-    for (const [par, d, wid, xs] of [[.5, .55, 22, [-60, 380, 820, 1260]], [LEVELS.home.par, .86, 34, [-160, 260, 700, 1140]]]) {
-      const base = par === .5 ? lerp(HORIZON, LEVELS.home.base, .55) : LEVELS.home.base + 3, k = par === .5 ? .7 : 1;
+  // build 151 (owner: "make underpass supports more realistic esp how they interact with ground"): the far row stands behind the
+  // highway's embankment (SCN[2]) and is drawn before it ('far', from the layers' loop), so the bank hides its feet and the piers
+  // rise out of it; the near row stands on the lane on a concrete footing, with a contact shadow and the dark wet band of road
+  // splash and grime low on each pier (lighter above), and a faint water stain run down from the deck's joint
+  if (part === 'far' || part === 'back') {
+    const far = part === 'far', par = far ? .5 : LEVELS.home.par, d = far ? .55 : .86, wid = far ? 22 : 34, xs = far ? [-60, 380, 820, 1260] : [-160, 260, 700, 1140];
+    const base0 = LEVELS.home.base + 3, k = far ? .7 : 1;
+    for (const a of xs) { const x = lineUp(a, par) - cam * par, w = wid * k; if (x < -60 || x > VW + 60) continue;
+      const N2 = SCN[2], gyAt = sx => Math.min(GY, N2.gy(sx + cam * N2.par) + 3), bl = far ? gyAt(x - w * .5) : base0, br = far ? gyAt(x + w * .5) : base0, base = Math.max(bl, br);      // a far pier's foot follows the bank's ridge, just inside it (the bank is drawn a little see-through)
       c.fillStyle = col(d);
-      for (const a of xs) { const x = lineUp(a, par) - cam * par, w = wid * k; if (x < -60 || x > VW + 60) continue;
-        c.beginPath(); c.moveTo(x - w * .5, base); c.lineTo(x - w * .5, DY + 40); c.lineTo(x - w * .62, DY); c.lineTo(x + w * .62, DY); c.lineTo(x + w * .5, DY + 40); c.lineTo(x + w * .5, base); c.fill();      // a pier, flaring a little into the deck
-        c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x - w * .5, DY + 40, w * .18, base - DY - 40); c.fillStyle = col(d); }      // the faint lit edge of its face
+      c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, DY + 40); c.lineTo(x - w * .62, DY); c.lineTo(x + w * .62, DY); c.lineTo(x + w * .5, DY + 40); c.lineTo(x + w * .5, br); c.fill();      // a pier, flaring a little into the deck
+      c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x - w * .5, DY + 40, w * .18, bl - DY - 40);      // the faint lit edge of its face
+      if (far) continue;
+      const st = c.createLinearGradient(0, DY + 40, 0, DY + 150); st.addColorStop(0, 'rgba(10,12,18,.16)'); st.addColorStop(1, 'rgba(10,12,18,0)');      // the stain down from the deck joint, fading
+      c.fillStyle = st; c.fillRect(x - w * .2, DY + 40, w * .34, 110);
+      const gr = c.createLinearGradient(0, base - 46, 0, base); gr.addColorStop(0, 'rgba(10,12,18,0)'); gr.addColorStop(.55, 'rgba(10,12,18,.2)'); gr.addColorStop(1, 'rgba(10,12,18,.34)');      // splash and grime, darkest at the foot
+      c.fillStyle = gr; c.fillRect(x - w * .5, base - 46, w, 46);
+      c.save(); c.translate(x, base + 1); c.scale(w * 1.35, 5); const sh = c.createRadialGradient(0, 0, 0, 0, 0, 1); sh.addColorStop(0, 'rgba(6,8,12,.5)'); sh.addColorStop(1, 'rgba(6,8,12,0)');      // its contact shadow on the lane
+      c.fillStyle = sh; c.fillRect(-1, -1, 2, 2); c.restore();
+      const fw = w * 1.32, fh = 6; c.fillStyle = col(.8); c.fillRect(x - fw / 2, base - fh, fw, fh + 2);      // the footing: a low concrete plinth, a little wider, its top catching the light
+      c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x - fw / 2, base - fh, fw, 1.2);
+      c.fillStyle = 'rgba(10,12,18,.3)'; c.fillRect(x - fw / 2, base - 2, fw, 4);
     }
     return;
   }
@@ -3347,7 +3363,7 @@ function drawRow(cam) {
     const B = rowPic(it.key), M = rowMeta(it.key), x = it.x - cam * p, w = M.w * k, h = M.h * k, y = L.base + 3 - h; if (!B || x > VW + 20 || x + w < -20) continue;
     const wm = warm((x + w / 2) / VW), dark = css(mix(layerCol(.9)[0], layerCol(.9)[1], wm));
     c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
-    M.wins.forEach((v, i) => { const wx = v[0] * k - 2, wy = y + v[1] * k - 2, ww = v[2] * k + 4, wh = v[3] * k + 4; if (it.lit[i]) room(c, wx, wy, ww, wh, lerp(.8, .45, wm), dark, it.x * .37 + i * 5, it.tv === i ? 10 : v[1] > M.h - 200 ? 7 + (it.st + i) % 3 : it.st, i && M.wins[i][1] === M.wins[0][1] ? 1 : 0);      /* build 31: a window on the shop floor shows a shop */ else { c.fillStyle = dark; c.fillRect(wx, wy, ww, wh); } });
+    M.wins.forEach((v, i) => { const wx = v[0] * k - 2, wy = y + v[1] * k - 2, ww = v[2] * k + 4, wh = v[3] * k + 4; if (it.lit[i]) room(c, wx, wy, ww, wh, lerp(.8, .45, wm), dark, it.x * .37 + i * 5, it.tv === i ? 11 : v[1] > M.h - 200 ? 7 + (it.st + i) % 3 : it.st, i && M.wins[i][1] === M.wins[0][1] ? 1 : 0);      /* build 31: a window on the shop floor shows a shop */ else { c.fillStyle = dark; c.fillRect(wx, wy, ww, wh); } });
     c.drawImage(B.cool, 0, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, 0, y, w, h); c.globalAlpha = 1; }
     sills(c, M.wins, k, y, dark);
     const o = it.open || 0, e = o * o * (3 - 2 * o);
@@ -3432,8 +3448,8 @@ function room(c, x, y, w, h, a, dark, v, st = 0, side = 0) {
   } else if (st === 5) {          // a short frilled cloth across the top, and a jug on the sill
     c.globalAlpha = .8; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h * .2); for (let k = 6; k >= 0; k--) c.quadraticCurveTo(x + w * (k + .5) / 6, y + h * .27, x + w * k / 6, y + h * .2); c.fill();
     c.globalAlpha = .9; const jx = X(.7); c.beginPath(); c.ellipse(jx, y + h - h * .1, w * .09, h * .1, 0, 0, 7); c.fill(); c.fillRect(jx - w * .04, y + h - h * .26, w * .08, h * .08);
-  } else if (st === 10) {         // build 46: a TV left on in a dark shop, the news on it: a cool screen on a stand, its glow, a newsreader's head and shoulders
-    const on = SPK && (SPK.who === RD || SPK.who === RD2), fl = .62 + .1 * Math.sin(G.t / 6.3) + .06 * Math.sin(G.t / 2.1 + v) + (on ? .1 * Math.sin(G.t / 1.7) : 0);
+  } else if (st === 10 || st === 11) {         // build 46: a TV left on in a dark shop, the news on it: a cool screen on a stand, its glow, a newsreader's head and shoulders (build 151: 11, the same in a dark upstairs room)
+    const on = SPK && SPK.who === (st === 11 ? RD2 : RD), fl = .62 + .1 * Math.sin(G.t / 6.3) + .06 * Math.sin(G.t / 2.1 + v) + (on ? .1 * Math.sin(G.t / 1.7) : 0);
     const sw = w * .62, sh = sw * .62, sx = x + (w - sw) / 2, sy = y + h * .2;
     c.fillStyle = dark; c.fillRect(x, y, w, h);
     const gl = c.createRadialGradient(sx + sw / 2, sy + sh / 2, 0, sx + sw / 2, sy + sh / 2, w * .75); gl.addColorStop(0, `rgba(150,180,215,${(.32 * fl).toFixed(3)})`); gl.addColorStop(1, 'rgba(150,180,215,0)');
@@ -3446,7 +3462,7 @@ function room(c, x, y, w, h, a, dark, v, st = 0, side = 0) {
     c.bezierCurveTo(sx + sw * .38, sy + sh * .3, sx + sw * .62, sy + sh * .3, sx + sw * .56, sy + sh * .56); c.bezierCurveTo(sx + sw * .62, sy + sh * .64, sx + sw * .78, sy + sh * .66, sx + sw * .82, sy + sh); c.fill();
     c.fillStyle = 'rgba(50,60,78,.5)'; c.fillRect(sx, sy + sh * .84, sw, sh * .16); c.restore();
     c.fillStyle = dark; c.fillRect(sx + sw * .44, sy + sh, sw * .12, h * .12); c.fillRect(x, y + h * .86, w, h * .14);
-    c.fillRect(x + w / 2 - .7, y, 1.4, sy - y);      // the plate glass's upright, above the set
+    if (st === 10) c.fillRect(x + w / 2 - .7, y, 1.4, sy - y);      // the plate glass's upright, above the set (a shop window only)
     TVR = { x, y, w, h };
     c.restore(); return;
   } else if (st >= 7) {           // build 31: a shop window lit from inside (st 7: shelves along the back; 8: a lamp hanging over a counter; 9: blinds half down)
@@ -3773,6 +3789,7 @@ function drawWorld() {
       ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, OYD);
     }
     pair(Lr.mistC, Lr.mistW, 0, 1, Lr.mistA, Lr.mistTop, GY + 2);
+    if (i === 1) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); underpass(cam, 'far'); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // build 151: the far piers, behind the embankment (SCN[2])
     if (i === 0) {
       fade(veilC, 0, .1, w => (1 - w) * LOOK.rain * .9, 0, GY + 2);
       if (vis > .01) { ctx.globalAlpha = vis; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(beamC, 0, 0, cv.width, cv.height); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
