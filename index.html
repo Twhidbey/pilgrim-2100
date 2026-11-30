@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 147 · Nov 30 2026</div>
+  <div id="build">build 148 · Nov 30 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1701,7 +1701,7 @@ function youngFlees() {
   G.state = 'wait'; later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; later(90, gateChoice); });
 }
 const climbX = i => FENCE_C + (CLB_META.off[i][0] + CLB[i].width * .55) * CHR_K;      // his body in picture i, on the road
-// build 147 (owner: "when he climbs fence, the fall on the other side is slightly jerky"): the drop from the fence (pictures FALL[0]..FALL[1]) fell at
+// build 148 (owner: "when he climbs fence, the fall on the other side is slightly jerky"): the drop from the fence (pictures FALL[0]..FALL[1]) fell at
 // one speed in steps (8 units a picture, each held 5 ticks) and stopped dead. Now it falls under gravity (FALL[2] ticks, height growing with
 // the square of time) and slides between pictures: the picture nearest his height is drawn, raised by the rest (P.climb.dy), so his feet
 // follow the curve exactly. CLB_FEET: his feet above the road in each picture (road units, with CLB_DROP)
@@ -1716,7 +1716,7 @@ function climbTick() {
   if (P.climbWait && !P.turnV && P.face > 0) { P.climbWait = false; poseChange(10); P.climb = { i: 0 }; }
   const C = P.climb; if (!C || !CLB.ready) return;
   const N = CLB.length, D = CLB_META.down;
-  if (C.i >= FALL[0] && C.i < FALL[1]) {      // build 147: the drop, under gravity
+  if (C.i >= FALL[0] && C.i < FALL[1]) {      // build 148: the drop, under gravity
     C.ft = (C.ft || 0) + 1; const H0 = CLB_FEET[0], H1 = CLB_FEET[CLB_FEET.length - 1], h = H0 - (H0 - H1) * Math.min(1, (C.ft / FALL[2]) ** 2);
     let k = 0; while (k < CLB_FEET.length - 2 && CLB_FEET[k + 1] > h) k++;
     C.i = FALL[0] + k; C.dy = h - CLB_FEET[k];
