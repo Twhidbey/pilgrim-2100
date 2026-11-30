@@ -1701,7 +1701,12 @@ function youngFlees() {
   G.state = 'wait'; later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; later(90, gateChoice); });
 }
 const climbX = i => FENCE_C + (CLB_META.off[i][0] + CLB[i].width * .55) * CHR_K;      // his body in picture i, on the road
-const climbMeta = i => ({ ax: (P.x - FENCE_C) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] - CLB_DROP[i] });
+// build 147 (owner: "when he climbs fence, the fall on the other side is slightly jerky"): the drop from the fence (pictures FALL[0]..FALL[1]) fell at
+// one speed in steps (8 units a picture, each held 5 ticks) and stopped dead. Now it falls under gravity (FALL[2] ticks, height growing with
+// the square of time) and slides between pictures: the picture nearest his height is drawn, raised by the rest (P.climb.dy), so his feet
+// follow the curve exactly. CLB_FEET: his feet above the road in each picture (road units, with CLB_DROP)
+const CLB_FEET = [91.7, 87.7, 79.2, 67.7, 59.2, 51.2, 43.3, 35.1, 27.3, 19.3, 10.9, 3.0, 1.4], FALL = [153, 165, 24];
+const climbMeta = i => ({ ax: (P.x - FENCE_C) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] - CLB_DROP[i] + (P.climb && P.climb.dy ? P.climb.dy / CHR_K : 0) });
 const fenceBehind = () => P.climb ? CLB_META.behind[Math.floor(P.climb.i)] === '1' : !!P.overFence;
 function fenceRun() {
   if (!CLB.ready) { G.state = 'wait'; later(20, fenceRun); return; }      // build 145: the pictures not here yet: wait for them (the old way out opened the gate, and he walked through it)
@@ -1711,7 +1716,12 @@ function climbTick() {
   if (P.climbWait && !P.turnV && P.face > 0) { P.climbWait = false; poseChange(10); P.climb = { i: 0 }; }
   const C = P.climb; if (!C || !CLB.ready) return;
   const N = CLB.length, D = CLB_META.down;
-  C.i = Math.min(N - 1, C.i + .2);      // at the videos' own pace (12 pictures a second)
+  if (C.i >= FALL[0] && C.i < FALL[1]) {      // build 147: the drop, under gravity
+    C.ft = (C.ft || 0) + 1; const H0 = CLB_FEET[0], H1 = CLB_FEET[CLB_FEET.length - 1], h = H0 - (H0 - H1) * Math.min(1, (C.ft / FALL[2]) ** 2);
+    let k = 0; while (k < CLB_FEET.length - 2 && CLB_FEET[k + 1] > h) k++;
+    C.i = FALL[0] + k; C.dy = h - CLB_FEET[k];
+    if (C.ft >= FALL[2]) { C.i = FALL[1]; C.dy = 0; }
+  } else { C.dy = 0; C.i = Math.min(N - 1, C.i + .2); }      // at the videos' own pace (12 pictures a second)
   if (!C.aim && C.i > 6) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }      // he raises his rifle and keeps it on him as he climbs
   if (!C.said && C.i > D + 78) { C.said = true; caption(FENCE_SAY); later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; }); }      // down on the far side: he lowers it
   if (C.i >= N - 1) {      // standing on the far side, a step to the right: on he walks, behind the barricade, and out of sight
