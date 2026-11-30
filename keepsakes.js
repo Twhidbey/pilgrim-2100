@@ -113,6 +113,10 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
 .ksarrow:disabled{opacity:.15}
 .ksarrow.l{left:max(2px,env(safe-area-inset-left))}
 .ksarrow.r{right:max(2px,env(safe-area-inset-right))}
+/* build 153: Phillip's slip, a torn scrap of ruled paper in his hand (.slipsc in index.html) */
+#ksslip .slipsc{--H:min(76vh,calc(84vw * 1.25));transform:rotate(-2deg);filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
+#ksslip.on .slipsc{animation:ksslipin .6s ease both}
+@keyframes ksslipin{from{opacity:0;transform:rotate(-7deg) scale(.94)}to{opacity:1;transform:rotate(-2deg) scale(1)}}
 /* the roll: rough parchment between its own curled ends, an engrossing hand; no seal (build 242: Evangelist's roll in the book has none; the sealed roll is the Cross's, {94}) */
 #ksroll .sheetw{position:relative;--H:min(86vh,calc(88vw * 1.3));height:var(--H);width:calc(var(--H) * .64);display:flex;flex-direction:column;align-items:stretch;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
 #ksroll .curl{height:calc(var(--H) * .058);margin:0 -2.5%;border-radius:calc(var(--H) * .03);position:relative;z-index:2;flex:none;background-color:#cdb381;background-image:linear-gradient(rgba(70,45,15,.55),rgba(255,245,215,.25) 30%,rgba(255,245,215,.05) 55%,rgba(70,45,15,.6)),var(--parch);background-size:100% 100%,cover;box-shadow:0 calc(var(--H) * .006) calc(var(--H) * .01) rgba(60,38,14,.35)}
@@ -411,7 +415,8 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
     <div class="words s"><span style="color:#86190f;font-size:1.75em;line-height:.8;vertical-align:-.13em">G</span>ive this in at the Celestial Gate.</div>
     <div class="sealw">${TAILS}<img class="seal" alt=""></div></div></div><div class="curl b"></div></div>
     <button class="ksx" aria-label="Close">×</button></div>`);
-  for (const e of [menu, book, roll]) document.body.appendChild(e);
+  const slip = mkEl(`<div id="ksslip" class="kscover"><div class="slipsc"><img alt=""><div class="slipw a">Flee from the</div><div class="slipw b">wrath to come.</div></div><button class="ksx" aria-label="Close">×</button></div>`);
+  for (const e of [menu, book, roll, slip]) document.body.appendChild(e);
   // his Bible's ribbon in woven silk, like the closed book's on the title (build 247; owner: "Ok let's match ribbon"):
   // a strip painted once, repeating down the ribbon: fine lengthwise threads, a faint weft, darker edges, and a soft
   // sheen that drifts from side to side along its length as a lying ribbon catches the light where it twists.
@@ -597,7 +602,10 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
       const edge = top + h * .5 - cl.offsetTop; cl.style.clipPath = `inset(0 0 ${Math.max(0, cl.clientHeight - edge)}px 0)`;
       if (u < 1) requestAnimationFrame(step); else cl.style.clipPath = ''; };
     requestAnimationFrame(step); }
-  function openRoll(sealed) { roll.classList.toggle('sealed', !!sealed); makeParch(); if (sealed) makeSeal(); unroll(); show(roll, .45); rustle(1.4); }
+  // build 153: Phillip's slip is a torn scrap of paper in his hand (the sealed roll is still the old Level 5's)
+  slip.addEventListener('click', e => { if (e.target === slip || e.target.closest('.ksx')) hide(); });
+  function openRoll(sealed) { if (!sealed) { const im = slip.querySelector('img'); if (!im.src && typeof phillipScrap === 'function') im.src = phillipScrap(); show(slip, .45); rustle(.7); return; }
+    roll.classList.toggle('sealed', !!sealed); makeParch(); if (sealed) makeSeal(); unroll(); show(roll, .45); rustle(1.4); }
   roll.addEventListener('click', e => { if (e.target === roll || e.target.closest('.ksx')) hide(); });
 
   // keys: Escape pauses or closes; the arrows turn the pages; nothing reaches the game while something is open

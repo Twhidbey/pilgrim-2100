@@ -94,6 +94,14 @@ body.opened .tribbon{opacity:0}
 .tp .hn.foot{left:27%;width:70%;bottom:calc(var(--u,1) * 16px);top:auto !important;font-size:calc(var(--u,1) * 16px)}
 .tp .hn{left:0;width:24%}.tc .hn{right:1%;width:22%;font-size:calc(var(--u,1) * 11px);transform-origin:100% 0}
 .hbar{position:absolute;left:24.6%;height:calc(var(--u,1) * 28px);width:calc(var(--u,1) * 3px);border-left:calc(var(--u,1) * 1.1px) solid rgba(26,32,60,.6);border-radius:0 0 0 60%;transform:rotate(2deg)}
+/* build 153 (owner: "when phillip hands pilgrim note, can it be scrap of paper ... and handwritten 'flee from the wrath to come' - then put it as a scrap in the bible menu"):
+   Phillip's slip, a torn scrap of old ruled paper painted in code (phillipScrap), the words in his quick hand on its rules */
+.slipsc{position:relative;--H:100px;height:var(--H);width:calc(var(--H) * .8)}
+.slipsc img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.slipw{position:absolute;left:13%;white-space:nowrap;font-family:'La Belle Aurore',cursive;color:rgba(24,30,64,.86);font-size:calc(var(--H) * .09);line-height:1;transform:translateY(-80%) rotate(-1.5deg);transform-origin:0 100%;pointer-events:none}
+.slipw.a{top:38.3%}.slipw.b{top:49.4%;left:21%}
+.tscrap{position:absolute;left:7%;top:76%;--H:calc(var(--u,1) * 100px);transform:rotate(-7deg);cursor:pointer;filter:drop-shadow(0 calc(var(--u,1) * 2px) calc(var(--u,1) * 3px) rgba(0,0,0,.35));display:none}
+body.hasslip .tscrap{display:block}
 .tslipin{position:absolute;left:54%;top:52%;width:40%;height:30%;background:linear-gradient(160deg,#4a4640,#2c2a27);border:calc(var(--u,1) * 3px) solid #ddd5c4;box-shadow:0 calc(var(--u,1) * 2px) calc(var(--u,1) * 5px) rgba(0,0,0,.3);transform:rotate(9deg)}
 .tnote{position:absolute;left:9%;top:30%;width:66%;height:50%;transform:rotate(-3deg);background:
   linear-gradient(180deg,rgba(0,0,0,0) 49.4%,rgba(90,80,60,.13) 50%,rgba(255,255,255,.25) 50.6%,rgba(0,0,0,0) 52%),
@@ -238,6 +246,7 @@ the whole city.</div>
 every year.</div>
       </div>
       <div class="tslipin"></div>
+      <div class="tscrap slipsc" aria-label="The slip"><img alt=""><div class="slipw a">Flee from the</div><div class="slipw b">wrath to come.</div></div>
       <div class="tnote"><div class="nin">
         <div class="nh">the way</div>
         <div id="levels" style="display:none">
@@ -1129,7 +1138,7 @@ function knockBuf(seed) {
 const STEP_N = { grass: 6, dirt: 6, stone: 6, gravel: 4, wood: 6, leaves: 4 };
 const STEP_FILES = Object.entries(STEP_N).flatMap(([k, n]) => [...Array(n).keys()].map(i => 'step-' + k + '-' + i));
 const SFX_V = 495, SFX_FILES = [...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
-  ...[0, 1, 2, 3, 4, 5].map(i => 'bog-wade-' + i), ...[0, 1, 2].map(i => 'bog-plop-' + i), ...[0, 1, 2].map(i => 'bog-suck-' + i), 'bog-heave-0', 'bog-heave-1', 'tank-rumble', 'far-gunfire', 'timp-c', 'timp-g', 'light-call'], SFXB = {};
+  ...[0, 1, 2, 3, 4, 5].map(i => 'bog-wade-' + i), ...[0, 1, 2].map(i => 'bog-plop-' + i), ...[0, 1, 2].map(i => 'bog-suck-' + i), 'bog-heave-0', 'bog-heave-1', 'tank-rumble', 'far-gunfire', 'timp-c', 'timp-g'], SFXB = {};
 const SFXL = {}, sfxLast = {};
 // build 506 (owner: "the footprints sounds ... needs to be lowered too (make consistent rule please)"): THE RULE FOR FOOTSTEPS: every
 // footfall of his in every level is played at STEP_VOL, walking 1, running STEP_RUN; the wheat's rustle .8 of a step, a squelch in
@@ -1573,7 +1582,7 @@ const FIELDS = [];      // build 16: no narrator
 const EVAN = [
   [PH, 'Son, you look like a man who\'s woken up.'],      // build 51 (owner chose it; was "Why are you crying?"); to be recorded when the voice account has credit
   [PG, 'This book says I must die, and then be judged. I\'m not ready for either.'],
-  [PH, 'Flee from the wrath to come.', 0,      /* build 73 (owner): Phillip says it as he hands over the slip (was the traveler reading it) */ () => { G.roll = { t: 0, x: G.evan.x - G.cam + 30, y: GY - 92 }; note(79, .035, 2.4); }],
+  [PH, 'Flee from the wrath to come.', 0,      /* build 73 (owner): Phillip says it as he hands over the slip (was the traveler reading it) */ () => { G.roll = { t: 0, x: G.evan.x - G.cam + 30, y: GY - 92 }; if (audio()) { hiss(2400, .6, .012, .32); hiss(800, .8, .008, .28, 'bandpass', .05); } slipShow(true); }      /* build 153 (owner: "no need to make 'ding' when i get it - something more subtle"): a quiet paper rustle */],
 ];
 const ASK_GO = [[PG, 'Where do I go?']], ASK_NO = [[PG, 'Leave me alone.']];
 const EVAN2 = [
@@ -2327,14 +2336,16 @@ function lightSwell() {
   // in over half a second and dying away over five, into the echo: heard on a phone, still never a jingle.
   // build 126 (owner chose demo C: "when he touches [the light] could it make a somber clarinet sound or trumpet sound"): an open
   // trumpet very far off across the city, G3 rising to C4, held, a long echo (assets/sfx/light-call.mp3); the chord below until it loads
-  if (SFXB['light-call'] && performance.now() - (lightSwell.at || -1e9) < 6000) return;      // not a new call over one still ringing (a child taps again and again)
-  if (playRec('light-call')) { lightSwell.at = performance.now(); return; }
-  if (!audio()) return; const t = AC.currentTime;
-  for (const [m, v, dt] of [[60, .07, 0], [67, .06, .04], [72, .05, .09], [77, .022, .16], [79, .016, .24]]) {      // build 94: in the music's key (C, G, C, F, G), was G major
-    for (const d of [-5, 5]) {
+  // build 153 (owner: "when user clicks on light, can get a sound more subtle than trumpet - ... overlapping with background music its
+  // distracting - it should complement and fit in better"): no trumpet (light-call.mp3 kept, unused). A soft swell inside the music:
+  // its key (l1-city2100 centres on C, with G strong), an open fifth C4 and G4 with C5 above and a faint G5 shimmer, warm (low-passed),
+  // breathing in over about a second and fading over four, through the echo; never two at once
+  if (!audio()) return; if (performance.now() - (lightSwell.at || -1e9) < 3500) return; lightSwell.at = performance.now(); const t = AC.currentTime;
+  for (const [m, v, dt] of [[60, .045, 0], [67, .038, .06], [72, .026, .14], [79, .008, .3]]) {
+    for (const d of [-4, 4]) {
       const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(); o.type = d < 0 ? 'sine' : 'triangle'; o.frequency.value = hz(m); o.detune.value = d;
-      f.type = 'lowpass'; f.frequency.value = 2400; g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(d < 0 ? v : v * .35, t + dt + .55); g.gain.exponentialRampToValueAtTime(.0003, t + dt + 5.2);
-      o.connect(f); f.connect(g); g.connect(CLEAR); g.connect(ECHO); o.start(t + dt); o.stop(t + dt + 5.3);
+      f.type = 'lowpass'; f.frequency.value = 1600; g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(d < 0 ? v : v * .3, t + dt + 1.1); g.gain.exponentialRampToValueAtTime(.0003, t + dt + 5.4);
+      o.connect(f); f.connect(g); g.connect(CLEAR); g.connect(ECHO); o.start(t + dt); o.stop(t + dt + 5.5);
     }
   }
 }
@@ -4006,11 +4017,15 @@ function drawWorld() {
 const ITEM_X = 20, ITEM_Y = 18;
 const TRAY = (() => { const t = document.createElement('div'); t.id = 'tray';
   t.innerHTML = '<button id="trBook" aria-label="His Bible"><svg viewBox="0 0 44 44"><rect x="14.5" y="12.5" width="15" height="19"/><path d="M18 12.5v19M21.5 18.5h5"/></svg></button>'
-    + '<button id="trRoll" aria-label="The slip"><svg viewBox="0 0 44 44"><path d="M14 18h16v8H14zM14 18a4 4 0 0 0 0 8M30 18a4 4 0 0 1 0 8M18 21h8M18 23.5h6"/></svg></button>';
+    + '<button id="trRoll" aria-label="The slip"><svg viewBox="0 0 44 44"><path d="M15.5 14l2-1 2 1.2 2-1 2 .9 2-1.1 2 1 1.5-.6V30.5l-1.6.9-2-1-2 1.1-2-1-2 1-2-.9-1.9.8zM18 19h8.5M18 22.5h7M18 26h8"/></svg></button>';
   stage.appendChild(t);
   t.querySelector('#trBook').onclick = e => { e.stopPropagation(); KS.book(); };
   t.querySelector('#trRoll').onclick = e => { e.stopPropagation(); if (G.roll && G.roll.t > 90) KS.roll(G.roll.sealed); };
   return t; })();
+function scrapIcon(c) {      // build 153: Phillip's slip, a small torn scrap with three rules (was a little roll)
+  c.beginPath(); c.moveTo(-6.5, -8); for (const [a, b] of [[-4.5, -9], [-2.5, -7.8], [-.5, -8.8], [1.5, -7.9], [3.5, -9], [5.5, -8], [7, -8.6], [7, 7.5], [5.4, 8.4], [3.4, 7.4], [1.4, 8.5], [-.6, 7.5], [-2.6, 8.5], [-4.6, 7.6], [-6.5, 8.4]]) c.lineTo(a, b); c.closePath(); c.stroke();
+  c.beginPath(); c.moveTo(-4, -3); c.lineTo(4.5, -3); c.moveTo(-4, .5); c.lineTo(3, .5); c.moveTo(-4, 4); c.lineTo(4, 4); c.stroke();
+}
 function drawItems() {
   if (G.state === 'title') return;
   // build 114: held upright the tray is the row of buttons above the picture (#tray); only the slip's flight up out of the picture is drawn
@@ -4018,7 +4033,7 @@ function drawItems() {
     TRAY.classList.toggle('roll', !!(G.roll && G.roll.t > 90));
     if (G.roll && G.roll.t <= 90) { const c = ctx, u = Math.min(1, G.roll.t / 90), e = u * u * (3 - 2 * u), x = lerp(G.roll.x, ITEM_X + 58, e), y = lerp(G.roll.y, -30, e) - Math.sin(Math.PI * e) * 46, k = lerp(1.7, 1, e);
       c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = .95 * (1 - e * e); c.translate(x, y); c.scale(k, k);
-      c.strokeRect(-8, -4, 16, 8); c.beginPath(); c.arc(-8, 0, 4, Math.PI / 2, Math.PI * 1.5); c.moveTo(8, -4); c.arc(8, 0, 4, -Math.PI / 2, Math.PI / 2); c.moveTo(-4, -1); c.lineTo(4, -1); c.moveTo(-4, 1.5); c.lineTo(2, 1.5); c.stroke(); c.restore(); }
+      scrapIcon(c); c.restore(); }
     return;
   }
   const c = ctx, quiet = document.body.classList.contains('talking') ? .34 : .55;
@@ -4027,7 +4042,7 @@ function drawItems() {
   if (G.roll) {
     const u = Math.min(1, G.roll.t / 90), e = u * u * (3 - 2 * u), x = lerp(G.roll.x, ITEM_X + 36, e), y = lerp(G.roll.y, ITEM_Y + 10, e) - Math.sin(Math.PI * e) * 46, k = lerp(1.7, 1, e);
     c.globalAlpha = lerp(.95, quiet, e); c.translate(x, y); c.scale(k, k);
-    c.strokeRect(-8, -4, 16, 8); c.beginPath(); c.arc(-8, 0, 4, Math.PI / 2, Math.PI * 1.5); c.moveTo(8, -4); c.arc(8, 0, 4, -Math.PI / 2, Math.PI / 2); c.moveTo(-4, -1); c.lineTo(4, -1); c.moveTo(-4, 1.5); c.lineTo(2, 1.5); c.stroke();      // the roll
+    scrapIcon(c);      // the roll
   }
   c.restore();
 }
@@ -4515,6 +4530,37 @@ function tuckedSlips() {
     sx.fillStyle = '#cbbd9b'; sx.fill(); sx.strokeStyle = 'rgba(60,50,40,.35)'; sx.lineWidth = .8; sx.beginPath(); sx.moveTo(w - 13, 7); sx.lineTo(w - 6, 7); sx.moveTo(w - 15, 12); sx.lineTo(w - 6, 12); sx.stroke(); }, 118, 448 - 24, 84);
   document.querySelector('.tslips').style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')';
 }
+// build 153: Phillip's slip, painted once in code (our own; no picture copied): a torn scrap of old ruled paper, W x H units
+// (.8 : 1), ragged tears top, bottom and left (the right edge cut), a white rim of torn fibres along the tears, warm aged paper
+// with a soft mottle, a faint water stain on the left with its tide line, nine brown rules (the words sit on the 4th and 5th)
+let SCRAP = null;
+function phillipScrap() {
+  if (SCRAP) return SCRAP;
+  const W = 160, H = 200, K = 4, c = mk(W * K, H * K), x = c.getContext('2d'), r = rng(153); x.scale(K, K);
+  const edge = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+  const jag = (a, b) => (r() - .5) * a + (r() < .18 ? (r() - .5) * b : 0);
+  const outline = (ins) => {      // the torn shape; ins: how far inside (the paper lies within its white rim)
+    const top = edge(60, u => [lerp(4, W - 2, u), 5 + Math.sin(u * 7 + 1) * 1.6 + Math.sin(u * 19) * .7 + jag(1.4, 3) + ins]);
+    const right = edge(30, u => [W - 2 + jag(.5, .6) - ins, lerp(5, H - 6, u)]);
+    const bot = edge(60, u => [lerp(W - 2, 6, u), H - 6 + Math.sin(u * 5 + 2) * 1.8 + Math.sin(u * 23) * .6 + jag(1.4, 2.6) - ins]);
+    const left = edge(40, u => [6 + Math.sin(u * 4.3) * 3 + Math.sin(u * 13 + .7) * 1.4 + (u > .45 && u < .62 ? -2.5 * Math.sin((u - .45) / .17 * Math.PI) : 0) + jag(1.6, 3.2) + ins, lerp(H - 6, 5, u)]);
+    x.beginPath(); [...top, ...right, ...bot, ...left].forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); };
+  outline(0); x.fillStyle = '#efe6d3'; x.fill();      // the white rim of the tears
+  outline(1.3); x.fillStyle = '#d8c6a2'; x.fill(); x.save(); x.clip();
+  for (let i = 0; i < 14; i++) { const cx = r() * W, cy = r() * H, rr = 18 + r() * 40, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr), lt = r() < .5;      // a soft mottle, lighter and darker
+    g.addColorStop(0, lt ? 'rgba(246,236,214,.22)' : 'rgba(150,118,70,.1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+  const stain = (cx, cy, rx, ry, a) => { x.save(); x.translate(cx, cy); x.scale(rx, ry); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);      // a water stain: pale inside, its edge darker
+    g.addColorStop(0, `rgba(160,120,58,${a * .3})`); g.addColorStop(.7, `rgba(150,110,50,${a * .45})`); g.addColorStop(.9, `rgba(125,86,36,${a * .7})`); g.addColorStop(1, 'rgba(125,86,36,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); };
+  for (const [cx, cy, rx, ry, a] of [[2, 72, 26, 46, .26], [10, 104, 20, 26, .2], [-2, 132, 18, 22, .18], [16, 52, 16, 14, .14], [24, 30, 20, 11, .1], [8, 150, 12, 14, .12]]) stain(cx, cy, rx, ry, a);      // overlapping, so no one ring shows
+  x.strokeStyle = 'rgba(96,66,40,.62)'; x.lineWidth = .75; for (let i = 0; i < 9; i++) { const y = H * (.05 + i / 9); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + .3); x.stroke(); }      // the rules
+  const id = x.getImageData(0, 0, W * K, H * K), d = id.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const n = (r() - .5) * 9; d[i] += n; d[i + 1] += n; d[i + 2] += n * .9; }      // grain
+  x.setTransform(1, 0, 0, 1, 0, 0); x.putImageData(id, 0, 0); x.scale(K, K);
+  const v = x.createRadialGradient(W * .55, H * .5, H * .2, W * .55, H * .5, H * .72); v.addColorStop(0, 'rgba(90,60,25,0)'); v.addColorStop(1, 'rgba(90,60,25,.22)'); x.fillStyle = v; x.fillRect(0, 0, W, H);      // aged toward its edges
+  x.restore();
+  return SCRAP = c.toDataURL('image/png');
+}
+function slipShow(has) { if (has) { try { localStorage.setItem('pp-slip', '1'); } catch (e) {} } let on = has; try { on = on || localStorage.getItem('pp-slip') === '1'; } catch (e) {}
+  if (!on) return; for (const im of document.querySelectorAll('.slipsc img')) if (!im.src) im.src = phillipScrap(); document.body.classList.add('hasslip'); }
 (function coverArt() {
   // build 276 (owner: "book cover is too realistic - need to be more like story itself"; and it flickered from the drawn
   // cover to the photograph as that loaded): the cover is painted once in code in the game's own language, nothing to
@@ -4550,7 +4596,8 @@ function tuckedSlips() {
   g = x.createRadialGradient(W * .3, H * .26, 0, W * .3, H * .26, H * .62); g.addColorStop(0, 'rgba(255,196,140,.075)'); g.addColorStop(.55, 'rgba(255,196,140,.025)'); g.addColorStop(1, 'rgba(255,196,140,0)');
   x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
   g = x.createRadialGradient(W * .3, H * .26, H * .45, W * .3, H * .26, H * 1.05); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.22)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  tuckedSlips();
+  tuckedSlips(); slipShow(false);
+  { const ts = document.querySelector('.tscrap'); if (ts) ts.addEventListener('click', e => { e.stopPropagation(); KS.roll(); }); }
   const el = document.querySelector('.tcover'), url = c.toDataURL('image/jpeg', .9); el.style.backgroundImage = 'url(' + url + ')';
   { const im = new Image(), ready = () => document.body.classList.add('coverready'); im.onload = ready; im.onerror = ready; im.src = url; setTimeout(ready, 1500); }
   // 2100 build 38 (owner: "opening should be Bible cover ... make it quick so I can get to game"): one touch on the cover
