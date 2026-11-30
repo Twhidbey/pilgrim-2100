@@ -262,7 +262,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 145 · Nov 29 2026</div>
+  <div id="build">build 146 · Nov 30 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1514,7 +1514,7 @@ async function say(who, txt) {
 }
 // fetch every line's recording quietly, in story order, while the child is already playing
 async function fetchVoices() {
-  const all = [...INTRO, ...TV_NEWS, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...CALL_A, ...CALL_B, ...CALL_C, ...CALL_END, ...PACK_ASK, ...PACK_A, ...PACK_B, ...PACK_C, ...PACK_END, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
+  const all = [...INTRO, ...TV_NEWS, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN2_NO, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...CALL_A, ...CALL_B, ...CALL_C, ...CALL_END, ...PACK_ASK, ...PACK_A, ...PACK_B, ...PACK_C, ...PACK_END, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
   for (const [who, txt] of all) { if (who === TIP) continue; const v = vox(who, txt); await v.raw; await voxBuf(v); }
 }
 function caption(arr) { for (const l of arr) G.capQ.push(l); }
@@ -1578,8 +1578,9 @@ const EVAN = [
 const ASK_GO = [[PG, 'Where do I go?']], ASK_NO = [[PG, 'Leave me alone.']];
 const EVAN2 = [
   [PH, 'Do you see that gate over there?', 0, () => { G.evan.go = true; G.turnWait = true; }],
-  [PG, 'No.'],
 ];
+// build 146 (owner: "can travelor not say no (to can you see gat[e] question) till he's turned around"): his "No." waits until his turn is done, then a short beat
+const EVAN2_NO = [[PG, 'No.']];
 // build 129 (owner: "after he turns and says no there should be pause before see that light"): about 1.5 s of quiet (evan3)
 const EVAN3 = [
   [PH, 'Do you see that light?', 'light', () => { turnToLight(); P.lookUp = 1; }],
@@ -1939,8 +1940,9 @@ function pick(home) {
       else { G.state = 'play'; G.idle = 0; }
     } else if (kind === 'ask') {
       const evan3 = () => { G.state = 'wait'; later(90, () => talk(EVAN3, nameChoice)); };      // build 129: a pause after his "No."
-      if (home === true) talk(ASK_GO.concat(EVAN2), evan3);
-      else talk(ASK_NO, () => { G.state = 'wait'; later(150, () => talk(EVAN2, evan3)); });      // Phillip only waits
+      let wt = 0; const no = () => { G.state = 'wait'; if ((!G.turnWait && turnedToLight()) || ++wt > 60) later(18, () => talk(EVAN2_NO, evan3)); else later(5, no); };      // build 146: "No." once he has turned round (at most about 5 s)
+      if (home === true) talk(ASK_GO.concat(EVAN2), no);
+      else talk(ASK_NO, () => { G.state = 'wait'; later(150, () => talk(EVAN2, no)); });      // Phillip only waits
     } else {
       if (home === true) talk(NAME_ASK, phGone); else if (home === false) talk(NAME_THANKS, phGone); else phGone();
     }
