@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 172 · Dec 4 2026</div>
+  <div id="build">build 173 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1769,6 +1769,10 @@ function climbTick() {
 // fence that ran on in front of the barricade both ways (build 164) is gone: the barricade is a heap, not a line.
 const X_CL = GATE_STOP - 1, RAIL_S = -.07;
 const railY = x => GY - FENCE_H - RAIL_S * (x - X_CL) + 5 * Math.sin(Math.PI * clamp((x - FENCE_A) / (FENCE_B - FENCE_A)));
+// build 173 (owner: "can standardize the shape of the razor wire across all its instances"): ONE coil, drawn in the world at one size,
+// tilt and weight wherever razor wire is: along the fence's rail and along the barricade's top (whose coils body() only records)
+const COIL = { rx: 11.5, ry: 13, tilt: -.35, w: 1.35, step: 9 };
+function coil(c, x, y, k) { const f = (Math.sin(k * 12.9898) * 43758.5453) % 1, g = Math.abs(f); c.globalAlpha = .6 + .25 * g; c.beginPath(); c.ellipse(x, y, COIL.rx, COIL.ry, COIL.tilt + .1 * (g - .5), 0, 7); c.stroke(); }
 function fenceGap() {
   const c = ctx, y0 = GY + 2, R = rng(160);
   const PL = [FENCE_A + 2, FENCE_A + 12], PR = [FENCE_B - 4, FENCE_B - 18];      // the posts: [foot, top] x
@@ -1782,6 +1786,25 @@ function fenceGap() {
   c.strokeStyle = SETC; c.lineCap = 'round';
   c.lineWidth = 5; c.beginPath(); c.moveTo(PL[0], y0); c.lineTo(PL[1], yA - 4); c.moveTo(PR[0], y0); c.lineTo(PR[1], yB - 4); c.stroke();
   c.lineWidth = 3.5; c.beginPath(); c.moveTo(PL[1] - 3, yA); for (let x = PL[1]; x <= PR[1] + 3; x += 6) c.lineTo(x, railY(x)); c.stroke(); c.lineCap = 'butt';
+  // build 173 (owner: "can you criss cross a lower bent over fence over top of the one there"): a second, lower panel jammed in front,
+  // right of where he climbs (clear of him going up), leaning the other way so its rail crosses the first at a shallow slant (never a
+  // steep X: nothing to read as a cross); its top bent over toward us, a doubled band of mesh hanging from the fold
+  { const L0 = X_CL + 62, L1 = FENCE_B + 30, hL = 92, hR = 168, C2 = hGrad(c, ...layerCol(.8), 1, 1, G.cam), ry = x => y0 - lerp(hL, hR, clamp((x - L0) / (L1 - L0))) + 4 * Math.sin(Math.PI * clamp((x - L0) / (L1 - L0)));
+    const pf = [L1 - 2, L1 - 16];      // its one post on the right, leaning in (the left end is held in the heap)
+    c.save(); c.beginPath(); c.moveTo(L0 + 8, y0); c.lineTo(L0, ry(L0)); for (let x = L0; x <= pf[1]; x += 8) c.lineTo(x, ry(x)); c.lineTo(pf[0], y0); c.closePath(); c.clip();
+    c.strokeStyle = C2; c.globalAlpha = .85; c.lineWidth = 1.05; c.beginPath(); const yt = y0 - hR - 20, h2 = y0 - yt;
+    for (let x = L0 - h2 - 5; x < L1 + h2; x += 11) { c.moveTo(x, y0); c.lineTo(x + h2, yt); c.moveTo(x, yt); c.lineTo(x + h2, y0); }
+    c.stroke(); c.restore(); c.globalAlpha = 1;
+    c.strokeStyle = C2; c.lineCap = 'round'; c.lineWidth = 5.5; c.beginPath(); c.moveTo(pf[0], y0); c.lineTo(pf[1], ry(pf[1]) - 3); c.stroke();
+    // the fold: the top of the mesh bent over toward us, hanging down in front as a band of two layers, its edge ragged
+    const fe = x => ry(x) + 24 + 6 * Math.sin(x * .09) + 3 * Math.sin(x * .27);
+    c.save(); c.beginPath(); c.moveTo(L0, ry(L0) - 5); for (let x = L0; x <= pf[1]; x += 6) c.lineTo(x, ry(x) - 5); for (let x = pf[1]; x >= L0; x -= 6) c.lineTo(x, fe(x)); c.closePath();
+    c.fillStyle = css(layerCol(.8)[0], .3); c.fill(); c.clip();
+    c.strokeStyle = C2; c.globalAlpha = .95; c.lineWidth = 1.05; c.beginPath();
+    for (let x = L0 - 60; x < L1 + 60; x += 11) { c.moveTo(x + 4, y0 - hR - 20); c.lineTo(x + 4 + 60, y0 - hR + 40); c.moveTo(x, y0 - hR + 40); c.lineTo(x + 60, y0 - hR - 20); }
+    c.stroke(); c.restore(); c.globalAlpha = 1;
+    c.strokeStyle = C2; c.lineWidth = 4.5; c.beginPath(); for (let x = L0; x <= pf[1]; x += 5) { const y = ry(x) - 6; x === L0 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke();      // the bend (its top rail, rolled over)
+    c.lineWidth = 1.6; c.beginPath(); for (let x = L0; x <= pf[1]; x += 5) { const y = fe(x); x === L0 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); c.lineCap = 'butt'; }      // the fold's cut edge
   // sandbags heaped at its foot: thrown on, each at its own angle, higher in some places than others
   const bag = (x, y, w, h, a) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.ellipse(0, 0, w / 2, h / 2, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(10,12,18,.3)'; c.fillRect(-w / 2 + 4, h / 2 - 3, w - 8, 1.3); c.restore(); };
   const bagC = hGrad(c, ...layerCol(.84), 1, 1, G.cam);
@@ -1791,8 +1814,8 @@ function fenceGap() {
     for (let k = 0, y = y0 - 3; y > y0 - heap; k++, y -= 8 + R() * 2) { c.fillStyle = bagC; bag(x + (R() - .5) * 12 + (k % 2) * 7, y, 25 + R() * 8, 10.5 + R() * 2.5, (R() - .5) * .7); }
   }
   // razor wire along the rail, its coils the barricade's own, only away from where he climbs
-  c.strokeStyle = SETC; c.lineWidth = 1.35; const RW = rng(171);
-  for (let x = X_CL + 75; x < FENCE_B - 14; x += 9) { c.globalAlpha = .55 + .25 * RW(); c.beginPath(); c.ellipse(x, railY(x) - 11, 11.5, 13, -.35 + .12 * RW(), 0, 7); c.stroke(); }
+  c.strokeStyle = SETC; c.lineWidth = COIL.w;
+  for (let x = X_CL + 75; x < FENCE_B - 14; x += COIL.step) coil(c, x, railY(x) - 11, x);
   c.globalAlpha = 1;
 }
 // build 145 (owner: "shelf a lot of the development of leaving level 1 ... he see barrier and there's no choice but to climb barrier"): no choice;
@@ -3735,9 +3758,9 @@ function barricade() {
     for (let i = 0; i < (x1 - x0) / 330; i++) { const x = r(x0, x1 - 90), w = r(60, 110), y = r(top + 10, top + 50), h = r(70, 120), sk = r(-14, 14); c.fillStyle = '#757575'; c.beginPath(); c.moveTo(x + sk, y); c.lineTo(x + w + sk, y + r(-10, 10)); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.fill(); c.fillStyle = 'rgba(0,0,0,.18)'; for (let k = x + 4; k < x + w; k += 7) c.fillRect(k + sk * .5, y + 2, 2, h - 4); }
     for (let i = 0; i < (x1 - x0) / 520; i++) { const x = r(x0, x1 - 220), w = r(160, 260), y = r(top + 40, top + 80), h = r(38, 56), tw = r(-10, 10); c.fillStyle = '#a8a8a8'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y + 9, x + w, y + tw); c.lineTo(x + w, y + h + tw); c.quadraticCurveTo(x + w / 2, y + h + 7, x, y + h); c.fill(); }
     // razor wire: only along some stretches of the top (owner: "maybe razor wire just on some parts")
-    if (wire) { c.save(); c.strokeStyle = '#555555'; c.lineWidth = 1.3; let on = Rb() < .5;
+    if (wire) { c.save(); const W = c.canvas.wire || (c.canvas.wire = []); let on = Rb() < .5;
       for (let sx = x0 + 6; sx < x1 - 6;) { const L = r(120, 320);
-        if (on) { for (let x = sx; x < Math.min(x1 - 6, sx + L); x += 8.5) { const y = topAt(x) - 9; c.globalAlpha = .55 + .25 * Rb(); c.beginPath(); c.ellipse(x, y, 11, 12.5, -.35 + .12 * Rb(), 0, 7); c.stroke(); }
+        if (on) { for (let x = sx; x < Math.min(x1 - 6, sx + L); x += 8.5) W.push([x, topAt(x) - 9]);      /* recorded: drawn in the world by gatePainted's both(), one coil (COIL) */
           c.globalAlpha = 1; c.fillStyle = '#4c4c4c'; for (let x = sx + 30; x < Math.min(x1 - 20, sx + L - 10); x += 150 + 40 * Rb()) c.fillRect(x - 1.5, topAt(x) - 24, 3, 22); }      // the stakes
         sx += L; on = !on; }
       c.restore(); }
@@ -3777,6 +3800,9 @@ function gatePainted() {
     const N = 8, sw = B.warm.width / N, a = c.globalAlpha;
     for (let i = 0; i < N; i++) { const lx = i * w / N, sx = flip ? x + w - lx - w / N : x + lx, wm = warm((sx + w / N / 2 - cam) / VW); if (wm > .01) { c.globalAlpha = a * wm; c.drawImage(B.warm, i * sw, 0, sw, B.warm.height, lx - .3, y, w / N + .6, h); } }
     c.globalAlpha = a; c.restore();
+    if (B.wire && B.wire.length) { const sx = w / B.cool.width, sy = h / B.cool.height; c.strokeStyle = SETC; c.lineWidth = COIL.w;      // build 173: its razor wire, the one coil
+      let last = -1e9; for (const [ix, iy] of B.wire) { const wx = flip ? x + w - ix * sx : x + ix * sx; if (wx < cam - 30 || wx > cam + VW + 30 || Math.abs(wx - last) < COIL.step * .8) continue; last = wx; coil(c, wx, y + iy * sy, Math.round(ix)); }
+      c.globalAlpha = a; }
   };
   // the wall: one unbroken line from far to the left (it thins into the mist there), through the gate, and off the right
   // build 100: 3.5 m of wall to the walkway (308 units), the battlements above
@@ -4932,7 +4958,7 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
   // after the first pictures (fenceRun waits for it if need be); the crouch and the mount (2.3 MB) load only if the shelved tank way starts (tankWayPacks)
   setTimeout(() => loadPack('pilgrim-climb', CLB).catch(() => {}), 5000);
   loadPack('christian-weep', WEEP).catch(() => {}).then(() => loadPack('christian-turn', TURN)).then(() => bookLoaded('TURN')).catch(() => {}).then(nbLoad);
-  Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS), loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); bakeFlags(); }), ...['a', 'b', 'c'].map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...['a', 'b', 'c'].map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), loadPack('christian-run-plain', RUNP)]))
+  Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS), loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; bakeFlags(); }), ...['a', 'b', 'c'].map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...['a', 'b', 'c'].map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), loadPack('christian-run-plain', RUNP)]))
     .then(() => Promise.all([loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]));
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
