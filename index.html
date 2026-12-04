@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 166 · Dec 4 2026</div>
+  <div id="build">build 167 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1138,7 +1138,7 @@ function knockBuf(seed) {
 const STEP_N = { grass: 6, dirt: 6, stone: 6, gravel: 4, wood: 6, leaves: 4 };
 const STEP_FILES = Object.entries(STEP_N).flatMap(([k, n]) => [...Array(n).keys()].map(i => 'step-' + k + '-' + i));
 const SFX_V = 496, SFX_FILES = ['dream-blast', ...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
-  ...[0, 1, 2, 3, 4, 5].map(i => 'bog-wade-' + i), ...[0, 1, 2].map(i => 'bog-plop-' + i), ...[0, 1, 2].map(i => 'bog-suck-' + i), 'bog-heave-0', 'bog-heave-1', 'tank-rumble', 'tank-tracks', 'far-gunfire', 'timp-c', 'timp-g'], SFXB = {};
+  ...[0, 1, 2, 3, 4, 5].map(i => 'bog-wade-' + i), ...[0, 1, 2].map(i => 'bog-plop-' + i), ...[0, 1, 2].map(i => 'bog-suck-' + i), 'bog-heave-0', 'bog-heave-1', 'tank-rumble', 'tank-moving', 'far-gunfire', 'timp-c', 'timp-g'], SFXB = {};
 const SFXL = {}, sfxLast = {};
 // build 506 (owner: "the footprints sounds ... needs to be lowered too (make consistent rule please)"): THE RULE FOR FOOTSTEPS: every
 // footfall of his in every level is played at STEP_VOL, walking 1, running STEP_RUN; the wheat's rustle .8 of a step, a squelch in
@@ -3164,7 +3164,7 @@ function drawDrone(cam) {
 // It waits past the drone and, as he comes, rolls slowly toward the town (about 5 km/h) with a little shudder and a low rumble made in code.
 // build 164 (owner: "make it slower and much louder"): TANK_V its speed on the road (was 2.2), TANK_LOUD how much louder than build 160's
 const TANK_V = 1.4, TANK_LOUD = 3;      // build 166 (owner: "tank should be even louder"): 3 (was 1.8)
-const TANK_IN = 1050, TANK_AFTER = 450, TANK_HEAR = 300, TANK_PRE = 210;      /* build 166: heard 300 past the men (was 150), so the calm city music has settled before it comes */      // build 163: heard from TANK_HEAR, seen TANK_PRE ticks later (TANK_AFTER is no longer used)      // build 120: how far ahead of him the tank starts when it follows the two men's scene
+const TANK_IN = 1050, TANK_AFTER = 450, TANK_HEAR = 300, TANK_PRE = 360;      /* build 166: heard 300 past the men (was 150), so the calm city music has settled before it comes */      // build 163: heard from TANK_HEAR, seen TANK_PRE ticks later (TANK_AFTER is no longer used)      // build 120: how far ahead of him the tank starts when it follows the two men's scene
 // build 119: TANK.go is where the gate opens and the tank comes out through it
 const TANK = { a: 9650, p: .95, k: .289, gnd: 869, deck: [60, 330, 405], go: 9300, run: 380 }; let TANK_IM = null, TANK_SND = null;      // build 108 (owner: "The tank should roll by well before barricade"): it sets off as he reaches 8500 (was 9400), so it rolls out and stops by the barricade while he is still well back
 // BUILD 160 (owner: "Tank should pass a little sooner, can be behind fence. Animate the wheels and turret slightly, get the sound of treads
@@ -3225,10 +3225,24 @@ function tankSound(v, pan = 0) {
   if (!TANK_SND.rec && SFXB['tank-rumble']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-rumble']; r.loop = true; rg.gain.value = 0; r.connect(rg); rg.connect(TANK_SND.pn); r.start(); TANK_SND.rec = rg; } catch (e) {} }
   // build 161 (owner, with a recording of tank tracks rattling: "here's some sound of tank treads you can layer on"): assets/sfx/tank-tracks.mp3
   // (the owner's file, sources/tank/track-rattle-owner.mp3, made mono and into a 4.5 s loop), looped under the engine while it rolls
-  if (!TANK_SND.trk && SFXB['tank-tracks']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-tracks']; r.loop = true; r.playbackRate.value = .6; const lf = AC.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 650; rg.gain.value = 0; r.connect(lf); lf.connect(rg); rg.connect(TANK_SND.pn); r.start(); TANK_SND.trk = rg;      /* build 162 (owner: "way too high pitched"): played at .6 of its speed (about 9 semitones down) through a low-pass */ } catch (e) {} }
+  if (!TANK_SND.trk && SFXB['tank-moving']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-moving']; r.loop = true; rg.gain.value = 0; r.connect(rg);      /* build 167 (owner, with a new recording: "this tank movement is better, the other one sounds like drums when you lowered freq"): assets/sfx/tank-moving.mp3 (sources/tank/tank-moving-owner.mp3, 10 to 31 s, a 20 s loop), at its own pitch; the rattle of builds 161/162 is out */ rg.connect(TANK_SND.pn); r.start(); TANK_SND.trk = rg;      /* build 162 (owner: "way too high pitched"): played at .6 of its speed (about 9 semitones down) through a low-pass */ } catch (e) {} }
   const t = AC.currentTime, roll = G.tank && (G.tank.v > .3 || (!G.tank.go && G.tank.pre != null)) ? 1 : 0;
   if (TANK_SND.pn.pan) TANK_SND.pn.pan.setTargetAtTime(pan, t, .2);
   for (const [g, k] of [...(TANK_SND.rec ? [[TANK_SND.g.gain, 0], [TANK_SND.rec.gain, 2.6]] : [[TANK_SND.g.gain, 1]]), ...(TANK_SND.trk ? [[TANK_SND.trk.gain, 2.4 * roll]] : [])]) { g.cancelScheduledValues(t); g.setTargetAtTime(v * k, t, .3); g.setTargetAtTime(0, t + .5, .4); }
+}
+// THE DRUMS BEFORE IT (build 167, owner: "a long booming ominous drums before it shows up might be best lead up"): while it is heard and
+// not yet seen (TANK_PRE, 6 s), deep strokes on our timpani tuned an octave and more down (timp-c at .48, CC0), each with a low thump
+// under it (a 46 Hz sine falling away over two seconds) for weight: far apart and soft at first, closer and louder, the last a double
+// stroke as it rolls into the picture. Through OUT with the music (they are its music here), low-passed so they boom.
+const TANK_DRUMS = [[0, .3], [84, .4], [158, .5], [222, .62], [274, .74], [314, .86], [342, .95], [360, 1.15], [372, .8]];
+function tankDrums(T) {
+  if (!audio()) return;
+  for (const [at, k] of TANK_DRUMS) if (T.pre === at + 1) {
+    const t = AC.currentTime + .02, out = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; out.gain.value = .9 * k; lp.connect(out); out.connect(OUT);
+    if (SFXB['timp-c']) { const b = AC.createBufferSource(); b.buffer = SFXB['timp-c']; b.playbackRate.value = .48; b.connect(lp); b.start(t); }
+    const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(42, t + 1.6);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .02); g.gain.exponentialRampToValueAtTime(.0005, t + 2.2); o.connect(g); g.connect(lp); o.start(t); o.stop(t + 2.3);
+  }
 }
 // the tracks' clank (build 160): one short metallic clank made in code (a few inharmonic ringing tones, a click of noise and a low thud), played
 // for each track link that comes round over the sprocket, each a little different in pitch and loudness, a heavier one every few
@@ -3269,12 +3283,12 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   // TANK_PRE ticks (about 3.5 s) before it rolls into the picture: its engine and tracks rise from far off on the right (panned right)
   // while the music sinks (musTick), and it bursts in at its loudest. The hearing starts TANK_HEAR past the two men's place.
   if (!T.go && !T.ret && T.pre == null && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && G.state === 'play') T.pre = 0;
-  if (!T.go && T.pre != null) T.pre++;
+  if (T.pre != null && T.pre < 400) { T.pre++; tankDrums(T); }      // (counted on a little after it sets off, for the last stroke)
   if (!T.go && !T.ret && T.pre >= TANK_PRE && G.state === 'play') {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_IM.cool.width * tankK(T) / 2)); }      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
   if (T.ret) tankRide(T);
   else if (T.go && !T.gone) {
     if (T.out === 'open') { G.gateOpen = Math.min(.999, G.gateOpen + .006); if (G.gateOpen > .6) T.out = 'roll'; }
-    else { T.ru++; T.v = TANK_V * smooth(0, 110, T.ru); T.a -= T.v; T.rot = (T.rot || 0) + T.v * tankP(T) / (TK.roll * tankK(T)); T.vf = (T.vf || 0) + T.v * tankP(T) / (tankK(T) * TROLL_PX); if (T.v > .3) tankClank(T); const cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T);
+    else { T.ru++; T.v = TANK_V * smooth(0, 110, T.ru); T.a -= T.v; T.rot = (T.rot || 0) + T.v * tankP(T) / (TK.roll * tankK(T)); T.vf = (T.vf || 0) + T.v * tankP(T) / (tankK(T) * TROLL_PX);       /* build 167: the code clanks are out (pitched down they could read as drums too); tankClank() kept, unused */ const cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T);
       if (T.out === 'roll' && cx + W / 2 < DOOR0 - cam - 30) T.out = 'shut';
       if (T.out === 'shut' && !G.gateOpening && !G.through) G.gateOpen = Math.max(0, G.gateOpen - .006);
       if (cx + W / 2 < -80 && T.a < P.x - 900) { T.gone = true; T.v = 0; } } }
