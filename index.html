@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 177 · Dec 4 2026</div>
+  <div id="build">build 178 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2849,21 +2849,33 @@ const rowMeta = key => key === 'h' ? HOUSE_META : NB_META[key], rowPic = key => 
 // iron bracket (blank), and on the low Queen Anne shop a café closed for the night: a low iron railing, chairs tipped against
 // their tables, umbrellas furled, a barrel planter. Grey pictures, baked like the paintings (bakeTint).
 const STREET = { h: { floors: 3, roof: 'box', pairs: true, brick: '#929292', bracket: 1 }, b: { floors: 3, roof: 'tank', esc: true, blade: 'side', brick: '#7c7c7c', arch: true, pil: true }, c: { floors: 0, roof: 'step', awning: true, blade: 'tall', brick: '#9c9c9c', cafe: true } };
+// BUILD 176 (owner: "buildings don't seem to scale, windows seem too close together to be separate stories"): true sizes, about 75 to
+// a metre against him (the doorways, 146, are 2 m): a shop floor 4 m high (300), each floor above 3.2 m (240), windows 1.45 m by .85
+// (108 by 64) with their sills .9 m above the floor, bays 2.6 m wide. So the fronts now rise past the top of the picture, as real
+// three- and four-storey blocks do beside a man (before: floors 1.4 m apart, the shop 2.6 m). The old window holes above the shop
+// (the lit rooms, the TV upstairs) are moved into the first floor's window nearest them.
+const SF = { FL: 240, shop: 300, ww: 64, wh: 108, sill: 68, bay: 195 };
 function streetFront(key) {
-  const M = rowMeta(key), F = STREET[key], FL = 104, shop = 196, H0 = Math.round(M.h), E = shop + F.floors * FL + 26 - H0, H = H0 + E, W = Math.ceil(M.w);
+  const M = rowMeta(key), F = STREET[key], FL = SF.FL, shop = SF.shop, H0 = Math.round(M.h), E = shop + F.floors * FL + 26 - H0, H = H0 + E, W = Math.ceil(M.w);
   const sh = v => [v[0], v[1] + E, v[2], v[3]];
   M.door = sh(M.door); M.wins = M.wins.map(sh); M.h = H;
+  const cols = Math.max(2, Math.round(W / SF.bay)), cw = W / cols, PANES = F.pairs ? [[.14, .34], [.52, .34]] : [[.33, .34]];
+  const winTop = f => 26 + (f + 1) * FL - SF.sill - SF.wh;      // f = 0 is the top floor; from the front's top
+  M.door = [M.door[0] - 5, M.door[1] + M.door[3] - 180, M.door[2] + 10, 180];      // the doorways 2.4 m by 1.3, as old shopfront doors are (were 146 by 87, under 2 m)
+  if (F.floors) M.wins = M.wins.map(v => { if (v[1] + v[3] > H - 150) return v;      // a hole whose foot is more than 2 m up (above the old shop floor): into the first floor's nearest window
+    let best = null; for (let i = 0; i < cols; i++) for (const [a, ww] of PANES) { const x = i * cw + cw * a; if (!best || Math.abs(x - v[0]) < Math.abs(best - v[0])) best = x; }
+    return [best, winTop(F.floors - 1), cw * PANES[0][1], SF.wh]; });
   const T = 130, m = mk(W, H + T), c = m.getContext('2d'), Rr = rng(key.charCodeAt(0) * 31 + 7), r = (a, b) => a + (b - a) * Rr();      // T: room above for the roof things and the tall sign
   const G = T + H, rect = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
   rect(F.brick || '#8c8c8c', 0, T, W, H);
   for (let y = T + 20; y < G; y += 5) { c.fillStyle = `rgba(0,0,0,${r(.05, .1)})`; c.fillRect(0, y, W, 1); for (let x = (y / 5 % 2) * 7; x < W; x += 14) c.fillRect(x, y - 4, 1, 4); }      // brick courses
-  for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${Rr() < .5 ? '255,255,255' : '0,0,0'},${r(.02, .08)})`; c.fillRect(r(0, W), T + r(0, H), r(3, 9), r(1, 3)); }      // and weather on them
+  for (let i = 0; i < 900 * H / 530; i++) { c.fillStyle = `rgba(${Rr() < .5 ? '255,255,255' : '0,0,0'},${r(.02, .08)})`; c.fillRect(r(0, W), T + r(0, H), r(3, 9), r(1, 3)); }      // and weather on them
   // the cornice: a projecting top, a row of corbels, a plain frieze
   rect('#6a6a6a', -4, T, W + 8, 9); rect('#7e7e7e', -2, T + 9, W + 4, 4); c.fillStyle = '#727272'; for (let x = 6; x < W - 6; x += 16) c.fillRect(x, T + 13, 6, 7); rect('#848484', 0, T + 20, W, 3);
-  const sy = G - shop, cols = Math.max(2, Math.round(W / 74)), cw = W / cols;
+  const sy = G - shop;
   // upper windows: two-pane sashes with a stone sill and a lintel (an arched brick head on the Pioneer Square front)
-  for (let f = 0; f < F.floors; f++) { const y = T + 34 + f * FL, wh = FL * .58;
-    for (let i = 0; i < cols; i++) for (const [a, ww] of F.pairs ? [[.16, .3], [.54, .3]] : [[.25, .5]]) {
+  for (let f = 0; f < F.floors; f++) { const y = T + winTop(f) - 12, wh = SF.wh;
+    for (let i = 0; i < cols; i++) for (const [a, ww] of PANES) {
       const x = i * cw + cw * a, w = cw * ww;
       if (F.arch) { c.fillStyle = '#9a9a9a'; c.beginPath(); c.moveTo(x - 4, y + 10); c.quadraticCurveTo(x + w / 2, y - 6, x + w + 4, y + 10); c.lineTo(x + w + 4, y + 15); c.quadraticCurveTo(x + w / 2, y, x - 4, y + 15); c.fill(); }
       else rect('#a2a2a2', x - 3, y + 5, w + 6, 5);      // the lintel
@@ -2873,15 +2885,15 @@ function streetFront(key) {
     } }
   if (F.esc) {      // a fire escape: a landing with railings at each floor, a ladder between
     const ex = W * .6, ew = W * .32; c.strokeStyle = '#363636'; c.fillStyle = '#363636';
-    for (let f = 0; f < F.floors; f++) { const y = T + 34 + f * FL + FL * .78; c.fillRect(ex, y, ew, 3); c.fillRect(ex, y - 20, ew, 2); for (let x = ex; x <= ex + ew; x += 5) c.fillRect(x, y - 20, 1, 20); c.lineWidth = 2.4; c.beginPath(); c.moveTo(ex + (f % 2 ? 8 : ew - 8), y); c.lineTo(ex + (f % 2 ? ew - 8 : 8), y + FL - 20); c.stroke(); } }
+    for (let f = 0; f < F.floors; f++) { const y = T + 26 + (f + 1) * FL - 6; c.fillRect(ex, y, ew, 4); c.fillRect(ex, y - 66, ew, 2.5); c.fillRect(ex, y - 34, ew, 1.5); for (let x = ex; x <= ex + ew; x += 9) c.fillRect(x, y - 66, 1.3, 66); c.lineWidth = 3; c.beginPath(); c.moveTo(ex + (f % 2 ? 10 : ew - 10), y); c.lineTo(ex + (f % 2 ? ew - 10 : 10), y + FL - 10); c.stroke(); } }      // railings 0.9 m
   // the sign band under its own cornice, with one blank framed panel
   rect('#646464', 0, sy - 26, W, 30); rect('#7a7a7a', -3, sy - 30, W + 6, 5); rect('#545454', W * .14, sy - 21, W * .72, 18); rect('#6c6c6c', W * .14 + 2, sy - 19, W * .72 - 4, 14);
   // the shop floor: in each bay a transom of small panes, tall plate glass in thin frames, a low kickplate
   for (let i = 0; i < cols; i++) { const x = i * cw + 5, w = cw - 10;
-    rect('#4c4c4c', x, sy + 6, w, 26); c.fillStyle = '#7a7a7a'; for (let u = 1; u < 4; u++) c.fillRect(x + w * u / 4 - 1, sy + 6, 2, 26); rect('#7a7a7a', x, sy + 31, w, 3);
-    rect('#343434', x, sy + 34, w, shop - 70); const g = c.createLinearGradient(0, sy + 34, 0, G - 36); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x, sy + 34, w, shop - 70);      // dark glass, a faint sheen at its top
-    c.fillStyle = '#808080'; c.fillRect(x, sy + 34, 2.5, shop - 70); c.fillRect(x + w - 2.5, sy + 34, 2.5, shop - 70); c.fillRect(x + w / 2 - 1.2, sy + 34, 2.4, shop - 70);      // thin light frames, as in the Queen Anne shops
-    rect('#5a5a5a', x, G - 36, w, 36); rect('#6e6e6e', x, G - 36, w, 3); }
+    rect('#4c4c4c', x, sy + 6, w, 46); c.fillStyle = '#7a7a7a'; for (let u = 1; u < 5; u++) c.fillRect(x + w * u / 5 - 1, sy + 6, 2, 46); rect('#7a7a7a', x, sy + 51, w, 4);      // the transom, 0.6 m
+    const gt = sy + 55, gh = shop - 55 - 40; rect('#343434', x, gt, w, gh); const g = c.createLinearGradient(0, gt, 0, gt + gh); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x, gt, w, gh);      // dark glass, a faint sheen at its top
+    c.fillStyle = '#808080'; c.fillRect(x, gt, 2.5, gh); c.fillRect(x + w - 2.5, gt, 2.5, gh); c.fillRect(x + w / 2 - 1.2, gt, 2.4, gh);      // thin light frames, as in the Queen Anne shops
+    rect('#5a5a5a', x, G - 40, w, 40); rect('#6e6e6e', x, G - 40, w, 3); }      // the kickplate, half a metre
   c.fillStyle = F.pil ? '#5c5c5c' : F.brick || '#8a8a8a';      // between the bays: brick piers, or cast-iron pilasters with caps (Pioneer Square)
   for (let i = 0; i <= cols; i++) { const x = i * cw; c.fillRect(x - 5, sy + 4, 10, shop - 4); if (F.pil) { rect('#6e6e6e', x - 8, sy + 2, 16, 6); rect('#6e6e6e', x - 7, G - 10, 14, 10); c.fillStyle = '#5c5c5c'; } }
   if (F.awning) { c.fillStyle = '#4e4e4e'; c.beginPath(); c.moveTo(-4, sy - 4); c.lineTo(W + 4, sy - 4); c.lineTo(W + 4, sy + 10); c.lineTo(-4, sy + 10); c.fill(); for (let x = 0; x < W; x += 30) rect('#585858', x, sy - 4, 15, 14); }      // a long awning over the shops
@@ -3538,7 +3550,7 @@ function drawRow(cam) {
   // Between two houses the pale far mist showed as a hard bright slot (owner, build 62: "too high contrast here"): a soft
   // shade now stands in each space, the houses' own tone, strongest at the ground and gone by the eaves.
   for (const [g0, g1] of ROW.gaps || []) {
-    const x0 = g0 - cam * p - 14, x1 = g1 - cam * p + 14, y1 = L.base + 3, y0 = y1 - 200 * k; if (x1 < 0 || x0 > VW) continue;
+    const x0 = g0 - cam * p - 14, x1 = g1 - cam * p + 14, y1 = L.base + 3, y0 = y1 - 700 * k; if (x1 < 0 || x0 > VW) continue;      /* build 176: the fronts are taller, so the shade goes up with them */
     const wm = warm((x0 + x1) / 2 / VW), tone = mix(mix(PAL.hazeC, PAL.nearC, HOUSE_DEPTH), mix(PAL.hazeW, PAL.nearW, HOUSE_DEPTH), wm).map(v => v * FLAT_GREY), g = c.createLinearGradient(0, y0, 0, y1);
     g.addColorStop(0, css(tone, 0)); g.addColorStop(.45, css(tone, .5)); g.addColorStop(1, css(tone, .85)); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   }
@@ -3551,9 +3563,9 @@ function drawRow(cam) {
     sills(c, M.wins, k, y, dark);
     const o = it.open || 0, e = o * o * (3 - 2 * o);
     if (e > 0) {                             // the door stands open: lamplight where the painted door was
-      const [dx, dy, dw, dh] = M.door.map(v => v * k), g = c.createRadialGradient(dx + dw * .5, y + dy + dh * .5, 0, dx + dw * .5, y + dy + dh * .5, 100);
-      g.addColorStop(0, css(PAL.light, .95 * e)); g.addColorStop(1, css(PAL.win, .8 * e)); c.fillStyle = g; c.fillRect(dx + 3, y + dy + 2, dw - 6, dh - 2);
-      doorFloor(c, dx + 3, y + dy + dh, dw - 6, dh, e, dark);
+      const [dx, dy, dw, dh] = M.door.map(v => v * k);
+      c.fillStyle = dark; c.fillRect(dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = e; c.drawImage(doorInside(dw - 6, dh - 2), dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = 1;
+      doorSpill(c, dx + 3, y + dy + dh, dw - 6, e);
     }
     c.restore();
     if (e > .3) {                            // and a neighbour in it, turning to keep facing him, mocking (the video loop, or the still breathing)
@@ -3666,6 +3678,54 @@ function room(c, x, y, w, h, a, dark, v, st = 0, side = 0) {
 // FEET IN A LIT DOORWAY (owner, build 76: "feet fix for neighbors"): with lamplight all round them right down to the
 // threshold, the people in doorways seemed to hover. The floor inside a door is darker than the lamplit wall behind,
 // so the bottom of every lit doorway now darkens into a floor, and the feet stand on it.
+// THE OPEN DOOR (build 176, owner: "in open door at beginning can you put some texture and realistic shadows"; before, one flat glow):
+// a narrow hall seen straight in, lit by one lamp hung under its ceiling a little way back. Its back wall takes the most light, a
+// pool round the lamp; the left wall is lit along its length, the right wall lies in the shadow of the door leaf, which stands
+// swung in against it, its edge catching the lamp; the ceiling and the corners fall dark; boards on the floor run back to the
+// far wall, a pool of light on them under the lamp; plaster and boards have a grain. The frame's head and jambs throw a soft
+// shadow in. Baked once per size at three times the picture's resolution (a still picture, nothing in it moves).
+const DOORIN = {};
+function doorInside(w, h) {
+  const key = Math.round(w) + 'x' + Math.round(h); if (DOORIN[key]) return DOORIN[key];
+  const S = 3, W = Math.max(8, Math.round(w * S)), H = Math.max(8, Math.round(h * S)), m = mk(W, H), c = m.getContext('2d'), R = rng(W * 7 + H), L = PAL.light, Wn = PAL.win;
+  const col = (a, b, t, al = 1) => css(mix(a, b, t), al), poly = (pts, f) => { c.fillStyle = f; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
+  // the vanishing point is near the floor (owner: "vanishing point has to be ground level so we don't see much floor"): the far wall is
+  // drawn about it, so the floor is a thin strip and the ceiling runs back over the hall
+  const vx = W * .52, vy = H * .93, f = .7, bx0 = vx - vx * f, bx1 = vx + (W - vx) * f, by0 = vy - vy * f, by1 = vy + (H - vy) * f, deep = [24, 20, 18];      // the far wall; deep = the dark of the corners
+  poly([[0, 0], [W, 0], [bx1, by0], [bx0, by0]], col(deep, Wn, .35));                                        // the ceiling, dark
+  let g = c.createLinearGradient(0, 0, bx0, 0); g.addColorStop(0, col(Wn, L, .35)); g.addColorStop(1, col(Wn, L, .75));
+  poly([[0, 0], [bx0, by0], [bx0, by1], [0, H]], g);                                                          // the left wall, lit along its length
+  g = c.createLinearGradient(W, 0, bx1, 0); g.addColorStop(0, col(deep, Wn, .25)); g.addColorStop(1, col(deep, Wn, .55));
+  poly([[W, 0], [bx1, by0], [bx1, by1], [W, H]], g);                                                          // the right wall, in shadow
+  g = c.createRadialGradient(W * .5, by0 + (by1 - by0) * .18, 0, W * .5, by0 + (by1 - by0) * .3, (bx1 - bx0) * .85); g.addColorStop(0, css(L)); g.addColorStop(.5, col(Wn, L, .45)); g.addColorStop(1, col(Wn, deep, .45));
+  c.fillStyle = g; c.fillRect(bx0, by0, bx1 - bx0, by1 - by0);                                                // the far wall, the lamp's pool on it
+  g = c.createLinearGradient(0, by1, 0, H); g.addColorStop(0, col(Wn, deep, .2)); g.addColorStop(1, col(Wn, deep, .55));
+  poly([[bx0, by1], [bx1, by1], [W, H], [0, H]], g);                                                          // the floor, darker toward us
+  c.save(); c.beginPath(); c.moveTo(bx0, by1); c.lineTo(bx1, by1); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.clip();
+  g = c.createRadialGradient(W * .5, by1 + (H - by1) * .25, 0, W * .5, by1 + (H - by1) * .25, W * .55); g.addColorStop(0, css(L, .5)); g.addColorStop(1, css(L, 0)); c.fillStyle = g; c.fillRect(0, by1, W, H - by1);      // light on the boards under the lamp
+  c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = S * .45; for (let i = 1; i < 7; i++) { const u = i / 7; c.beginPath(); c.moveTo(bx0 + (bx1 - bx0) * u, by1); c.lineTo(W * u, H); c.stroke(); }      // the boards, running back
+  c.restore();
+  c.strokeStyle = css(deep, .5); c.lineWidth = S * .6; for (const [a, b] of [[[0, 0], [bx0, by0]], [[W, 0], [bx1, by0]], [[bx0, by1], [0, H]], [[bx1, by1], [W, H]]]) { c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }      // the corners
+  c.fillStyle = css(deep, .55); c.fillRect(bx0, by1 - S * 1.2, bx1 - bx0, S * 1.2);                           // a skirting's shadow along the far wall
+  // the lamp: a small shade hung on a cord, its underside bright
+  const lx = W * .5, ly = by0 + (by1 - by0) * .1; c.fillStyle = css(deep, .8); c.fillRect(lx - S * .3, 0, S * .6, ly - S * 2); poly([[lx - S * 3.2, ly], [lx + S * 3.2, ly], [lx + S * 1.6, ly - S * 2.4], [lx - S * 1.6, ly - S * 2.4]], css(deep, .85));
+  c.fillStyle = css([255, 246, 225], .95); c.beginPath(); c.ellipse(lx, ly, S * 3, S * .9, 0, 0, 7); c.fill();
+  // the door leaf, swung in against the right wall: a dark slab, its edge toward us caught by the lamp
+  const dl0 = W * .86, dl1 = bx1 + (W - bx1) * .15, t0 = H * .02, t1 = by0 + (H * .02 - by0) * .15;
+  poly([[W, t0], [dl1, t1 + (by0 - t1) * .5], [dl1, by1 + (H - by1) * .2], [W, H * .985]], css(deep, .92)); c.fillStyle = col(Wn, L, .5); c.fillRect(dl1 - S * .4, t1 + (by0 - t1) * .5, S * .9, by1 + (H - by1) * .2 - t1 - (by0 - t1) * .5);
+  // the grain: plaster mottle and fine speckle over all, a little more in the dark
+  for (let i = 0; i < W * H / 6; i++) { const x = R() * W, y = R() * H, dk = R() < .55; c.fillStyle = dk ? `rgba(30,20,10,${.025 + R() * .04})` : `rgba(255,240,215,${.015 + R() * .03})`; c.fillRect(x, y, 1 + R() * 1.5, 1 + R()); }      // fine, faint grain
+  for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * by1, r = S * (3 + R() * 7), gg = c.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, `rgba(60,40,20,${.04 + R() * .05})`); gg.addColorStop(1, 'rgba(60,40,20,0)'); c.fillStyle = gg; c.fillRect(x - r, y - r, r * 2, r * 2); }
+  // the frame's head and jambs throw a soft shadow in (the lamp is inside, a little back, so the shadow lies along the top and both sides)
+  g = c.createLinearGradient(0, 0, 0, H * .14); g.addColorStop(0, 'rgba(10,8,6,.75)'); g.addColorStop(1, 'rgba(10,8,6,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H * .14);
+  for (const [x0, x1] of [[0, W * .1], [W, W * .9]]) { g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(10,8,6,.6)'); g.addColorStop(1, 'rgba(10,8,6,0)'); c.fillStyle = g; c.fillRect(Math.min(x0, x1), 0, W * .1, H); }
+  return DOORIN[key] = m;
+}
+// the light from the open door laid on the step and the pavement in front: a soft fan, widening and fading as it comes out
+function doorSpill(c, x, yb, w, e) {
+  const r = w * 1.15; c.save(); c.translate(x + w / 2, yb); c.scale(1, .22); const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, css(PAL.light, .3 * e)); g.addColorStop(.45, css(PAL.light, .12 * e)); g.addColorStop(1, css(PAL.light, 0)); c.fillStyle = g; c.fillRect(-r, 0, r * 2, r); c.restore();
+}
 function doorFloor(c, x, yb, w, dh, e, dark) {
   const h = dh * .24, g = c.createLinearGradient(0, yb - h, 0, yb);
   g.addColorStop(0, 'rgba(0,0,0,0)'); const al = v => dark.replace(/,[\d.]+\)$/, ',' + (v * e).toFixed(3) + ')'); g.addColorStop(.5, al(.7)); g.addColorStop(1, al(1));
