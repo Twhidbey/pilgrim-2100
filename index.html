@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 190 · Dec 4 2026</div>
+  <div id="build">build 191 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -999,7 +999,6 @@ function buildLevel() {
     const L = LEVELS[lv], m = PROP_META[k], t = { lv, k, w: m.w * L.k, h: m.h * L.k }; t.x = lineUp(a, L.par) - t.w / 2; THINGS.push(t);
     if (birds) flock(t.x + t.w * m.perch[0], L.base + 3 - m.perch[1] * L.k, birds, L.par, L.k, lv);      // birds sit on its top
   }
-  flock(GATE - 300, GY - 300, 4);                                    // and on the city wall by the gate (build 112: on its top, which is about 302 above the road since build 101)
   // words said while walking (nobody stops)
 }
 
@@ -2115,7 +2114,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 66;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 67;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2201,7 +2200,7 @@ const PST = [], PST_META = {"ax": 132, "ground": 300, "frames": 14}, PST_JOIN = 
 // 22..120 every 2nd), 71..96 the spring (121..146)) and his mount (mount.mp4 with its stand-in block taken out by unblock.py: 0..48 running in
 // (video 0..96 every 2nd), 49..80 the grab, swing and landing (97..128), 81..98 lying flat (134..236 every 6th)). MNT_OX: from his body to the
 // block's near end in the video (648.5 to 820 at 288/347.25), the deck's rear end in the game; MNT_DECK: the block's height, in pack units
-const CLB = [], CLB_META = {"frames":112,"down":100,"off":[[-175.4,-298.2],[-175.4,-298.2],[-176.5,-298.2],[-175.4,-298.2],[-172.3,-296.0],[-172.3,-295.0],[-169.1,-292.9],[-169.1,-290.7],[-158.5,-290.7],[-158.5,-297.1],[-158.5,-313.0],[-157.4,-314.1],[-155.3,-319.4],[-153.2,-320.4],[-152.1,-324.7],[-152.1,-324.7],[-129.8,-326.8],[-129.8,-326.8],[-116.0,-327.9],[-100.1,-334.2],[-87.4,-356.5],[-76.8,-375.6],[-68.3,-383.0],[-59.8,-394.7],[-55.6,-412.7],[-56.7,-413.8],[-38.6,-415.9],[-29.1,-413.8],[-32.3,-410.6],[-29.1,-411.7],[-29.1,-408.5],[-24.8,-412.7],[17.6,-421.2],[39.9,-426.5],[66.4,-432.9],[75.9,-437.1],[88.7,-439.2],[99.3,-441.4],[102.4,-439.2],[113.0,-435.0],[133.2,-430.7],[134.3,-427.6],[144.9,-429.7],[167.1,-430.7],[199.0,-433.9],[218.0,-437.1],[232.9,-438.2],[241.4,-437.1],[267.9,-430.7],[272.1,-426.5],[274.3,-413.8],[271.1,-408.5],[296.5,-406.4],[304.0,-406.4],[302.9,-406.4],[304.0,-406.4],[304.0,-408.5],[313.5,-410.6],[313.5,-411.7],[313.5,-409.5],[313.5,-411.7],[314.6,-413.8],[314.6,-420.1],[314.6,-424.4],[314.6,-446.7],[322.0,-458.3],[326.2,-459.4],[320.9,-453.0],[322.0,-453.0],[324.1,-453.0],[323.0,-453.0],[324.1,-463.6],[317.7,-476.4],[329.4,-483.8],[325.2,-491.2],[319.9,-501.8],[305.0,-516.2],[294.4,-535.5],[284.9,-564.2],[279.6,-599.1],[277.4,-636.3],[277.4,-670.6],[277.4,-701.1],[277.4,-726.8],[276.4,-749.2],[276.4,-767.2],[276.4,-779.9],[276.4,-787.5],[276.4,-790.3],[275.3,-790.3],[275.3,-790.3],[273.2,-789.2],[273.2,-789.2],[272.1,-789.2],[272.1,-789.2],[271.1,-789.2],[270.0,-789.2],[269.0,-788.2],[265.8,-787.1],[262.6,-782.9],[261.5,-779.7],[260.5,-770.1],[260.5,-755.3],[260.5,-736.2],[260.5,-730.9],[260.5,-714.8],[260.5,-688.1],[260.5,-650.7],[260.5,-602.7],[260.5,-543.9],[260.5,-474.4],[260.5,-394.3]],"behind":"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111"};      // build 134: sources/fence/cut-climb.py
+const CLB = [], CLB_META = {"frames":112,"down":100,"off":[[-180.5,-299.2],[-180.5,-299.2],[-177.3,-299.2],[-176.3,-299.2],[-173.1,-297.1],[-172.0,-296.0],[-171.0,-293.9],[-169.9,-291.8],[-162.5,-291.8],[-169.9,-298.2],[-162.5,-315.1],[-162.5,-318.3],[-161.4,-321.5],[-155.1,-321.5],[-155.1,-326.8],[-154.0,-326.8],[-129.6,-327.9],[-131.7,-326.8],[-116.9,-328.9],[-103.1,-335.3],[-90.4,-358.6],[-79.8,-377.7],[-67.0,-385.1],[-60.7,-394.7],[-57.5,-414.8],[-57.5,-415.9],[-39.5,-420.1],[-31.0,-414.8],[-37.3,-411.7],[-29.9,-412.7],[-29.9,-409.5],[-25.7,-413.8],[15.7,-423.3],[38.0,-426.5],[67.7,-432.9],[74.0,-439.2],[86.8,-440.3],[95.2,-442.4],[100.5,-440.3],[111.2,-436.0],[131.3,-431.8],[132.4,-429.7],[144.0,-429.7],[166.3,-430.7],[192.8,-433.9],[216.2,-438.2],[231.0,-439.2],[240.5,-438.2],[267.1,-431.8],[270.2,-427.6],[273.4,-414.8],[267.1,-409.5],[296.8,-406.4],[303.1,-407.4],[303.1,-408.5],[303.1,-408.5],[303.1,-411.7],[311.6,-412.7],[313.7,-412.7],[313.7,-413.8],[313.7,-413.8],[313.7,-415.9],[313.7,-420.1],[313.7,-425.4],[313.7,-448.8],[321.2,-459.4],[324.3,-459.4],[320.1,-454.1],[320.1,-454.1],[323.3,-454.1],[322.2,-454.1],[323.3,-464.7],[316.9,-477.4],[328.6,-483.8],[324.3,-492.3],[319.0,-501.8],[304.2,-517.2],[293.6,-536.2],[284.0,-564.4],[278.7,-598.8],[276.6,-635.3],[276.6,-668.8],[276.6,-698.6],[276.6,-723.6],[276.6,-744.2],[276.6,-761.6],[275.5,-775.0],[275.5,-782.3],[275.5,-785.0],[274.5,-785.0],[274.5,-785.0],[273.4,-783.9],[272.4,-783.9],[271.3,-783.9],[271.3,-783.9],[270.2,-782.9],[269.2,-782.9],[268.1,-782.9],[264.9,-781.8],[262.8,-777.6],[260.7,-773.3],[260.7,-764.8],[260.7,-750.0],[259.6,-730.9],[259.6,-725.6],[259.6,-709.5],[259.6,-682.8],[259.6,-645.4],[259.6,-597.4],[259.6,-538.6],[259.6,-469.1],[259.6,-389.0]],"behind":"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111"};      // build 134: sources/fence/cut-climb.py
 const CRH = [], CRH_META = {"ax": 225, "ground": 345, "frames": 97}, MNT = [], MNT_META = {"ax": 531, "ground": 417, "frames": 99};
 const MNT_OX = (648.5 - 820) * 288 / 347.25, MNT_DECK = (646 - 370) * 288 / 347.25, MNT_IN = 190, MNT_LIE = { lx: 149, by: 253 }, MNT_GROW = .8, MNT_CORNER = [673, 188];      // MNT_CORNER: the block's near top corner in pack units (820 in the video, 229 above the ground)      // MNT_LIE (build 124): the lying frames' boots (x) and underside (y), their width, and the length he should lie (1.3 times his 288 standing)      // MNT_IN: he grabs the hull a little in from its rear end, so he lies along it, not off its back
 const pstOn = () => pwOn() && PST.ready;
@@ -2698,8 +2697,7 @@ function motes() {
   }
 }
 function effects() {
-  for (const f of G.flyers) { f.x += f.vx; f.y += f.vy; f.vy = f.vy * .992 - .002; f.ph += .42; f.life++; }
-  G.flyers = G.flyers.filter(f => f.life < 700 && f.y > -30);
+  G.flyers.length = 0;      /* build 191: no birds anywhere, sitting or flying (owner: "please remove the birds permanently") */
   if (G.smoke) { for (const m of G.smoke) { m.t++; if (m.t > 0) { const u = m.t / 320; m.x += .12 + .55 * u + .1 * Math.sin(m.t * .04 + m.ph); m.y -= .62 * (1 - .55 * u); } } G.smoke = G.smoke.filter(m => m.t < 320); }
   for (const r of G.ripples) r.t++; G.ripples = G.ripples.filter(r => r.t < 70);
   // raindrops ring the wet road too: small rings anywhere on it where the rain is falling
