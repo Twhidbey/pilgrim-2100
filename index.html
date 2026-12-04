@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 156 · Dec 4 2026</div>
+  <div id="build">build 157 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4322,7 +4322,7 @@ function wakeEyes(then) {
   // (video s VW0..VW1), so the darkest part of the blast is not shown; then white, then black  build 52 (owner: "Fade to white before secondary rings show"): white from 4.1 s, whole by 4.8, so the later ring over the cap (about 4.8 s) is never seen
   // build 53 (owner: "slow down video just a bit and don't fade quite so much ... keep as much as you can while clipping out secondary rings"):
   // the second ring is painted out of the video itself (sources/dream/no-ring.py), so it plays nearly to its end, at RATE of its speed
-  const VH = 3000, VW0 = 6.4, VW1 = 7.6, RATE = .85, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + 1300 : FL + 6700;
+  const VH = 5000, VW0 = 6.4, VW1 = 7.6, RATE = .85, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + 1300 : FL + 6700;
   if (dv) { try { dv.pause(); dv.currentTime = 0; } catch (e) {} } let dvOn = false;
   // build 147: the street-lamp face (sources/eyes/street.mp4, cut-street.py): 9 s, asleep to 2.8 s with the brows drawing together, the eyes open by 3.3 s, a blink 6.4 to 7.25 s
   // build 21: his eyes are a real video (assets/eyes-open.mp4, 7.5 s: asleep in bed to 2 s, waking 2.5 to 4.5 s, a blink near 6 s, awake); D.inn..D.hold span it
@@ -4361,7 +4361,14 @@ function wakeEyes(then) {
     const cover = (src, w, h) => { const sc = Math.max(BW / w, BH / h); c.drawImage(src, X0 + (BW - w * sc) / 2, Y0 + (BH - h * sc) / 2, w * sc, h * sc); };
     if (t < DR && dv) {      // the video: in from black, its own flash and cloud, out to black
       if (t > VH && !dvOn) { dvOn = true; dv.dataset.live = 1; try { dv.playbackRate = RATE; const pr = dv.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
-      cover(dv, dv.videoWidth, dv.videoHeight);
+      // build 157 (owner: "a little more seeing the city before the explosion - can we start slightly more zoomed out then zoom in a bit, then
+      // boom!"): the calm held 2 s longer (VH 5000, was 3000); the whole frame at first, then a slow push in toward the flash (ZA, where
+      // it comes up among the towers), ZM more at the flash, eased so it is still at that moment; then, as the fireball climbs, it eases
+      // back out to the whole frame (the cloud's top is never cut). The flash point stays put on the screen all the while.
+      { const vw = dv.videoWidth, vh = dv.videoHeight, sc1 = Math.max(BW / vw, BH / vh), ZA = [636 / 1280 * vw, 540 / 720 * vh], ZM = .14, fl = VH + 1080 / RATE;
+        const z = 1 + ZM * (t < fl ? ease(cl((t - 1400) / (fl - 1400))) : 1 - ease(cl((t - fl) / 2600)));
+        const ax = X0 + (BW - vw * sc1) / 2 + ZA[0] * sc1, ay = Y0 + (BH - vh * sc1) / 2 + ZA[1] * sc1, sc = sc1 * z;
+        c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc); }
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
       const vt = (t - VH) / 1000 * RATE, white = vt < VW0 ? 0 : vt < VW1 ? ease((vt - VW0) / (VW1 - VW0)) : 1;
@@ -4413,7 +4420,7 @@ function wakeEyes(then) {
     c.restore();
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
-      const flash = dv ? VH + 1080 / RATE : FL, boomAt = dv ? VH + 2200 / RATE : FL + 1300, whiteAt = dv ? VH + VW0 * 1000 / RATE : FL + 4800;
+      const flash = dv ? VH + 1080 / RATE : FL, boomAt = flash + 600,      /* build 157: the crack .6 s after the flash (was 1.3 s) */ whiteAt = dv ? VH + VW0 * 1000 / RATE : FL + 4800;
       if (!hushed && t > flash - 60) { hushed = true; SND.hush(SND.at(flash), SND.at(whiteAt)); nb = whiteAt; }
       if (!blasted && t > boomAt - 900) { blasted = true; SND.blast(SND.at(boomAt - 400), SND.at(whiteAt), SND.at(DR + 2500)); }      // the file's crack is .4 s in
       if (nb < T[5] + D.out * .6 && t > nb - 250 && (hushed ? t > flash : nb < flash - 300)) {
