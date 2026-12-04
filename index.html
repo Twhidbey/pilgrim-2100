@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 193 · Dec 4 2026</div>
+  <div id="build">build 194 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1486,7 +1486,7 @@ function next(force) {
 // ---------- the voices: one small recording per line, in assets/voice (made by tools/make-voice.py) ----------
 // A line's file is named by a sum of who says it and the words, so the words on screen and the recording always belong together.
 // A line with no recording is simply silent.
-const VOX = new Map(), VOICE_V = 22;       // bump VOICE_V when recordings change, so phones fetch the new ones
+const VOX = new Map(), VOICE_V = 23;       // bump VOICE_V when recordings change, so phones fetch the new ones
 let voxSrc = null, sayN = 0;
 function voiceName(who, txt) { let h = 0x811c9dc5; const t = who + '|' + txt; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); }
 function vox(who, txt) {
@@ -1530,7 +1530,7 @@ async function say(who, txt) {
 }
 // fetch every line's recording quietly, in story order, while the child is already playing
 async function fetchVoices() {
-  const all = [...INTRO, ...TV_NEWS, ...TV_UP, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN2_NO, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...CALL_A, ...CALL_B, ...CALL_C, ...CALL_END, ...PACK_ASK, ...PACK_A, ...PACK_B, ...PACK_C, ...PACK_END, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
+  const all = [...INTRO, ...TV_NEWS, ...TV_UP, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN2_NO, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...CALL_A, ...CALL_B, ...CALL_C, ...CALL_END, ...PACK_ASK, ...PACK_A, ...PACK_B, ...PACK_C, ...PACK_END, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...FR_OPEN, ...FR1_A, ...FR1_B, ...FR1_C, ...FR_WAR, ...FR2_A, ...FR2_B, ...FR2_B2, ...FR2_C, ...FR_FINE, ...FR3_A, ...FR3_B, ...FR3_C, ...FRIENDS_SHOVE, ...FRIENDS_GO, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
   for (const [who, txt] of all) { if (who === TIP) continue; const v = vox(who, txt); await v.raw; await voxBuf(v); }
 }
 function caption(arr) { for (const l of arr) G.capQ.push(l); }
@@ -1641,6 +1641,20 @@ const NEIGH_WALK = [[PG, 'I\'m just walking.']], NEIGH_WORTH = [[YM, 'He\'s got 
 const NEIGH_SHOVE = [[BM, 'Next time, I won\'t ask.']];      // build 133: said with his hand on the traveler's chest, the owner's pick of four
 const NEIGH_GO = [[BM, 'You\'re out of your mind. Go on, then. Get out of here.']], YOUNG_ASK = [[YM, 'Where would you even go?']];
 const YOUNG_LIGHT = [[PG, 'Do you see that light?']], YOUNG_AWAY = [[PG, 'Away from here.'], [YM, 'That\'s not a place.']];
+// BUILD 194 (owner wrote scene 5 anew: the two are the traveler's friends again, Obstinate and Pliable as the book has them, trying to talk him
+// back; no choices): the young man ("Friend 1, skinny") and the big man ("Friend 2, bigger"); then the big man walks up and shoves him
+// (build 133's video) on his last words, and the two go back to the town together: the traveler always goes on alone
+// build 194 (owner: "can you get some choices in there"; then "Go ahead", the map at claude.ai/artifact/VoYzvfdn8Y2bn9BGRLRmvr): three choices,
+// each branch rejoining the talk, the lines a little shorter for young listeners
+const FR_OPEN = [[YM, 'Where are you going, friend? They\'ve shut the city. Nobody gets in or out.'], [BM, 'Didn\'t you hear the sirens?']];
+const FR1_A = [[PG, 'I\'m leaving.'], [YM, 'No you\'re not.']], FR1_B = [[PG, 'Out. Past the wall.'], [YM, 'Past the wall? You\'re out of your mind.']], FR1_C = [[BM, 'He\'s not even listening.'], [YM, 'Friend. Listen to me.']];
+const FR_WAR = [[YM, 'It\'s war out there. The drones would get you before you reached the wall.'], [BM, 'Come back with us. Let\'s have some fun before the night\'s over.']];
+const FR2_A = [[PG, 'I can\'t. This city will perish.']], FR2_B = [[PG, '...Just for tonight?']], FR2_B2 = [[PG, 'No. I can\'t. This city will perish.']], FR2_C = [[YM, 'Don\'t be like that.']];
+const FR_FINE = [[BM, 'The city will be fine. Our troops are about to take the citadel. Forget all this. Come back to the pub with us.']];
+const FR3_A = [[PG, 'I\'ve seen the light. I can\'t stop now.']], FR3_B = [[PG, 'Come with me.'], [YM, '...Come with you? Where?'], [BM, 'Don\'t listen to him, Ply.']], FR3_C = [[BM, 'Hey. I\'m talking to you.']];
+const FRIENDS = FR_OPEN;      // (moments.js: "The two men in the port")
+const FRIENDS_SHOVE = [[BM, 'You think you know better than us? Go on, then. I won\'t cry if you get crushed.']];      // said with his hand on the traveler's chest
+const FRIENDS_GO = [[BM, 'Come on, Ply. Leave the fool.']];      // as the two turn back to the town
 const NEIGH = [
   [C, 'That cannot be. Come with me instead, good neighbors.'],
   [O, 'What! And leave our friends and our comforts behind us?'],      // {20}; then the child chooses (the choice is ours, not the book's)
@@ -2006,6 +2020,10 @@ function offer(kind, a, b, c) { G.choiceKind = kind; document.getElementById('ch
 const later = (ticks, f) => { G.waitAt = G.t + ticks; G.waitFn = f; };      // a pause counted in the game's own ticks
 const partyChoice = () => offer('party', 'Go in, just for tonight', 'Walk away');
 const phGone = () => { G.evanGone = 1; G.phGo = true; G.state = 'wait'; later(110, () => talk(GONE, () => { G.state = 'wait'; later(150, () => talk(GONE2, () => { G.runZone = true; G.idle = 0; })); })); };
+// build 194: after "I have seen the light and I cannot stop.", a beat; the big man walks back toward town and shoves him on his way past (people());
+// once he is past, "Come on, Ply, let's leave this fool." and the young man goes with him; the traveler is alone (Level 2 opens alone)
+const friendsGo = () => { G.state = 'wait'; later(50, () => { G.obst.mode = 'home';
+  const go = () => G.obst.passed ? talk(FRIENDS_GO, () => { G.nchose = true; G.alone = true; try { localStorage.setItem('pp-alone', '1'); } catch (e) {} if (G.pli) G.pli.mode = 'home'; G.state = 'play'; G.idle = 0; }) : later(15, go); later(30, go); }); };
 const nameChoice = () => offer('name', 'And who are you?', 'Thank you.', '(say nothing)');
 function pick(home) {
   if (G.state !== 'choice') return;
@@ -2025,6 +2043,20 @@ function pick(home) {
       else if (home === false) talk(PACK_B, end);
       else beat(50, () => talk(PACK_C, end));      // he holds the strap tighter; the young man laughs at it
     }
+    return;
+  }
+  if (kind === 'fr1' || kind === 'fr2' || kind === 'fr3') {      // build 194: scene 5's three choices; every branch rejoins the talk
+    choiceEl.className = ''; document.body.classList.remove('talking'); document.getElementById('chThird').style.display = 'none'; G.choiceKind = null;
+    const beat = (n, f) => { G.state = 'wait'; later(n, f); };
+    if (kind === 'fr1') { const on = () => beat(30, () => talk(FR_WAR, () => offer('fr2', 'I can\'t. This city will perish.', '...Just for tonight?', '(shake your head)')));
+      if (home === true) talk(FR1_A, on); else if (home === false) talk(FR1_B, on); else beat(90, () => talk(FR1_C, on)); }
+    else if (kind === 'fr2') { const on = () => beat(40, () => talk(FR_FINE, () => offer('fr3', 'I\'ve seen the light. I can\'t stop now.', 'Come with me.', '(walk on)')));
+      if (home === true) talk(FR2_A, on);
+      else if (home === false) talk(FR2_B, () => { G.gloomTo = 1; beat(170, () => talk(FR2_B2, () => { G.gloomTo = 0; on(); })); });      // he nearly goes back: the light dims, a long pause, then no
+      else beat(60, () => talk(FR2_C, on)); }
+    else { if (home === true) talk(FR3_A, friendsGo);
+      else if (home === false) talk(FR3_B, () => { try { localStorage.setItem('pp-ply', 'wavered'); } catch (e) {} friendsGo(); });      // Ply wavered: kept for a later level
+      else beat(40, () => talk(FR3_C, friendsGo)); }
     return;
   }
   if (kind === 'neigh') {      // build 64: choice 4; a long look, the big man waves him on and walks back to town, then the young man asks
@@ -2558,7 +2590,7 @@ function story() {
   // build 64: the two strangers are already standing in his way when he comes; they fade in out of the dark between the containers
   if (!loadLate.p && (P.x > LATE_X || G.evanDone || G.phGo)) loadLate();      // build 192: the level's second half, once he has met Phillip or gone on
   if (!G.obst && !G.neigh && P.x > NEIGH_X - 700 && OBS.ready && PLI.ready) { G.obst = { x: NEIGH_X + 190, mode: 'block', st: 1, al: 0, face: -1 }; G.pli = { x: NEIGH_X + 275, mode: 'block', st: 1, al: 0, face: -1 }; }
-  if (!G.neigh && G.obst && P.x > NEIGH_X && G.state === 'play' && !saying()) { G.neigh = true; G.obst.mode = G.pli.mode = 'talk'; talk(NEIGH_CALL, () => offer('call', 'Out of this forsaken place.', 'Somewhere else.', '(say nothing)')); }      // build 124: "Open it.", then a long silence
+  if (!G.neigh && G.obst && P.x > NEIGH_X && G.state === 'play' && !saying()) { G.neigh = true; G.obst.mode = G.pli.mode = 'talk'; talk(FR_OPEN, () => offer('fr1', 'I\'m leaving.', 'Out. Past the wall.', '(say nothing)')); }      // build 194: the owner's new scene 5 (was build 136's standoff, NEIGH_CALL and its choices, kept unused)      // build 124: "Open it.", then a long silence
   if (!G.gateSeen && P.x > GATE_STOP - 2 && (!G.tank || !G.tank.go || G.tank.gone || G.tank.ret || G.tank.a < P.x - 150)) {      /* build 145: once the tank has rolled past him */      // build 119: not until the tank that came out of the gate has gone by
     G.gateSeen = true; const w = G.alone ? GATE_ALONE : GATEWORDS; const ask = () => { if (!G.alone && G.pli && G.pli.mode === 'follow') { G.sentryAim = { t: 0, face: -1, warn: true }; talk(SENTRY_STOP, youngFlees); } else talk(SENTRY_STOP, gateChoice); };
     if (w.length) talk(w, ask); else ask(); }      // build 74: the sentry, then choice 6
@@ -2594,7 +2626,7 @@ function people() {
   // build 133: standing, he closes the last few units to the video's spacing; then the shove (o.push counts ticks, 5 a picture: the video's 12 a second), his line with his hand on the chest, a beat, and on
   if (o && o.paused && !o.pushed && o.pz === 1 && BMP.ready) { o.pushed = true; o.push = 0; o.x = P.x + BMP_GAP; }
   if (o && o.push != null) { o.push++; const f = Math.floor(o.push / 5);
-    if (f === BMP_SAY && o.push % 5 === 0) talk(NEIGH_SHOVE, () => { G.state = 'wait'; });
+    if (f === BMP_SAY && o.push % 5 === 0) talk(FRIENDS_SHOVE, () => { G.state = 'wait'; });      // build 194 (was NEIGH_SHOVE)
     if (f >= BMP_META.frames - 1 && f > BMP_SAY && !saying() && G.state === 'wait') { o.push = null; o.pz = 40; } }
   if (o && o.pz > 0 && o.push == null) o.pz--;
   if (o && o.paused && !o.passed && !(o.pz > 0) && o.x < P.x - 90) o.passed = true;      // he has walked on past him
