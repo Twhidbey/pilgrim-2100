@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 208 · Dec 4 2026</div>
+  <div id="build">build 209 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4833,7 +4833,7 @@ function wakeEyes(then) {
   // build 207 (owner: "can you put reflection of nuclear bomb in eyes in opening shot"): the dream's fireball and cloud (assets/eye-bomb.webp,
   // cut from our own dream video by sources/eyes/make-eye-bomb.py) caught in each eye as it opens, centred on the pupil, laid with 'screen' so
   // only its fire glows; it holds while he stares, as if the dream were still on him, and fades as the window's reflection comes in
-  const PUPIL = [[250, 357], [712, 360]], BOMB_S = 52;      // build 147: the street-lamp video's catchlights (sources/eyes/cut-street.py; pupils about (250, 359) and (712, 362) once open)
+  const PUPIL = [[250, 357], [712, 360]], BOMB_S = 20;      // build 209 (owner: "too extreme, need be much much smaller and subtler"): 20 (was 52), fainter      // build 147: the street-lamp video's catchlights (sources/eyes/cut-street.py; pupils about (250, 359) and (712, 362) once open)
   const WIN = document.createElement('canvas'), WM = document.createElement('canvas'); WIN.width = WIN.height = 96; WM.width = WM.height = 12;
   { const m = WM.getContext('2d'); m.fillStyle = '#fff'; m.fillRect(3, 3, 6, 6); }      // a soft square: drawn small, stretched up, so its edge is soft at any size
   const DROPS = Array.from({ length: 0 },      /* build 147 (owner's brief for the street-lamp face: no rain): the window in his eyes is plain, no drops */ (_, i) => ({ x: 8 + ((i * 37) % 80), v: .03 + ((i * 13) % 7) / 220, o: (i * .37) % 1, l: 10 + (i * 7) % 18 }));
@@ -4914,7 +4914,7 @@ function wakeEyes(then) {
         const bk = ease(cl((vtm - 2.85) / .45)) * (1 - ease(cl((vtm - 5.2) / 1))) * blinkK;      // build 207: the bomb in his eyes, in as they open, gone by 6.2 s (before the blink)
         if (bk > 0 && EYEBOMB.complete && EYEBOMB.naturalWidth) for (const [ex, ey] of PUPIL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = BOMB_S * k * sc * (1 + .02 * Math.sin(t / 160));      // a breath of flicker, like fire
-          c.globalAlpha = bk * .6; c.globalCompositeOperation = 'lighter'; c.drawImage(EYEBOMB, cx - z / 2, cy - z * .45, z, z);      // its light added to the eye, as a reflection is ('screen' was too faint on the pale iris)
+          c.globalAlpha = bk * .42; c.globalCompositeOperation = 'lighter'; c.drawImage(EYEBOMB, cx - z / 2, cy - z * .45, z, z);      // its light added to the eye, as a reflection is ('screen' was too faint on the pale iris)
         }
         for (const [ex, ey] of REFL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = REFL_S * k * sc;
