@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 202 · Dec 4 2026</div>
+  <div id="build">build 203 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1981,7 +1981,7 @@ function trainCar(car, cam, col, dk, part) {      // part (the flatcar): 'base' 
 }
 // the train in two passes: what is further than the tank (p < .7) before it, the rest after it, each with whoever rides it
 function drawOutTrain(cam, far) {
-  const T = G.train; if (far) { G.camDraw = cam; return; } trainRails(cam); if (!T) return;      // the rails are always there
+  const T = G.train; if (far) { G.camDraw = cam; return; } if (!T) return; trainRails(cam);      // build 202 (owner: "there's a thin blue line at the bottom of everything now"): the shelved train way's rail and ties ran as a thin pale line along the whole port and across the barricade's foot; drawn only if a train runs
   ctx.save(); ctx.beginPath(); ctx.rect(-9999, -9999, portalArchL() - cam + 9999, 99999); ctx.clip();      // nothing of it shows past the arch's near side
   const cars = trCars(T.F), flat = cars[1];
   for (const car of cars) { const p = trP((car[0] + car[1]) / 2);
