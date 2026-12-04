@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 169 · Dec 4 2026</div>
+  <div id="build">build 170 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1699,7 +1699,7 @@ const FACE = [[PG, 'Open the gate.'], [SN, 'You deaf? Nobody goes out. Turn arou
 // the high part of the climb is lowered with it (CLB_DROP, pack units, from 0 on the ground to 84.6 astride: 44 road units times his lift
 // over 199), so he still sits astride exactly on the top rail, with less of a hop to get there
 const FENCE_A = GATE - 730, FENCE_B = FENCE_A + 300, FENCE_C = FENCE_A + 150, FENCE_H = 210;
-const CLB_DROP = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 1.3, 2.1, 2.8, 3.8, 4.6, 5.5, 7.5, 12.1, 16.8, 19.0, 18.9, 18.3, 18.3, 18.4, 19.3, 20.3, 21.2, 23.3, 27.3, 30.5, 31.4, 32.5, 33.2, 34.1, 35.0, 35.9, 36.7, 37.5, 39.4, 42.3, 46.4, 48.7, 49.3, 50.2, 50.5, 50.3, 51.0, 51.8, 52.4, 53.4, 54.2, 54.8, 55.7, 56.7, 59.8, 64.1, 64.8, 65.6, 66.5, 67.5, 68.1, 68.3, 68.2, 68.3, 68.7, 69.3, 70.3, 71.3, 72.8, 73.8, 74.9, 76.2, 77.8, 79.9, 82.9, 84.6, 84.1, 83.9, 83.2, 83.0, 83.4, 83.8, 84.1, 84.2, 84.2, 84.6, 83.4, 83.4, 83.4, 83.8, 84.2, 84.6, 84.6, 83.6, 81.7, 80.2, 79.0, 78.2, 77.4, 77.3, 77.6, 78.4, 79.8, 80.7, 79.4, 76.8, 74.8, 74.1, 73.4, 72.7, 71.2, 70.4, 69.1, 68.2, 68.3, 67.9, 67.7, 67.6, 65.8, 63.9, 62.9, 61.8, 62.1, 61.6, 61.1, 60.6, 59.7, 58.8, 58.4, 58.2, 58.5, 58.6, 58.9, 58.7, 58.7, 57.4, 55.1, 54.7, 53.3, 52.5, 50.9, 50.7, 50.5, 50.5, 50.6, 50.6, 50.5, 50.7, 50.0, 47.9, 43.3, 36.9, 32.3, 28.0, 23.6, 19.2, 14.9, 10.6, 5.9, 1.7, 0.7, 0.7, 0.8, 0.6, 0.7, 0.9, 0.1, 0.0, 0.4, 0.6, 0.6, 0.6, 0.6, 0.7, 0.7, 0.8, 0.8, 0.8, 0.7, 0.7, 0.9, 0.9, 0.8, 0.6, 0.6, 0.6];
+const CLB_DROP = [];      // build 169: the new climb carries its own lift in CLB_META.off (sources/fence/cut-nofence.py)
 const FENCE_SAY = [[SN, 'He\'s going to die anyway.']];
 const TANK_WAIT = [[PG, 'Wait.']], TANK_NOW = [[PG, 'Now.']];
 const TRAIN_SEE = [[PG, 'A train. It\'s going out.']], TRAIN_RUN = [[YM, 'It\'s moving!'], [PG, 'Run.']], TRAIN_RUN1 = [[PG, 'Run.']];
@@ -1718,9 +1718,9 @@ const climbX = i => FENCE_C + (CLB_META.off[i][0] + CLB[i].width * .55) * CHR_K;
 // one speed in steps (8 units a picture, each held 5 ticks) and stopped dead. Now it falls under gravity (FALL[2] ticks, height growing with
 // the square of time) and slides between pictures: the picture nearest his height is drawn, raised by the rest (P.climb.dy), so his feet
 // follow the curve exactly. CLB_FEET: his feet above the road in each picture (road units, with CLB_DROP)
-const CLB_FEET = [91.7, 87.7, 79.2, 67.7, 59.2, 51.2, 43.3, 35.1, 27.3, 19.3, 10.9, 3.0, 1.4], FALL = [153, 165, 24];
-const CLB_END = 181, PTN_FROM = 11;      // build 168: where the climb hands over to his turn (see climbTick)
-const climbMeta = i => ({ ax: (P.x - FENCE_C) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] - CLB_DROP[i] + (P.climb && P.climb.dy ? P.climb.dy / CHR_K : 0) });
+const CLB_FEET = [91.7, 87.7, 79.2, 67.7, 59.2, 51.2, 43.3, 35.1, 27.3, 19.3, 10.9, 3.0, 1.4], FALL = [-1, -1, 24];      // build 169: the drop is in the new climb's own pictures (true speed), so this is off
+const CLB_END = Infinity, PTN_FROM = 11;      // build 169: off: the new climb ends side on, facing right, his head whole      // build 168: where the climb hands over to his turn (see climbTick)
+const climbMeta = i => ({ ax: (P.x - FENCE_C) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] - (CLB_DROP[i] || 0) + (P.climb && P.climb.dy ? P.climb.dy / CHR_K : 0) });
 const fenceBehind = () => P.climb ? CLB_META.behind[Math.floor(P.climb.i)] === '1' : !!P.overFence;
 function fenceRun() {
   if (!CLB.ready) { G.state = 'wait'; later(20, fenceRun); return; }
@@ -1741,7 +1741,7 @@ function climbTick() {
     if (C.ft >= FALL[2]) { C.i = FALL[1]; C.dy = 0; }
   } else { C.dy = 0; C.i = Math.min(N - 1, C.i + .2); }      // at the videos' own pace (12 pictures a second)
   if (!C.aim && C.i > 6) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }      // he raises his rifle and keeps it on him as he climbs
-  if (!C.said && C.i > D + 78) { C.said = true; caption(FENCE_SAY); later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; }); }      // down on the far side: he lowers it
+  if (!C.said && C.i > D + 40) { C.said = true; caption(FENCE_SAY); later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; }); }      // down on the far side: he lowers it
   // build 168 (owner: "when he gets off make that transition smooth please"): the climb's last pictures (from 184) lose the top of his head
   // in the video's frame, and it ended facing us with a jump into the walk: now it ends at CLB_END (he has just stood up, facing us) and
   // goes on by his own turn's pictures (PTN) from the one most like it (PTN_FROM, facing us) round to facing right, then he walks on
@@ -1750,7 +1750,7 @@ function climbTick() {
     const on = () => { if (P.turnV) { later(2, on); return; } G.state = 'auto'; G.auto = { dir: 1, to: FENCE_B + 150, then: () => { G.state = 'wait'; finish(); } }; }; later(2, on); return;
   }
   if (C.i >= N - 1) {      // standing on the far side, a step to the right: on he walks, behind the barricade, and out of sight
-    poseChange(8, true); P.x = climbX(N - 1); P.climb = null; P.overFence = true; P.face = 1; P.stand = null; P.anim = PW_META.rest[0];
+    P.x = climbX(N - 1); poseChange(8, true); P.climb = null; P.overFence = true; P.face = 1; P.stand = null; P.anim = PW_META.rest[0];
     G.state = 'auto'; G.auto = { dir: 1, to: FENCE_B + 150, then: () => { G.state = 'wait'; finish(); } };
   }
 }
@@ -1788,26 +1788,21 @@ function fenceGap() {
       const bx = ex + dir * (x + 11 + R() * 3), w = 25 + R() * 4, h = 11 + R() * 2;
       c.fillStyle = bagC; bag(bx, y, w, h); c.fillStyle = seam; c.fillRect(bx - w / 2 + 3, y - 1.5, w - 6, 1.5); } }
   }
-  // (3) razor wire along the top rail, and the tarp thrown over it where he climbs
-  const T0 = FENCE_C - 60, T1 = FENCE_C + 46;
-  c.strokeStyle = SETC; c.lineWidth = .9; c.globalAlpha = .85; c.beginPath();
-  for (let x = FENCE_A + 4; x < FENCE_B - 4; x += 8.5) { if (x > T0 - 6 && x < T1 + 6) continue; c.moveTo(x + 9, y1 - 8); c.ellipse(x, y1 - 8, 9, 8, 0, 0, 7); }
-  c.stroke(); c.globalAlpha = 1;
-  fenceTarp(c, y1, T0, T1);
-}
-function fenceTarp(c, y1, T0, T1) {
-  // the tarp: a muted old cloth thrown over the rail and the wire, lopsided: little humps along its top where the coils are under it,
-  // only a roll of cloth over the rail in the middle (so his head and hands still show as he crosses), its left end hanging long, its right end shorter
-  const tarp = hGrad(c, ...layerCol(.74), 1, 1, G.cam), hem = u => y1 + 1 + 30 * Math.pow(Math.max(0, .45 - u) / .45, 1.8) + 14 * Math.pow(Math.max(0, u - .7) / .3, 1.8) + 1.5 * Math.sin(u * 19 + .5);      /* thin over the middle, where his head and hands are as he goes over; the ends hang */
-  c.fillStyle = tarp; c.beginPath(); c.moveTo(T0 - 3, hem(0)); c.lineTo(T0 - 1, y1 - 2);
-  for (let i = 0; i <= 12; i++) { const u = i / 12, x = T0 + 2 + (T1 - T0 - 4) * u; c.lineTo(x, y1 - 9 - 2.2 * Math.abs(Math.sin(u * Math.PI * 5))); }
-  c.lineTo(T1 + 1, y1 - 2); c.lineTo(T1 + 2, hem(1));
-  for (let i = 0; i <= 18; i++) { const u = 1 - i / 18; c.lineTo(T0 + (T1 - T0) * u, hem(u)); }
-  c.closePath(); c.fill();
-  c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(T0 + 4, y1 - 10, T1 - T0 - 8, 2);      // the light along its top
-  c.strokeStyle = 'rgba(10,12,18,.2)'; c.lineWidth = 1.1; c.beginPath();      // a few soft folds, pulled toward the long end
-  for (const u of [.08, .22, .4, .6, .82]) { const x = T0 + (T1 - T0) * u; c.moveTo(x, y1 - 6); c.quadraticCurveTo(x - 2, (y1 + hem(u)) / 2, x - 4 * (1 - u), hem(u) - 3); }
-  c.stroke();
+  // build 169 (owner, offered three ways to tie the fence to the barricade, chose 1, "sandbags along its foot"): the barricade's own sandbags
+  // stacked five courses high (about .6 m) along the whole foot of the fence, each course set half a bag over from the one below and a
+  // little uneven, its top ragged: the fence is the low part of the same barricade, where the pile was never built up
+  { const BH = 10.5, BW = 26, R2 = rng(169);
+    for (let r = 0; r < 5; r++) { const y = y0 + 1 - r * BH, off = (r % 2) * BW / 2;
+      for (let x = FENCE_A - 6 + off; x < FENCE_B + 6; x += BW) {
+        if (r === 4 && R2() < .3) continue;      // the top course has gaps
+        const bx = x + BW / 2 + (R2() - .5) * 3, w = BW + 1 + R2() * 3, h = BH + 1 + R2() * 1.5;
+        c.fillStyle = bagC; bag(bx, y + (R2() - .5) * 1.5, w, h); c.fillStyle = seam; c.fillRect(bx - w / 2 + 3, y - h / 2 - .5, w - 6, 1.3); } } }
+  // (3) razor wire along the top rail: build 169 (owner: "don't like tarp idea... razor wire needs to be consistent when applied... maybe razor
+  // wire just on some parts but not part he climbs over"): the tarp is gone; the coils are the barricade's own (the same size, tilt and weight
+  // as along its top, see gateArt's wire), and only away from where he climbs (X_CLIMB, his body's middle, 75 either side kept bare)
+  c.strokeStyle = SETC; c.lineWidth = 1.35; const RW = rng(171);
+  for (let x = FENCE_A + 8; x < FENCE_B - 8; x += 9) { if (Math.abs(x - (GATE_STOP - 1)) < 75) continue; c.globalAlpha = .55 + .25 * RW(); c.beginPath(); c.ellipse(x, y1 - 11, 11.5, 13, -.35 + .12 * RW(), 0, 7); c.stroke(); }
+  c.globalAlpha = 1;
 }
 // build 145 (owner: "shelf a lot of the development of leaving level 1 ... he see barrier and there's no choice but to climb barrier"): no choice;
 // after "That's far enough. The gate's shut." he climbs the fence where he stands (he stops at it: GATE_STOP), the gate stays shut.
@@ -2072,7 +2067,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 61;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 62;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2158,7 +2153,7 @@ const PST = [], PST_META = {"ax": 132, "ground": 300, "frames": 14}, PST_JOIN = 
 // 22..120 every 2nd), 71..96 the spring (121..146)) and his mount (mount.mp4 with its stand-in block taken out by unblock.py: 0..48 running in
 // (video 0..96 every 2nd), 49..80 the grab, swing and landing (97..128), 81..98 lying flat (134..236 every 6th)). MNT_OX: from his body to the
 // block's near end in the video (648.5 to 820 at 288/347.25), the deck's rear end in the game; MNT_DECK: the block's height, in pack units
-const CLB = [], CLB_META = {"frames":191,"down":91,"off":[[-181.6,-283.3],[-179.4,-283.3],[-176.5,-282.6],[-173.7,-282.6],[-169.4,-281.9],[-163.6,-281.2],[-157.2,-280.5],[-149.3,-279.8],[-143.5,-280.5],[-138.5,-280.5],[-136.4,-280.5],[-134.9,-282.6],[-132.8,-284.1],[-132.0,-284.8],[-130.6,-287.8],[-128.5,-290.9],[-125.6,-294.7],[-123.4,-297.8],[-121.3,-330.3],[-119.8,-321.9],[-119.1,-337.9],[-117.0,-341.7],[-115.5,-334.8],[-113.4,-345.1],[-114.1,-348.9],[-116.3,-352.7],[-117.0,-360.8],[-119.8,-364.6],[-121.3,-368.4],[-120.6,-372.2],[-117.0,-376.0],[-110.5,-379.8],[-101.9,-383.6],[-91.1,-389.6],[-83.2,-399.8],[-76.1,-415.8],[-71.8,-411.8],[-71.0,-414.1],[-68.9,-414.4],[-65.3,-415.3],[-61.7,-416.2],[-60.3,-420.0],[-58.8,-426.7],[-61.0,-436.3],[-71.0,-451.5],[-76.1,-464.0],[-78.9,-459.2],[-79.7,-460.8],[-78.9,-461.0],[-78.2,-461.2],[-77.5,-463.6],[-76.8,-469.6],[-74.6,-478.4],[-72.5,-487.2],[-70.3,-492.5],[-69.6,-494.1],[-68.2,-495.8],[-68.2,-498.9],[-68.2,-506.3],[-70.3,-517.3],[-75.4,-531.1],[-76.1,-541.2],[-79.7,-550.5],[-77.5,-557.7],[-76.1,-563.4],[-76.8,-569.1],[-78.2,-572.7],[-78.9,-575.6],[-79.7,-577.8],[-77.5,-578.5],[-73.2,-580.6],[-68.9,-582.1],[-66.7,-583.5],[-63.9,-584.2],[-61.0,-585.6],[-57.4,-587.8],[-54.5,-590.7],[-51.7,-592.8],[-53.1,-594.3],[-56.7,-595.0],[-53.1,-597.8],[-45.2,-601.4],[-45.2,-603.6],[-45.9,-604.3],[-48.8,-604.3],[-53.1,-605.0],[-57.4,-605.0],[-61.0,-607.2],[-63.2,-608.6],[-65.3,-610.0],[-66.0,-610.8],[-71.4,-619.1],[-71.4,-619.1],[-71.4,-619.1],[-71.4,-618.0],[-70.3,-618.0],[-71.4,-616.8],[-76.0,-616.8],[-72.7,-610.3],[-71.9,-608.5],[-66.3,-607.9],[-94.1,-609.1],[-113.3,-612.9],[-117.5,-617.1],[-111.7,-621.8],[-102.6,-623.8],[-91.9,-622.8],[-81.4,-616.8],[-70.8,-612.9],[-61.2,-612.9],[-54.3,-612.2],[-55.7,-611.5],[-56.3,-610.2],[-57.7,-608.1],[-61.2,-604.7],[-63.2,-601.2],[-66.0,-596.4],[-68.0,-592.3],[-69.4,-589.5],[-70.1,-588.9],[-70.1,-586.1],[-70.8,-583.4],[-70.8,-579.9],[-70.8,-576.5],[-70.1,-573.0],[-70.1,-570.3],[-70.1,-569.6],[-70.8,-568.9],[-71.5,-567.5],[-72.2,-565.5],[-71.5,-562.1],[-70.1,-557.9],[-65.3,-553.8],[-62.5,-551.1],[-58.4,-550.4],[-58.4,-552.4],[-57.7,-555.2],[-58.4,-555.2],[-58.4,-554.5],[-58.4,-552.4],[-58.4,-550.4],[-59.1,-548.3],[-60.5,-545.6],[-59.8,-542.1],[-61.2,-536.6],[-63.2,-531.1],[-65.3,-526.3],[-65.3,-525.6],[-66.0,-526.3],[-66.7,-527.0],[-66.7,-527.0],[-66.0,-524.3],[-66.0,-520.1],[-65.3,-515.3],[-64.6,-490.6],[-66.0,-482.7],[-66.0,-463.0],[-63.9,-443.2],[-61.8,-423.5],[-61.2,-403.8],[-61.8,-384.7],[-65.3,-366.4],[-67.3,-341.8],[-66.7,-315.9],[-65.3,-282.5],[-66.7,-261.3],[-65.3,-244.2],[-67.3,-225.6],[-67.3,-209.8],[-63.9,-198.1],[-61.2,-183.0],[-58.4,-175.4],[-61.2,-172.7],[-62.5,-172.7],[-61.2,-174.8],[-62.5,-178.9],[-57.0,-185.7],[-56.3,-198.8],[-57.0,-213.2],[-56.3,-229.0],[-56.3,-243.5],[-56.3,-258.6],[-56.3,-274.4],[-55.7,-290.2],[-54.3,-292.3],[-54.3,-290.9],[-54.3,-290.9],[-52.2,-291.6],[-53.6,-291.6],[-55.7,-290.9],[-54.3,-291.6]],"behind":"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"};      // build 134: sources/fence/cut-climb.py
+const CLB = [], CLB_META = {"frames":162,"down":98,"off":[[-163.3,-288.0],[-163.2,-288.0],[-163.1,-288.0],[-163.0,-288.0],[-162.8,-288.0],[-162.7,-288.0],[-162.7,-288.0],[-162.7,-288.0],[-163.1,-287.0],[-167.1,-286.0],[-173.8,-285.0],[-185.4,-280.0],[-200.6,-280.0],[-210.4,-281.0],[-213.9,-286.0],[-214.8,-286.0],[-212.1,-288.0],[-208.6,-289.0],[-204.4,-297.0],[-201.9,-309.2],[-201.7,-314.7],[-200.1,-308.6],[-199.8,-303.8],[-201.3,-305.3],[-201.1,-306.1],[-198.7,-309.3],[-196.2,-310.7],[-193.7,-314.4],[-194.0,-316.4],[-197.2,-319.6],[-195.5,-323.0],[-192.8,-325.7],[-190.9,-327.7],[-187.7,-328.8],[-187.1,-331.2],[-188.2,-338.7],[-188.9,-345.4],[-187.3,-372.3],[-181.1,-391.3],[-179.1,-395.5],[-180.0,-384.9],[-184.2,-369.3],[-186.8,-355.9],[-186.9,-362.6],[-187.4,-367.4],[-187.4,-374.2],[-187.0,-385.2],[-185.2,-422.2],[-185.0,-439.2],[-184.8,-437.3],[-184.4,-439.5],[-183.2,-445.6],[-182.6,-451.8],[-182.9,-458.0],[-182.9,-464.1],[-183.6,-467.2],[-184.7,-469.3],[-186.7,-471.4],[-188.1,-476.4],[-183.7,-494.4],[-180.5,-497.2],[-181.9,-496.0],[-181.1,-500.7],[-179.3,-505.3],[-178.0,-510.7],[-179.7,-515.1],[-182.8,-520.3],[-184.6,-525.3],[-184.8,-526.2],[-183.6,-516.9],[-183.2,-521.4],[-184.7,-526.8],[-186.1,-531.9],[-187.5,-535.8],[-188.1,-538.5],[-193.1,-540.0],[-196.1,-534.2],[-193.6,-526.2],[-188.4,-520.9],[-181.2,-519.3],[-177.8,-522.4],[-179.5,-543.3],[-182.9,-555.8],[-188.3,-561.0],[-190.4,-562.9],[-193.6,-560.4],[-194.4,-551.6],[-193.0,-551.6],[-193.8,-551.6],[-191.8,-551.6],[-190.3,-552.6],[-189.7,-554.6],[-188.9,-556.6],[-188.7,-557.6],[-188.7,-560.6],[-188.5,-561.6],[-188.5,-562.6],[-188.3,-562.6],[-186.8,-561.6],[-186.9,-561.6],[-186.7,-560.6],[-186.7,-560.6],[-188.3,-558.6],[-188.7,-557.6],[-190.5,-554.6],[-191.9,-550.6],[-191.8,-544.6],[-190.1,-536.6],[-189.3,-528.6],[-187.8,-521.6],[-186.7,-518.6],[-187.1,-520.6],[-188.3,-524.6],[-189.2,-532.6],[-187.7,-541.6],[-183.8,-550.6],[-178.7,-556.6],[-173.3,-553.2],[-172.5,-538.2],[-172.3,-514.5],[-183.4,-476.1],[-189.2,-426.0],[-206.5,-362.3],[-209.9,-280.8],[-205.1,-236.0],[-199.9,-211.0],[-199.4,-190.0],[-195.7,-180.0],[-195.0,-175.0],[-194.7,-175.0],[-194.1,-181.0],[-191.3,-189.0],[-187.0,-199.0],[-182.1,-209.0],[-177.2,-221.0],[-174.2,-235.0],[-174.4,-248.0],[-173.7,-261.0],[-174.8,-269.0],[-175.7,-275.0],[-175.9,-278.0],[-175.7,-283.0],[-176.2,-284.0],[-175.5,-285.0],[-174.4,-286.0],[-174.7,-286.0],[-175.1,-287.0],[-174.8,-288.0],[-174.7,-287.0],[-174.8,-288.0],[-174.8,-288.0],[-174.7,-287.0],[-175.1,-287.0],[-174.8,-287.0],[-175.0,-287.0],[-174.6,-287.0],[-174.7,-287.0],[-174.8,-287.0],[-174.4,-287.0],[-174.4,-287.0],[-174.4,-287.0],[-174.4,-287.0]],"behind":"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111111111111111111111111111111111111111111111"};      // build 134: sources/fence/cut-climb.py
 const CRH = [], CRH_META = {"ax": 225, "ground": 345, "frames": 97}, MNT = [], MNT_META = {"ax": 531, "ground": 417, "frames": 99};
 const MNT_OX = (648.5 - 820) * 288 / 347.25, MNT_DECK = (646 - 370) * 288 / 347.25, MNT_IN = 190, MNT_LIE = { lx: 149, by: 253 }, MNT_GROW = .8, MNT_CORNER = [673, 188];      // MNT_CORNER: the block's near top corner in pack units (820 in the video, 229 above the ground)      // MNT_LIE (build 124): the lying frames' boots (x) and underside (y), their width, and the length he should lie (1.3 times his 288 standing)      // MNT_IN: he grabs the hull a little in from its rear end, so he lies along it, not off its back
 const pstOn = () => pwOn() && PST.ready;
@@ -2169,7 +2164,7 @@ const chrPose = () => P.climb && CLB.ready ? [CLB[Math.floor(P.climb.i)], climbM
 // owner, build 76, "when christian switches to run he gets thicker": a slow dissolve showed both figures at once)
 function poseChange(n = 12, quick = false) { const [im, meta] = chrPose(); P.blend = { im, meta, face: P.face, t: 0, n, quick }; }
 function drawClimber(cam, hide) {      // build 134: him, with no dark patch under him while he is up on the fence
-  const C = P.climb, np = NO_PATCH; if (C && C.i > 12 && C.i < CLB_META.down + 72) NO_PATCH = true;
+  const C = P.climb, np = NO_PATCH; if (C && C.i > 12 && C.i < CLB_META.down + 27) NO_PATCH = true;
   figure(P.x, a => drawChristian(P.x - cam, P.y + 1, P.crouch ? 1 : P.face, (G.train && G.train.pOn) || (G.tank && G.tank.pOn) || hide ? 0 : a)); NO_PATCH = np;
 }
 function drawChristian(x, y, face, alpha) {
@@ -4108,10 +4103,7 @@ function drawWorld() {
     else { if (k < 1) drawFrame(f, SNT_META, SENTRY_X - cam, GY, -1, k < .5 ? 1 : 2 * (1 - k)); if (k > 0) drawFrame(f, SNT_META, SENTRY_X - cam, GY, 1, k < .5 ? 2 * k : 1); } }
   TALKM = talkMove(C);
   if (!fenceBehind() && !(P.mount && drawMount(cam))) drawClimber(cam, shove);
-  // build 168 (owner: "the climb has a lot of clipping errors"): the video's own top rail was cut out of his pictures, leaving a grey bar or a
-  // gap where his hands and seat were on it; on the near side the tarp over the rail is drawn again over him there, so the rail's line
-  // is the game's own (on the far side it is in front of him already)
-  if (P.climb && !fenceBehind() && P.climb.i >= 36) { ctx.save(); ctx.translate(-cam, 0); fenceTarp(ctx, GY - FENCE_H, FENCE_C - 60, FENCE_C + 46); ctx.restore(); } RIM = null; TALKM = null;
+ RIM = null; TALKM = null;
   drumPair(cam);      // build 119: the old drums by the road, in front of him
   // birds in the air
   ctx.lineCap = 'round'; ctx.strokeStyle = css(mix(gcol[0], gcol[1], warm(.5)), .9);
