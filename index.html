@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 170 · Dec 4 2026</div>
+  <div id="build">build 171 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1762,46 +1762,36 @@ function climbTick() {
 // piled up behind it; (2) the barricade's two ends are ragged (gatePainted's clip) with slumped sandbags piled at their feet, kept to the
 // outer 45 units of the gap; (3) coils of razor wire along the top rail, and over the rail where he climbs (FENCE_C - 60 .. + 46, his body
 // measured in every climb picture) an old tarp thrown over the wire, as if others have gone this way.
-const FENCE_RUN = [FENCE_A - 240, DOOR0 - 22];
-function fenceMesh(c, x0, x1, y0, y1, a) {
-  c.save(); c.beginPath(); c.rect(x0, y1, x1 - x0, y0 - y1); c.clip();
-  c.strokeStyle = SETC; c.globalAlpha = a; c.lineWidth = .8; c.beginPath();
-  for (let x = x0 - FENCE_H - ((x0 - FENCE_A) % 13 + 13) % 13; x < x1 + FENCE_H; x += 13) { c.moveTo(x, y0); c.lineTo(x + (y0 - y1), y1); c.moveTo(x, y1); c.lineTo(x + (y0 - y1), y0); }
-  c.stroke(); c.restore();
-}
+// build 171 (owner: "maybe fence can be crooked piece of fence that part of barracade in hapharzard way"): the fence is a salvaged panel
+// jammed into the gap: its posts lean, its top rail slopes and sags (still 210 high where he climbs, X_CL, so his hands and seat meet it),
+// the mesh fitted to them, sandbags heaped at its foot (not laid in courses), razor wire only away from where he climbs. The straight
+// fence that ran on in front of the barricade both ways (build 164) is gone: the barricade is a heap, not a line.
+const X_CL = GATE_STOP - 1, RAIL_S = -.07;
+const railY = x => GY - FENCE_H - RAIL_S * (x - X_CL) + 5 * Math.sin(Math.PI * clamp((x - FENCE_A) / (FENCE_B - FENCE_A)));
 function fenceGap() {
-  const c = ctx, y0 = GY + 2, y1 = GY - FENCE_H, R = rng(160);
-  // (1) on in front of the barricade both ways: posts every 120 or so, the rail, the mesh faint against the dark wall
-  for (const [x0, x1] of [[FENCE_RUN[0], FENCE_A], [FENCE_B, FENCE_RUN[1]]]) {
-    fenceMesh(c, x0, x1, y0, y1, .26);
-    c.fillStyle = SETC; c.fillRect(x0, y1, x1 - x0, 3);
-    for (let x = x0; x < x1 - 30; x += 120) c.fillRect(x - 2, y1 - 3, 5, y0 - y1 + 3);
+  const c = ctx, y0 = GY + 2, R = rng(160);
+  const PL = [FENCE_A + 2, FENCE_A + 12], PR = [FENCE_B - 4, FENCE_B - 18];      // the posts: [foot, top] x
+  const yA = railY(PL[1]), yB = railY(PR[1]);
+  // the mesh, inside the leaning posts and under the sagging rail
+  c.save(); c.beginPath(); c.moveTo(PL[0], y0); c.lineTo(PL[1], yA); for (let x = PL[1]; x <= PR[1]; x += 10) c.lineTo(x, railY(x)); c.lineTo(PR[1], yB); c.lineTo(PR[0], y0); c.closePath(); c.clip();
+  c.strokeStyle = SETC; c.globalAlpha = .5; c.lineWidth = .8; c.beginPath(); const yt = Math.min(yA, yB) - 20, h = y0 - yt;
+  for (let x = FENCE_A - h - 13; x < FENCE_B + h; x += 13) { c.moveTo(x, y0); c.lineTo(x + h, yt); c.moveTo(x, yt); c.lineTo(x + h, y0); }
+  c.stroke(); c.restore(); c.globalAlpha = 1;
+  // the posts and the rail
+  c.strokeStyle = SETC; c.lineCap = 'round';
+  c.lineWidth = 5; c.beginPath(); c.moveTo(PL[0], y0); c.lineTo(PL[1], yA - 4); c.moveTo(PR[0], y0); c.lineTo(PR[1], yB - 4); c.stroke();
+  c.lineWidth = 3.5; c.beginPath(); c.moveTo(PL[1] - 3, yA); for (let x = PL[1]; x <= PR[1] + 3; x += 6) c.lineTo(x, railY(x)); c.stroke(); c.lineCap = 'butt';
+  // sandbags heaped at its foot: thrown on, each at its own angle, higher in some places than others
+  const bag = (x, y, w, h, a) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.ellipse(0, 0, w / 2, h / 2, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(10,12,18,.3)'; c.fillRect(-w / 2 + 4, h / 2 - 3, w - 8, 1.3); c.restore(); };
+  const bagC = hGrad(c, ...layerCol(.84), 1, 1, G.cam);
+  c.fillStyle = bagC;
+  for (let x = FENCE_A - 26; x < FENCE_B + 26; x += 15) {
+    const u = (x - FENCE_A) / (FENCE_B - FENCE_A), heap = 18 + 24 * Math.sin(u * 7.3 + 1) ** 2 + 16 * Math.sin(u * 2.1) ** 2;      // how high the heap is here
+    for (let k = 0, y = y0 - 3; y > y0 - heap; k++, y -= 8 + R() * 2) { c.fillStyle = bagC; bag(x + (R() - .5) * 12 + (k % 2) * 7, y, 25 + R() * 8, 10.5 + R() * 2.5, (R() - .5) * .7); }
   }
-  fenceMesh(c, FENCE_A, FENCE_B, y0, y1, .5);
-  c.fillStyle = SETC; c.fillRect(FENCE_A - 2, y1 - 4, 6, y0 - y1 + 4); c.fillRect(FENCE_B - 4, y1 - 4, 6, y0 - y1 + 4); c.fillRect(FENCE_A, y1, FENCE_B - FENCE_A, 4);
-  // (2) slumped sandbags at the foot of each ragged end, within 45 units of it (his climb keeps clear of them)
-  const bag = (x, y, w, h) => { c.beginPath(); c.ellipse(x, y - h / 2, w / 2, h / 2, 0, 0, 7); c.fill(); };
-  const bagC = hGrad(c, ...layerCol(.84), 1, 1, G.cam), seam = 'rgba(10,12,18,.35)';
-  for (const [ex, dir] of [[FENCE_A, 1], [FENCE_B, -1]]) {
-    const rows = [[-34, 46, 0], [-26, 30, 1], [-20, 14, 2]];      // [from, to (into the gap), row] for this end, mirrored on the right
-    for (const [f, t, row] of rows) { const y = y0 + 1 - row * 10; for (let x = f; x < t - 6; x += 23) {
-      const bx = ex + dir * (x + 11 + R() * 3), w = 25 + R() * 4, h = 11 + R() * 2;
-      c.fillStyle = bagC; bag(bx, y, w, h); c.fillStyle = seam; c.fillRect(bx - w / 2 + 3, y - 1.5, w - 6, 1.5); } }
-  }
-  // build 169 (owner, offered three ways to tie the fence to the barricade, chose 1, "sandbags along its foot"): the barricade's own sandbags
-  // stacked five courses high (about .6 m) along the whole foot of the fence, each course set half a bag over from the one below and a
-  // little uneven, its top ragged: the fence is the low part of the same barricade, where the pile was never built up
-  { const BH = 10.5, BW = 26, R2 = rng(169);
-    for (let r = 0; r < 5; r++) { const y = y0 + 1 - r * BH, off = (r % 2) * BW / 2;
-      for (let x = FENCE_A - 6 + off; x < FENCE_B + 6; x += BW) {
-        if (r === 4 && R2() < .3) continue;      // the top course has gaps
-        const bx = x + BW / 2 + (R2() - .5) * 3, w = BW + 1 + R2() * 3, h = BH + 1 + R2() * 1.5;
-        c.fillStyle = bagC; bag(bx, y + (R2() - .5) * 1.5, w, h); c.fillStyle = seam; c.fillRect(bx - w / 2 + 3, y - h / 2 - .5, w - 6, 1.3); } } }
-  // (3) razor wire along the top rail: build 169 (owner: "don't like tarp idea... razor wire needs to be consistent when applied... maybe razor
-  // wire just on some parts but not part he climbs over"): the tarp is gone; the coils are the barricade's own (the same size, tilt and weight
-  // as along its top, see gateArt's wire), and only away from where he climbs (X_CLIMB, his body's middle, 75 either side kept bare)
+  // razor wire along the rail, its coils the barricade's own, only away from where he climbs
   c.strokeStyle = SETC; c.lineWidth = 1.35; const RW = rng(171);
-  for (let x = FENCE_A + 8; x < FENCE_B - 8; x += 9) { if (Math.abs(x - (GATE_STOP - 1)) < 75) continue; c.globalAlpha = .55 + .25 * RW(); c.beginPath(); c.ellipse(x, y1 - 11, 11.5, 13, -.35 + .12 * RW(), 0, 7); c.stroke(); }
+  for (let x = X_CL + 75; x < FENCE_B - 14; x += 9) { c.globalAlpha = .55 + .25 * RW(); c.beginPath(); c.ellipse(x, railY(x) - 11, 11.5, 13, -.35 + .12 * RW(), 0, 7); c.stroke(); }
   c.globalAlpha = 1;
 }
 // build 145 (owner: "shelf a lot of the development of leaving level 1 ... he see barrier and there's no choice but to climb barrier"): no choice;
@@ -3717,21 +3707,38 @@ function bakeFlags() {
 }
 function barricade() {
   const Rb = rng(1500), r = (a, b) => a + (b - a) * Rb();
+  // build 171 (owner, with three photographs of street barricades: "barracade need to be more haphazard"): no rows. A lumpy top; sandbags
+  // thrown on in heaps, every one at its own angle and size; stacks of tyres, some leaning, some standing up above the rest, and a few tyres
+  // on end; long planks and poles shoved in, all leaning the same way (none crossing, so nothing reads as a cross); the old sheets and banners;
+  // razor wire only along some stretches of the top, the same coils as on the fence (11 by 12.5 here, 11.5 by 13 on the road)
   const body = (c, x0, x1, top, bot, seed, wire = true) => {      // a stretch of barricade from x0 to x1, its top near 'top', standing on 'bot'
-    const prof = []; for (let x = x0; x <= x1 + 8; x += 8) prof.push([Math.min(x, x1), top + 16 * Math.sin(x * .013 + seed) + 9 * Math.sin(x * .041 + seed * 3) + r(-4, 4)]);
-    c.save(); c.beginPath(); c.moveTo(x0, bot); for (const [x, y] of prof) c.lineTo(x, y); c.lineTo(x1, bot); c.closePath(); c.fillStyle = '#8e8e8e'; c.fill(); c.clip();
-    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${Rb() < .5 ? '255,255,255' : '0,0,0'},${r(.03, .08)})`; c.beginPath(); c.ellipse(r(x0, x1), r(top - 20, bot), r(6, 22), r(3, 8), r(-.3, .3), 0, 7); c.fill(); }      // snow and earth packed in
-    for (let y = bot - 18, row = 0; y > bot - (bot - top) * .5; y -= 17, row++) for (let x = x0 - 30 + (row % 2) * 24; x < x1 + 30; x += 48) { c.fillStyle = '#6c6c6c'; c.beginPath(); c.ellipse(x + r(-3, 3), y, 23, 8.5, 0, 0, 7); c.fill(); c.fillStyle = '#7c7c7c'; c.beginPath(); c.ellipse(x + r(-3, 3) - 4, y - 3, 15, 3.5, 0, 0, 7); c.fill(); }      // sandbags
-    for (let i = 0; i < (x1 - x0) / 120; i++) { const x = r(x0, x1), y = r(top + 30, bot - (bot - top) * .45); c.fillStyle = '#3e3e3e'; c.beginPath(); c.ellipse(x, y, 24, 22, 0, 0, 7); c.fill(); c.fillStyle = '#7a7a7a'; c.beginPath(); c.ellipse(x, y, 10, 9, 0, 0, 7); c.fill(); }      // tyres
-    for (let i = 0; i < (x1 - x0) / 260; i++) { const x = r(x0, x1 - 90), w = r(60, 110), y = r(top + 10, top + 50), h = r(70, 120), sk = r(-8, 8); c.fillStyle = '#757575'; c.beginPath(); c.moveTo(x + sk, y); c.lineTo(x + w + sk, y + r(-6, 6)); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.fill(); c.fillStyle = 'rgba(0,0,0,.18)'; for (let k = x + 4; k < x + w; k += 7) c.fillRect(k + sk * .5, y + 2, 2, h - 4); }      // corrugated sheets
-    for (let i = 0; i < (x1 - x0) / 420; i++) { const x = r(x0, x1 - 220), w = r(180, 300), y = r(top + 40, top + 80), h = r(38, 56); c.fillStyle = '#a8a8a8'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y + 7, x + w, y); c.lineTo(x + w, y + h); c.quadraticCurveTo(x + w / 2, y + h + 5, x, y + h); c.fill(); c.fillStyle = '#7e7e7e'; c.fillRect(x + 6, y + h * .42, w - 12, 3); }      // a long blank banner
+    const H = bot - top, prof = []; for (let x = x0; x <= x1 + 8; x += 8) prof.push([Math.min(x, x1), top + 22 * Math.sin(x * .011 + seed) + 12 * Math.sin(x * .037 + seed * 3) + 7 * Math.sin(x * .09 + seed * 5) + r(-6, 6)]);
+    const topAt = x => prof[Math.min(prof.length - 1, Math.max(0, Math.round((x - x0) / 8)))][1];
+    c.save(); c.beginPath(); c.moveTo(x0, bot); for (const [x, y] of prof) c.lineTo(x, y); c.lineTo(x1, bot); c.closePath(); c.fillStyle = '#8a8a8a'; c.fill(); c.clip();
+    for (let i = 0; i < 200; i++) { c.fillStyle = `rgba(${Rb() < .5 ? '255,255,255' : '0,0,0'},${r(.03, .08)})`; c.beginPath(); c.ellipse(r(x0, x1), r(top - 20, bot), r(6, 22), r(3, 8), r(-.3, .3), 0, 7); c.fill(); }      // snow and earth packed in
+    const sandbag = (x, y, w, h, a, t) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = t; c.beginPath(); if (c.roundRect) c.roundRect(-w / 2, -h / 2, w, h, h * .45); else c.rect(-w / 2, -h / 2, w, h); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(-w / 2 + 4, -h / 2 + 1.5, w - 10, 2.2); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(w / 2 - 7, -h / 2 + 2, 1.6, h - 4); c.restore(); };
+    for (let i = 0; i < (x1 - x0) * H / 700; i++) { const x = r(x0 - 20, x1 + 20), y = bot - H * Math.pow(Rb(), 1.25) * .95;      // the heap, thickest low down
+      if (y < topAt(x) + 4) continue; sandbag(x, y, r(40, 58), r(12, 17), r(-.55, .55), ['#6a6a6a', '#727272', '#646464', '#7a7a7a'][Rb() * 4 | 0]); }
     c.restore();
-    // build 128 (owner: "are flags adding much - maybe just two and have something else"): a coil of razor wire along the top, loop after
-    // loop, sagging a little between the stakes that hold it, thin and dark, following the barricade's own top line
-    if (wire) { c.save(); c.strokeStyle = '#555555'; c.lineWidth = 1.3;
-      for (let x = x0 + 6; x < x1 - 6; x += 8.5) { const i = Math.min(prof.length - 1, Math.max(0, Math.round((x - x0) / 8))), y = prof[i][1] - 9 + 3 * Math.sin((x - x0) / 95 * Math.PI) ** 2;
-        c.globalAlpha = .55 + .25 * Rb(); c.beginPath(); c.ellipse(x, y, 11, 12.5, -.35 + .12 * Rb(), 0, 7); c.stroke(); }
-      c.globalAlpha = 1; c.fillStyle = '#4c4c4c'; for (let x = x0 + 40; x < x1 - 20; x += 190 + 40 * Rb()) { const i = Math.min(prof.length - 1, Math.round((x - x0) / 8)); c.fillRect(x - 1.5, prof[i][1] - 24, 3, 22); }      // the stakes
+    // tyre stacks (seen side on: a column of flat dark bands), here and there leaning, the odd one standing above the pile
+    const tyre = (x, y) => { c.fillStyle = '#3a3a3a'; c.beginPath(); if (c.roundRect) c.roundRect(x - 27, y - 16, 54, 16, 7); else c.rect(x - 27, y - 16, 54, 16); c.fill(); c.fillStyle = '#474747'; c.fillRect(x - 21, y - 9.5, 42, 2); };
+    for (let i = 0; i < (x1 - x0) / 150; i++) { const x = r(x0 + 30, x1 - 30), n = 3 + (Rb() * 5 | 0), lean = r(-.09, .09), y0 = bot - r(0, H * .35);
+      for (let k = 0; k < n; k++) tyre(x + lean * k * 16 + r(-2, 2), y0 - k * 15.5); }
+    for (let i = 0; i < (x1 - x0) / 330; i++) { const x = r(x0 + 30, x1 - 30), y = bot - r(10, H * .5), rr = r(22, 27), a = r(-.4, .4);      // a tyre on end, leaning
+      c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#3c3c3c'; c.beginPath(); c.ellipse(0, 0, rr * .42, rr, 0, 0, 7); c.fill(); c.fillStyle = '#5e5e5e'; c.beginPath(); c.ellipse(0, 0, rr * .17, rr * .5, 0, 0, 7); c.fill(); c.restore(); }
+    // planks and poles shoved in, all leaning the same way, poking up past the top
+    for (let i = 0; i < (x1 - x0) / 170; i++) { const x = r(x0 + 10, x1 - 10), len = r(90, 210), ang = r(1.1, 1.38), w = r(4, 8), y = bot - r(5, H * .5);
+      c.save(); c.translate(x, y); c.rotate(-ang); c.fillStyle = Rb() < .5 ? '#5c5c5c' : '#686868'; c.fillRect(0, -w / 2, len, w); c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(0, -w / 2, len, 1.2); c.restore(); }
+    // a sheet or two of corrugated metal, and the blank banners (as before)
+    for (let i = 0; i < (x1 - x0) / 330; i++) { const x = r(x0, x1 - 90), w = r(60, 110), y = r(top + 10, top + 50), h = r(70, 120), sk = r(-14, 14); c.fillStyle = '#757575'; c.beginPath(); c.moveTo(x + sk, y); c.lineTo(x + w + sk, y + r(-10, 10)); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.fill(); c.fillStyle = 'rgba(0,0,0,.18)'; for (let k = x + 4; k < x + w; k += 7) c.fillRect(k + sk * .5, y + 2, 2, h - 4); }
+    for (let i = 0; i < (x1 - x0) / 520; i++) { const x = r(x0, x1 - 220), w = r(160, 260), y = r(top + 40, top + 80), h = r(38, 56), tw = r(-10, 10); c.fillStyle = '#a8a8a8'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y + 9, x + w, y + tw); c.lineTo(x + w, y + h + tw); c.quadraticCurveTo(x + w / 2, y + h + 7, x, y + h); c.fill(); }
+    // razor wire: only along some stretches of the top (owner: "maybe razor wire just on some parts")
+    if (wire) { c.save(); c.strokeStyle = '#555555'; c.lineWidth = 1.3; let on = Rb() < .5;
+      for (let sx = x0 + 6; sx < x1 - 6;) { const L = r(120, 320);
+        if (on) { for (let x = sx; x < Math.min(x1 - 6, sx + L); x += 8.5) { const y = topAt(x) - 9; c.globalAlpha = .55 + .25 * Rb(); c.beginPath(); c.ellipse(x, y, 11, 12.5, -.35 + .12 * Rb(), 0, 7); c.stroke(); }
+          c.globalAlpha = 1; c.fillStyle = '#4c4c4c'; for (let x = sx + 30; x < Math.min(x1 - 20, sx + L - 10); x += 150 + 40 * Rb()) c.fillRect(x - 1.5, topAt(x) - 24, 3, 22); }      // the stakes
+        sx += L; on = !on; }
       c.restore(); }
   };
   const wall = mk(1047, 288); body(wall.getContext('2d'), 0, 1047, 70, 288, 1);
