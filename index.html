@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 180 · Dec 4 2026</div>
+  <div id="build">build 181 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3718,7 +3718,7 @@ function doorInside(w, h) {
   const col = (a, b, t, al = 1) => css(mix(a, b, t), al), poly = (pts, f) => { c.fillStyle = f; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
   // the vanishing point is near the floor (owner: "vanishing point has to be ground level so we don't see much floor"): the far wall is
   // drawn about it, so the floor is a thin strip and the ceiling runs back over the hall
-  const vx = W * .52, vy = H * .93, f = .7, bx0 = vx - vx * f, bx1 = vx + (W - vx) * f, by0 = vy - vy * f, by1 = vy + (H - vy) * f, deep = [24, 20, 18];      // the far wall; deep = the dark of the corners
+  const vx = W * .52, vy = H * .92, f = .84, bx0 = vx - vx * f, bx1 = vx + (W - vx) * f, by0 = vy - vy * f, by1 = vy + (H - vy) * f, deep = [24, 20, 18];      // the far wall; deep = the dark of the corners
   poly([[0, 0], [W, 0], [bx1, by0], [bx0, by0]], col(deep, Wn, .35));                                        // the ceiling, dark
   let g = c.createLinearGradient(0, 0, bx0, 0); g.addColorStop(0, col(Wn, L, .35)); g.addColorStop(1, col(Wn, L, .75));
   poly([[0, 0], [bx0, by0], [bx0, by1], [0, H]], g);                                                          // the left wall, lit along its length
