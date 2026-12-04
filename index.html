@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 184 · Dec 4 2026</div>
+  <div id="build">build 185 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1834,7 +1834,7 @@ function climbHolds(c) {
 const FENCE_DRAPES = [[120, 270, 2], [470, 620, 3], [900, 1040, 1]];      // (none over the barricade's sloping left end, where its top is cut away)      // [from, to] from X_CL, seed
 function fenceGap() {
   const c = ctx, col = hGrad(c, ...layerCol(.8), 1, 1, G.cam);
-  if (Math.abs(X_CL - G.cam - VW / 2) < VW) climbHolds(c);
+  // build 185 (owner, of build 184's holds: "doesn't look natural, the items don't blend into wall like rest"): climbHolds() off, kept for now
   for (const [a, b, sd] of FENCE_DRAPES) { const x0 = X_CL + a, x1 = X_CL + b; if (x1 < G.cam - 40 || x0 > G.cam + VW + 40) continue;
     const pts = []; for (let x = x0; x <= x1; x += 6) { const t = heapTop(x); if (t != null) pts.push([x, t]); } if (pts.length < 4) continue;
     const R = rng(1750 + sd), up = pts.map(([x, t], i) => [x, t - 10 - 5 * Math.sin(i * .5 + sd)]), lo = pts.map(([x, t], i) => [x, t + 22 + 8 * Math.sin(i * .37 + sd * 2) + 5 * R()]);
