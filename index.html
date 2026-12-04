@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 179 · Dec 4 2026</div>
+  <div id="build">build 180 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2850,15 +2850,18 @@ const rowMeta = key => key === 'h' ? HOUSE_META : NB_META[key], rowPic = key => 
 // low kickplate with a transom of small panes, cast-iron pilasters with caps between the bays, a blade sign hung from a scrolled
 // iron bracket (blank), and on the low Queen Anne shop a café closed for the night: a low iron railing, chairs tipped against
 // their tables, umbrellas furled, a barrel planter. Grey pictures, baked like the paintings (bakeTint).
-const STREET = { h: { floors: 3, roof: 'box', pairs: true, brick: '#929292', bracket: 1 }, b: { floors: 3, roof: 'tank', esc: true, blade: 'side', brick: '#7c7c7c', arch: true, pil: true }, c: { floors: 0, roof: 'step', awning: true, blade: 'tall', brick: '#9c9c9c', cafe: true } };
+// build 180 (owner: "lowered the top of the new buildings just a bit"): fewer floors, not shorter ones: his block and the café low
+// (one floor over the shop, and the shop alone), the Pioneer Square block tall and cut by the top of the picture, carrying the scale
+const STREET = { h: { floors: 1, roof: 'box', pairs: true, brick: '#929292', bracket: 1 }, b: { floors: 3, roof: 'tank', esc: true, blade: 'side', brick: '#7c7c7c', arch: true, pil: true }, c: { floors: 0, roof: 'step', awning: true, blade: 'tall', brick: '#9c9c9c', cafe: true } };
 // BUILD 176 (owner: "buildings don't seem to scale, windows seem too close together to be separate stories"): true sizes, about 75 to
 // a metre against him (the doorways, 146, are 2 m): a shop floor 4 m high (300), each floor above 3.2 m (240), windows 1.45 m by .85
 // (108 by 64) with their sills .9 m above the floor, bays 2.6 m wide. So the fronts now rise past the top of the picture, as real
 // three- and four-storey blocks do beside a man (before: floors 1.4 m apart, the shop 2.6 m). The old window holes above the shop
 // (the lit rooms, the TV upstairs) are moved into the first floor's window nearest them.
 const SF = { FL: 240, shop: 300, ww: 64, wh: 108, sill: 68, bay: 195 };
-function streetFront(key) {
-  const M = rowMeta(key), F = STREET[key], FL = SF.FL, shop = SF.shop, H0 = Math.round(M.h), E = shop + F.floors * FL + 26 - H0, H = H0 + E, W = Math.ceil(M.w);
+// opt (build 180, the row set back): { M: its own sizes, F: its own style }; its door is drawn shut and nothing is cut out
+function streetFront(key, opt = {}) {
+  const M = opt.M || rowMeta(key), F = opt.F || STREET[key], FL = SF.FL, shop = SF.shop, H0 = Math.round(M.h), E = shop + F.floors * FL + 26 - H0, H = H0 + E, W = Math.ceil(M.w);
   const sh = v => [v[0], v[1] + E, v[2], v[3]];
   M.door = sh(M.door); M.wins = M.wins.map(sh); M.h = H;
   const cols = Math.max(2, Math.round(W / SF.bay)), cw = W / cols, PANES = F.pairs ? [[.14, .34], [.52, .34]] : [[.33, .34]];
@@ -2918,12 +2921,34 @@ function streetFront(key) {
   else if (F.roof === 'box') { c.fillStyle = '#7a7a7a'; c.fillRect(W * .58, T - 22, W * .2, 22); c.fillRect(W * .2, T - 9, W * .08, 9); }
   else if (F.roof === 'tank') { c.fillStyle = '#6e6e6e'; const tx = W * .28; c.fillRect(tx, T - 34, 44, 22); c.beginPath(); c.moveTo(tx - 2, T - 34); c.lineTo(tx + 22, T - 40); c.lineTo(tx + 46, T - 34); c.fill(); for (const lx of [4, 20, 36]) c.fillRect(tx + lx, T - 12, 3, 12); }
   else { c.fillStyle = '#6e6e6e'; c.fillRect(W * .66, T - 16, W * .12, 16); c.fillRect(W * .7, T - 30, 6, 14); c.fillRect(W * .3, T - 10, W * .1, 10); }      // vents and boxes (a mast with a crossbar read as a cross)
-  for (const v of key === 'h' ? [M.door, ...M.wins] : M.wins) c.clearRect(v[0], T + v[1], v[2], v[3]);      // the old holes, where they were
-  if (key !== 'h') { const [dx, dy, dw, dh] = M.door; rect('#2e2e2e', dx - 4, T + dy - 4, dw + 8, dh + 4); rect('#3c3c3c', dx, T + dy, dw, dh); rect('#505050', dx + dw * .14, T + dy + dh * .08, dw * .72, dh * .55); rect('#7a7a7a', dx + dw * .14, T + dy + dh * .08 + dh * .27, dw * .72, 2); }      // a shut glass-paned door, set back in its entry
+  if (!opt.M) for (const v of key === 'h' ? [M.door, ...M.wins] : M.wins) c.clearRect(v[0], T + v[1], v[2], v[3]);      // the old holes, where they were
+  if (key !== 'h' || opt.M) { const [dx, dy, dw, dh] = M.door; rect('#2e2e2e', dx - 4, T + dy - 4, dw + 8, dh + 4); rect('#3c3c3c', dx, T + dy, dw, dh); rect('#505050', dx + dw * .14, T + dy + dh * .08, dw * .72, dh * .55); rect('#7a7a7a', dx + dw * .14, T + dy + dh * .08 + dh * .27, dw * .72, 2); }      // a shut glass-paned door, set back in its entry
   M.h = H + T; M.door = sh2(M.door, T); M.wins = M.wins.map(v => sh2(v, T)); if (M.ch) M.ch = [M.ch[0], T + 2];      // ch: where a touch on the roof sends up smoke
   return m;
 }
 const sh2 = (v, T) => [v[0], v[1] + T, v[2], v[3]];
+// THE ROW SET BROW (build 180, owner: "put a couple of the old building set back a bit (with smaller doors of course)"): a second row of
+// fronts a block behind his street, at the same true sizes but further off (p .36: smaller, slower, paler, softer), so their windows
+// read small because they are far. Quiet: no lit windows, doors shut. Seen over the low fronts and between them; none by the underpass.
+const BACK_P = .34, BACK_DEPTH = .2, BACK_DETAIL = .22, BROW = [];
+const BACK_KINDS = [['b', { ...STREET.b, floors: 2, esc: false }, 980], ['h', { ...STREET.h, floors: 1, bracket: 0 }, 760], ['b', { ...STREET.b, floors: 1, esc: false, arch: false, pil: false, brick: '#8a8a8a', roof: 'step' }, 620], ['h', { ...STREET.h, floors: 3, pairs: false, bracket: 0, roof: 'tank' }, 700]];      // low, with one taller among them
+function bakeBack() {
+  BROW.length = 0; BROW.pics = BACK_KINDS.map(([key, F, w]) => bakeTint(streetFront(key, { F, M: { w, h: 300, door: [w * .38, 154, 87, 146], wins: [] } }), BACK_DEPTH, BACK_DETAIL));
+  BROW.ws = BACK_KINDS.map(([, , w]) => w); const R = rng(4242);
+  let a = lineUp(2450, BACK_P); const end = lineUp(6350, BACK_P);      // its left end always hidden behind the near row (never over the underpass's embankment), clear of the port
+  for (let i = 0; a < end; i++) { const n = (i * 3 + (R() < .3 ? 1 : 0)) % BACK_KINDS.length, w = BROW.ws[n]; BROW.push({ n, x: a, flip: R() < .5 }); a += w * BACK_P + (R() < .45 ? 4 + R() * 10 : 40 + R() * 90); }      // some fronts side by side, then sky between
+}
+function drawBackRow(cam) {
+  if (!BROW.pics) return;
+  const p = BACK_P, base = HORIZON + (GY - HORIZON) * p, c = ctx;
+  for (const it of BROW) {
+    const B = BROW.pics[it.n], w = B.cool.width * p, h = B.cool.height * p, x = it.x - cam * p, y = base + 3 - h; if (x > VW + 20 || x + w < -20) continue;
+    const wm = warm((x + w / 2) / VW);
+    c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
+    c.drawImage(B.cool, 0, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, 0, y, w, h); c.globalAlpha = 1; }
+    c.restore();
+  }
+}
 function buildRow() {
   const p = LEVELS.home.par, k = p * HOUSE_K, D = lineUp(HOME_X, p), left = D - (HOUSE_META.door[0] + HOUSE_META.door[2] / 2) * k, right = left + HOUSE_META.w * k;
   ROW.length = 0;
@@ -4077,7 +4102,7 @@ function drawWorld() {
   const gcol = layerCol(1), wAt = x => warm((x - cam) / VW), on = (x, w = 0, m = 80) => x < cam + VW + m && x + w > cam - m;
   // the lane just behind the road: a low bank a little paler than the road, with his house and a few things on it
   ctx.fillStyle = hGrad(ctx, ...layerCol(.93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2);
-  farLamps(cam, 'win'); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawTank(cam, 'lane'); if (G.tank && G.tank.go && !G.tank.gone && !G.tank.road ) laneFence(cam); drawRow(cam); home(cam); drawSmoke(cam); drawPoles(cam); drawLevel('mid', cam); drawWatchers(cam); busStop(cam); drawCrowd(cam); drawWheat(false); drawDrone(cam);          // the wheat behind him
+  farLamps(cam, 'win'); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawTank(cam, 'lane'); if (G.tank && G.tank.go && !G.tank.gone && !G.tank.road ) laneFence(cam); drawBackRow(cam); drawRow(cam); home(cam); drawSmoke(cam); drawPoles(cam); drawLevel('mid', cam); drawWatchers(cam); busStop(cam); drawCrowd(cam); drawWheat(false); drawDrone(cam);          // the wheat behind him
   ctx.setTransform(1, 0, 0, 1, 0, OYD); drawFog('lane'); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
   lightThrough();      // build 79: the far light's glow, seen through the rain over the rooftops where the buildings hide it      // mist lying along the lane, round the houses' feet and in the wheat
   ctx.save(); ctx.translate(-cam, 0);
@@ -4993,7 +5018,7 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
   const chr = Promise.all([loadPack('christian-walk', CHR), loadPack('pilgrim-walk', PW).catch(() => {}), loadPack('pilgrim-run', PR).catch(() => {}), loadPack('pilgrim-start', PST).catch(() => {}), loadPack('pilgrim-turn', PTN).catch(() => {}), loadPack('christian-stand', STD), 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
     // house and its row, the trees, his wife in the door) now loads before "Open the book" appears, not after
-    Promise.resolve().then(() => { HOUSE = bakeTint(streetFront('h'), HOUSE_DEPTH, HOUSE_DETAIL); for (const key of ['b', 'c']) NB[key] = bakeTint(streetFront(key), HOUSE_DEPTH, HOUSE_DETAIL); buildRow(); }),      // build 13: city buildings drawn in code, not the cottage paintings
+    Promise.resolve().then(() => { HOUSE = bakeTint(streetFront('h'), HOUSE_DEPTH, HOUSE_DETAIL); for (const key of ['b', 'c']) NB[key] = bakeTint(streetFront(key), HOUSE_DEPTH, HOUSE_DETAIL); buildRow(); bakeBack(); }),      // build 13: city buildings drawn in code, not the cottage paintings
     ...Object.keys(TREE_META).map(key => loadImg('tree-' + key + '.webp').then(im => { if (im) for (const i of [1, 2]) (TREE[i] = TREE[i] || {})[key] = bakeTree(im, SCN[i].d); })), loadImg('wife.webp').then(im => { WIFE = im; if (im) WIFE_SH = mkShadow(im); }), ...Object.keys(PROP_META).map(k => loadImg('prop-' + k + '.webp').then(im => { PROP[k] = im; }))]);
   buildScenery(); buildWheat(); buildFog(); buildRow(); seed = 99; buildLevel(); bakeFinish();
   await chr; bookLoaded('CHR'); bookLoaded('STD');      // his pictures with the book, kept for Level 1 (see bookless)
