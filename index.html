@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 212 · Dec 4 2026</div>
+  <div id="build">build 213 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4932,8 +4932,9 @@ function wakeEyes(then) {
           // only within the pupil: the fire's orange reaches its edge and softens away there (a mask that is whole to .7 of its radius, gone at it)
           const PB = wakeEyes.pb || (wakeEyes.pb = document.createElement('canvas')); PB.width = PB.height = 64; const q = PB.getContext('2d');
           q.globalCompositeOperation = 'source-over'; q.drawImage(EYEBOMB, 32 - 32 * z / (2 * pr), 32 - 32 * z / (2 * pr), 64 * z / (2 * pr), 64 * z / (2 * pr));
-          const mg = q.createRadialGradient(32, 32, 0, 32, 32, 32); mg.addColorStop(0, '#fff'); mg.addColorStop(.7, '#fff'); mg.addColorStop(1, 'rgba(255,255,255,0)'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = mg; q.fillRect(0, 0, 64, 64);
-          c.globalAlpha = bk * .5; c.globalCompositeOperation = 'lighter'; c.drawImage(PB, cx - pr, cy - pr, 2 * pr, 2 * pr);      // its light added to the eye, as a reflection is ('screen' was too faint on the pale iris)
+          const mg = q.createRadialGradient(32, 32, 0, 32, 32, 32); mg.addColorStop(0, '#fff'); mg.addColorStop(.55, '#fff'); mg.addColorStop(1, 'rgba(255,255,255,0)'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = mg; q.fillRect(0, 0, 64, 64);
+          const PS = wakeEyes.ps || (wakeEyes.ps = document.createElement('canvas')); PS.width = PS.height = 14; const qs = PS.getContext('2d'); qs.clearRect(0, 0, 14, 14); qs.drawImage(PB, 0, 0, 14, 14);      // build 213: painted small and stretched up, so it comes up soft
+          c.globalAlpha = bk * .36; c.globalCompositeOperation = 'lighter'; c.drawImage(PS, cx - pr * 1.1, cy - pr * 1.1, 2.2 * pr, 2.2 * pr);      // its light added to the eye, as a reflection is ('screen' was too faint on the pale iris)
         }
         for (const [ex, ey] of REFL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = REFL_S * k * sc;
