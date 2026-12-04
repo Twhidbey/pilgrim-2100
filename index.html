@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 205 · Dec 4 2026</div>
+  <div id="build">build 206 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4785,11 +4785,14 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
       const band = (h, hh, u0, u1, col, gaps) => { const R = rng(77 + h * 1000); let u = u0; while (u < u1 - .005) { const len = .03 + R() * .08, e = Math.min(u1, u + len);
         if (!gaps || R() < .85) { const [a1, b1] = P(u, h), [a2] = P(e, h); g.fillStyle = col; g.fillRect(a1, b1, a2 - a1, Math.max(.7, hh * Lf * q)); } u = e + .004 + R() * .01; } };
       band(.047, .008, .1, .9, 'rgba(58,64,74,.85)', false);      // the lower row, dark
-      band(.083, .011, .12, .88, 'rgba(255,196,118,.95)', true);      // the top row, lit
-      { const R = rng(90); let u = .12; while (u < .87) { const e = Math.min(.88, u + .03 + R() * .08); if (R() < .85) { const [a1] = P(u, 0), [a2] = P(e, 0), [, b3] = P(0, -.083 * .85); g.fillStyle = 'rgba(255,205,135,.14)'; g.fillRect(a1, b3 - .011 * Lf * q, a2 - a1, .011 * Lf * q * 2.6); } u = e + .006; } }      // its light in the water
       DL.ferry = { FC, FW, FH, w0 };
     }
-    const { FC, FW, FH, w0 } = DL.ferry; c.globalAlpha = .95 * al; c.imageSmoothingEnabled = true; c.drawImage(FC, X(fx - 2 / q), Y(wl - w0 / q), FW / q * k, FH / q * k); c.globalAlpha = 1; }
+    const { FC, FW, FH, w0 } = DL.ferry; c.globalAlpha = .95 * al; c.imageSmoothingEnabled = true; c.drawImage(FC, X(fx - 2 / q), Y(wl - w0 / q), FW / q * k, FH / q * k); c.globalAlpha = 1;
+    // the top row of windows, lit: small round points of warm light, one to a window, a few cabins dark (owner, build 206: "the top row
+    // should be just dots of yellow (not rectangular or boxy"); each with a faint point of its light in the water
+    { const R = rng(91), r = Math.max(.55, .42 * k); for (let u = .13; u < .875; u += .024) { if (R() < .14) continue; const x = X(fx + u * Lf), y = Y(wl - .088 * Lf);
+      c.fillStyle = `rgba(255,206,128,${(.92 * al).toFixed(3)})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      c.fillStyle = `rgba(255,200,130,${(.2 * al).toFixed(3)})`; c.beginPath(); c.ellipse(x, Y(wl + .075 * Lf), r * .8, r * 1.8, 0, 0, 7); c.fill(); } } }
   // a slow red light on the tallest tower, about once in two seconds
   if (DL.top.y < H) { const ph = (t % 2000) / 2000, u = (ph < .2 ? Math.sin(ph / .2 * Math.PI) : 0) * al, x = X(DL.top.x), y = Y(DL.top.y - 2), r = 5 * k;
     if (u > 0) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,60,40,${.95 * u})`); g.addColorStop(.3, `rgba(255,40,30,${.4 * u})`); g.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }
