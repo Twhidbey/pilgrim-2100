@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 162 · Dec 4 2026</div>
+  <div id="build">build 163 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1316,7 +1316,8 @@ function musTick() {
   if (cue !== musCur) { musCur = cue; if (cue && !musV[cue]) musV[cue] = { g: null, srcs: [], next: 0, done: false }; }
   // sink under any voice that is speaking
   const speaking = SPK && (now - SPK.t0) * 20 < SPK.env.length + 6;
-  musG.gain.setTargetAtTime(speaking ? (musCur === 'choir' ? .16 : .42) : 1, now, speaking ? .25 : .9);
+  const T = G.tank, tankOn = !!T && !T.ret && ((!T.go && T.pre != null) || (T.go && !T.gone));      // build 163: the music sinks while the tank is heard and passes
+  musG.gain.setTargetAtTime((speaking ? (musCur === 'choir' ? .16 : .42) : 1) * (tankOn ? .25 : 1), now, speaking ? .25 : tankOn ? 1.2 : .9);
   for (const k in musV) {
     const v = musV[k], on = k === musCur, b = musBuf[k];
     if (!v.g) { v.g = AC.createGain(); v.g.gain.value = 0; v.g.connect(musG); }
@@ -3119,9 +3120,9 @@ function drawDrone(cam) {
 // picture (sources/tank: gen-tank.py, cut-tank.py; assets/tank.webp), no markings, gun level, toned to its level like the port: on its own
 // level between the rails and the fence (p .7), well behind him, at real scale (2.6 m high against a man's 1.8 m; 61 px a metre at p .7).
 // It waits past the drone and, as he comes, rolls slowly toward the town (about 5 km/h) with a little shudder and a low rumble made in code.
-const TANK_IN = 1050, TANK_AFTER = 450;      // build 120: how far ahead of him the tank starts when it follows the two men's scene
+const TANK_IN = 1050, TANK_AFTER = 450, TANK_HEAR = 150, TANK_PRE = 210;      // build 163: heard from TANK_HEAR, seen TANK_PRE ticks later (TANK_AFTER is no longer used)      // build 120: how far ahead of him the tank starts when it follows the two men's scene
 // build 119: TANK.go is where the gate opens and the tank comes out through it
-const TANK = { a: 9650, p: .95, k: .289, gnd: 904, deck: [60, 330, 405], go: 9300, run: 380 }; let TANK_IM = null, TANK_SND = null;      // build 108 (owner: "The tank should roll by well before barricade"): it sets off as he reaches 8500 (was 9400), so it rolls out and stops by the barricade while he is still well back
+const TANK = { a: 9650, p: .95, k: .289, gnd: 869, deck: [60, 330, 405], go: 9300, run: 380 }; let TANK_IM = null, TANK_SND = null;      // build 108 (owner: "The tank should roll by well before barricade"): it sets off as he reaches 8500 (was 9400), so it rolls out and stops by the barricade while he is still well back
 // BUILD 160 (owner: "Tank should pass a little sooner, can be behind fence. Animate the wheels and turret slightly, get the sound of treads
 // clunking and engine louder so it really shocks. Should be shockingly big"): it now rolls along the lane BEHIND the lane's chain-link
 // fence (TANK_LP, laneFence() drawn after it), half as big again as life (TANK_BIG), and sets off half a screen after the two men (was
@@ -3131,38 +3132,44 @@ const TANK = { a: 9650, p: .95, k: .289, gnd: 904, deck: [60, 330, 405], go: 930
 // settles. The tracks clank (tankClank(): a metallic clank made in code for each link that comes round, a heavier one every few).
 // build 162 (owner: "scale tank to the exact right size"): TRUE size at its depth: he stands 147 px at p 1 (283 px of picture at CHR_K .52) for
 // 1.8 m, 82 px a metre; the painted tank is 250 of its pixels a metre (9.7 m long with the gun, 2399 px), so TANK.k * TANK_BIG / TANK.p = 82 / 250
-const TANK_LP = .86, TANK_BIG = (82 / 250) / (.289 / .95);
-const TK = { deck: 394, gunX: 1505, gunY: 432, ring: 1074, root: [1505, 354], wheels: [[400, 775, 60], [630, 773, 60], [875, 775, 60], [1122, 774, 60], [1345, 773, 60], [1578, 775, 60], [198, 670, 64]], roll: 93 };
+const TANK_LP = .86, TANK_BIG = (82 / 248) / (.289 / .95);      /* build 163: the Abrams, 248 of its pixels a metre (TK.pxm) */
+// build 163 (owner: "tanks should be M1A2 SEPv3"; "yes make the abrams painting"): the picture is now an M1A2 SEPv3 Abrams (sources/tank:
+// gen-abrams.py, cut-abrams.py; assets/abrams.webp; the Leopard 2 of build 52 kept as sources/tank/tank.png). Its measures: 248 of its pixels
+// a metre (hull 7.9 m, 9.8 m with the gun), ground row 869; the turret is cut above its bustle and hull deck (y < 391 to x 502, y < 447 to
+// x 1590), the gun from x 1590 (y < 430); seven road wheels and the rear sprocket (TK.spr its pitch radius)
+const TK = { cuts: [[0, 0, 502, 391], [502, 0, 1088, 447]], gunX: 1590, gunY: 430, ring: 1046, root: [1596, 327], wheels: [[409, 753, 52], [596, 753, 52], [782, 753, 52], [970, 753, 52], [1159, 753, 52], [1346, 753, 52], [1573, 753, 52], [248, 623, 58]], roll: 80, spr: 70, pxm: 248 };
 function bakeTank(im) { const out = {}; for (const [n, i] of [['cool', 0], ['warm', 1]]) { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(layerCol(TANK.p)[i], .8); q.fillRect(0, 0, im.width, im.height); out[n] = c;
     const cut = (x, y, w, h) => { const d = mk(w, h); d.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); return d; };
-    out[n + 'Tur'] = cut(0, 0, TK.gunX, TK.deck); out[n + 'Gun'] = cut(TK.gunX, 0, im.width - TK.gunX, TK.gunY);
-    const b = mk(im.width, im.height), bq = b.getContext('2d'); bq.drawImage(c, 0, 0); bq.clearRect(0, 0, TK.gunX, TK.deck); bq.clearRect(TK.gunX, 0, im.width - TK.gunX, TK.gunY); bq.globalCompositeOperation = 'destination-out'; for (const [hx, hy, r] of TK.wheels) { bq.beginPath(); bq.arc(hx, hy, r, 0, 7); bq.fill(); } out[n + 'Body'] = b; }      /* the hubs cut out too, so each is drawn once, turned */
+    out[n + 'Tur'] = mk(TK.gunX, 447); { const tq = out[n + 'Tur'].getContext('2d'); for (const [x, y, w, h] of TK.cuts) tq.drawImage(c, x, y, w, h, x, y, w, h); } out[n + 'Gun'] = cut(TK.gunX, 0, im.width - TK.gunX, TK.gunY);
+    const b = mk(im.width, im.height), bq = b.getContext('2d'); bq.drawImage(c, 0, 0); for (const [x, y, w, h] of TK.cuts) bq.clearRect(x, y, w, Math.min(h, 391));      /* below the hull deck the body keeps the turret's underside, so no gap opens as it swings */ bq.clearRect(TK.gunX, 0, im.width - TK.gunX, TK.gunY); bq.globalCompositeOperation = 'destination-out'; for (const [hx, hy, r] of TK.wheels) { bq.beginPath(); bq.arc(hx, hy, r, 0, 7); bq.fill(); } out[n + 'Body'] = b; }      /* the hubs cut out too, so each is drawn once, turned */
   return out; }
 // the tank drawn in its picture's own pixels (the caller has scaled to it): the body, the turning wheel hubs, the turret and the gun
 function tankParts(T, n, c = ctx) {
-  const im = TANK_IM, u = T.ru || 0, sw = .5 - .5 * Math.cos(Math.min(1, u / 520) * Math.PI), sT = 1 - .03 * sw, sG = 1 - .13 * sw, el = -.011 * Math.sin(u / 95) * Math.min(1, u / 120);
+  const im = TANK_IM, u = T.ru || 0, sw = .5 - .5 * Math.cos(Math.min(1, u / 520) * Math.PI), sT = 1 - .02 * sw, sG = 1 - .12 * sw, el = -.011 * Math.sin(u / 95) * Math.min(1, u / 120);
   c.drawImage(im[n + 'Body'], 0, 0);
-  for (const [hx, hy, r] of TK.wheels) { c.save(); c.beginPath(); c.arc(hx, hy, r + 2, 0, 7); c.clip(); c.translate(hx, hy); c.rotate((T.rot || 0) * TK.roll / (hx < 300 ? 84 : TK.roll)); c.translate(-hx, -hy); c.drawImage(im[n], 0, 0); c.restore(); }
+  for (const [hx, hy, r] of TK.wheels) { c.save(); c.beginPath(); c.arc(hx, hy, r + 2, 0, 7); c.clip(); c.translate(hx, hy); c.rotate((T.rot || 0) * TK.roll / (hx < 300 ? TK.spr : TK.roll)); c.translate(-hx, -hy); c.drawImage(im[n], 0, 0); c.restore(); }
   c.save(); c.translate(TK.ring, 0); c.scale(sT, 1); c.translate(-TK.ring, 0); c.drawImage(im[n + 'Tur'], 0, 0); c.restore();
   const rx = TK.ring + (TK.root[0] - TK.ring) * sT, ry = TK.root[1];
   c.save(); c.translate(rx, ry); c.rotate(el); c.scale(sG, 1); c.translate(-TK.root[0], -ry); c.drawImage(im[n + 'Gun'], TK.gunX, 0); c.restore();
 }
-function tankSound(v) {
+function tankSound(v, pan = 0) {
   if (!AC || muted) { if (TANK_SND) TANK_SND.g.gain.value = 0; return; }
   if (!TANK_SND) { try {
     const g = AC.createGain(), lp = AC.createBiquadFilter(), o = AC.createOscillator(), o2 = AC.createOscillator(), n = AC.createBufferSource(), nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0), nf = AC.createBiquadFilter(), ng = AC.createGain();
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = nb; n.loop = true; nf.type = 'lowpass'; nf.frequency.value = 140; ng.gain.value = .9;
     g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 170; o.type = 'sawtooth'; o.frequency.value = 37; o2.type = 'square'; o2.frequency.value = 9.5;      // the engine, and the tracks' slow clatter
     const og = AC.createGain(); og.gain.value = .35; o2.connect(og);
-    o.connect(lp); og.connect(lp); n.connect(nf); nf.connect(ng); ng.connect(lp); lp.connect(g); g.connect(SFXG); o.start(); o2.start(); n.start(); TANK_SND = { g };
+    const pn = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain(); pn.connect(SFXG);      /* build 163: all the tank's sound through one panner, so it comes from where it is */
+    o.connect(lp); og.connect(lp); n.connect(nf); nf.connect(ng); ng.connect(lp); lp.connect(g); g.connect(pn); o.start(); o2.start(); n.start(); TANK_SND = { g, pn };
   } catch (e) { return; } }
   // build 71 (owner: "need rumbling sound - check that free sound site"): a recorded rumble (assets/sfx/tank-rumble.mp3: a heavy engine
   // loop and a low rumble from OpenGameArt, see CREDITS.txt), looped, takes the place of the code engine once it has loaded
-  if (!TANK_SND.rec && SFXB['tank-rumble']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-rumble']; r.loop = true; rg.gain.value = 0; r.connect(rg); rg.connect(SFXG); r.start(); TANK_SND.rec = rg; } catch (e) {} }
+  if (!TANK_SND.rec && SFXB['tank-rumble']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-rumble']; r.loop = true; rg.gain.value = 0; r.connect(rg); rg.connect(TANK_SND.pn); r.start(); TANK_SND.rec = rg; } catch (e) {} }
   // build 161 (owner, with a recording of tank tracks rattling: "here's some sound of tank treads you can layer on"): assets/sfx/tank-tracks.mp3
   // (the owner's file, sources/tank/track-rattle-owner.mp3, made mono and into a 4.5 s loop), looped under the engine while it rolls
-  if (!TANK_SND.trk && SFXB['tank-tracks']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-tracks']; r.loop = true; r.playbackRate.value = .6; const lf = AC.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 650; rg.gain.value = 0; r.connect(lf); lf.connect(rg); rg.connect(SFXG); r.start(); TANK_SND.trk = rg;      /* build 162 (owner: "way too high pitched"): played at .6 of its speed (about 9 semitones down) through a low-pass */ } catch (e) {} }
-  const t = AC.currentTime, roll = G.tank && G.tank.v > .3 ? 1 : 0;
+  if (!TANK_SND.trk && SFXB['tank-tracks']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-tracks']; r.loop = true; r.playbackRate.value = .6; const lf = AC.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 650; rg.gain.value = 0; r.connect(lf); lf.connect(rg); rg.connect(TANK_SND.pn); r.start(); TANK_SND.trk = rg;      /* build 162 (owner: "way too high pitched"): played at .6 of its speed (about 9 semitones down) through a low-pass */ } catch (e) {} }
+  const t = AC.currentTime, roll = G.tank && (G.tank.v > .3 || (!G.tank.go && G.tank.pre != null)) ? 1 : 0;
+  if (TANK_SND.pn.pan) TANK_SND.pn.pan.setTargetAtTime(pan, t, .2);
   for (const [g, k] of [...(TANK_SND.rec ? [[TANK_SND.g.gain, 0], [TANK_SND.rec.gain, 2.6]] : [[TANK_SND.g.gain, 1]]), ...(TANK_SND.trk ? [[TANK_SND.trk.gain, 2.4 * roll]] : [])]) { g.cancelScheduledValues(t); g.setTargetAtTime(v * k, t, .3); g.setTargetAtTime(0, t + .5, .4); }
 }
 // the tracks' clank (build 160): one short metallic clank made in code (a few inharmonic ringing tones, a click of noise and a low thud), played
@@ -3174,12 +3181,12 @@ function tankClank(T) {
     const tones = [[610, .5, 38], [1180, .35, 46], [1930, .25, 60], [2870, .16, 75]];
     for (let i = 0; i < n; i++) { const t = i / sr; let v = 0; for (const [f, a, k] of tones) v += a * Math.sin(2 * Math.PI * f * t + f) * Math.exp(-k * t);
       v += (Math.random() * 2 - 1) * .7 * Math.exp(-260 * t) + .9 * Math.sin(2 * Math.PI * 62 * t) * Math.exp(-28 * t); d[i] = v * .45 * Math.min(1, t * 2000); } }
-  const pitch = 52;      // a link's length along the track, in the picture's pixels
+  const pitch = 47;      /* build 163: the Abrams' track pitch, about .19 m */      // a link's length along the track, in the picture's pixels
   T.link = (T.link || 0) + T.v * tankP(T) / (pitch * tankK(T)); if (T.link < 1) return; T.link -= 1; T.links = (T.links || 0) + 1;
   const near = 1 - smooth(300, 2000, Math.abs(T.a - P.x)); if (near <= 0) return;
   try { const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(), heavy = T.links % 4 === 0;
     s.buffer = CLANK_B; s.playbackRate.value = ((heavy ? .72 : .9) + Math.random() * .22) * .55; f.type = 'lowpass'; f.frequency.value = 500 + 900 * near;      /* build 162: lower, like the rattle */
-    g.gain.value = (heavy ? .55 : .22 + Math.random() * .14) * near; s.connect(f); f.connect(g); g.connect(SFXG); s.start(); } catch (e) {}
+    g.gain.value = (heavy ? .55 : .22 + Math.random() * .14) * near; s.connect(f); f.connect(g); g.connect(TANK_SND && TANK_SND.pn || SFXG); s.start(); } catch (e) {}
 }
 // FAR GUNFIRE (build 72, owner: "There should be sounds of far off gunfire as they near barrier at end"): a 32 s loop of sparse
 // distant shots, short bursts and one far boom (assets/sfx/far-gunfire.mp3: CC0 recordings from OpenGameArt, muffled and given a long
@@ -3199,7 +3206,12 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   // as he nears the barricade the sentry opens the gate, the tank rolls out through it onto the road (T.road, cut off inside the gateway),
   // the gate shuts behind it, and it rumbles on past him toward the town and away off the left of the picture (T.gone)
   const cam = G.camDraw ?? G.cam;
-  if (!T.go && !T.ret && G.neigh && G.nchose && P.x > NEIGH_X + TANK_AFTER && G.state === 'play') {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_IM.cool.width * tankK(T) / 2)); }      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
+  // build 163 (owner, asked whether music before it shows up would build the moment, chose the sound build-up): it is HEARD first, for
+  // TANK_PRE ticks (about 3.5 s) before it rolls into the picture: its engine and tracks rise from far off on the right (panned right)
+  // while the music sinks (musTick), and it bursts in at its loudest. The hearing starts TANK_HEAR past the two men's place.
+  if (!T.go && !T.ret && T.pre == null && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && G.state === 'play') T.pre = 0;
+  if (!T.go && T.pre != null) T.pre++;
+  if (!T.go && !T.ret && T.pre >= TANK_PRE && G.state === 'play') {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_IM.cool.width * tankK(T) / 2)); }      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
   if (T.ret) tankRide(T);
   else if (T.go && !T.gone) {
     if (T.out === 'open') { G.gateOpen = Math.min(.999, G.gateOpen + .006); if (G.gateOpen > .6) T.out = 'roll'; }
@@ -3207,7 +3219,9 @@ function tankTick() {      // build 71: its movement in the update, not the draw
       if (T.out === 'roll' && cx + W / 2 < DOOR0 - cam - 30) T.out = 'shut';
       if (T.out === 'shut' && !G.gateOpening && !G.through) G.gateOpen = Math.max(0, G.gateOpen - .006);
       if (cx + W / 2 < -80 && T.a < P.x - 900) { T.gone = true; T.v = 0; } } }
-  tankSound(T.go && !T.gone ? (T.v > .05 ? .16 : .09) * (T.road ? 1 : 2.2) * (1 - smooth(300, 2000, Math.abs(T.a - P.x))) : 0);      // build 160: louder (2.2 times) and heard from further, so it shocks
+  const tNear = a => 1 - smooth(300, 2000, Math.abs(a - P.x));
+  if (!T.go && T.pre != null) { const a0 = Math.max(P.x + TANK_IN, tankAt(T.p ? T : { p: TANK_LP }, VW + 90 + TANK_IM.cool.width * TANK.k * TANK_LP / TANK.p * TANK_BIG / 2)), u = clamp(T.pre / TANK_PRE); tankSound(.35 * tNear(a0) * u * u * (3 - 2 * u), .8); }      // build 163: heard, not yet seen
+  else tankSound(T.go && !T.gone ? (T.v > .05 ? .16 : .09) * (T.road ? 1 : 2.2) * tNear(T.a) : 0, T.go ? clamp((lineUp(T.a, tankP(T)) - cam * tankP(T) - VW / 2) / (VW / 2), -1, 1) * .7 : 0);      // build 160: louder (2.2 times) and heard from further, so it shocks
   farGunfire();
 }
 // BUILD 111, THE TANK WAY (owner: "If traveler selects tank as option, it returns and he can 'jump on back' ... at right moment"; then "Tank comes
@@ -4817,7 +4831,7 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
   setTimeout(() => loadPack('pilgrim-climb', CLB).catch(() => {}), 5000);
   loadPack('christian-weep', WEEP).catch(() => {}).then(() => loadPack('christian-turn', TURN)).then(() => bookLoaded('TURN')).catch(() => {}).then(nbLoad);
   Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS), loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); bakeFlags(); }), ...['a', 'b', 'c'].map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...['a', 'b', 'c'].map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), loadPack('christian-run-plain', RUNP)]))
-    .then(() => Promise.all([loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('tank.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]));
+    .then(() => Promise.all([loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]));
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
