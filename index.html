@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 157 · Dec 4 2026</div>
+  <div id="build">build 158 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4307,7 +4307,7 @@ function dreadSound() {
   return { beat, at: ms => t0 + ms / 1000,
     hush: (when, back) => { out.gain.setValueAtTime(1, when - .03); out.gain.linearRampToValueAtTime(0, when + .03); out.gain.setValueAtTime(0, back - .2); out.gain.linearRampToValueAtTime(1, back - .05);      // the drum's ring cut too: the flash is silent
       drone.gain.cancelScheduledValues(when); drone.gain.setValueAtTime(drone.gain.value, when); drone.gain.linearRampToValueAtTime(0, when + .04); for (const o of oscs) o.stop(when + .1); },
-    blast: (when, fadeAt, goneAt) => { if (!SFXB['dream-blast']) return; const b = AC.createBufferSource(), g = AC.createGain(); b.buffer = SFXB['dream-blast']; g.gain.setValueAtTime(.85, when); g.gain.setValueAtTime(.85, fadeAt); g.gain.linearRampToValueAtTime(.25, fadeAt + 1.6); g.gain.linearRampToValueAtTime(0, goneAt); b.connect(g); g.connect(OUT); b.start(when); },
+    blast: (when, fadeAt, goneAt) => { if (!SFXB['dream-blast']) return; const b = AC.createBufferSource(), g = AC.createGain(); b.buffer = SFXB['dream-blast']; g.gain.setValueAtTime(1.15, when); g.gain.setValueAtTime(1.15, fadeAt);      /* build 158 (owner: "Boom a bit louder"): 1.15, was .85 */ g.gain.linearRampToValueAtTime(.25, fadeAt + 1.6); g.gain.linearRampToValueAtTime(0, goneAt); b.connect(g); g.connect(OUT); b.start(when); },
     stop: () => { try { out.gain.setTargetAtTime(0, AC.currentTime, .2); for (const o of oscs) o.stop(AC.currentTime + 1); } catch (e) {} } };
 }
 function wakeEyes(then) {
@@ -4328,7 +4328,7 @@ function wakeEyes(then) {
   // build 21: his eyes are a real video (assets/eyes-open.mp4, 7.5 s: asleep in bed to 2 s, waking 2.5 to 4.5 s, a blink near 6 s, awake); D.inn..D.hold span it
   // build 51 (owner: "open eyes a little quicker but then stare a little longer"): the clip (sources/eyes/eyes-cut-b51.txt) is 2 s asleep, the eyes
   // opening in 1 s (that part 1.5 times its own speed), then the stare, its last 2.4 s played back and forth; the stare now holds about 5 s
-  const D = { black: 400, inn: 1200, shut: 800, open: 1000, hold: 5000, out: 2000 };      // build 116: out 2000, a dissolve into the street      // build 61: the push into the window (build 57) is gone: out 1500 again
+  const D = { black: 400, inn: 1200, shut: 800, open: 1000, hold: 5500, out: 2000 };      /* build 158 (owner: "a slight pause before fade to opening scene"): hold 5500 (was 5000): his stare rests about 1.6 s after the blink before the dissolve */      // build 116: out 2000, a dissolve into the street      // build 61: the push into the window (build 57) is gone: out 1500 again
   // build 57: where the window's reflection sits in each iris (the existing catchlight, up and left of the pupil; in the 960 x 540 clip the
   // pupils hold at (247, 383) and (675, 383) once open), its size, and how far the push goes in (the window then fills the picture)
   // build 98 (the night look, sources/eyes/look-night.py): the pupils hold at (265, 358) and (688, 357); the painted catchlights just up and left
@@ -4342,7 +4342,7 @@ function wakeEyes(then) {
     for (const d of DROPS) { const y = (((tt / 1000) * d.v * 20 + d.o) % 1) * 120 - 20; w.fillStyle = 'rgba(120,134,152,.16)'; w.fillRect(d.x, y, 2, d.l); w.fillStyle = 'rgba(240,246,252,.22)'; w.fillRect(d.x + 2, y, 1.5, d.l * .8); }
     w.globalCompositeOperation = 'destination-in'; w.imageSmoothingEnabled = true; w.drawImage(WM, 0, 0, 96, 96); return WIN;
   };
-  const vid = EYEVID; if (vid) { try { vid.pause(); vid.currentTime = 0; } catch (e) {} } let vidOn = false, still = false;
+  const vid = EYEVID; if (vid) { try { vid.pause(); vid.currentTime = 0; vid.playbackRate = 1; } catch (e) {} } let vidOn = false, still = false;
   const mkT = () => [D.black, D.inn, D.shut, D.open, D.hold, D.out].reduce((a, v) => (a.push(a[a.length - 1] + v), a), [0]).map(v => v + DR);
   let T = mkT();
   const ease = u => u * u * (3 - 2 * u), cl = v => Math.max(0, Math.min(1, v));
@@ -4399,7 +4399,7 @@ function wakeEyes(then) {
       // build 61 (owner, of the push into the eye: "don't like"): no push; the eyes go to black, then the street, as before build 57
       let src = null, op = 1, vtm = 0;
       if (still && EYESTILL[0].complete && EYESTILL[0].naturalWidth) { op = ease(cl((t - T[1] - 2800) / 500)); vtm = 2.8 + .5 * op; src = 'still'; }      // the eyes open where the clip opens them (build 147: 2.8 to 3.3 s)
-      else if (vid.readyState >= 2 && vid.videoWidth) { vtm = vid.currentTime; src = 'vid'; }
+      else if (vid.readyState >= 2 && vid.videoWidth) { vtm = vid.currentTime; src = 'vid'; const br = vtm > 6.3 && vtm < 7.3 ? 1.6 : 1; if (vid.playbackRate !== br) try { vid.playbackRate = br; } catch (e) {} }      // build 158 (owner: "The eye blink a little faster"): only the blink (clip 6.3 to 7.3 s) at 1.6 times; the rest at its own speed
       if (src) {
         const sw = src === 'vid' ? vid.videoWidth : EYESTILL[0].naturalWidth, sh = src === 'vid' ? vid.videoHeight : EYESTILL[0].naturalHeight, sc = Math.max(BW / sw, BH / sh);
         const ox = X0 + (BW - sw * sc) / 2, oy = Y0 + (BH - sh * sc) / 2, k = sw / 960;
@@ -4420,7 +4420,7 @@ function wakeEyes(then) {
     c.restore();
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
-      const flash = dv ? VH + 1080 / RATE : FL, boomAt = flash + 600,      /* build 157: the crack .6 s after the flash (was 1.3 s) */ whiteAt = dv ? VH + VW0 * 1000 / RATE : FL + 4800;
+      const flash = dv ? VH + 1080 / RATE : FL, boomAt = flash + 300,      /* build 158 (owner: "a little closer to the flash"): the crack .3 s after it (build 157 .6 s; before that 1.3 s) */ whiteAt = dv ? VH + VW0 * 1000 / RATE : FL + 4800;
       if (!hushed && t > flash - 60) { hushed = true; SND.hush(SND.at(flash), SND.at(whiteAt)); nb = whiteAt; }
       if (!blasted && t > boomAt - 900) { blasted = true; SND.blast(SND.at(boomAt - 400), SND.at(whiteAt), SND.at(DR + 2500)); }      // the file's crack is .4 s in
       if (nb < T[5] + D.out * .6 && t > nb - 250 && (hushed ? t > flash : nb < flash - 300)) {
