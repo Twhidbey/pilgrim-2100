@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 168 · Dec 4 2026</div>
+  <div id="build">build 169 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1137,7 +1137,7 @@ function knockBuf(seed) {
 // step in Level 1's wheat). stepOn(surface, v, heavy) plays one, with the burden's quiet creak by heavy; sfx.step stands in until loaded.
 const STEP_N = { grass: 6, dirt: 6, stone: 6, gravel: 4, wood: 6, leaves: 4 };
 const STEP_FILES = Object.entries(STEP_N).flatMap(([k, n]) => [...Array(n).keys()].map(i => 'step-' + k + '-' + i));
-const SFX_V = 496, SFX_FILES = ['dream-blast', ...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
+const SFX_V = 497, SFX_FILES = ['dream-blast', ...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
   ...[0, 1, 2, 3, 4, 5].map(i => 'bog-wade-' + i), ...[0, 1, 2].map(i => 'bog-plop-' + i), ...[0, 1, 2].map(i => 'bog-suck-' + i), 'bog-heave-0', 'bog-heave-1', 'tank-rumble', 'tank-moving', 'far-gunfire', 'timp-c', 'timp-g'], SFXB = {};
 const SFXL = {}, sfxLast = {};
 // build 506 (owner: "the footprints sounds ... needs to be lowered too (make consistent rule please)"): THE RULE FOR FOOTSTEPS: every
@@ -4526,7 +4526,7 @@ function wakeEyes(then) {
       // it comes up among the towers), ZM more at the flash, eased so it is still at that moment; then, as the fireball climbs, it eases
       // back out to the whole frame (the cloud's top is never cut). The flash point stays put on the screen all the while.
       { const vw = dv.videoWidth, vh = dv.videoHeight, sc1 = Math.max(BW / vw, BH / vh), ZA = [636 / 1280 * vw, 540 / 720 * vh], ZM = .14, fl = VH + 1080 / RATE;
-        const z = 1 + ZM * (t < fl ? ease(cl((t - 1400) / (fl - 1400))) : 1 - ease(cl((t - fl) / 2600)));
+        const z = 1 + ZM * (t < fl ? 1 : 1 - ease(cl((t - fl) / 2600)));      // build 169 (owner: "can you not do the zoom in just the zoom out after explosion"): held close from the start, no push in; from the flash it eases out
         const ax = X0 + (BW - vw * sc1) / 2 + ZA[0] * sc1, ay = Y0 + (BH - vh * sc1) / 2 + ZA[1] * sc1, sc = sc1 * z;
         c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc); }
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
@@ -4582,7 +4582,7 @@ function wakeEyes(then) {
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
       const flash = dv ? VH + 1080 / RATE : FL, boomAt = flash + 300,      /* build 158 (owner: "a little closer to the flash"): the crack .3 s after it (build 157 .6 s; before that 1.3 s) */ whiteAt = dv ? VH + VW0 * 1000 / RATE : FL + 4800;
       if (!hushed && t > flash - 60) { hushed = true; SND.hush(SND.at(flash), SND.at(whiteAt)); nb = whiteAt; }
-      if (!blasted && t > boomAt - 900) { blasted = true; SND.blast(SND.at(boomAt - 400), SND.at(whiteAt), SND.at(DR + 2500)); }      // the file's crack is .4 s in
+      if (!blasted && t > boomAt - 900) { blasted = true; SND.blast(SND.at(boomAt - 100), SND.at(whiteAt), SND.at(DR + 2500)); }      // build 169: the owner's new explosion, its crack .1 s into the file (was .4)
       if (nb < T[5] + D.out * .6 && t > nb - 250 && (hushed ? t > flash : nb < flash - 300)) {
         const after = nb > flash, k = after ? .5 * Math.min(1, (nb - whiteAt) / 1500 + .2) * (nb > T[5] ? Math.max(0, 1 - (nb - T[5]) / (D.out * .6)) : 1) : Math.min(1, .45 + nb / 4000);
         SND.beat(SND.at(nb), k); nb += after ? 1080 + Math.min(320, (nb - whiteAt) / 30) : 1070; }      // about 56 a minute; after the blast slower and slower

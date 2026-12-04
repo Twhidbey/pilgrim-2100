@@ -47,10 +47,10 @@ the light is touched, in Level 1)
   Licence: CC0 (public domain)
   Changes: retuned (timpani to C2 and G2; the trumpet to G3 and C4, two notes joined), low-passed, given a long hall echo.
 
-dream-blast.mp3 (build 155: the explosion in the opening's dream, Level 1)
-  "Nuclear Explosion" by freesound_community (Pixabay, sound 63470), supplied by the game's owner
+dream-blast.mp3 (build 169: the explosion in the opening's dream, Level 1; replaces build 155's)
+  "Explosion 3" by kalsstockmedia (Pixabay, sound 274684), supplied by the game's owner
   Licence: Pixabay Content License (free to use, no attribution required; credited here all the same)
-  Changes: the first 18 s, faded out over the last 6 s, limited to -1 dB.
+  Changes: faded out over its last 3 s, limited to -1 dB.
 
 tank-moving.mp3 (build 167: the tank moving in Level 1)
   "Tank moving SFX" (Pixabay), supplied by the owner; made mono, a 20 s loop.
