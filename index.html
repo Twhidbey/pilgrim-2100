@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 192 · Dec 4 2026</div>
+  <div id="build">build 193 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4483,7 +4483,11 @@ function veil(fn, hold = 120) {
   let v = document.getElementById('veil');
   if (!v) { v = document.createElement('div'); v.id = 'veil'; v.style.cssText = 'position:fixed;inset:0;z-index:62;background:#0f0f13;opacity:0;pointer-events:none;transition:opacity .2s ease'; document.body.appendChild(v); }
   v.style.transition = 'opacity .2s ease'; v.style.opacity = 1; v.style.pointerEvents = 'auto';
-  setTimeout(() => { fn(); setTimeout(() => { v.style.transition = 'opacity .45s ease'; v.style.opacity = 0; v.style.pointerEvents = 'none'; }, hold); }, 210);
+  setTimeout(() => { fn();
+    // build 193 (owner: "when the scene first loads it flashes an open bible in the background"): the book is put away under the veil
+    // at once; its own slow fade (900 ms) outlasted the veil, so the open Bible showed through over the street for half a second
+    const t = document.getElementById('title'); if (t && t.style.opacity === '0') { t.style.transition = 'none'; t.style.display = 'none'; setTimeout(() => { t.style.transition = ''; }, 60); }
+    setTimeout(() => { v.style.transition = 'opacity .45s ease'; v.style.opacity = 0; v.style.pointerEvents = 'none'; }, hold); }, 210);
 }
 function start() {
   const quick = QUICK; QUICK = false;
@@ -4636,13 +4640,13 @@ function wakeEyes(then) {
   // (video s VW0..VW1), so the darkest part of the blast is not shown; then white, then black  build 52 (owner: "Fade to white before secondary rings show"): white from 4.1 s, whole by 4.8, so the later ring over the cap (about 4.8 s) is never seen
   // build 53 (owner: "slow down video just a bit and don't fade quite so much ... keep as much as you can while clipping out secondary rings"):
   // the second ring is painted out of the video itself (sources/dream/no-ring.py), so it plays nearly to its end, at RATE of its speed
-  const VH = 5000, VW0 = 6.4, VW1 = 7.6, RATE = .85, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + 1300 : FL + 6700;
+  const LID = 850, VH = 5000, VW0 = 6.4, VW1 = 7.6, RATE = .85, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + LID : FL + 6700;      /* build 193 (owner: "can we do fade to face a little faster"): LID, the white turning to the glow through shut eyelids, was 1300 */
   if (dv) { try { dv.pause(); dv.currentTime = 0; } catch (e) {} } let dvOn = false;
   // build 147: the street-lamp face (sources/eyes/street.mp4, cut-street.py): 9 s, asleep to 2.8 s with the brows drawing together, the eyes open by 3.3 s, a blink 6.4 to 7.25 s
   // build 21: his eyes are a real video (assets/eyes-open.mp4, 7.5 s: asleep in bed to 2 s, waking 2.5 to 4.5 s, a blink near 6 s, awake); D.inn..D.hold span it
   // build 51 (owner: "open eyes a little quicker but then stare a little longer"): the clip (sources/eyes/eyes-cut-b51.txt) is 2 s asleep, the eyes
   // opening in 1 s (that part 1.5 times its own speed), then the stare, its last 2.4 s played back and forth; the stare now holds about 5 s
-  const D = { black: 400, inn: 1200, shut: 800, open: 1000, hold: 5100, out: 2000 };      /* build 158 (owner: "a slight pause before fade to opening scene"); build 159: hold 5100 with the shorter clip: his stare rests about 1.5 s after the blink before the dissolve */      // build 116: out 2000, a dissolve into the street      // build 61: the push into the window (build 57) is gone: out 1500 again
+  const D = { black: 200, inn: 750, shut: 800,      /* build 193: black was 400, inn (his face coming up) 1200 */ open: 1000, hold: 5100, out: 2000 };      /* build 158 (owner: "a slight pause before fade to opening scene"); build 159: hold 5100 with the shorter clip: his stare rests about 1.5 s after the blink before the dissolve */      // build 116: out 2000, a dissolve into the street      // build 61: the push into the window (build 57) is gone: out 1500 again
   // build 57: where the window's reflection sits in each iris (the existing catchlight, up and left of the pupil; in the 960 x 540 clip the
   // pupils hold at (247, 383) and (675, 383) once open), its size, and how far the push goes in (the window then fills the picture)
   // build 98 (the night look, sources/eyes/look-night.py): the pupils hold at (265, 358) and (688, 357); the painted catchlights just up and left
@@ -4691,7 +4695,7 @@ function wakeEyes(then) {
       if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(X0, Y0, BW, BH); }
       // build 116 (owner: "The waking face doesn't transition very well"): the white no longer sags to grey and black; it turns to a warm
       // glow, like light through shut eyelids, and dims to a warm dark, out of which his sleeping face comes up
-      const lid = cl((t - (DR - 1250)) / 1250);
+      const lid = cl((t - (DR - (LID - 50))) / (LID - 50));
       if (lid > 0) { const e2 = ease(lid), mix3 = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u)), col = e2 < .45 ? mix3([255, 250, 240], [150, 92, 66], e2 / .45) : mix3([150, 92, 66], WARMDARK_RGB, (e2 - .45) / .55);
         c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${cl(lid * 3)})`; c.fillRect(X0, Y0, BW, BH); }
     } else if (t < DR) {
@@ -4746,7 +4750,7 @@ function wakeEyes(then) {
   };
   requestAnimationFrame(frame);
 }
-for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev, start()); }      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
+for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const go = () => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev, start()); if (ev) veil(go); else go(); }; }      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
 // THE GAME'S RETURNING PICTURE AT NIGHT (build 663), for the opening screen and the cover's window: a great dusk-blue
 // sky with a few stars, six misty ridges going back (pale far, dark near), the far light low on the right third behind
 // the second ridge, made to glow by the dark round it (Kuindzhi), and the pilgrim small on a near ridge at the left
