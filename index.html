@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 197 · Dec 4 2026</div>
+  <div id="build">build 198 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4715,13 +4715,23 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
   const vw = dv.videoWidth, vh = dv.videoHeight, W = vw, H = vh, SH = Math.round(H * .8), WT = Math.round(H * .818);      // SH: the sky stops above the shore; WT: the water's top
   if (!DL.F || DL.vw !== vw) {
     const F = mk(W, H), f = F.getContext('2d'); f.drawImage(dv, 0, 0, W, H);
-    const id = f.getImageData(0, 0, W, SH), M = mk(W, SH), m = M.getContext('2d'), md = m.createImageData(W, SH);
-    for (let i = 0; i < W * SH; i++) { const r = id.data[i * 4], g = id.data[i * 4 + 1], b = id.data[i * 4 + 2], l = .3 * r + .59 * g + .11 * b; md.data[i * 4 + 3] = Math.max(0, Math.min(255, (l - 92) * 18)); }
-    m.putImageData(md, 0, 0);
+    const id = f.getImageData(0, 0, W, SH), N = W * SH, tw = new Uint8Array(N), tw2 = new Uint8Array(N);
+    // the towers (anything darker than the sky), grown 5 pixels each way so their pale edges stay with them, not with the moving sky
+    for (let k2 = 0; k2 < N; k2++) { const l = .3 * id.data[k2 * 4] + .59 * id.data[k2 * 4 + 1] + .11 * id.data[k2 * 4 + 2]; tw[k2] = l < 100 ? 1 : 0; }
+    const G5 = 5; for (let y = 0; y < SH; y++) for (let x = 0; x < W; x++) { let v = 0; for (let d = -G5; d <= G5 && !v; d++) { const xx = x + d; if (xx >= 0 && xx < W && tw[y * W + xx]) v = 1; } tw2[y * W + x] = v; }
+    for (let x = 0; x < W; x++) for (let y = 0; y < SH; y++) { let v = 0; for (let d = -G5; d <= G5 && !v; d++) { const yy = y + d; if (yy >= 0 && yy < SH && tw2[yy * W + x]) v = 1; } tw[y * W + x] = v; }
+    const M = mk(W, SH), m = M.getContext('2d'), md = m.createImageData(W, SH);
+    for (let k2 = 0; k2 < N; k2++) md.data[k2 * 4 + 3] = tw[k2] ? 0 : 255;
+    m.putImageData(md, 0, 0); { const M2 = mk(W, SH), m2 = M2.getContext('2d'); m2.filter = 'blur(2px)'; m2.drawImage(M, 0, 0); if (m2.filter === 'blur(2px)') { m.clearRect(0, 0, W, SH); m.drawImage(M2, 0, 0); } }      // softened a little where the browser can
+    // the sky alone (build 198): where a tower stands, each row's sky either side drawn across it, so the slid sky carries no tower
+    const sd = new ImageData(new Uint8ClampedArray(id.data), W, SH), q = sd.data;
+    for (let y = 0; y < SH; y++) { let x = 0; while (x < W) { if (!tw[y * W + x]) { x++; continue; } let e = x; while (e < W && tw[y * W + e]) e++;
+      const l = Math.max(0, x - 1), r = Math.min(W - 1, e); for (let i2 = x; i2 < e; i2++) { const u = (i2 - x) / Math.max(1, e - x); for (let ch = 0; ch < 3; ch++) q[(y * W + i2) * 4 + ch] = q[(y * W + l) * 4 + ch] * (1 - u) + q[(y * W + r) * 4 + ch] * u; } x = e; } }
+    const SKY = mk(W, SH); SKY.getContext('2d').putImageData(sd, 0, 0);
     // a few windows in the towers: dark places in the frame's middle, well inside a tower
     const R = rng(2100), L = []; for (let n = 0; n < 4000 && L.length < 7; n++) { const x = Math.round(W * (.44 + .34 * R())), y = Math.round(H * (.58 + .2 * R())), i = (y * W + x) * 4, l = id.data[i] * .3 + id.data[i + 1] * .59 + id.data[i + 2] * .11;
       if (l < 70 && L.every(p => Math.abs(p.x - x) > 18)) L.push({ x, y, on: 700 + L.length * 520 + R() * 300 }); }
-    Object.assign(DL, { vw, F, M, T: mk(W, SH), L });
+    Object.assign(DL, { vw, F, M, SKY, T: mk(W, SH), L });
   }
   const { F, M, T: Tc } = DL, tc = Tc.getContext('2d'), k = sc;
   // the windows come on one by one, softly (each over a third of a second), and stay till the flash
@@ -4729,12 +4739,12 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
     g.addColorStop(0, `rgba(255,214,150,${.85 * u})`); g.addColorStop(.35, `rgba(255,190,120,${.35 * u})`); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
   if (a <= 0) return;
   // the clouds: the held sky slid right (about 1.4 frame pixels a second), kept only where the sky is, the towers untouched
-  const dx = t / 1000 * 1.4;
-  tc.globalCompositeOperation = 'copy'; tc.drawImage(F, 0, 0, W, SH, dx, 0, W, SH); tc.globalCompositeOperation = 'source-over'; tc.drawImage(F, 0, 0, 2, SH, dx - 2, 0, 2, SH);
+  const dx = t / 1000 * 3.5;      // build 198 (owner: "make the clouds drift a little faster"): was 1.4
+  tc.globalCompositeOperation = 'copy'; tc.drawImage(DL.SKY, dx, 0); tc.globalCompositeOperation = 'source-over'; tc.drawImage(DL.SKY, 0, 0, 2, SH, 0, 0, Math.ceil(dx) + 1, SH);
   tc.globalCompositeOperation = 'destination-in'; tc.drawImage(M, 0, 0); tc.globalCompositeOperation = 'source-over';
   c.globalAlpha = a; c.drawImage(Tc, ox, oy, W * k, SH * k);
   // the water: each row nudged side to side, the swell slow and longer nearer us
-  for (let y = WT; y < H; y++) { const u = (y - WT) / (H - WT), sh = (.5 + 2.8 * u) * Math.sin(y * (.45 - .25 * u) + t / 1000 * (1.6 + .6 * u)) + .8 * Math.sin(y * 1.15 - t / 1000 * 2.1) * u;
+  for (let y = WT; y < H; y++) { const u = (y - WT) / (H - WT), sh = (.08 + 3.22 * u * Math.sqrt(u)) * Math.sin(y * (1.1 - .9 * u) + t / 1000 * (2.4 - .8 * u)) + .8 * Math.sin(y * 1.15 - t / 1000 * 2.1) * u * u;      /* build 198 (owner: "the ripples should be really fine closer to city and have the width they have now close to viewer"): tiny and close-set by the shore, as before nearest us */
     c.drawImage(F, 0, y, W, 1, ox + sh * k, oy + y * k, W * k, k + .5); }
   c.globalAlpha = 1;
 }
