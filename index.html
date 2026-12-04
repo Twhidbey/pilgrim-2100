@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 209 · Dec 4 2026</div>
+  <div id="build">build 210 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1691,7 +1691,7 @@ const GATE_ALONE = [];      // build 64: the young man stayed behind: the pilgri
 // its flatcar's empty deck, the young man after him, and it carries them out behind the barricade (trainTick, drawOutTrain). The way taken is kept (pp-gate).
 // Words approved in the script app (scene 6, build 106): all recorded (the sentry's in build 112, voice B).
 const NO_GATE = true;      // build 172: the barricade has no gate, only more heap (the gate's code kept for the shelved ways)
-const SN = 'Sentry', SENTRY_X = 9800 + 960;      /* build 209: in front of the painted barricade near its right end, where the level now ends (was DOOR1 + 45, now out of the picture) */
+const SN = 'Sentry', SENTRY_X = 9800 + 960;      /* build 210: in front of the painted barricade near its right end, where the level now ends (was DOOR1 + 45, now out of the picture) */
 const outX = () => DOOR1 + 90;      // where they go out through the gateway
 const SENTRY_STOP = [[SN, 'That\'s far enough.']];      // build 172 (owner: "how about no gate too just more heaped garbage"): "The gate's shut." cut from the take (assets/voice/3be1c29a.mp3, the first 1.15 s of 37c84a2e.mp3)
 const GUARD_ASK = [[PG, 'Let us through. Please.']], GUARD_ASK1 = [[PG, 'Let me through. Please.']];
@@ -1810,7 +1810,7 @@ function coil(c, x, y, k) { const f = (Math.sin(k * 12.9898) * 43758.5453) % 1, 
 // in the video's own frames (the camera held still, so each picture sits exactly where the video has him on it), lifted onto its crest for
 // the look up, and drops behind it.
 const CW = { x: 9149.1 + 960, y: -344.1, w: 705.9, h: 397.1 }; let CW_P = null;
-// BUILD 209 (owner: "redo barrier with painting (at least foremost level across entire width and edges)"; "left should be enough of wall to
+// BUILD 210 (owner: "redo barrier with painting (at least foremost level across entire width and edges)"; "left should be enough of wall to
 // see. can you do a painting for the next level back, broken fences, stacked tires, empty flag pole"): all he sees of the barricade (road 9860
 // to 10860, since build 201's move a screen on; the camera stops there) is painted: the front heap grown out of the climb painting by the image model, its ragged
 // left end of spilled sandbags by the port, the climb stretch laid back exactly as the climb video has it (sources/barricade: gen-long.py,
@@ -1865,7 +1865,7 @@ const FENCE_DRAPES = [[120, 270, 2], [470, 620, 3], [900, 1040, 1]];      // (no
 function fenceGap() {
   const c = ctx, col = hGrad(c, ...layerCol(.8), 1, 1, G.cam);
   // build 185 (owner, of build 184's holds: "doesn't look natural, the items don't blend into wall like rest"): climbHolds() off, kept for now
-  if (BF_P && BB_P) return;      // build 209: the painted heaps have their own fences
+  if (BF_P && BB_P) return;      // build 210: the painted heaps have their own fences
   for (const [a, b, sd] of FENCE_DRAPES) { const x0 = X_CL + a, x1 = X_CL + b; if (x1 < G.cam - 40 || x0 > G.cam + VW + 40 || (x0 < CW.x + CW.w && x1 > CW.x)) continue;
     const pts = []; for (let x = x0; x <= x1; x += 6) { const t = heapTop(x); if (t != null) pts.push([x, t]); } if (pts.length < 4) continue;
     const R = rng(1750 + sd), up = pts.map(([x, t], i) => [x, t - 10 - 5 * Math.sin(i * .5 + sd)]), lo = pts.map(([x, t], i) => [x, t + 22 + 8 * Math.sin(i * .37 + sd * 2) + 5 * R()]);
@@ -1943,7 +1943,7 @@ function trainRails(cam) {
 // ends against a grassy embankment, and the track goes into the embankment through an old tunnel after the photo: a tall flat stone
 // headwall, a big round-topped arch, a sloping wing wall on its right (no date, no words). Drawn BEFORE the train, which passes in front
 // of the barricade and is cut off at the arch's near side, so it goes into the dark. Only the train ride's camera goes past the old end.
-const camMax = () => (G.train && G.train.ph === 'ride' ? LEVEL_W : Math.min(OLD_W, BAR_END)) - VW;      /* build 209: Level 1 ends with the painted barricade */
+const camMax = () => (G.train && G.train.ph === 'ride' ? LEVEL_W : Math.min(OLD_W, BAR_END)) - VW;      /* build 210: Level 1 ends with the painted barricade */
 const HW = { x0: TR.UT - 120, w: 6.4 * 88, h: 7.4 * 88, aw: 4.4 * 88, ah: 5.9 * 88 }, WALL_END = HW.x0 + 30;
 const portalArchL = () => HW.x0 + (HW.w - HW.aw) / 2;      // the arch's near side (road place)
 function railPortal(cam) {
@@ -4023,7 +4023,7 @@ function gatePainted() {
     // the golden copy goes on in thin strips, each as golden as the weather where it stands, so no seam shows between pieces
     c.save(); if (flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
     c.drawImage(B.cool, 0, y, w, h);
-    const N = Math.max(8, Math.round(w / 20)), sw = B.warm.width / N, a = c.globalAlpha;      /* build 209: narrow strips, so a wide painting shows no bands */
+    const N = Math.max(8, Math.round(w / 20)), sw = B.warm.width / N, a = c.globalAlpha;      /* build 210: narrow strips, so a wide painting shows no bands */
     for (let i = 0; i < N; i++) { const lx = i * w / N, sx = flip ? x + w - lx - w / N : x + lx, wm = warm((sx + w / N / 2 - cam) / VW); if (wm > .01) { c.globalAlpha = a * wm; c.drawImage(B.warm, i * sw, 0, sw, B.warm.height, lx - .3, y, w / N + .6, h); } }
     c.globalAlpha = a; c.restore();
     if (B.wire && B.wire.length) { const sx = w / B.cool.width, sy = h / B.cool.height; c.strokeStyle = SETC; c.lineWidth = COIL.w;      // build 173: its razor wire, the one coil
@@ -4040,7 +4040,7 @@ function gatePainted() {
   // piece further left than W0, and was only drawn while the gate was near the screen, so it came and went as the
   // camera moved. Now the wall is cut off cleanly at W0, and drawn whenever any of it is on the screen (see draw()).
   // build 175 (owner: "you patched over the fence instead of just removing it and making the whole barricade like what's on the left"): no gap: one heap from its slope at W0 on
-  const painted = BF_P && BB_P; if (painted) { c.save(); c.beginPath(); c.rect(0, 0, 0, 0); c.clip(); }      // build 209: the old code barricade no longer drawn (kept only while the paintings load)
+  const painted = BF_P && BB_P; if (painted) { c.save(); c.beginPath(); c.rect(0, 0, 0, 0); c.clip(); }      // build 210: the old code barricade no longer drawn (kept only while the paintings load)
   c.save(); c.beginPath(); c.moveTo(W0, GY + 10); c.quadraticCurveTo(W0 + 90, GY - 200, W0 + 260, GY - 420); c.lineTo(W0 + 260, -5000); c.lineTo(1e5, -5000); c.lineTo(1e5, 5000); c.lineTo(W0, 5000); c.closePath(); c.clip();      // build 164: the ends ragged (RAG)      // build 134: the fence stands in a gap in it      // build 15: the barricade begins in a slope of rubble, not a cut
   for (let x = f.x + 14 - ww; x + ww > W0; x -= ww - 1, n++) if (x < cam + VW + 40 && x + ww > cam - 40) both(WALL_P, x, GY + 2 - wh, ww, wh, n % 2);
   c.restore();
@@ -4053,7 +4053,7 @@ function gatePainted() {
   if (FLAG_P) FLAG_P.forEach((F, j) => {      // build 135: the cloth, stirring (each flag at its own place in the loop)
     const k = Math.floor(G.t / 8.75 + j * 9) % FLAG_N, B = F.f[k], x = f.x + F.ox * f.k, y = f.y + F.oy * f.k, w = F.cw * f.k, h = F.ch * f.k, wm = warm((x + w / 2 - cam) / VW), a = c.globalAlpha;
     c.drawImage(B.cool, x, y, w, h); if (wm > .01) { c.globalAlpha = a * wm; c.drawImage(B.warm, x, y, w, h); c.globalAlpha = a; } });
-  if (painted) { c.restore(); const n = PIECES.length;      // build 209: the back heap, then the front over it (the front first in PIECES, for heapTop)
+  if (painted) { c.restore(); const n = PIECES.length;      // build 210: the back heap, then the front over it (the front first in PIECES, for heapTop)
     both(BB_P, BB.x, GY + 1 + FEET_SINK + BB.y, BB.w, BB.h, false); both(BF_P, BF.x, GY + 1 + FEET_SINK + BF.y, BF.w, BF.h, false); PIECES.unshift(...PIECES.splice(n).reverse()); }
 }
 function gate() {                          // the city gate: two towers and an arch, a little paler than the road so Christian shows against it
