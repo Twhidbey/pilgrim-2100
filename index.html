@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 204 · Dec 4 2026</div>
+  <div id="build">build 205 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4770,17 +4770,23 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
   // the dusk deepens a little while the windows come on
   { const e = clamp(t / 6000); c.fillStyle = `rgba(6,10,24,${(.2 * e * e * (3 - 2 * e) * al).toFixed(3)})`; } c.fillRect(ox, oy, W * k, H * k);
   // a ferry crosses the bay in front of the city, slowly, left to right, its passenger decks lit; its reflection below it
-  { const Lf = 180, fx = W * .2 + t / 1000 * 11, wl = H * .862, q = .42, UP = .24, DN = .22;
+  { const Lf = 135, fx = W * .22 + t / 1000 * 9, wl = H * .858, q = .5, UP = .24, DN = .22;      /* build 205 (owner: "make the ferry a little smaller"): was 180 long */
     if (!DL.ferry) {      // baked once, small (q of the frame's size) so it comes up as soft as the washed video round it
       const FW = Math.ceil(Lf * q) + 4, FH = Math.ceil((UP + DN) * Lf * q) + 4, FC = mk(FW, FH), g = FC.getContext('2d'), x0 = 2, w0 = 2 + UP * Lf * q, P = (u, h) => [x0 + u * Lf * q, w0 - h * Lf * q];
       const prof = [[0, .016], [.04, .022], [.055, .045], [.075, .081], [.14, .081], [.14, .11], [.13, .118], [.135, .14], [.2, .14], [.205, .152], [.27, .152], [.27, .132], [.45, .132], [.462, .18], [.538, .18], [.55, .132], [.73, .132], [.73, .152], [.795, .152], [.8, .14], [.865, .14], [.87, .118], [.86, .11], [.86, .081], [.925, .081], [.945, .045], [.96, .022], [1, .016]];
       const body = sgn => { g.beginPath(); g.moveTo(...P(0, 0)); for (const [u, h] of prof) g.lineTo(...P(u, sgn * h)); g.lineTo(...P(1, 0)); g.closePath(); g.fill(); for (const mx of [.235, .765]) { const [a1, b1] = P(mx, sgn * .229), [, b2] = P(mx, sgn * .152); g.fillRect(a1 - .4, Math.min(b1, b2), .8, Math.abs(b2 - b1)); } };
-      g.fillStyle = 'rgb(66,74,88)'; body(1); g.globalAlpha = .28; body(-.85); g.globalAlpha = 1;
-      // the lit decks: bands of warm windows, some cabins dark, each band's light laid faintly in the water below
-      const R = rng(77); for (const [h, hh, u0, u1] of [[.03, .011, .1, .9], [.058, .013, .2, .8], [.088, .011, .15, .85], [.124, .007, .29, .43], [.124, .007, .57, .71]]) { let u = u0;
-        while (u < u1 - .01) { const len = .02 + R() * .07, e = Math.min(u1, u + len); if (R() < .72) { const [a1, b1] = P(u, h), [a2] = P(e, h);
-          g.fillStyle = `rgba(255,210,140,${(.45 + .3 * R()).toFixed(2)})`; g.fillRect(a1, b1, a2 - a1, Math.max(.8, hh * Lf * q));
-          const [, b3] = P(u, -h * .85); g.fillStyle = 'rgba(255,200,130,.12)'; g.fillRect(a1, b3 - hh * Lf * q, a2 - a1, hh * Lf * q * 2.4); } u = e + .006 + R() * .02; } }
+      // build 205 (owner, with two photographs of the ferries far off: "this is how ferries look in the distance... only the top row of
+      // windows would be lit"; kept in sources/dream/): a pale white body, the dark hull band along the water, the stack's dark top,
+      // the lower rows of windows dark, only the top row lit; its reflection pale below
+      g.fillStyle = 'rgb(116,122,130)'; body(1);
+      g.save(); g.globalCompositeOperation = 'source-atop'; const [, hb] = P(0, .03); g.fillStyle = 'rgb(34,44,44)'; g.fillRect(0, hb, FW, w0 - hb);      // the hull band
+      const [s0, st] = P(.462, .18), [s1] = P(.538, .18), [, sb] = P(0, .166); g.fillStyle = 'rgb(40,44,50)'; g.fillRect(s0, st, s1 - s0, sb - st);      // the stack's top
+      g.restore(); g.globalAlpha = .26; body(-.85); g.globalAlpha = 1;
+      const band = (h, hh, u0, u1, col, gaps) => { const R = rng(77 + h * 1000); let u = u0; while (u < u1 - .005) { const len = .03 + R() * .08, e = Math.min(u1, u + len);
+        if (!gaps || R() < .85) { const [a1, b1] = P(u, h), [a2] = P(e, h); g.fillStyle = col; g.fillRect(a1, b1, a2 - a1, Math.max(.7, hh * Lf * q)); } u = e + .004 + R() * .01; } };
+      band(.047, .008, .1, .9, 'rgba(58,64,74,.85)', false);      // the lower row, dark
+      band(.083, .011, .12, .88, 'rgba(255,196,118,.95)', true);      // the top row, lit
+      { const R = rng(90); let u = .12; while (u < .87) { const e = Math.min(.88, u + .03 + R() * .08); if (R() < .85) { const [a1] = P(u, 0), [a2] = P(e, 0), [, b3] = P(0, -.083 * .85); g.fillStyle = 'rgba(255,205,135,.14)'; g.fillRect(a1, b3 - .011 * Lf * q, a2 - a1, .011 * Lf * q * 2.6); } u = e + .006; } }      // its light in the water
       DL.ferry = { FC, FW, FH, w0 };
     }
     const { FC, FW, FH, w0 } = DL.ferry; c.globalAlpha = .95 * al; c.imageSmoothingEnabled = true; c.drawImage(FC, X(fx - 2 / q), Y(wl - w0 / q), FW / q * k, FH / q * k); c.globalAlpha = 1; }
