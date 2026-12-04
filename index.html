@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 154 · Dec 1 2026</div>
+  <div id="build">build 155 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1137,7 +1137,7 @@ function knockBuf(seed) {
 // step in Level 1's wheat). stepOn(surface, v, heavy) plays one, with the burden's quiet creak by heavy; sfx.step stands in until loaded.
 const STEP_N = { grass: 6, dirt: 6, stone: 6, gravel: 4, wood: 6, leaves: 4 };
 const STEP_FILES = Object.entries(STEP_N).flatMap(([k, n]) => [...Array(n).keys()].map(i => 'step-' + k + '-' + i));
-const SFX_V = 495, SFX_FILES = [...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
+const SFX_V = 496, SFX_FILES = ['dream-blast', ...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
   ...[0, 1, 2, 3, 4, 5].map(i => 'bog-wade-' + i), ...[0, 1, 2].map(i => 'bog-plop-' + i), ...[0, 1, 2].map(i => 'bog-suck-' + i), 'bog-heave-0', 'bog-heave-1', 'tank-rumble', 'far-gunfire', 'timp-c', 'timp-g'], SFXB = {};
 const SFXL = {}, sfxLast = {};
 // build 506 (owner: "the footprints sounds ... needs to be lowered too (make consistent rule please)"): THE RULE FOR FOOTSTEPS: every
@@ -1293,6 +1293,7 @@ function musCue() {
   if (SL.on) { const p = SL.phase ? SL.phase() : ''; return p === 'plain' || p === 'drawn' || p === 'hist' || p === 'look' || p === 'onway' || p === 'on' ? 'old100' : null; }
   if (HL.on || RM.on) return null;
   if (G.state === 'title') return 'book';
+  if (G.dreaming) return null;      // build 155: the opening has its own sound (dreadSound): the city music waits for the street
   if (G.neigh && !G.nchose && G.state !== 'choice') return 'heart';      // Obstinate and Pliable come after him: a low heartbeat, gone when the choice comes
   // build 493 (owner: "Music for running part in level one as he runs past neighbors"): the whole run piece (frame drums, timpani,
   // strings, building) while the neighbours watch him run by; it fades before the lights of the hymn's third phrase (x 6250)
@@ -4178,7 +4179,7 @@ function start() {
   document.getElementById('chHome').textContent = 'Go home'; document.getElementById('chOn').textContent = 'Go on to the light';
   document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900);
   document.getElementById('endc').className = 'card';
-  document.body.classList.add('playing'); G.opening = null; tpShow(false);
+  document.body.classList.add('playing'); G.opening = null; G.dreaming = false; tpShow(false);      /* build 155: wakeEyes sets it again */
   reset();
   hush(); if (audio()) { AC.resume(); setTimeout(() => sfx.bell(.6), 300); fetchVoices(); }
   const wasAt = TEST_X; dropPlace();
@@ -4282,6 +4283,33 @@ const EYEVID = (() => { try { const v = document.createElement('video'); v.src =
 function primeVids() { for (const v of [DREAMVID, EYEVID]) if (v) { try { const pr = v.play(); if (pr && pr.then) pr.then(() => { if (!v.dataset.live) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) {} } }
 const EYESTILL = ['shut', 'open'].map(n => { const im = new Image(); im.src = 'assets/eyes-still-' + n + '.webp?v=147'; return im; });
 const WARMDARK_RGB = [24, 13, 10], WARMDARK = 'rgb(24,13,10)';      // build 116: the warm dark between the dream and his face
+// THE SOUND OF THE OPENING (build 155, owner: "Can you add this sound to opening explosion and start low heartbeat rate thumping
+// drum music for the opening of book - deep ominous, chilling"; the explosion is the owner's file, assets/sfx/dream-blast.mp3, see
+// CREDITS.txt). From the touch on the Bible: a low dark drone and a slow heartbeat (lub-dub, about 56 a minute) on our timpani
+// tuned down (timp-c, CC0; a code thump until it loads), kept high enough in its overtones for a phone's speaker; at the flash the
+// drone and the heart stop dead (the flash stays silent); the explosion comes as the blast wave reaches the city; the rumble fades
+// with the white, and the heart comes back softly under it and under his waking, slowing, gone as his face dissolves into the street.
+function dreadSound() {
+  if (!audio()) return null;
+  const out = AC.createGain(); out.gain.value = 1; out.connect(OUT);
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(out);
+  const thump = (when, k) => {      // one beat of the heart on the drum
+    if (SFXB['timp-c']) { const b = AC.createBufferSource(), g = AC.createGain(); b.buffer = SFXB['timp-c']; b.playbackRate.value = .62; g.gain.value = .42 * k; b.connect(g); g.connect(lp); b.start(when); return; }
+    const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(82, when); o.frequency.exponentialRampToValueAtTime(48, when + .22);
+    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(.25 * k, when + .012); g.gain.exponentialRampToValueAtTime(.0005, when + .55); o.connect(g); g.connect(lp); o.start(when); o.stop(when + .6);
+  };
+  const beat = (when, k) => { thump(when, k); thump(when + .3, k * .55); };
+  const drone = AC.createGain(); drone.gain.value = 0; drone.connect(out); const dl = AC.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 320; dl.Q.value = .7; dl.connect(drone);
+  const oscs = [];
+  for (const [f, v, ty] of [[65.4, .5, 'sawtooth'], [65.9, .4, 'sawtooth'], [130.8, .22, 'sawtooth'], [1046.5, .05, 'sine'], [1052.6, .05, 'sine']]) {      // C2 twice (slowly beating), C3, and a faint cold shimmer up high
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = ty; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(f > 500 ? drone : dl); o.start(); oscs.push(o); }
+  const t0 = AC.currentTime; drone.gain.setValueAtTime(0, t0); drone.gain.linearRampToValueAtTime(.03, t0 + 2.6);
+  return { beat, at: ms => t0 + ms / 1000,
+    hush: (when, back) => { out.gain.setValueAtTime(1, when - .03); out.gain.linearRampToValueAtTime(0, when + .03); out.gain.setValueAtTime(0, back - .2); out.gain.linearRampToValueAtTime(1, back - .05);      // the drum's ring cut too: the flash is silent
+      drone.gain.cancelScheduledValues(when); drone.gain.setValueAtTime(drone.gain.value, when); drone.gain.linearRampToValueAtTime(0, when + .04); for (const o of oscs) o.stop(when + .1); },
+    blast: (when, fadeAt, goneAt) => { if (!SFXB['dream-blast']) return; const b = AC.createBufferSource(), g = AC.createGain(); b.buffer = SFXB['dream-blast']; g.gain.setValueAtTime(.85, when); g.gain.setValueAtTime(.85, fadeAt); g.gain.linearRampToValueAtTime(.25, fadeAt + 1.6); g.gain.linearRampToValueAtTime(0, goneAt); b.connect(g); g.connect(OUT); b.start(when); },
+    stop: () => { try { out.gain.setTargetAtTime(0, AC.currentTime, .2); for (const o of oscs) o.stop(AC.currentTime + 1); } catch (e) {} } };
+}
 function wakeEyes(then) {
   const ec = document.getElementById('eyes'); if (!ec) { setTimeout(then, 1700); return; }
   if (!DREAM) bakeDream();
@@ -4319,8 +4347,9 @@ function wakeEyes(then) {
   let T = mkT();
   const ease = u => u * u * (3 - 2 * u), cl = v => Math.max(0, Math.min(1, v));
   ec.style.display = 'block'; ec.style.opacity = 1; ec.dataset.run = run; let told = false, woke = false;
+  G.dreaming = true; const SND = dreadSound(); let nb = 600, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const frame = now => {
-    if (run !== runN) { if (+ec.dataset.run === run) ec.style.display = 'none'; return; }      // build 116: a stale run never hides a newer run's picture (a link naming a level started it twice: the dream and the face were drawn hidden)
+    if (run !== runN) { if (+ec.dataset.run === run) ec.style.display = 'none'; if (SND) SND.stop(); return; }      // build 116: a stale run never hides a newer run's picture (a link naming a level started it twice: the dream and the face were drawn hidden)
     const t = now - t0, d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
     if (!decided && (t > 1000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + 1300; T = mkT(); } }
     if (ec.width !== W || ec.height !== H) { ec.width = W; ec.height = H; }
@@ -4383,7 +4412,15 @@ function wakeEyes(then) {
     }
     c.restore();
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
-    if (!told && t > T[5] + D.out * .5) { told = true; then(); }
+    if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
+      const flash = dv ? VH + 1080 / RATE : FL, boomAt = dv ? VH + 2200 / RATE : FL + 1300, whiteAt = dv ? VH + VW0 * 1000 / RATE : FL + 4800;
+      if (!hushed && t > flash - 60) { hushed = true; SND.hush(SND.at(flash), SND.at(whiteAt)); nb = whiteAt; }
+      if (!blasted && t > boomAt - 900) { blasted = true; SND.blast(SND.at(boomAt - 400), SND.at(whiteAt), SND.at(DR + 2500)); }      // the file's crack is .4 s in
+      if (nb < T[5] + D.out * .6 && t > nb - 250 && (hushed ? t > flash : nb < flash - 300)) {
+        const after = nb > flash, k = after ? .5 * Math.min(1, (nb - whiteAt) / 1500 + .2) * (nb > T[5] ? Math.max(0, 1 - (nb - T[5]) / (D.out * .6)) : 1) : Math.min(1, .45 + nb / 4000);
+        SND.beat(SND.at(nb), k); nb += after ? 1080 + Math.min(320, (nb - whiteAt) / 30) : 1070; }      // about 56 a minute; after the blast slower and slower
+    }
+    if (!told && t > T[5] + D.out * .5) { told = true; G.dreaming = false; then(); }
     if (t < T[6]) requestAnimationFrame(frame); else { ec.style.display = 'none'; if (vid) try { vid.pause(); } catch (e) {} }
   };
   requestAnimationFrame(frame);
