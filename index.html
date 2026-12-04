@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 161 · Dec 4 2026</div>
+  <div id="build">build 162 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3129,7 +3129,9 @@ const TANK = { a: 9650, p: .95, k: .289, gnd: 904, deck: [60, 330, 405], go: 930
 // six road wheels' and the drive sprocket's hubs turn as it rolls (each a disc of the picture turned about its hub, TK.wheels, at the
 // speed it rolls), the turret slowly swings a little (seen side on: it narrows a touch about its ring, the gun more) and the gun lifts and
 // settles. The tracks clank (tankClank(): a metallic clank made in code for each link that comes round, a heavier one every few).
-const TANK_LP = .86, TANK_BIG = 1.5;
+// build 162 (owner: "scale tank to the exact right size"): TRUE size at its depth: he stands 147 px at p 1 (283 px of picture at CHR_K .52) for
+// 1.8 m, 82 px a metre; the painted tank is 250 of its pixels a metre (9.7 m long with the gun, 2399 px), so TANK.k * TANK_BIG / TANK.p = 82 / 250
+const TANK_LP = .86, TANK_BIG = (82 / 250) / (.289 / .95);
 const TK = { deck: 394, gunX: 1505, gunY: 432, ring: 1074, root: [1505, 354], wheels: [[400, 775, 60], [630, 773, 60], [875, 775, 60], [1122, 774, 60], [1345, 773, 60], [1578, 775, 60], [198, 670, 64]], roll: 93 };
 function bakeTank(im) { const out = {}; for (const [n, i] of [['cool', 0], ['warm', 1]]) { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(layerCol(TANK.p)[i], .8); q.fillRect(0, 0, im.width, im.height); out[n] = c;
     const cut = (x, y, w, h) => { const d = mk(w, h); d.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); return d; };
@@ -3159,7 +3161,7 @@ function tankSound(v) {
   if (!TANK_SND.rec && SFXB['tank-rumble']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-rumble']; r.loop = true; rg.gain.value = 0; r.connect(rg); rg.connect(SFXG); r.start(); TANK_SND.rec = rg; } catch (e) {} }
   // build 161 (owner, with a recording of tank tracks rattling: "here's some sound of tank treads you can layer on"): assets/sfx/tank-tracks.mp3
   // (the owner's file, sources/tank/track-rattle-owner.mp3, made mono and into a 4.5 s loop), looped under the engine while it rolls
-  if (!TANK_SND.trk && SFXB['tank-tracks']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-tracks']; r.loop = true; rg.gain.value = 0; r.connect(rg); rg.connect(SFXG); r.start(); TANK_SND.trk = rg; } catch (e) {} }
+  if (!TANK_SND.trk && SFXB['tank-tracks']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-tracks']; r.loop = true; r.playbackRate.value = .6; const lf = AC.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 650; rg.gain.value = 0; r.connect(lf); lf.connect(rg); rg.connect(SFXG); r.start(); TANK_SND.trk = rg;      /* build 162 (owner: "way too high pitched"): played at .6 of its speed (about 9 semitones down) through a low-pass */ } catch (e) {} }
   const t = AC.currentTime, roll = G.tank && G.tank.v > .3 ? 1 : 0;
   for (const [g, k] of [...(TANK_SND.rec ? [[TANK_SND.g.gain, 0], [TANK_SND.rec.gain, 2.6]] : [[TANK_SND.g.gain, 1]]), ...(TANK_SND.trk ? [[TANK_SND.trk.gain, 2.4 * roll]] : [])]) { g.cancelScheduledValues(t); g.setTargetAtTime(v * k, t, .3); g.setTargetAtTime(0, t + .5, .4); }
 }
@@ -3176,7 +3178,7 @@ function tankClank(T) {
   T.link = (T.link || 0) + T.v * tankP(T) / (pitch * tankK(T)); if (T.link < 1) return; T.link -= 1; T.links = (T.links || 0) + 1;
   const near = 1 - smooth(300, 2000, Math.abs(T.a - P.x)); if (near <= 0) return;
   try { const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(), heavy = T.links % 4 === 0;
-    s.buffer = CLANK_B; s.playbackRate.value = (heavy ? .72 : .9) + Math.random() * .22; f.type = 'lowpass'; f.frequency.value = 900 + 2600 * near;
+    s.buffer = CLANK_B; s.playbackRate.value = ((heavy ? .72 : .9) + Math.random() * .22) * .55; f.type = 'lowpass'; f.frequency.value = 500 + 900 * near;      /* build 162: lower, like the rattle */
     g.gain.value = (heavy ? .55 : .22 + Math.random() * .14) * near; s.connect(f); f.connect(g); g.connect(SFXG); s.start(); } catch (e) {}
 }
 // FAR GUNFIRE (build 72, owner: "There should be sounds of far off gunfire as they near barrier at end"): a 32 s loop of sparse
