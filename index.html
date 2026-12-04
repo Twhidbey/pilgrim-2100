@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 165 · Dec 4 2026</div>
+  <div id="build">build 166 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1317,11 +1317,11 @@ function musTick() {
   // sink under any voice that is speaking
   const speaking = SPK && (now - SPK.t0) * 20 < SPK.env.length + 6;
   const T = G.tank, tankOn = !!T && !T.ret && ((!T.go && T.pre != null) || (T.go && !T.gone));      // build 163: the music sinks while the tank is heard and passes
-  musG.gain.setTargetAtTime((speaking ? (musCur === 'choir' ? .16 : .42) : 1) * (tankOn ? .25 : 1), now, speaking ? .25 : tankOn ? 1.2 : .9);
+  musG.gain.setTargetAtTime((speaking ? (musCur === 'choir' ? .16 : .42) : 1) * (tankOn ? .15 : 1), now, speaking ? .25 : tankOn ? 1.2 : .9);
   for (const k in musV) {
     const v = musV[k], on = k === musCur, b = musBuf[k];
     if (!v.g) { v.g = AC.createGain(); v.g.gain.value = 0; v.g.connect(musG); }
-    v.g.gain.setTargetAtTime(on ? MUSV[k] : 0, now, on ? (k === 'old100' ? .35 : 1.1) : 1.4);
+    v.g.gain.setTargetAtTime(on ? MUSV[k] : 0, now, on ? (k === 'old100' ? .35 : 1.1) : k === 'heart' ? .5 : 1.4);      // build 166 (owner: "the music style right after tank should happen right before ... the current track is too fast paced"): the standoff's drums go quickly once he leaves the two men, so the calm city music is under him before the tank comes
     if (on && b && !v.done && now > v.next - .6) {
       const first = !v.srcs.length, skip = first ? MUS_SKIP[k] || 0 : 0, t0 = Math.max(now + .05, v.next), s = AC.createBufferSource(), sg = AC.createGain(), d = b.duration - skip, once = MUS_ONCE[k];
       s.buffer = b; s.connect(sg); sg.connect(v.g);
@@ -3134,7 +3134,7 @@ function droneSound(v, pitch = 1) {
   DRONE_SND.os.forEach((o, i) => o.frequency.setTargetAtTime(DRONE_SND.f0[i] * pitch, t, .15));      // it whines higher as it speeds up
 }
 function droneTick() {
-  if (!G.drone) { if (P.x < DRONE_A || (TEST_X && TEST_X > DRONE_A)) return; G.drone = { ph: 'in', t: 0, rx: 760, ry: -430, f: -1, vx: 0 }; }
+  if (!G.drone) { if (P.x < DRONE_A || (TEST_X && TEST_X > DRONE_A)) return; if (P.x > NEIGH_X - 400) { G.drone = { ph: 'gone' }; return; }      /* build 166 (owner: "drone should only appear before two guys not after"): never once he is near them (a jump past its place came in with it) */ G.drone = { ph: 'in', t: 0, rx: 760, ry: -430, f: -1, vx: 0 }; }
   const D = G.drone; if (D.ph === 'gone') return; D.t++;
   const rx0 = D.rx;
   if (D.ph === 'in') { const u = Math.min(1, D.t / 170), e = 1 - Math.pow(1 - u, 3); D.rx = lerp(760, 18, e); D.ry = lerp(-430, -350, e); if (u >= 1) { D.ph = 'hover'; D.t = 0; } }
@@ -3163,8 +3163,8 @@ function drawDrone(cam) {
 // level between the rails and the fence (p .7), well behind him, at real scale (2.6 m high against a man's 1.8 m; 61 px a metre at p .7).
 // It waits past the drone and, as he comes, rolls slowly toward the town (about 5 km/h) with a little shudder and a low rumble made in code.
 // build 164 (owner: "make it slower and much louder"): TANK_V its speed on the road (was 2.2), TANK_LOUD how much louder than build 160's
-const TANK_V = 1.4, TANK_LOUD = 1.8;
-const TANK_IN = 1050, TANK_AFTER = 450, TANK_HEAR = 150, TANK_PRE = 210;      // build 163: heard from TANK_HEAR, seen TANK_PRE ticks later (TANK_AFTER is no longer used)      // build 120: how far ahead of him the tank starts when it follows the two men's scene
+const TANK_V = 1.4, TANK_LOUD = 3;      // build 166 (owner: "tank should be even louder"): 3 (was 1.8)
+const TANK_IN = 1050, TANK_AFTER = 450, TANK_HEAR = 300, TANK_PRE = 210;      /* build 166: heard 300 past the men (was 150), so the calm city music has settled before it comes */      // build 163: heard from TANK_HEAR, seen TANK_PRE ticks later (TANK_AFTER is no longer used)      // build 120: how far ahead of him the tank starts when it follows the two men's scene
 // build 119: TANK.go is where the gate opens and the tank comes out through it
 const TANK = { a: 9650, p: .95, k: .289, gnd: 869, deck: [60, 330, 405], go: 9300, run: 380 }; let TANK_IM = null, TANK_SND = null;      // build 108 (owner: "The tank should roll by well before barricade"): it sets off as he reaches 8500 (was 9400), so it rolls out and stops by the barricade while he is still well back
 // BUILD 160 (owner: "Tank should pass a little sooner, can be behind fence. Animate the wheels and turret slightly, get the sound of treads
