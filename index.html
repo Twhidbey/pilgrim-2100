@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 175 · Dec 4 2026</div>
+  <div id="build">build 176 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1292,7 +1292,9 @@ function musCue() {
   // build 592 (owner: "add a nice background music - i like hymns particularly ones of that era", chose Old Hundredth): Level 2's
   // plain, and the far bank from the lift on, under the psalm tune Old Hundredth (1551) on viols and a chamber organ; never in the
   // mire, where its own minor notes and the fears' drums are
-  if (SL.on) { const p = SL.phase ? SL.phase() : ''; return p === 'plain' || p === 'drawn' || p === 'hist' || p === 'look' || p === 'onway' || p === 'on' ? 'old100' : null; }
+  // 2100 build 176 (owner: "the music at the beginning of level 2 is too upbeat"): the plain (the fields, the drowned road) now has
+  // Level 1's quiet sparse strings (l1-city2100); Old Hundredth only after the rescue, as before
+  if (SL.on) { const p = SL.phase ? SL.phase() : ''; return p === 'plain' ? 'amb' : p === 'drawn' || p === 'hist' || p === 'look' || p === 'onway' || p === 'on' ? 'old100' : null; }
   if (HL.on || RM.on) return null;
   if (G.state === 'title') return 'book';
   if (G.dreaming) return null;      // build 155: the opening has its own sound (dreadSound): the city music waits for the street
