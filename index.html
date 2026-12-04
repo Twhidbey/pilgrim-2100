@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 185 · Dec 4 2026</div>
+  <div id="build">build 186 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2963,12 +2963,12 @@ const BACK_KINDS = [['b', { ...STREET.b, floors: 2, esc: false }, 980], ['h', { 
 function bakeBack() {
   BROW.length = 0; BROW.pics = BACK_KINDS.map(([key, F, w]) => bakeTint(streetFront(key, { F, M: { w, h: 300, door: [w * .38, 154, 87, 146], wins: [] } }), BACK_DEPTH, BACK_DETAIL));
   BROW.ws = BACK_KINDS.map(([, , w]) => w); const R = rng(4242);
-  let a = lineUp(2450, BACK_P); const end = lineUp(6350, BACK_P);      // its left end always hidden behind the near row (never over the underpass's embankment), clear of the port
+  let a = lineUp(2450, BACK_P); const end = lineUp(5750, BACK_P);      // its left end always hidden behind the near row (never over the underpass's embankment), clear of the port
   for (let i = 0; a < end; i++) { const n = (i * 3 + (R() < .3 ? 1 : 0)) % BACK_KINDS.length, w = BROW.ws[n]; BROW.push({ n, x: a, flip: R() < .5 }); a += w * BACK_P + (R() < .45 ? 4 + R() * 10 : 40 + R() * 90); }      // some fronts side by side, then sky between
 }
 function drawBackRow(cam) {
   if (!BROW.pics) return;
-  const p = BACK_P, base = HORIZON + (GY - HORIZON) * p, c = ctx;
+  const p = BACK_P, base = LEVELS.home.base - 4, c = ctx;      // build 186 (owner: "the layer back of building is floating. base of buildings needs to hit ground about the same height as the front layer"): it stands on the lane's ground, just behind the near row's foot
   for (const it of BROW) {
     const B = BROW.pics[it.n], w = B.cool.width * p, h = B.cool.height * p, x = it.x - cam * p, y = base + 3 - h; if (x > VW + 20 || x + w < -20) continue;
     const wm = warm((x + w / 2) / VW);
