@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 195 · Dec 4 2026</div>
+  <div id="build">build 196 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4660,6 +4660,39 @@ function dreadSound() {
     blast: (when, fadeAt, goneAt) => { if (!SFXB['dream-blast']) return; const b = AC.createBufferSource(), g = AC.createGain(); b.buffer = SFXB['dream-blast']; g.gain.setValueAtTime(1.15, when); g.gain.setValueAtTime(1.15, fadeAt);      /* build 158 (owner: "Boom a bit louder"): 1.15, was .85 */ g.gain.linearRampToValueAtTime(.25, fadeAt + 1.6); g.gain.linearRampToValueAtTime(0, goneAt); b.connect(g); g.connect(OUT); b.start(when); },
     stop: () => { try { out.gain.setTargetAtTime(0, AC.currentTime, .2); for (const o of oscs) o.stop(AC.currentTime + 1); } catch (e) {} } };
 }
+// THE CALM CITY LIVES (build 196, owner: "the opening video needs some life to it, it's too static while we wait for explosion"). For the
+// first VH ms the video's first frame is held; over it, from that frame itself: the clouds drift slowly to the right behind the towers
+// (the sky, cut out once where the frame is lighter than the towers, slid a few pixels and laid back only on the sky) and the bay's water
+// ripples (its rows shifted side to side, a little more toward us). Both fade out before the video plays, so it starts from its own frame.
+const DL = {};
+function dreamLife(c, dv, t, ox, oy, sc, a, al) {
+  if ((a <= 0 && al <= 0) || !dv.videoWidth) return;
+  const vw = dv.videoWidth, vh = dv.videoHeight, W = vw, H = vh, SH = Math.round(H * .8), WT = Math.round(H * .818);      // SH: the sky stops above the shore; WT: the water's top
+  if (!DL.F || DL.vw !== vw) {
+    const F = mk(W, H), f = F.getContext('2d'); f.drawImage(dv, 0, 0, W, H);
+    const id = f.getImageData(0, 0, W, SH), M = mk(W, SH), m = M.getContext('2d'), md = m.createImageData(W, SH);
+    for (let i = 0; i < W * SH; i++) { const r = id.data[i * 4], g = id.data[i * 4 + 1], b = id.data[i * 4 + 2], l = .3 * r + .59 * g + .11 * b; md.data[i * 4 + 3] = Math.max(0, Math.min(255, (l - 92) * 18)); }
+    m.putImageData(md, 0, 0);
+    // a few windows in the towers: dark places in the frame's middle, well inside a tower
+    const R = rng(2100), L = []; for (let n = 0; n < 4000 && L.length < 7; n++) { const x = Math.round(W * (.44 + .34 * R())), y = Math.round(H * (.58 + .2 * R())), i = (y * W + x) * 4, l = id.data[i] * .3 + id.data[i + 1] * .59 + id.data[i + 2] * .11;
+      if (l < 70 && L.every(p => Math.abs(p.x - x) > 18)) L.push({ x, y, on: 700 + L.length * 520 + R() * 300 }); }
+    Object.assign(DL, { vw, F, M, T: mk(W, SH), L });
+  }
+  const { F, M, T: Tc } = DL, tc = Tc.getContext('2d'), k = sc;
+  // the windows come on one by one, softly (each over a third of a second), and stay till the flash
+  for (const p of DL.L) { const u = clamp((t - p.on) / 350) * al; if (u <= 0) continue; const x = ox + p.x * k, y = oy + p.y * k, r = 3.2 * k, g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,214,150,${.85 * u})`); g.addColorStop(.35, `rgba(255,190,120,${.35 * u})`); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  if (a <= 0) return;
+  // the clouds: the held sky slid right (about 1.4 frame pixels a second), kept only where the sky is, the towers untouched
+  const dx = t / 1000 * 1.4;
+  tc.globalCompositeOperation = 'copy'; tc.drawImage(F, 0, 0, W, SH, dx, 0, W, SH); tc.globalCompositeOperation = 'source-over'; tc.drawImage(F, 0, 0, 2, SH, dx - 2, 0, 2, SH);
+  tc.globalCompositeOperation = 'destination-in'; tc.drawImage(M, 0, 0); tc.globalCompositeOperation = 'source-over';
+  c.globalAlpha = a; c.drawImage(Tc, ox, oy, W * k, SH * k);
+  // the water: each row nudged side to side, the swell slow and longer nearer us
+  for (let y = WT; y < H; y++) { const u = (y - WT) / (H - WT), sh = (.5 + 2.8 * u) * Math.sin(y * (.45 - .25 * u) + t / 1000 * (1.6 + .6 * u)) + .8 * Math.sin(y * 1.15 - t / 1000 * 2.1) * u;
+    c.drawImage(F, 0, y, W, 1, ox + sh * k, oy + y * k, W * k, k + .5); }
+  c.globalAlpha = 1;
+}
 function wakeEyes(then) {
   const ec = document.getElementById('eyes'); if (!ec) { setTimeout(then, 1700); return; }
   if (!DREAM) bakeDream();
@@ -4718,7 +4751,8 @@ function wakeEyes(then) {
       { const vw = dv.videoWidth, vh = dv.videoHeight, sc1 = Math.max(BW / vw, BH / vh), ZA = [636 / 1280 * vw, 540 / 720 * vh], ZM = .14, fl = VH + 1080 / RATE;
         const z = 1 + ZM * (t < fl ? 1 : 1 - ease(cl((t - fl) / 2600)));      // build 169 (owner: "can you not do the zoom in just the zoom out after explosion"): held close from the start, no push in; from the flash it eases out
         const ax = X0 + (BW - vw * sc1) / 2 + ZA[0] * sc1, ay = Y0 + (BH - vh * sc1) / 2 + ZA[1] * sc1, sc = sc1 * z;
-        c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc); }
+        c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc);
+        if (t < fl + 400) dreamLife(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350)); }
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
       const vt = (t - VH) / 1000 * RATE, white = vt < VW0 ? 0 : vt < VW1 ? ease((vt - VW0) / (VW1 - VW0)) : 1;
