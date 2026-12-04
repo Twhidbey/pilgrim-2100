@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 155 · Dec 4 2026</div>
+  <div id="build">build 156 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1480,7 +1480,7 @@ function next(force) {
 // ---------- the voices: one small recording per line, in assets/voice (made by tools/make-voice.py) ----------
 // A line's file is named by a sum of who says it and the words, so the words on screen and the recording always belong together.
 // A line with no recording is simply silent.
-const VOX = new Map(), VOICE_V = 21;       // bump VOICE_V when recordings change, so phones fetch the new ones
+const VOX = new Map(), VOICE_V = 22;       // bump VOICE_V when recordings change, so phones fetch the new ones
 let voxSrc = null, sayN = 0;
 function voiceName(who, txt) { let h = 0x811c9dc5; const t = who + '|' + txt; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); }
 function vox(who, txt) {
@@ -4382,7 +4382,7 @@ function wakeEyes(then) {
       const black = t < 1200 ? 1 - t / 1200 : k > 6100 ? cl((k - 6100) / 600) : 0;
       if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(X0, Y0, BW, BH); }
     }
-    if (!woke && t > T[1] + 3700) { woke = true; say(...WAKE); }      // build 58 (owner: "should be played as he stares with open eyes (starts right after eyes are open)")
+    if (!woke && t > T[1] + 3200) { woke = true; say(...WAKE); }      // build 156 (owner: "'Again' should be slightly earlier, maybe a second more of pause then 'the same dream'"): half a second sooner, as his eyes finish opening; the recording's pause made a second longer      // build 58 (owner: "should be played as he stares with open eyes (starts right after eyes are open)")
     if (t > T[1] && vid) {
       if (!vidOn) { vidOn = true; vid.dataset.live = 1; const pr = vid.play(); if (pr && pr.catch) pr.catch(() => { still = true; }); }
       if (!still && t > T[1] + 900 && (vid.readyState < 2 || vid.currentTime < .05)) still = true;      // build 37: it will not play here: the stills instead
