@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 200 · Dec 4 2026</div>
+  <div id="build">build 201 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -308,7 +308,7 @@ const EVA_META={"ax": 82, "ground": 311, "frames": 80, "src": [0, 4, 8, 12, 16, 
 const STD_META={"ax": 101, "ground": 302, "frames": 79, "src": [0, 2, 4, 6, 8, 10, 12, 14, 16, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 87, 89, 91, 93, 95, 96, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 148, 152, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192, 196, 200, 204, 208, 212]};
 
 // ---------- setup ----------
-let VW = 960; const VW0 = 960, VH = 540, GY = 440, LEVEL_W = 12000, OLD_W = 10800, PANG = OLD_W - VW, GATE = 9940;      // build 96: the level reaches 1200 further, for the rail tunnel; only the train ride's camera goes there (camMax)      // build 494: 1400 longer: the run goes on past the last houses into the fields at the town's edge (FIELD2)
+let VW = 960; const VW0 = 960, VH = 540, GY = 440, LEVEL_W = 12000 + 960, OLD_W = 10800 + 960, PANG = OLD_W - VW, GATE = 9940 + 960;      /* build 201 (owner: "move [the barricade] a whole screen right"): +960 */      // build 96: the level reaches 1200 further, for the rail tunnel; only the train ride's camera goes there (camMax)      // build 494: 1400 longer: the run goes on past the last houses into the fields at the town's edge (FIELD2)
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const stage = document.getElementById('stage');
 let DPR = 1;
@@ -937,11 +937,11 @@ const TOWN_END = { 1: 5600, 2: 6600 }, FIELD2 = [6700, 9000];
 // build 108 (owner: "put some space between two bad guys and barricade"): 500 sooner again (RUN_END was 7400, NEIGH_X 8050), so about 1900 of clear road lie between them and the barricade
 // build 120 (owner: "a little further down path. Drone should have been gone a few seconds before he sees them"): NEIGH_X 7850 (was 7550): the drone
 // leaves the screen about 3.5 s before the two men come into view
-const EVAN_X = 420, HOME_X = 2150, RUN_END = 6900, NEIGH_X = 7850, GATE_STOP = 9300, DOOR0 = 9855, DOOR1 = 10085, DOORM = 9970;      // build 494 (owner: "run a little farther before he stops (no houses in view) ... path thru a field indicating outskirts of town"): everything from his stop on is 1400 further      // build 110: the street after his house is 900 longer, so each line is said where it belongs while he runs, and the road from the neighbours to the gate 600 longer (owner: "need more space here for obstinate and pliable to catch up and narration to read")      // build 100: a 2.6 m gateway (88 units to a metre)      // build 91: the gateway is wider (was 7006 to 7120), so the painted gatehouse is bigger
+const EVAN_X = 420, HOME_X = 2150, RUN_END = 6900, NEIGH_X = 7850, GATE_STOP = 9300 + 960, DOOR0 = 9855 + 960, DOOR1 = 10085 + 960, DOORM = 9970 + 960;      /* build 201: the barricade a screen further on */      // build 494 (owner: "run a little farther before he stops (no houses in view) ... path thru a field indicating outskirts of town"): everything from his stop on is 1400 further      // build 110: the street after his house is 900 longer, so each line is said where it belongs while he runs, and the road from the neighbours to the gate 600 longer (owner: "need more space here for obstinate and pliable to catch up and narration to read")      // build 100: a 2.6 m gateway (88 units to a metre)      // build 91: the gateway is wider (was 7006 to 7120), so the painted gatehouse is bigger
 // SKIP AHEAD (owner, build 89: "is there a way to skip ahead to a moment?"): add ?at=NAME to the link. Each name starts
 // the level just before that moment, after Evangelist. (?x=N still works for any place on the road; ?level=2 starts
 // at the Slough of Despond.)
-const AT = { door: 1500, neighbours: 3950, obstinate: 7500, tank: 8200, gate: 9600 };      /* build 161: ?at=tank, just before the tank shows up */      // build 120: the two men 300 further on
+const AT = { door: 1500, neighbours: 3950, obstinate: 7500, tank: 8200, gate: 9600 + 960 };      /* build 161: ?at=tank, just before the tank shows up */      // build 120: the two men 300 further on
 let TEST_X = +(new URLSearchParams(location.search).get('x')) || AT[new URLSearchParams(location.search).get('at')] || 0, START_X = TEST_X || HOME_X - 280;   // he starts beside his own door; ?x=3600 starts further along, after Evangelist (for testing)
 // (build 472, owner: "if i play and then click worldly wise after completely level it should take me to start of level then, right?"):
 // a link's place (at=, x=, room=) is used by the FIRST level start only; then it is cleared from the address, so choosing a
@@ -982,7 +982,7 @@ function buildLevel() {
   const LAMP_LINE = [55, 60, 67, 65, 60, 67, 72, 67, 65, 60, 55, 60], cnt = { tube: 0, port: 0 };
   for (const ph of PHRASES) for (const [b, k] of ph.n) { const set = ph.tube ? 'tube' : ph.port ? 'port' : null, m = set ? LAMP_LINE[cnt[set]++ % LAMP_LINE.length] : NOTE[k];
     light(ph.x + (ph.back ? -b : b) * (ph.bt || BEAT), m, !!ph.wait, !!ph.tube, !!ph.port); }      // 'back': a phrase met walking left
-  for (const x of [2700, 9500]) LAMPS.push({ x, lit: 0 });                       // few and far apart: they count as special things too (none in the field)
+  for (const x of [2700, 9500 + 960]) LAMPS.push({ x, lit: 0 });                       // few and far apart: they count as special things too (none in the field)
   // Things, each on a depth level (LEVELS). Owner's rule (build 40): no more than one special thing in the picture at a
   // time, because their likeness distracts. So there are few of them, about one every 600 of road counting the lamps and his
   // house, never two of a kind near each other, and they take turns between the levels. (Two can share the picture for a
@@ -1809,7 +1809,7 @@ function coil(c, x, y, k) { const f = (Math.sin(k * 12.9898) * 43758.5453) % 1, 
 // still background), baked into the barricade's tone like the rest (bakeTint) and drawn over it, its ends feathered into it; he climbs it
 // in the video's own frames (the camera held still, so each picture sits exactly where the video has him on it), lifted onto its crest for
 // the look up, and drops behind it.
-const CW = { x: 9149.1, y: -344.1, w: 705.9, h: 397.1 }; let CW_P = null;
+const CW = { x: 9149.1 + 960, y: -344.1, w: 705.9, h: 397.1 }; let CW_P = null;
 // BUILD 175 (owner: "the sitting on top looks slightly funny ... you patched over the fence instead of just removing it and making the whole
 // barricade like what's on the left - i think that would be best. i you want to take a couple bent fence layers and put them on top, that'd
 // be great"): no fence in a gap: the barricade's own heap runs on unbroken (gatePainted), and he climbs it where he stops (X_CL). heapTop(x)
@@ -1889,7 +1889,7 @@ function gateTick() {
 // container on its front half. The engine rumbles by behind them; they run back to meet the flatcar and hop up onto its empty rear deck; the
 // train carries them into the tunnel. Each car is painted on a small canvas and laid on the track in thin slices (trainCar). Places along
 // the track (u) are road places, as lineUp uses; a car is its length x 88 long in u. (The curve code, trP, is kept but unused.)
-const TR = { pN: .9, pF: .55, U0: 1e9, U1: 1e9, UT: 11400, v: 3 }, OTR = { loco: 20, gap: 1, flat: 13 };
+const TR = { pN: .9, pF: .55, U0: 1e9, U1: 1e9, UT: 11400 + 960, v: 3 }, OTR = { loco: 20, gap: 1, flat: 13 };
 const trP = u => u <= TR.U0 ? TR.pN : u >= TR.U1 ? TR.pF : lerp(TR.pN, TR.pF, smooth(TR.U0, TR.U1, u));
 const trX = (u, cam) => { const p = trP(u); return lineUp(u, p) - cam * p; }, trY = u => HORIZON + 140 * trP(u);
 // the cars, front first: [rear u, front u, kind, length in m]
@@ -3100,7 +3100,7 @@ function drawPoles(cam) {
 // standing still in the mist, two with their booms raised (a level boom across the legs could read as a cross: kept to one, and
 // asymmetric, with its stays); nearer, stacked containers and a long warehouse; a string of freight wagons on the rails; a chain-link
 // fence along the lane. Nothing lit, nothing moving: the power is spotty, the yard is stopped (the machines to come will stop too).
-const PORT_A = 6700, PORT_B = 9800;
+const PORT_A = 6700, PORT_B = 9800 + 960;      // build 201: the yard runs on to the barricade, a screen further
 const portIn = a => smooth(PORT_A - 300, PORT_A + 200, a);
 function portCol(d, x, haze = 0) { const c = layerCol(d), m = mix(c[0], c[1], warm(x / VW)); return haze ? mix(m, mix(PAL.hazeC, PAL.hazeW, warm(x / VW)), haze) : m; }
 // BUILD 65 (owner, with photographs of a container port and rail yard: "to build more realistic world"): what the pictures taught, drawn
@@ -3418,7 +3418,7 @@ let GUN_SND = null;
 function farGunfire() {
   if (!AC || muted || !SFXB['far-gunfire']) { if (GUN_SND) GUN_SND.gain.value = 0; return; }
   if (!GUN_SND) { try { const r = AC.createBufferSource(), g = AC.createGain(); r.buffer = SFXB['far-gunfire']; r.loop = true; g.gain.value = 0; r.connect(g); g.connect(SFXG); r.start(); GUN_SND = g; } catch (e) { return; } }
-  const v = .5 * smooth(8700, 9500, P.x) * (G.state === 'end' ? .5 : 1), t = AC.currentTime;
+  const v = .5 * smooth(8700 + 960, 9500 + 960, P.x) * (G.state === 'end' ? .5 : 1), t = AC.currentTime;
   GUN_SND.gain.cancelScheduledValues(t); GUN_SND.gain.setTargetAtTime(v, t, .6); GUN_SND.gain.setTargetAtTime(0, t + .6, .5);      // falls silent by itself if the level stops ticking it
 }
 // BUILD 197 (owner: "can the tank stop right in front of him and just stay there... think about sounds of tank stopping"): it no longer rolls
