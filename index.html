@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 171 · Dec 4 2026</div>
+  <div id="build">build 172 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1673,9 +1673,10 @@ const GATE_ALONE = [];      // build 64: the young man stayed behind: the pilgri
 // NOT BRING IT BACK): a far horn; chosen, a freight train comes rolling out of the town (OTR), he runs back to meet it and jumps onto
 // its flatcar's empty deck, the young man after him, and it carries them out behind the barricade (trainTick, drawOutTrain). The way taken is kept (pp-gate).
 // Words approved in the script app (scene 6, build 106): all recorded (the sentry's in build 112, voice B).
+const NO_GATE = true;      // build 172: the barricade has no gate, only more heap (the gate's code kept for the shelved ways)
 const SN = 'Sentry', SENTRY_X = DOOR1 + 45;
 const outX = () => DOOR1 + 90;      // where they go out through the gateway
-const SENTRY_STOP = [[SN, 'That\'s far enough. The gate\'s shut.']];
+const SENTRY_STOP = [[SN, 'That\'s far enough.']];      // build 172 (owner: "how about no gate too just more heaped garbage"): "The gate's shut." cut from the take (assets/voice/3be1c29a.mp3, the first 1.15 s of 37c84a2e.mp3)
 const GUARD_ASK = [[PG, 'Let us through. Please.']], GUARD_ASK1 = [[PG, 'Let me through. Please.']];
 const GUARD_YES = [[YM, 'It\'s me. Open up.'], [SN, '...You? Out here?'], [YM, 'We\'re leaving.'], [SN, 'Go on, then. I never saw you.']];
 const GUARD_NO = [[SN, 'Orders. Nobody goes out. Go home, friend.']];
@@ -3711,8 +3712,8 @@ function barricade() {
   // thrown on in heaps, every one at its own angle and size; stacks of tyres, some leaning, some standing up above the rest, and a few tyres
   // on end; long planks and poles shoved in, all leaning the same way (none crossing, so nothing reads as a cross); the old sheets and banners;
   // razor wire only along some stretches of the top, the same coils as on the fence (11 by 12.5 here, 11.5 by 13 on the road)
-  const body = (c, x0, x1, top, bot, seed, wire = true) => {      // a stretch of barricade from x0 to x1, its top near 'top', standing on 'bot'
-    const H = bot - top, prof = []; for (let x = x0; x <= x1 + 8; x += 8) prof.push([Math.min(x, x1), top + 22 * Math.sin(x * .011 + seed) + 12 * Math.sin(x * .037 + seed * 3) + 7 * Math.sin(x * .09 + seed * 5) + r(-6, 6)]);
+  const body = (c, x0, x1, top, bot, seed, wire = true, hump = 0) => {      // a stretch of barricade from x0 to x1, its top near 'top', standing on 'bot'
+    const H = bot - top, prof = []; for (let x = x0; x <= x1 + 8; x += 8) prof.push([Math.min(x, x1), top - hump * Math.sin(Math.PI * clamp((x - x0) / (x1 - x0))) ** 1.5 + (hump ? 75 * (1 - smooth(0, 110, Math.min(x - x0, x1 - x))) : 0) + 22 * Math.sin(x * .011 + seed) + 12 * Math.sin(x * .037 + seed * 3) + 7 * Math.sin(x * .09 + seed * 5) + r(-6, 6)]);
     const topAt = x => prof[Math.min(prof.length - 1, Math.max(0, Math.round((x - x0) / 8)))][1];
     c.save(); c.beginPath(); c.moveTo(x0, bot); for (const [x, y] of prof) c.lineTo(x, y); c.lineTo(x1, bot); c.closePath(); c.fillStyle = '#8a8a8a'; c.fill(); c.clip();
     for (let i = 0; i < 200; i++) { c.fillStyle = `rgba(${Rb() < .5 ? '255,255,255' : '0,0,0'},${r(.03, .08)})`; c.beginPath(); c.ellipse(r(x0, x1), r(top - 20, bot), r(6, 22), r(3, 8), r(-.3, .3), 0, 7); c.fill(); }      // snow and earth packed in
@@ -3743,7 +3744,11 @@ function barricade() {
   };
   const wall = mk(1047, 288); body(wall.getContext('2d'), 0, 1047, 70, 288, 1);
   const gate = mk(646, 700), c = gate.getContext('2d'), [h0, ht, h1] = GATE_META.hole;
-  body(c, 0, h0 - 4, 462, 700, 2); body(c, h1 + 4, 646, 462, 700, 5);
+  // build 172 (owner: "how about no gate too just more heaped garbage"): no way through: the gate's stretch is the same heap, a little higher
+  body(c, 0, 646, 462, 700, 2, true, 45);      // its ends at the wall's height, a hump in the middle
+  if (NO_GATE) {
+  for (const [x, top] of FLAGS) { c.fillStyle = '#545454'; c.fillRect(x - 2.5, top, 5, 480 - top); }
+  return { gate, wall }; }
   c.fillStyle = '#5a5a5a';
   for (const x of [h0 - 12, h1]) { c.fillRect(x, 330, 12, 370); c.fillRect(x - 3, 326, 18, 6); }      // two scaffold poles framing the way through
   c.fillStyle = '#a4a4a4'; c.beginPath(); c.moveTo(h0 - 6, 352); c.quadraticCurveTo((h0 + h1) / 2, 362, h1 + 6, 352); c.lineTo(h1 + 6, 412); c.quadraticCurveTo((h0 + h1) / 2, 420, h0 - 6, 412); c.fill();      // the banner across, blank
@@ -3811,6 +3816,7 @@ function gate() {                          // the city gate: two towers and an a
 }
 // the gate's two doors: shut, with a thread of light between them; as they are pushed they swing away and light pours through
 function doors() {
+  if (NO_GATE) return;      // build 172: no gate
   const c = ctx, o = G.gateOpen, e = o * o * (3 - 2 * o), top = GY - 236, w = (DOORM - DOOR0) * (1 - .88 * e);
   c.save();
   c.beginPath();
