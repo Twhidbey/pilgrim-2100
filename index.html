@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 189 · Dec 4 2026</div>
+  <div id="build">build 190 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1296,7 +1296,7 @@ function musCue() {
   // Level 1's quiet sparse strings (l1-city2100); Old Hundredth only after the rescue, as before. Build 179 (owner chose "A: Fields
   // at dusk, alone"): Level 2's own piece, l2-fields (a solo cello's long low notes over a soft string pad, a far piano note now
   // and then, D minor; one Lyria piece, sources/music/gen-l2-fields.py), about 1.5 dB under the city music's level
-  if (SL.on) { const p = SL.phase ? SL.phase() : ''; return p === 'plain' ? 'fields' : p === 'drawn' || p === 'hist' || p === 'look' || p === 'onway' || p === 'on' ? 'old100' : null; }
+  if (SL.on) { const p = SL.phase ? SL.phase() : ''; return p === 'plain' || p === 'drawn' || p === 'hist' || p === 'look' || p === 'onway' || p === 'on' ? 'fields' : null; }      // build 190 (owner: "that upbeat song comes back at the end, please remove"): no Old Hundredth anywhere; the cello piece after the rescue too
   if (HL.on || RM.on) return null;
   if (G.state === 'title') return 'book';
   if (G.dreaming) return null;      // build 155: the opening has its own sound (dreadSound): the city music waits for the street
