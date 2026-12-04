@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 213 · Dec 4 2026</div>
+  <div id="build">build 214 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4751,6 +4751,9 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
     const part = (y0, y1, thr) => {
       const PH = y1 - y0, id = f.getImageData(0, y0, W, PH), N = W * PH, tw = new Uint8Array(N), tw2 = new Uint8Array(N), G5 = 5;
       for (let k2 = 0; k2 < N; k2++) tw[k2] = .3 * id.data[k2 * 4] + .59 * id.data[k2 * 4 + 1] + .11 * id.data[k2 * 4 + 2] < thr ? 1 : 0;
+      { const lum = new Float32Array(N); for (let k2 = 0; k2 < N; k2++) lum[k2] = .3 * id.data[k2 * 4] + .59 * id.data[k2 * 4 + 1] + .11 * id.data[k2 * 4 + 2];      /* build 214 (owner: "the antennes on the hill move with the clouds"): thin upright things paler than thr (the masts on the hill, their reflections) are kept still too: darker by 8 than the sky either side of them, for at least 6 of 9 pixels up and down */
+        const c8 = new Uint8Array(N); for (let y = 0; y < PH; y++) for (let x = 7; x < W - 7; x++) { const i = y * W + x; c8[i] = lum[i] < (lum[i - 7] + lum[i + 7] + lum[i - 5] + lum[i + 5]) / 4 - 8 ? 1 : 0; }
+        for (let y = 4; y < PH - 4; y++) for (let x = 0; x < W; x++) { let n = 0; for (let d = -4; d <= 4; d++) n += c8[(y + d) * W + x]; if (n >= 6) tw[y * W + x] = 1; } }
       for (let y = 0; y < PH; y++) for (let x = 0; x < W; x++) { let v = 0; for (let d = -G5; d <= G5 && !v; d++) { const xx = x + d; if (xx >= 0 && xx < W && tw[y * W + xx]) v = 1; } tw2[y * W + x] = v; }
       for (let x = 0; x < W; x++) for (let y = 0; y < PH; y++) { let v = 0; for (let d = -G5; d <= G5 && !v; d++) { const yy = y + d; if (yy >= 0 && yy < PH && tw2[yy * W + x]) v = 1; } tw[y * W + x] = v; }
       const M = mk(W, PH), m = M.getContext('2d'), md = m.createImageData(W, PH);
@@ -4786,7 +4789,7 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
   // the dusk deepens a little while the windows come on
   { const e = clamp(t / 6000); c.fillStyle = `rgba(6,10,24,${(.2 * e * e * (3 - 2 * e) * al).toFixed(3)})`; } c.fillRect(ox, oy, W * k, H * k);
   // a ferry crosses the bay in front of the city, slowly, left to right, its passenger decks lit; its reflection below it
-  { const Lf = 68, fx = W * .24 + t / 1000 * 5, wl = H * .838, q = .38, UP = .24, DN = .22;      /* build 211 (owner: "ok make it blurry and twice as large"): 68 long, baked small (q .38) so it comes up soft */      /* build 208 (owner: "make it about 1/4 as large"): 34 long, so far off, slower across the frame and nearer the far shore; baked a little over full size to keep its shape */      /* build 205 (owner: "make the ferry a little smaller"): was 180 long */
+  { const Lf = 68, fx = W * .24 + t / 1000 * 1.8,      /* build 214 (owner: "ferry moves too fast"): 1.8 frame px a second, was 5 */ wl = H * .838, q = .38, UP = .24, DN = .22;      /* build 211 (owner: "ok make it blurry and twice as large"): 68 long, baked small (q .38) so it comes up soft */      /* build 208 (owner: "make it about 1/4 as large"): 34 long, so far off, slower across the frame and nearer the far shore; baked a little over full size to keep its shape */      /* build 205 (owner: "make the ferry a little smaller"): was 180 long */
     if (!DL.ferry) {      // baked once, small (q of the frame's size) so it comes up as soft as the washed video round it
       const FW = Math.ceil(Lf * q) + 4, FH = Math.ceil((UP + DN) * Lf * q) + 4, FC = mk(FW, FH), g = FC.getContext('2d'), x0 = 2, w0 = 2 + UP * Lf * q, P = (u, h) => [x0 + u * Lf * q, w0 - h * Lf * q];
       const prof = [[0, .016], [.04, .022], [.055, .045], [.075, .081], [.14, .081], [.14, .11], [.13, .118], [.135, .14], [.2, .14], [.205, .152], [.27, .152], [.27, .132], [.45, .132], [.462, .18], [.538, .18], [.55, .132], [.73, .132], [.73, .152], [.795, .152], [.8, .14], [.865, .14], [.87, .118], [.86, .11], [.86, .081], [.925, .081], [.945, .045], [.96, .022], [1, .016]];
