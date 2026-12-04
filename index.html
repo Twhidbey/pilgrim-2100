@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 216 · Dec 4 2026</div>
+  <div id="build">build 217 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4826,6 +4826,15 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
     g.addColorStop(0, `rgba(255,214,150,${.85 * u})`); g.addColorStop(.35, `rgba(255,190,120,${.35 * u})`); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
   // build 215 (owner: "remove birds"): the three far gulls of build 202 are gone (do not bring back)
 }
+// BUILD 217 (owner: "Walking on street right after eyes open, iPhone upright, today, slow response"): once the opening is over nothing of it is
+// shown again in this page's life (later picks of the city go in quickly), so what it held is let go: both videos unloaded (their decoders and
+// buffers), the dream's full-size working pictures (DL: the moving sky and water, their masks, the held frame, the ferry), and the eyes canvas
+// shrunk to nothing. If the opening ever ran again it would load them afresh (or fall back to the code-drawn dream, as it does on a slow line).
+function freeOpening(ec) {
+  for (const v of [DREAMVID, EYEVID]) if (v) try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+  for (const k of Object.keys(DL)) delete DL[k];
+  if (ec) { ec.width = 0; ec.height = 0; }
+}
 function wakeEyes(then) {
   const ec = document.getElementById('eyes'); if (!ec) { setTimeout(then, 1700); return; }
   if (!DREAM) bakeDream();
@@ -4959,7 +4968,7 @@ function wakeEyes(then) {
         SND.beat(SND.at(nb), k); nb += after ? 1080 + Math.min(320, (nb - whiteAt) / 30) : 1070; }      // about 56 a minute; after the blast slower and slower
     }
     if (!told && t > T[5] + D.out * .5) { told = true; G.dreaming = false; then(); }
-    if (t < T[6]) requestAnimationFrame(frame); else { ec.style.display = 'none'; if (vid) try { vid.pause(); } catch (e) {} }
+    if (t < T[6]) requestAnimationFrame(frame); else { ec.style.display = 'none'; if (vid) try { vid.pause(); } catch (e) {} freeOpening(ec); }
   };
   requestAnimationFrame(frame);
 }
