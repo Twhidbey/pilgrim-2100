@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 207 · Dec 4 2026</div>
+  <div id="build">build 208 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4771,7 +4771,7 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
   // the dusk deepens a little while the windows come on
   { const e = clamp(t / 6000); c.fillStyle = `rgba(6,10,24,${(.2 * e * e * (3 - 2 * e) * al).toFixed(3)})`; } c.fillRect(ox, oy, W * k, H * k);
   // a ferry crosses the bay in front of the city, slowly, left to right, its passenger decks lit; its reflection below it
-  { const Lf = 135, fx = W * .22 + t / 1000 * 9, wl = H * .858, q = .5, UP = .24, DN = .22;      /* build 205 (owner: "make the ferry a little smaller"): was 180 long */
+  { const Lf = 34, fx = W * .26 + t / 1000 * 3, wl = H * .833, q = 1.6, UP = .24, DN = .22;      /* build 208 (owner: "make it about 1/4 as large"): 34 long, so far off, slower across the frame and nearer the far shore; baked a little over full size to keep its shape */      /* build 205 (owner: "make the ferry a little smaller"): was 180 long */
     if (!DL.ferry) {      // baked once, small (q of the frame's size) so it comes up as soft as the washed video round it
       const FW = Math.ceil(Lf * q) + 4, FH = Math.ceil((UP + DN) * Lf * q) + 4, FC = mk(FW, FH), g = FC.getContext('2d'), x0 = 2, w0 = 2 + UP * Lf * q, P = (u, h) => [x0 + u * Lf * q, w0 - h * Lf * q];
       const prof = [[0, .016], [.04, .022], [.055, .045], [.075, .081], [.14, .081], [.14, .11], [.13, .118], [.135, .14], [.2, .14], [.205, .152], [.27, .152], [.27, .132], [.45, .132], [.462, .18], [.538, .18], [.55, .132], [.73, .132], [.73, .152], [.795, .152], [.8, .14], [.865, .14], [.87, .118], [.86, .11], [.86, .081], [.925, .081], [.945, .045], [.96, .022], [1, .016]];
@@ -4791,9 +4791,10 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
     const { FC, FW, FH, w0 } = DL.ferry; c.globalAlpha = .95 * al; c.imageSmoothingEnabled = true; c.drawImage(FC, X(fx - 2 / q), Y(wl - w0 / q), FW / q * k, FH / q * k); c.globalAlpha = 1;
     // the top row of windows, lit: small round points of warm light, one to a window, a few cabins dark (owner, build 206: "the top row
     // should be just dots of yellow (not rectangular or boxy"); each with a faint point of its light in the water
-    { const R = rng(91), r = Math.max(.55, .42 * k); for (let u = .13; u < .875; u += .024) { if (R() < .14) continue; const x = X(fx + u * Lf), y = Y(wl - .088 * Lf);
-      c.fillStyle = `rgba(255,206,128,${(.92 * al).toFixed(3)})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
-      c.fillStyle = `rgba(255,200,130,${(.2 * al).toFixed(3)})`; c.beginPath(); c.ellipse(x, Y(wl + .075 * Lf), r * .8, r * 1.8, 0, 0, 7); c.fill(); } } }
+    { const R = rng(91), r = Math.max(.5, .3 * k); for (let u = .14; u < .87; u += .065) { const ph = R() * 6.28, per = 1.4 + R() * 2.2, b = .5 + .5 * Math.sin(t / 1000 * 6.283 / per + ph), on = b * b * (3 - 2 * b);      /* build 208 (owner: "fade the lights a little but make them blink"): each window slowly on and off in its own time, dimmer */
+      if (on < .05) continue; const x = X(fx + u * Lf), y = Y(wl - .088 * Lf);
+      c.fillStyle = `rgba(255,206,128,${(.62 * on * al).toFixed(3)})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      c.fillStyle = `rgba(255,200,130,${(.14 * on * al).toFixed(3)})`; c.beginPath(); c.ellipse(x, Y(wl + .075 * Lf), r * .8, r * 1.8, 0, 0, 7); c.fill(); } } }
   // a slow red light on the tallest tower, about once in two seconds
   if (DL.top.y < H) { const ph = (t % 2000) / 2000, u = (ph < .2 ? Math.sin(ph / .2 * Math.PI) : 0) * al, x = X(DL.top.x), y = Y(DL.top.y - 2), r = 5 * k;
     if (u > 0) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,60,40,${.95 * u})`); g.addColorStop(.3, `rgba(255,40,30,${.4 * u})`); g.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }
