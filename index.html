@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 194 · Dec 4 2026</div>
+  <div id="build">build 195 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4632,7 +4632,7 @@ const EYEVID = (() => { try { const v = document.createElement('video'); v.src =
 (() => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; for (const v of [DREAMVID, EYEVID]) if (v) { v.style.width = v.style.height = '1px'; box.appendChild(v); } (document.body || document.documentElement).appendChild(box); })();
 function primeVids() { for (const v of [DREAMVID, EYEVID]) if (v) { try { const pr = v.play(); if (pr && pr.then) pr.then(() => { if (!v.dataset.live) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) {} } }
 const EYESTILL = ['shut', 'open'].map(n => { const im = new Image(); im.src = 'assets/eyes-still-' + n + '.webp?v=159'; return im; });
-const WARMDARK_RGB = [24, 13, 10], WARMDARK = 'rgb(24,13,10)';      // build 116: the warm dark between the dream and his face
+const WARMDARK_RGB = [11, 14, 23], WARMDARK = 'rgb(11,14,23)';      // build 116: the dark between the dream and his face; build 195 (owner: "yes let's do color fix too"): his room's night blue (the face video's darkest tenth), was a warm brown [24, 13, 10] that tinted his face brown as it came up
 // THE SOUND OF THE OPENING (build 155, owner: "Can you add this sound to opening explosion and start low heartbeat rate thumping
 // drum music for the opening of book - deep ominous, chilling"; the explosion is the owner's file, assets/sfx/dream-blast.mp3, see
 // CREDITS.txt). From the touch on the Bible: a low dark drone and a slow heartbeat (lub-dub, about 56 a minute) on our timpani
@@ -4782,7 +4782,8 @@ function wakeEyes(then) {
   };
   requestAnimationFrame(frame);
 }
-for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const go = () => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev, start()); if (ev) veil(go); else go(); }; }      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
+let entered = false;
+for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const first = ev && !entered && !navigator.webdriver && +b.dataset.lv === 1; entered = true; const go = () => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev && !first, start()); if (ev && !first) veil(go); else go(); }; }      /* build 195: the first pick of the city on the note (the book just opened from its cover) plays the whole opening, the dream and his waking; later picks go in quickly */      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
 // THE GAME'S RETURNING PICTURE AT NIGHT (build 663), for the opening screen and the cover's window: a great dusk-blue
 // sky with a few stars, six misty ridges going back (pale far, dark near), the far light low on the right third behind
 // the second ridge, made to glow by the dark round it (Kuindzhi), and the pilgrim small on a near ridge at the left
@@ -4998,7 +4999,9 @@ function slipShow(has) { if (has) { try { localStorage.setItem('pp-slip', '1'); 
   // goes straight into the level he is on (the tests still open the book and pick a level themselves)
   el.onclick = () => { if (document.body.classList.contains('opening')) return;
     if (navigator.webdriver || !document.body.classList.contains('bookready')) return openBook();
-    openBook(); tpShow(false); const b = document.querySelector('.lv[data-lv="' + (LV || 1) + '"]'); if (b) b.onclick(); };
+    // build 195 (owner: "when i first enter game, can i get menu before video"): the touch opens the book at the note (its menu);
+    // a level picked there the first time plays the whole opening (see #levels .lv)
+    openBook(); tpShow(false); };
 })();
 // THE OPENING (builds 663, 665; owner: "it'd be nice to make it stunning from the get go", then "transition from opening
 // to inside is rough"): there is ONE picture, the one in the cover's arched window. At first the book is seen from so
