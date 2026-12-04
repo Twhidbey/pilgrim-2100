@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 198 · Dec 4 2026</div>
+  <div id="build">build 199 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2923,18 +2923,31 @@ const STREET = { h: { floors: 1, roof: 'box', pairs: true, brick: '#929292', bra
 // (108 by 64) with their sills .9 m above the floor, bays 2.6 m wide. So the fronts now rise past the top of the picture, as real
 // three- and four-storey blocks do beside a man (before: floors 1.4 m apart, the shop 2.6 m). The old window holes above the shop
 // (the lit rooms, the TV upstairs) are moved into the first floor's window nearest them.
-const SF = { FL: 240, shop: 300, ww: 64, wh: 108, sill: 68, bay: 195 };
+// BUILD 199 (owner: "door and windows don't seem to match or math the building"): every piece at the size of a real early-1900s brick
+// block (75 to a metre): the upper windows 1.0 m by 1.8 m double-hung sashes, sills .75 m above the floor (were 1.45 m tall, .85 wide);
+// in pairs in 3.4 m bays or singly in 2.6 m ones; the storefront as such blocks are built: a kickplate .45 m, plate glass up to the door's
+// head (2.5 m), a transom of small panes .65 m above it, the sign band over that; the doors 1.07 m by 2.4 m (42 in.) in their own entry
+// between brick piers, their heads in line with the glass. The old cottage holes (lit rooms, the TV) are now whole panes of the shop
+// glass or whole sashes upstairs, their frames kept (they were small odd boxes cut into the glass)
+const SF = { FL: 240, shop: 300, ww: 75, wh: 135, sill: 56, bay: 195, pbay: 255, kick: 34, glass: 186, dw: 80, dh: 180, pier: 12 };
 // opt (build 180, the row set back): { M: its own sizes, F: its own style }; its door is drawn shut and nothing is cut out
 function streetFront(key, opt = {}) {
   const M = opt.M || rowMeta(key), F = opt.F || STREET[key], FL = SF.FL, shop = SF.shop, H0 = Math.round(M.h), E = shop + F.floors * FL + 26 - H0, H = H0 + E, W = Math.ceil(M.w);
   const sh = v => [v[0], v[1] + E, v[2], v[3]];
   M.door = sh(M.door); M.wins = M.wins.map(sh); M.h = H;
-  const cols = Math.max(2, Math.round(W / SF.bay)), cw = W / cols, PANES = F.pairs ? [[.14, .34], [.52, .34]] : [[.33, .34]];
+  const cols = Math.max(1, Math.round(W / (F.pairs ? SF.pbay : SF.bay))), cw = W / cols, PANES = F.pairs ? [cw / 2 - SF.ww - 12, cw / 2 + 12] : [cw / 2 - SF.ww / 2];      // each window's left, from its bay's left
   const winTop = f => 26 + (f + 1) * FL - SF.sill - SF.wh;      // f = 0 is the top floor; from the front's top
-  M.door = [M.door[0] - 5, M.door[1] + M.door[3] - 180, M.door[2] + 10, 180];      // the doorways 2.4 m by 1.3, as old shopfront doors are (were 146 by 87, under 2 m)
-  if (F.floors) M.wins = M.wins.map(v => { if (v[1] + v[3] > H - 150) return v;      // a hole whose foot is more than 2 m up (above the old shop floor): into the first floor's nearest window
-    let best = null; for (let i = 0; i < cols; i++) for (const [a, ww] of PANES) { const x = i * cw + cw * a; if (!best || Math.abs(x - v[0]) < Math.abs(best - v[0])) best = x; }
-    return [best, winTop(F.floors - 1), cw * PANES[0][1], SF.wh]; });
+  { const dc = M.door[0] + M.door[2] / 2, foot = M.door[1] + M.door[3]; M.door = [dc - SF.dw / 2, foot - SF.dh, SF.dw, SF.dh]; }
+  // the shop floor's bays: brick piers at the ends, the entry round the door, bays of plate glass between (one or two panes each)
+  const BAYS = [], PANE = [], dX0 = M.door[0], dX1 = dX0 + SF.dw;
+  for (const [a, b] of [[0, dX0 - 16], [dX1 + 16, W]]) if (b - a > 40) { const n = Math.max(1, Math.round((b - a) / 200)), bw = (b - a) / n; for (let i = 0; i < n; i++) BAYS.push([a + i * bw, bw]); }
+  for (const [bx, bw] of BAYS) { const gx = bx + SF.pier / 2 + 3, gw = bw - SF.pier - 6; if (gw > 130) PANE.push([gx, gw / 2 - 1.5], [gx + gw / 2 + 1.5, gw / 2 - 1.5]); else PANE.push([gx, gw]); }
+  const used = new Set();
+  M.wins = M.wins.map(v => { const mid = v[0] + v[2] / 2;
+    if (v[1] + v[3] > H - 150 || !F.floors) { let bi = -1; PANE.forEach((q, i) => { if (!used.has(i) && (bi < 0 || Math.abs(q[0] + q[1] / 2 - mid) < Math.abs(PANE[bi][0] + PANE[bi][1] / 2 - mid))) bi = i; });
+      if (bi < 0) return v; used.add(bi); return [PANE[bi][0], H - SF.glass, PANE[bi][1], SF.glass - SF.kick]; }      // a hole on the shop floor: one whole pane of the plate glass
+    let best = null; for (let i = 0; i < cols; i++) for (const a of PANES) { const x = i * cw + a; if (!best || Math.abs(x + SF.ww / 2 - mid) < Math.abs(best + SF.ww / 2 - mid)) best = x; }
+    return [best, winTop(F.floors - 1), SF.ww, SF.wh]; });      // above it: one whole sash window of the first floor
   const T = 130, m = mk(W, H + T), c = m.getContext('2d'), Rr = rng(key.charCodeAt(0) * 31 + 7), r = (a, b) => a + (b - a) * Rr();      // T: room above for the roof things and the tall sign
   const G = T + H, rect = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
   rect(F.brick || '#8c8c8c', 0, T, W, H);
@@ -2945,8 +2958,8 @@ function streetFront(key, opt = {}) {
   const sy = G - shop;
   // upper windows: two-pane sashes with a stone sill and a lintel (an arched brick head on the Pioneer Square front)
   for (let f = 0; f < F.floors; f++) { const y = T + winTop(f) - 12, wh = SF.wh;
-    for (let i = 0; i < cols; i++) for (const [a, ww] of PANES) {
-      const x = i * cw + cw * a, w = cw * ww;
+    for (let i = 0; i < cols; i++) for (const a of PANES) {
+      const x = i * cw + a, w = SF.ww;
       if (F.arch) { c.fillStyle = '#9a9a9a'; c.beginPath(); c.moveTo(x - 4, y + 10); c.quadraticCurveTo(x + w / 2, y - 6, x + w + 4, y + 10); c.lineTo(x + w + 4, y + 15); c.quadraticCurveTo(x + w / 2, y, x - 4, y + 15); c.fill(); }
       else rect('#a2a2a2', x - 3, y + 5, w + 6, 5);      // the lintel
       rect('#3e3e3e', x, y + 12, w, wh); rect('#525252', x + 2, y + 14, w - 4, wh * .46); rect('#4a4a4a', x + 2, y + 16 + wh * .48, w - 4, wh * .46);      // the sashes, the upper catching a little more sky
@@ -2956,17 +2969,20 @@ function streetFront(key, opt = {}) {
   if (F.esc) {      // a fire escape: a landing with railings at each floor, a ladder between
     const ex = W * .6, ew = W * .32; c.strokeStyle = '#363636'; c.fillStyle = '#363636';
     for (let f = 0; f < F.floors; f++) { const y = T + 26 + (f + 1) * FL - 6; c.fillRect(ex, y, ew, 4); c.fillRect(ex, y - 66, ew, 2.5); c.fillRect(ex, y - 34, ew, 1.5); for (let x = ex; x <= ex + ew; x += 9) c.fillRect(x, y - 66, 1.3, 66); c.lineWidth = 3; c.beginPath(); c.moveTo(ex + (f % 2 ? 10 : ew - 10), y); c.lineTo(ex + (f % 2 ? ew - 10 : 10), y + FL - 10); c.stroke(); } }      // railings 0.9 m
-  // the sign band under its own cornice, with one blank framed panel
-  rect('#646464', 0, sy - 26, W, 30); rect('#7a7a7a', -3, sy - 30, W + 6, 5); rect('#545454', W * .14, sy - 21, W * .72, 18); rect('#6c6c6c', W * .14 + 2, sy - 19, W * .72 - 4, 14);
-  // the shop floor: in each bay a transom of small panes, tall plate glass in thin frames, a low kickplate
-  for (let i = 0; i < cols; i++) { const x = i * cw + 5, w = cw - 10;
-    rect('#4c4c4c', x, sy + 6, w, 46); c.fillStyle = '#7a7a7a'; for (let u = 1; u < 5; u++) c.fillRect(x + w * u / 5 - 1, sy + 6, 2, 46); rect('#7a7a7a', x, sy + 51, w, 4);      // the transom, 0.6 m
-    const gt = sy + 55, gh = shop - 55 - 40; rect('#343434', x, gt, w, gh); const g = c.createLinearGradient(0, gt, 0, gt + gh); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x, gt, w, gh);      // dark glass, a faint sheen at its top
-    c.fillStyle = '#808080'; c.fillRect(x, gt, 2.5, gh); c.fillRect(x + w - 2.5, gt, 2.5, gh); c.fillRect(x + w / 2 - 1.2, gt, 2.4, gh);      // thin light frames, as in the Queen Anne shops
-    rect('#5a5a5a', x, G - 40, w, 40); rect('#6e6e6e', x, G - 40, w, 3); }      // the kickplate, half a metre
-  c.fillStyle = F.pil ? '#5c5c5c' : F.brick || '#8a8a8a';      // between the bays: brick piers, or cast-iron pilasters with caps (Pioneer Square)
-  for (let i = 0; i <= cols; i++) { const x = i * cw; c.fillRect(x - 5, sy + 4, 10, shop - 4); if (F.pil) { rect('#6e6e6e', x - 8, sy + 2, 16, 6); rect('#6e6e6e', x - 7, G - 10, 14, 10); c.fillStyle = '#5c5c5c'; } }
-  if (F.awning) { c.fillStyle = '#4e4e4e'; c.beginPath(); c.moveTo(-4, sy - 4); c.lineTo(W + 4, sy - 4); c.lineTo(W + 4, sy + 10); c.lineTo(-4, sy + 10); c.fill(); for (let x = 0; x < W; x += 30) rect('#585858', x, sy - 4, 15, 14); }      // a long awning over the shops
+  // the sign band (.6 m) over the storefront, under a small cornice, with one blank framed panel
+  rect('#7a7a7a', -3, sy - 2, W + 6, 5); rect('#646464', 0, sy + 3, W, 46); rect('#545454', W * .14, sy + 10, W * .72, 32); rect('#6c6c6c', W * .14 + 2, sy + 12, W * .72 - 4, 28);
+  // the storefront: in each bay a transom of small panes, plate glass in thin frames up to the door's head, a low kickplate
+  const gt = G - SF.glass, gb = G - SF.kick, tt = gt - 56;
+  const transom = (x, w) => { rect('#4c4c4c', x, tt, w, 50); c.fillStyle = '#7a7a7a'; const n = Math.max(2, Math.round(w / 22)); for (let u = 1; u < n; u++) c.fillRect(x + w * u / n - 1, tt, 2, 50); rect('#7a7a7a', x, tt + 50, w, 4); };
+  for (const [bx, bw] of BAYS) { const x = bx + SF.pier / 2, w = bw - SF.pier;
+    transom(x, w); rect('#343434', x, gt, w, gb - gt); const g = c.createLinearGradient(0, gt, 0, gb); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x, gt, w, gb - gt);      // dark glass, a faint sheen at its top
+    c.fillStyle = '#808080'; c.fillRect(x, gt, w, 3); c.fillRect(x, gt, 3, gb - gt); c.fillRect(x + w - 3, gt, 3, gb - gt); if (w - 6 > 130) c.fillRect(x + w / 2 - 1.5, gt, 3, gb - gt);      // thin light frames, as in the Queen Anne shops
+    rect('#5a5a5a', x, gb, w, SF.kick); rect('#6e6e6e', x, gb, w, 3); }      // the kickplate
+  transom(dX0 - 4, SF.dw + 8);      // over the door, the transom runs on
+  c.fillStyle = F.pil ? '#5c5c5c' : F.brick || '#8a8a8a';      // the piers: brick, or cast-iron pilasters with caps (Pioneer Square)
+  const piers = [0, W, ...BAYS.slice(1).map(([bx]) => bx).filter(x => Math.abs(x - dX1 - 16) > 2), dX0 - 10, dX1 + 10];
+  for (const x of piers) { c.fillRect(x - SF.pier / 2, sy + 3, SF.pier, shop - 3); if (F.pil) { rect('#6e6e6e', x - 8, sy + 49, 16, 6); rect('#6e6e6e', x - 7, G - 10, 14, 10); c.fillStyle = '#5c5c5c'; } }
+  if (F.awning) { c.fillStyle = '#4e4e4e'; c.beginPath(); c.moveTo(-4, sy + 49); c.lineTo(W + 4, sy + 49); c.lineTo(W + 4, sy + 63); c.lineTo(-4, sy + 63); c.fill(); for (let x = 0; x < W; x += 30) rect('#585858', x, sy + 49, 15, 14); }      // a long awning over the shops
   const bracketSign = (bx, by, dir) => {      // a blank sign hung from a scrolled iron bracket on the wall
     c.fillStyle = '#323232'; c.fillRect(bx, by, 3, 10); c.fillRect(bx, by, dir * 46, 2.5);
     c.strokeStyle = '#323232'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(bx + 1, by + 10); c.quadraticCurveTo(bx + dir * 6, by + 3, bx + dir * 24, by + 2); c.stroke(); c.beginPath(); c.arc(bx + dir * 9, by + 6, 3, 0, 6); c.stroke();
@@ -2986,8 +3002,9 @@ function streetFront(key, opt = {}) {
   else if (F.roof === 'box') { c.fillStyle = '#7a7a7a'; c.fillRect(W * .58, T - 22, W * .2, 22); c.fillRect(W * .2, T - 9, W * .08, 9); }
   else if (F.roof === 'tank') { c.fillStyle = '#6e6e6e'; const tx = W * .28; c.fillRect(tx, T - 34, 44, 22); c.beginPath(); c.moveTo(tx - 2, T - 34); c.lineTo(tx + 22, T - 40); c.lineTo(tx + 46, T - 34); c.fill(); for (const lx of [4, 20, 36]) c.fillRect(tx + lx, T - 12, 3, 12); }
   else { c.fillStyle = '#6e6e6e'; c.fillRect(W * .66, T - 16, W * .12, 16); c.fillRect(W * .7, T - 30, 6, 14); c.fillRect(W * .3, T - 10, W * .1, 10); }      // vents and boxes (a mast with a crossbar read as a cross)
-  if (!opt.M) for (const v of key === 'h' ? [M.door, ...M.wins] : M.wins) c.clearRect(v[0], T + v[1], v[2], v[3]);      // the old holes, where they were
-  if (key !== 'h' || opt.M) { const [dx, dy, dw, dh] = M.door; rect('#2e2e2e', dx - 4, T + dy - 4, dw + 8, dh + 4); rect('#3c3c3c', dx, T + dy, dw, dh); rect('#505050', dx + dw * .14, T + dy + dh * .08, dw * .72, dh * .55); rect('#7a7a7a', dx + dw * .14, T + dy + dh * .08 + dh * .27, dw * .72, 2); }      // a shut glass-paned door, set back in its entry
+  if (!opt.M) for (const v of M.wins) { c.clearRect(v[0], T + v[1], v[2], v[3]);      // the holes for lit rooms: the glass only, its frames drawn again over it
+    if (v[1] + v[3] < H - 150) { const y = T + v[1]; rect('#383838', v[0], y, v[2], 2.5); rect('#383838', v[0], y + v[3] - 2.5, v[2], 2.5); rect('#383838', v[0], y, 2.5, v[3]); rect('#383838', v[0] + v[2] - 2.5, y, 2.5, v[3]); rect('#383838', v[0], y + v[3] * .47, v[2], 3); rect('#363636', v[0] + v[2] / 2 - 1, y, 2, v[3]); } }
+  { const [dx, dy, dw, dh] = M.door; rect('#2e2e2e', dx - 4, T + dy - 4, dw + 8, dh + 4); rect('#3c3c3c', dx, T + dy, dw, dh); rect('#505050', dx + dw * .14, T + dy + dh * .08, dw * .72, dh * .55); rect('#7a7a7a', dx + dw * .14, T + dy + dh * .08 + dh * .27, dw * .72, 2); }      // a shut glass-paned door, set back in its entry
   M.h = H + T; M.door = sh2(M.door, T); M.wins = M.wins.map(v => sh2(v, T)); if (M.ch) M.ch = [M.ch[0], T + 2];      // ch: where a touch on the roof sends up smoke
   return m;
 }
@@ -3700,7 +3717,6 @@ function drawRow(cam) {
     c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
     M.wins.forEach((v, i) => { const wx = v[0] * k - 2, wy = y + v[1] * k - 2, ww = v[2] * k + 4, wh = v[3] * k + 4; if (it.lit[i]) room(c, wx, wy, ww, wh, lerp(.8, .45, wm), dark, it.x * .37 + i * 5, it.tv === i ? 11 : v[1] > M.h - 200 ? 7 + (it.st + i) % 3 : it.st, i && M.wins[i][1] === M.wins[0][1] ? 1 : 0);      /* build 31: a window on the shop floor shows a shop */ else { c.fillStyle = dark; c.fillRect(wx, wy, ww, wh); } });
     c.drawImage(B.cool, 0, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, 0, y, w, h); c.globalAlpha = 1; }
-    sills(c, M.wins, k, y, dark);
     const o = it.open || 0, e = o * o * (3 - 2 * o);
     if (e > 0) {                             // the door stands open: lamplight where the painted door was
       const [dx, dy, dw, dh] = M.door.map(v => v * k);
@@ -3888,7 +3904,6 @@ function home(cam) {                       // drawn in screen units, before the 
     doorFloor(c, x + dx - 2 + (dw + 4) * (1 - .86 * e), y + dy + dh + 2, (dw + 4) * .86 * e, dh, e, dark);
   }
   c.drawImage(HOUSE.cool, x, y, M.w * k, M.h * k); if (wm > .01) { c.globalAlpha = wm; c.drawImage(HOUSE.warm, x, y, M.w * k, M.h * k); c.globalAlpha = 1; }
-  c.save(); c.translate(x, 0); sills(c, M.wins, k, y, dark); c.restore();
   const stepY = L.base;      // the top of the doorstep: whoever is in the door stands on it
   // (build 13: nobody stands in his door now: he has no family)
   TALKM = null;
