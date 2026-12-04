@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 159 · Dec 4 2026</div>
+  <div id="build">build 160 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1145,6 +1145,8 @@ const SFXL = {}, sfxLast = {};
 // the mire 1.3 (it is heavier). Nothing else sets a footstep's loudness.
 // (build 502 had turned them all to .4 of their old loudness, STEP_K: STEP_VOL is set at that level)
 const STEP_VOL = .065, STEP_RUN = 1.2, STEP_K = .4;
+// build 160 (owner: "bring down the sounds of the steps in the whole level please"): his steps in Level 1 at L1_STEP of STEP_VOL, the pack's creak with them
+const L1_STEP = .5;
 function stepOn(surf, v = 1, heavy = 0) {
   if (!audio()) return;
   if (!sfxPlay('step-' + surf, STEP_N[surf], STEP_VOL * v)) { sfx.step(false, heavy || .8); return; }
@@ -2215,8 +2217,8 @@ function walkTick(dir, max) {
   if (down) {                                                  // a foot comes down
     // the road is wet wherever it is raining: every step sends rings out (owner loved this), fading as the weather clears
     const wet = 1 - warm((P.x - G.cam) / VW);
-    stepOn(P.x < FIELD_END - 200 ? 'grass' : P.x > FIELD2[0] + 200 && P.x < GATE - 600 ? 'dirt' : 'stone',      /* build 494: packed earth on the road through the fields */ P.run ? STEP_RUN : 1, P.run ? 1.3 : Math.max(.35, 1 - G.got / 60)); if (wet > .15) { G.ripples.push({ x: P.x + P.face * 14, y: GY + 9, t: 0, a: wet, r: 1 }); if (wet > .5) sfx.splash(); }
-    if (P.x < FIELD_END - 200 && !sfxPlay('step-leaves', 4, STEP_VOL * .8 * (P.run ? STEP_RUN : 1))) sfx.swish(P.run ? 1.5 : 1);      // wading through the wheat (a soft brush of stalks with each step)
+    stepOn(P.x < FIELD_END - 200 ? 'grass' : P.x > FIELD2[0] + 200 && P.x < GATE - 600 ? 'dirt' : 'stone',      /* build 494: packed earth on the road through the fields */ L1_STEP * (P.run ? STEP_RUN : 1), L1_STEP * (P.run ? 1.3 : Math.max(.35, 1 - G.got / 60))); if (wet > .15) { G.ripples.push({ x: P.x + P.face * 14, y: GY + 9, t: 0, a: wet, r: 1 }); if (wet > .5) sfx.splash(); }
+    if (P.x < FIELD_END - 200 && !sfxPlay('step-leaves', 4, L1_STEP * STEP_VOL * .8 * (P.run ? STEP_RUN : 1))) sfx.swish(P.run ? 1.5 : 1);      // wading through the wheat (a soft brush of stalks with each step)
   }
 }
 // going in through the open gate: 0 outside, 1 in the gateway. A figure in the archway grows a little smaller and rises
@@ -3055,8 +3057,11 @@ function drawPort(cam) {
       R(-.05, .55, .35, 1.1, dk, .7); R(Lm - .3, .55, .35, 1.1, dk, .7);      // the end steps
     } }
   }
+  if (!(G.tank && G.tank.go && !G.tank.gone && !G.tank.road)) laneFence(cam);      // build 160: while the tank rolls along the lane, after it (drawTank)
+}
+function laneFence(cam) {      // build 160: the fence along the lane, its own function so the tank can pass behind it
   // the fence along the lane (p .88): posts, a top rail, the mesh as a faint veil
-  { const p = .88, base = HORIZON + 140 * p, k = p, h = 120 * k, a0 = PORT_A, a1 = PORT_B - 260;
+  const c = ctx; { const p = .88, base = HORIZON + 140 * p, k = p, h = 120 * k, a0 = PORT_A, a1 = PORT_B - 260;
     const x0 = lineUp(a0, p) - cam * p, x1 = lineUp(a1, p) - cam * p; if (x1 > -10 && x0 < VW + 10) {
       const col = portCol(.82, VW / 2, 0), xs = Math.max(-10, x0), xe = Math.min(VW + 10, x1);
       const g = c.createLinearGradient(x0, 0, x0 + 260, 0); g.addColorStop(0, css(col, 0)); g.addColorStop(1, css(col, .16)); c.fillStyle = g; c.fillRect(xs, base - h, xe - xs, h);      // the mesh
@@ -3114,10 +3119,32 @@ function drawDrone(cam) {
 // picture (sources/tank: gen-tank.py, cut-tank.py; assets/tank.webp), no markings, gun level, toned to its level like the port: on its own
 // level between the rails and the fence (p .7), well behind him, at real scale (2.6 m high against a man's 1.8 m; 61 px a metre at p .7).
 // It waits past the drone and, as he comes, rolls slowly toward the town (about 5 km/h) with a little shudder and a low rumble made in code.
-const TANK_IN = 1050, TANK_AFTER = 900;      // build 120: how far ahead of him the tank starts when it follows the two men's scene
+const TANK_IN = 1050, TANK_AFTER = 450;      // build 120: how far ahead of him the tank starts when it follows the two men's scene
 // build 119: TANK.go is where the gate opens and the tank comes out through it
 const TANK = { a: 9650, p: .95, k: .289, gnd: 904, deck: [60, 330, 405], go: 9300, run: 380 }; let TANK_IM = null, TANK_SND = null;      // build 108 (owner: "The tank should roll by well before barricade"): it sets off as he reaches 8500 (was 9400), so it rolls out and stops by the barricade while he is still well back
-function bakeTank(im) { const out = {}; for (const [n, i] of [['cool', 0], ['warm', 1]]) { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(layerCol(TANK.p)[i], .8); q.fillRect(0, 0, im.width, im.height); out[n] = c; } return out; }
+// BUILD 160 (owner: "Tank should pass a little sooner, can be behind fence. Animate the wheels and turret slightly, get the sound of treads
+// clunking and engine louder so it really shocks. Should be shockingly big"): it now rolls along the lane BEHIND the lane's chain-link
+// fence (TANK_LP, laneFence() drawn after it), half as big again as life (TANK_BIG), and sets off half a screen after the two men (was
+// one). Its picture is cut in three at the bake (TK): the body, the turret (above the hull deck, y < 394) and the gun (x >= 1505): the
+// six road wheels' and the drive sprocket's hubs turn as it rolls (each a disc of the picture turned about its hub, TK.wheels, at the
+// speed it rolls), the turret slowly swings a little (seen side on: it narrows a touch about its ring, the gun more) and the gun lifts and
+// settles. The tracks clank (tankClank(): a metallic clank made in code for each link that comes round, a heavier one every few).
+const TANK_LP = .86, TANK_BIG = 1.5;
+const TK = { deck: 394, gunX: 1505, gunY: 432, ring: 1074, root: [1505, 354], wheels: [[400, 775, 60], [630, 773, 60], [875, 775, 60], [1122, 774, 60], [1345, 773, 60], [1578, 775, 60], [198, 670, 64]], roll: 93 };
+function bakeTank(im) { const out = {}; for (const [n, i] of [['cool', 0], ['warm', 1]]) { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(layerCol(TANK.p)[i], .8); q.fillRect(0, 0, im.width, im.height); out[n] = c;
+    const cut = (x, y, w, h) => { const d = mk(w, h); d.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); return d; };
+    out[n + 'Tur'] = cut(0, 0, TK.gunX, TK.deck); out[n + 'Gun'] = cut(TK.gunX, 0, im.width - TK.gunX, TK.gunY);
+    const b = mk(im.width, im.height), bq = b.getContext('2d'); bq.drawImage(c, 0, 0); bq.clearRect(0, 0, TK.gunX, TK.deck); bq.clearRect(TK.gunX, 0, im.width - TK.gunX, TK.gunY); bq.globalCompositeOperation = 'destination-out'; for (const [hx, hy, r] of TK.wheels) { bq.beginPath(); bq.arc(hx, hy, r, 0, 7); bq.fill(); } out[n + 'Body'] = b; }      /* the hubs cut out too, so each is drawn once, turned */
+  return out; }
+// the tank drawn in its picture's own pixels (the caller has scaled to it): the body, the turning wheel hubs, the turret and the gun
+function tankParts(T, n, c = ctx) {
+  const im = TANK_IM, u = T.ru || 0, sw = .5 - .5 * Math.cos(Math.min(1, u / 520) * Math.PI), sT = 1 - .03 * sw, sG = 1 - .13 * sw, el = -.011 * Math.sin(u / 95) * Math.min(1, u / 120);
+  c.drawImage(im[n + 'Body'], 0, 0);
+  for (const [hx, hy, r] of TK.wheels) { c.save(); c.beginPath(); c.arc(hx, hy, r + 2, 0, 7); c.clip(); c.translate(hx, hy); c.rotate((T.rot || 0) * TK.roll / (hx < 300 ? 84 : TK.roll)); c.translate(-hx, -hy); c.drawImage(im[n], 0, 0); c.restore(); }
+  c.save(); c.translate(TK.ring, 0); c.scale(sT, 1); c.translate(-TK.ring, 0); c.drawImage(im[n + 'Tur'], 0, 0); c.restore();
+  const rx = TK.ring + (TK.root[0] - TK.ring) * sT, ry = TK.root[1];
+  c.save(); c.translate(rx, ry); c.rotate(el); c.scale(sG, 1); c.translate(-TK.root[0], -ry); c.drawImage(im[n + 'Gun'], TK.gunX, 0); c.restore();
+}
 function tankSound(v) {
   if (!AC || muted) { if (TANK_SND) TANK_SND.g.gain.value = 0; return; }
   if (!TANK_SND) { try {
@@ -3132,6 +3159,22 @@ function tankSound(v) {
   if (!TANK_SND.rec && SFXB['tank-rumble']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-rumble']; r.loop = true; rg.gain.value = 0; r.connect(rg); rg.connect(SFXG); r.start(); TANK_SND.rec = rg; } catch (e) {} }
   const t = AC.currentTime;
   for (const [g, k] of TANK_SND.rec ? [[TANK_SND.g.gain, 0], [TANK_SND.rec.gain, 2.6]] : [[TANK_SND.g.gain, 1]]) { g.cancelScheduledValues(t); g.setTargetAtTime(v * k, t, .3); g.setTargetAtTime(0, t + .5, .4); }
+}
+// the tracks' clank (build 160): one short metallic clank made in code (a few inharmonic ringing tones, a click of noise and a low thud), played
+// for each track link that comes round over the sprocket, each a little different in pitch and loudness, a heavier one every few
+let CLANK_B = null;
+function tankClank(T) {
+  if (!AC || muted || !SFXG) return;
+  if (!CLANK_B) { const sr = AC.sampleRate, n = sr * .16 | 0; CLANK_B = AC.createBuffer(1, n, sr); const d = CLANK_B.getChannelData(0);
+    const tones = [[610, .5, 38], [1180, .35, 46], [1930, .25, 60], [2870, .16, 75]];
+    for (let i = 0; i < n; i++) { const t = i / sr; let v = 0; for (const [f, a, k] of tones) v += a * Math.sin(2 * Math.PI * f * t + f) * Math.exp(-k * t);
+      v += (Math.random() * 2 - 1) * .7 * Math.exp(-260 * t) + .9 * Math.sin(2 * Math.PI * 62 * t) * Math.exp(-28 * t); d[i] = v * .45 * Math.min(1, t * 2000); } }
+  const pitch = 52;      // a link's length along the track, in the picture's pixels
+  T.link = (T.link || 0) + T.v * tankP(T) / (pitch * tankK(T)); if (T.link < 1) return; T.link -= 1; T.links = (T.links || 0) + 1;
+  const near = 1 - smooth(300, 2000, Math.abs(T.a - P.x)); if (near <= 0) return;
+  try { const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(), heavy = T.links % 4 === 0;
+    s.buffer = CLANK_B; s.playbackRate.value = (heavy ? .72 : .9) + Math.random() * .22; f.type = 'lowpass'; f.frequency.value = 900 + 2600 * near;
+    g.gain.value = (heavy ? .55 : .22 + Math.random() * .14) * near; s.connect(f); f.connect(g); g.connect(SFXG); s.start(); } catch (e) {}
 }
 // FAR GUNFIRE (build 72, owner: "There should be sounds of far off gunfire as they near barrier at end"): a 32 s loop of sparse
 // distant shots, short bursts and one far boom (assets/sfx/far-gunfire.mp3: CC0 recordings from OpenGameArt, muffled and given a long
@@ -3151,15 +3194,15 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   // as he nears the barricade the sentry opens the gate, the tank rolls out through it onto the road (T.road, cut off inside the gateway),
   // the gate shuts behind it, and it rumbles on past him toward the town and away off the left of the picture (T.gone)
   const cam = G.camDraw ?? G.cam;
-  if (!T.go && !T.ret && G.neigh && G.nchose && P.x > NEIGH_X + TANK_AFTER && G.state === 'play') {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: true, p: TW_P, dir: -1, sx: 1, v: 0, ru: 0, out: 'roll' }); T.a = P.x + TANK_IN; }      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
+  if (!T.go && !T.ret && G.neigh && G.nchose && P.x > NEIGH_X + TANK_AFTER && G.state === 'play') {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = P.x + TANK_IN; }      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
   if (T.ret) tankRide(T);
   else if (T.go && !T.gone) {
     if (T.out === 'open') { G.gateOpen = Math.min(.999, G.gateOpen + .006); if (G.gateOpen > .6) T.out = 'roll'; }
-    else { T.ru++; T.v = 2.2 * smooth(0, 110, T.ru); T.a -= T.v; const cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T);
+    else { T.ru++; T.v = 2.2 * smooth(0, 110, T.ru); T.a -= T.v; T.rot = (T.rot || 0) + T.v * tankP(T) / (TK.roll * tankK(T)); if (T.v > .3) tankClank(T); const cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T);
       if (T.out === 'roll' && cx + W / 2 < DOOR0 - cam - 30) T.out = 'shut';
       if (T.out === 'shut' && !G.gateOpening && !G.through) G.gateOpen = Math.max(0, G.gateOpen - .006);
       if (cx + W / 2 < -80 && T.a < P.x - 900) { T.gone = true; T.v = 0; } } }
-  tankSound(T.go && !T.gone ? (T.v > .05 ? .16 : .09) * (1 - smooth(250, 1300, Math.abs(T.a - P.x))) : 0);
+  tankSound(T.go && !T.gone ? (T.v > .05 ? .16 : .09) * (T.road ? 1 : 2.2) * (1 - smooth(300, 2000, Math.abs(T.a - P.x))) : 0);      // build 160: louder (2.2 times) and heard from further, so it shocks
   farGunfire();
 }
 // BUILD 111, THE TANK WAY (owner: "If traveler selects tank as option, it returns and he can 'jump on back' ... at right moment"; then "Tank comes
@@ -3169,7 +3212,7 @@ function tankTick() {      // build 71: its movement in the update, not the draw
 // with him it stops and the gold prompt asks for the jump; a touch and he hops up ("Now."), the young man after him; both duck down behind
 // its turret, out of sight (drawn behind the tank, sunk below the turret's line); it rolls in through the gate, and the level ends.
 const TW_P = .97;      // the tank's depth on the road, just behind where he walks
-const tankP = T => T.p || TANK.p, tankK = T => TANK.k * tankP(T) / TANK.p;
+const tankP = T => T.p || TANK.p, tankK = T => TANK.k * tankP(T) / TANK.p * (T.big || 1);
 const tankDeckX = (T, cam, f) => { const p = tankP(T), x = lineUp(T.a, p) - cam * p, d = TANK.deck, px = lerp(d[0], d[1], f) - TANK_IM.cool.width / 2; return x + px * tankK(T) * (T.dir || -1) * (T.sx ?? 1); };
 const tankDeckY = T => HORIZON + 140 * tankP(T) + 2 - (TANK.gnd - TANK.deck[2]) * tankK(T);
 const tankAt = (T, sx) => (sx + (G.camDraw ?? G.cam) * tankP(T) - 325) / tankP(T) + 325;      // the road place whose tank centre is at screen x
@@ -3257,7 +3300,8 @@ function drawTank(cam, pass) {
     if (T.h && T.pOn) hop(T.h, ...(T.h.t < 32 && PW.ready ? [PW[10], PW_META] : PST.ready ? [PST[0], PST_META] : [PW[0], PW_META]), behind); };
   riders(true);
   c.save(); c.translate(x, 0); c.scale((T.dir || -1) * (Math.sign(T.sx ?? 1) || 1) * Math.max(.22, Math.abs(T.sx ?? 1)), 1);      // the picture faces right: toward the town it is mirrored; swinging round it shows end on for a moment
-  c.drawImage(TANK_IM.cool, -w / 2, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(TANK_IM.warm, -w / 2, y, w, h); c.globalAlpha = 1; }
+  if (T.rot != null && TANK_IM.coolBody) { c.translate(-w / 2, y); c.scale(K, K); tankParts(T, 'cool'); if (wm > .01) { c.globalAlpha = wm; tankParts(T, 'warm'); c.globalAlpha = 1; } }
+  else { c.drawImage(TANK_IM.cool, -w / 2, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(TANK_IM.warm, -w / 2, y, w, h); c.globalAlpha = 1; } }
   c.restore();
   riders(false);
   c.restore();
@@ -3826,7 +3870,7 @@ function drawWorld() {
   const gcol = layerCol(1), wAt = x => warm((x - cam) / VW), on = (x, w = 0, m = 80) => x < cam + VW + m && x + w > cam - m;
   // the lane just behind the road: a low bank a little paler than the road, with his house and a few things on it
   ctx.fillStyle = hGrad(ctx, ...layerCol(.93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2);
-  farLamps(cam, 'win'); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawTank(cam, 'lane'); drawRow(cam); home(cam); drawSmoke(cam); drawPoles(cam); drawLevel('mid', cam); drawWatchers(cam); busStop(cam); drawCrowd(cam); drawWheat(false); drawDrone(cam);          // the wheat behind him
+  farLamps(cam, 'win'); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawTank(cam, 'lane'); if (G.tank && G.tank.go && !G.tank.gone && !G.tank.road ) laneFence(cam); drawRow(cam); home(cam); drawSmoke(cam); drawPoles(cam); drawLevel('mid', cam); drawWatchers(cam); busStop(cam); drawCrowd(cam); drawWheat(false); drawDrone(cam);          // the wheat behind him
   ctx.setTransform(1, 0, 0, 1, 0, OYD); drawFog('lane'); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
   lightThrough();      // build 79: the far light's glow, seen through the rain over the rooftops where the buildings hide it      // mist lying along the lane, round the houses' feet and in the wheat
   ctx.save(); ctx.translate(-cam, 0);
