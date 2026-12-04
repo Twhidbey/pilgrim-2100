@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 206 · Dec 4 2026</div>
+  <div id="build">build 207 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4683,6 +4683,7 @@ function drawDream(c, u, fire) {
 // THE DREAM IS A VIDEO TOO (build 21; owner: "The nuclear bomb needs an animation to make it realistic"): a photo-real dusk skyline after the
 // traced one (no Space Needle; sources/dream/skyline.png), then a video from it: the flash behind the towers at about 2 s, the fireball and
 // the cloud rising, the camera tilting up after it (sources/dream/blast.mp4, 10 s). Silent. The code-drawn dream stays as the fallback.
+const EYEBOMB = new Image(); EYEBOMB.src = 'assets/eye-bomb.webp?v=207';      // build 207: the bomb reflected in his eyes (wakeEyes)
 const DREAMVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/dream.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=192'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
 const EYEVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=159';      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
 // Build 37 (owner: "animation of eyes opening didn't work", on the iPhone): Safari may not load or play a video that is not in the
@@ -4827,7 +4828,11 @@ function wakeEyes(then) {
   // build 57: where the window's reflection sits in each iris (the existing catchlight, up and left of the pupil; in the 960 x 540 clip the
   // pupils hold at (247, 383) and (675, 383) once open), its size, and how far the push goes in (the window then fills the picture)
   // build 98 (the night look, sources/eyes/look-night.py): the pupils hold at (265, 358) and (688, 357); the painted catchlights just up and left
-  const REFL = [[222, 363], [698, 353]], REFL_S = 17;      // build 147: the street-lamp video's catchlights (sources/eyes/cut-street.py; pupils about (250, 359) and (712, 362) once open)
+  const REFL = [[222, 363], [698, 353]], REFL_S = 17;
+  // build 207 (owner: "can you put reflection of nuclear bomb in eyes in opening shot"): the dream's fireball and cloud (assets/eye-bomb.webp,
+  // cut from our own dream video by sources/eyes/make-eye-bomb.py) caught in each eye as it opens, centred on the pupil, laid with 'screen' so
+  // only its fire glows; it holds while he stares, as if the dream were still on him, and fades as the window's reflection comes in
+  const PUPIL = [[250, 357], [712, 360]], BOMB_S = 52;      // build 147: the street-lamp video's catchlights (sources/eyes/cut-street.py; pupils about (250, 359) and (712, 362) once open)
   const WIN = document.createElement('canvas'), WM = document.createElement('canvas'); WIN.width = WIN.height = 96; WM.width = WM.height = 12;
   { const m = WM.getContext('2d'); m.fillStyle = '#fff'; m.fillRect(3, 3, 6, 6); }      // a soft square: drawn small, stretched up, so its edge is soft at any size
   const DROPS = Array.from({ length: 0 },      /* build 147 (owner's brief for the street-lamp face: no rain): the window in his eyes is plain, no drops */ (_, i) => ({ x: 8 + ((i * 37) % 80), v: .03 + ((i * 13) % 7) / 220, o: (i * .37) % 1, l: 10 + (i * 7) % 18 }));
@@ -4905,9 +4910,14 @@ function wakeEyes(then) {
         // the window in each iris: fading in as the eyes open (video 2.6 to 3.4 s), gone with the eyes
         const blinkK = vtm < 6.27 || vtm > 6.62 ? 1 : vtm < 6.31 ? 1 - (vtm - 6.27) / .04 : vtm > 6.54 ? (vtm - 6.54) / .08 : 0;      /* build 159: the quick blink, eyes nearly shut 6.29 to 6.54 s */      // build 147: hidden while he blinks (clip 6.4 to 7.25 s)
         const ra = ease(cl((vtm - 2.9) / .5)) * blinkK, win = winTex(t);      // build 147: the eyes open 2.8 to 3.3 s
+        const bk = ease(cl((vtm - 2.85) / .45)) * (1 - ease(cl((vtm - 5.2) / 1))) * blinkK;      // build 207: the bomb in his eyes, in as they open, gone by 6.2 s (before the blink)
+        if (bk > 0 && EYEBOMB.complete && EYEBOMB.naturalWidth) for (const [ex, ey] of PUPIL) {
+          const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = BOMB_S * k * sc * (1 + .02 * Math.sin(t / 160));      // a breath of flicker, like fire
+          c.globalAlpha = bk * .6; c.globalCompositeOperation = 'lighter'; c.drawImage(EYEBOMB, cx - z / 2, cy - z * .45, z, z);      // its light added to the eye, as a reflection is ('screen' was too faint on the pale iris)
+        }
         for (const [ex, ey] of REFL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = REFL_S * k * sc;
-          c.globalAlpha = ra * .6; c.globalCompositeOperation = 'screen';
+          c.globalAlpha = ra * .6 * (1 - .85 * bk); c.globalCompositeOperation = 'screen';      // build 207: the window comes as the bomb goes
           c.drawImage(win, cx - z / 2, cy - z / 2, z, z);
         }
         c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
