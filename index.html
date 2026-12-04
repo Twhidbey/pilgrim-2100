@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 196 · Dec 4 2026</div>
+  <div id="build">build 197 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1319,7 +1319,7 @@ function musTick() {
   if (cue !== musCur) { musCur = cue; if (cue && !musV[cue]) musV[cue] = { g: null, srcs: [], next: 0, done: false }; }
   // sink under any voice that is speaking
   const speaking = SPK && (now - SPK.t0) * 20 < SPK.env.length + 6;
-  const T = G.tank, tankOn = !!T && !T.ret && ((!T.go && T.pre != null) || (T.go && !T.gone));      // build 163: the music sinks while the tank is heard and passes
+  const T = G.tank, tankOn = !!T && !T.ret && ((!T.go && T.pre != null) || (T.go && !T.gone && !(T.stopAt && G.t - T.stopAt > 240)));      // build 197: back 4 s after it stops      // build 163: the music sinks while the tank is heard and passes
   musG.gain.setTargetAtTime((speaking ? (musCur === 'choir' ? .16 : .42) : 1) * (tankOn ? .15 : 1), now, speaking ? .25 : tankOn ? 1.2 : .9);
   for (const k in musV) {
     const v = musV[k], on = k === musCur, b = musBuf[k];
@@ -3292,7 +3292,7 @@ function drawDrone(cam) {
 // level between the rails and the fence (p .7), well behind him, at real scale (2.6 m high against a man's 1.8 m; 61 px a metre at p .7).
 // It waits past the drone and, as he comes, rolls slowly toward the town (about 5 km/h) with a little shudder and a low rumble made in code.
 // build 164 (owner: "make it slower and much louder"): TANK_V its speed on the road (was 2.2), TANK_LOUD how much louder than build 160's
-const TANK_V = 1.4, TANK_LOUD = 3;      // build 166 (owner: "tank should be even louder"): 3 (was 1.8)
+const TANK_V = .8, TANK_LOUD = 3;      // build 197 (owner: "tank should go pretty slow"): .8 (was 1.4)      // build 166 (owner: "tank should be even louder"): 3 (was 1.8)
 const TANK_IN = 1050, TANK_AFTER = 450, TANK_HEAR = 120, TANK_PRE = 420;      /* build 168: the drums begin sooner (heard 120 past the men, was 300) and run 7 s */      /* build 166: heard 300 past the men (was 150), so the calm city music has settled before it comes */      // build 163: heard from TANK_HEAR, seen TANK_PRE ticks later (TANK_AFTER is no longer used)      // build 120: how far ahead of him the tank starts when it follows the two men's scene
 // build 119: TANK.go is where the gate opens and the tank comes out through it
 const TANK = { a: 9650, p: .95, k: .289, gnd: 869, deck: [60, 330, 405], go: 9300, run: 380 }; let TANK_IM = null, TANK_SND = null;      // build 108 (owner: "The tank should roll by well before barricade"): it sets off as he reaches 8500 (was 9400), so it rolls out and stops by the barricade while he is still well back
@@ -3355,7 +3355,12 @@ function tankSound(v, pan = 0) {
   // build 161 (owner, with a recording of tank tracks rattling: "here's some sound of tank treads you can layer on"): assets/sfx/tank-tracks.mp3
   // (the owner's file, sources/tank/track-rattle-owner.mp3, made mono and into a 4.5 s loop), looped under the engine while it rolls
   if (!TANK_SND.trk && SFXB['tank-moving']) { try { const r = AC.createBufferSource(), rg = AC.createGain(); r.buffer = SFXB['tank-moving']; r.loop = true; rg.gain.value = 0; r.connect(rg);      /* build 167 (owner, with a new recording: "this tank movement is better, the other one sounds like drums when you lowered freq"): assets/sfx/tank-moving.mp3 (sources/tank/tank-moving-owner.mp3, 10 to 31 s, a 20 s loop), at its own pitch; the rattle of builds 161/162 is out */ rg.connect(TANK_SND.pn); r.start(); TANK_SND.trk = rg;      /* build 162 (owner: "way too high pitched"): played at .6 of its speed (about 9 semitones down) through a low-pass */ } catch (e) {} }
-  const t = AC.currentTime, roll = G.tank && (G.tank.v > .3 || (!G.tank.go && G.tank.pre != null)) ? 1 : 0;
+  const t = AC.currentTime, roll = G.tank && G.tank.go ? clamp(G.tank.v / TANK_V) ** 1.3 : G.tank && G.tank.pre != null ? 1 : 0;      // build 197: the tracks fade with its speed as it brakes (was on or off at v .3)
+  // build 197: the Abrams' gas turbine: a soft whine that rises with its speed and falls as it slows, to a low idle whine when it stands
+  if (!TANK_SND.wh) { try { const o = AC.createOscillator(), o2 = AC.createOscillator(), bp = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'sawtooth'; o2.type = 'triangle'; bp.type = 'bandpass'; bp.Q.value = 6; g.gain.value = 0;
+    o.connect(bp); o2.connect(bp); bp.connect(g); g.connect(TANK_SND.pn); o.start(); o2.start(); TANK_SND.wh = { o, o2, bp, g }; } catch (e) {} }
+  if (TANK_SND.wh) { const s = G.tank && G.tank.go ? clamp(G.tank.v / TANK_V) : 1, f = 640 + 460 * s; TANK_SND.wh.o.frequency.setTargetAtTime(f, t, .5); TANK_SND.wh.o2.frequency.setTargetAtTime(f * 1.503, t, .5); TANK_SND.wh.bp.frequency.setTargetAtTime(f * 1.2, t, .5);
+    TANK_SND.wh.g.gain.cancelScheduledValues(t); TANK_SND.wh.g.gain.setTargetAtTime(v * (.05 + .05 * s), t, .4); TANK_SND.wh.g.gain.setTargetAtTime(0, t + .5, .4); }
   if (TANK_SND.pn.pan) TANK_SND.pn.pan.setTargetAtTime(pan, t, .2);
   for (const [g, k] of [...(TANK_SND.rec ? [[TANK_SND.g.gain, 0], [TANK_SND.rec.gain, 2.6]] : [[TANK_SND.g.gain, 1]]), ...(TANK_SND.trk ? [[TANK_SND.trk.gain, 2.4 * roll]] : [])]) { g.cancelScheduledValues(t); g.setTargetAtTime(v * k, t, .3); g.setTargetAtTime(0, t + .5, .4); }
 }
@@ -3399,6 +3404,42 @@ function farGunfire() {
   const v = .5 * smooth(8700, 9500, P.x) * (G.state === 'end' ? .5 : 1), t = AC.currentTime;
   GUN_SND.gain.cancelScheduledValues(t); GUN_SND.gain.setTargetAtTime(v, t, .6); GUN_SND.gain.setTargetAtTime(0, t + .6, .5);      // falls silent by itself if the level stops ticking it
 }
+// BUILD 197 (owner: "can the tank stop right in front of him and just stay there... think about sounds of tank stopping"): it no longer rolls
+// on into the town. Coming in from the right toward him, it brakes at a steady rate (a heavy thing slowing, not easing in) so that it
+// stops with its gun's muzzle TANK_STOP_GAP ahead of him on the screen, never over him, and stays there, idling, for good. Its sounds
+// of stopping: the tracks' recording fades with its speed (at its own pitch); the turbine's whine falls; in the last second the tracks
+// squeal; as it halts, the tracks clank and settle with a deep thud, and the hull nods forward on its suspension and rocks back
+// (T.pitch, a damped spring drawn in drawTank); then only the idling engine and the turbine's low whine. The music comes back 4 s after.
+const TANK_STOP_GAP = 70, TANK_BRAKE = 100;      // screen units between his front and the muzzle; road units it takes to brake from full speed
+function tankBrake(T, v) {
+  if (T.stopAt) return 0;
+  const cam = G.camDraw ?? G.cam, W = TANK_IM.cool.width * tankK(T), aT = (T.held ? null : T.aT) ?? tankAt(T, P.x - cam + TANK_STOP_GAP + W / 2), d = T.a - aT;      /* while he stands held it aims at the spot in front of him as the camera settles */      // once braking, the stop is fixed (he may walk on; it does not chase him)
+  const vb = Math.sqrt(2 * (TANK_V * TANK_V / (2 * TANK_BRAKE)) * Math.max(0, d));      // the speed from which a steady braking stops it at aT
+  if (vb < v) { if (!T.braking) { T.braking = G.t; T.aT = aT; } v = vb; }
+  if (T.braking && v < .55 && !T.squeal) { T.squeal = true; tankSqueal(T); }
+  if (d <= .6 || (T.braking && v < .03)) { T.stopAt = G.t; T.pv = (T.pv || 0) + .0016; tankHalt(T); return 0; }
+  return v;
+}
+function tankPitch(T) {      // the hull's nod on its suspension: dips while braking, rocks as it stops, settles
+  const target = T.braking && !T.stopAt ? .007 * clamp((G.t - T.braking) / 40) : 0;
+  T.pv = (T.pv || 0) + (target - (T.pitch || 0)) * .012 - (T.pv || 0) * .075; T.pitch = (T.pitch || 0) + T.pv;
+}
+function tankNear(T) { return 1 - smooth(300, 2600, Math.abs(T.a - P.x)); }
+function tankSqueal(T) {      // the tracks squealing in the last second of the stop: two metallic tones a little apart, wavering, falling a touch
+  if (!AC || muted || !TANK_SND) return; const t = AC.currentTime, near = tankNear(T), out = AC.createGain(), bp = AC.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 2000; bp.Q.value = 1.4; out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(.05 * near, t + .25); out.gain.setValueAtTime(.05 * near, t + .85); out.gain.exponentialRampToValueAtTime(.0004, t + 1.25);
+  bp.connect(out); out.connect(TANK_SND.pn);
+  for (const [f, a] of [[1610, .6], [2290, .4], [3150, .2]]) { const o = AC.createOscillator(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * .94, t + 1.2); lfo.frequency.value = 7 + Math.random() * 4; lg.gain.value = f * .006; lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.value = a; o.connect(g); g.connect(bp); o.start(t); lfo.start(t); o.stop(t + 1.3); lfo.stop(t + 1.3); }
+}
+function tankHalt(T) {      // it halts: the tracks clank and settle, a deep thud through the ground
+  if (!AC || muted || !TANK_SND) return; const t = AC.currentTime + .02, near = tankNear(T), dest = TANK_SND.pn;
+  if (!CLANK_B) tankClank({ v: 0 });      // (builds the clank sound)
+  for (const [dt, r, g] of [[0, .42, .7], [.16, .5, .45], [.42, .38, .3]]) if (CLANK_B) { const b = AC.createBufferSource(), gg = AC.createGain(), lp = AC.createBiquadFilter(); b.buffer = CLANK_B; b.playbackRate.value = r; lp.type = 'lowpass'; lp.frequency.value = 900; gg.gain.value = g * near * TANK_LOUD * .5; b.connect(lp); lp.connect(gg); gg.connect(dest); b.start(t + dt); }
+  const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(62, t); o.frequency.exponentialRampToValueAtTime(38, t + .7);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55 * near, t + .015); g.gain.exponentialRampToValueAtTime(.0005, t + .9); o.connect(g); g.connect(dest); o.start(t); o.stop(t + 1);
+}
 function tankTick() {      // build 71: its movement in the update, not the drawing (it moved only when drawn)
   if (!TANK_IM) return; const T = G.tank || (G.tank = { a: TANK.a, go: false });
   // build 109 (owner: "The tank - how can you make it continue on and not come back"): it rolls out from behind the barricade's slope as he
@@ -3412,18 +3453,21 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   // TANK_PRE ticks (about 3.5 s) before it rolls into the picture: its engine and tracks rise from far off on the right (panned right)
   // while the music sinks (musTick), and it bursts in at its loudest. The hearing starts TANK_HEAR past the two men's place.
   if (!T.go && !T.ret && T.pre == null && TANK_IM && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && G.state === 'play') T.pre = 0;      /* build 192: and only once its picture is in (it loads with the level's second half) */
-  if (T.pre != null && T.pre < TANK_PRE + 40) { T.pre++; tankDrums(T); }      // (counted on a little after it sets off, for the last stroke)
-  if (!T.go && !T.ret && T.pre >= TANK_PRE && G.state === 'play') {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_IM.cool.width * tankK(T) / 2)); }      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
+  if (T.pre != null && T.pre < TANK_PRE + 40) { T.pre++; tankDrums(T); }
+  if (T.pre != null && !T.go && !T.held && G.state === 'play' && P.x > TANK_DRUM - 150) { G.state = 'wait'; T.held = true; P.face = 1; }      // build 197: he stops short of the old drums by the road, listening, and waits for it      // (counted on a little after it sets off, for the last stroke)
+  if (!T.go && !T.ret && T.pre >= TANK_PRE && (G.state === 'play' || T.held)) {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_IM.cool.width * tankK(T) / 2)); if (G.state === 'play') { G.state = 'wait'; T.held = true; P.face = 1; } }      /* build 197: as it rolls into sight he stops and stands, watching it come (the child takes over again once it has stopped) */      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
   if (T.ret) tankRide(T);
   else if (T.go && !T.gone) {
     if (T.out === 'open') { G.gateOpen = Math.min(.999, G.gateOpen + .006); if (G.gateOpen > .6) T.out = 'roll'; }
-    else { T.ru++; T.v = TANK_V * smooth(0, 110, T.ru); T.a -= T.v; T.rot = (T.rot || 0) + T.v * tankP(T) / (TK.roll * tankK(T)); T.vf = (T.vf || 0) + T.v * tankP(T) / (tankK(T) * TROLL_PX);       /* build 167: the code clanks are out (pitched down they could read as drums too); tankClank() kept, unused */ const cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T);
+    else { T.ru++; T.v = tankBrake(T, TANK_V * smooth(0, 110, T.ru)); T.a -= T.v; T.rot = (T.rot || 0) + T.v * tankP(T) / (TK.roll * tankK(T)); T.vf = (T.vf || 0) + T.v * tankP(T) / (tankK(T) * TROLL_PX);       /* build 167: the code clanks are out (pitched down they could read as drums too); tankClank() kept, unused */ const cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T);
       if (T.out === 'roll' && cx + W / 2 < DOOR0 - cam - 30) T.out = 'shut';
       if (T.out === 'shut' && !G.gateOpening && !G.through) G.gateOpen = Math.max(0, G.gateOpen - .006);
-      if (cx + W / 2 < -80 && T.a < P.x - 900) { T.gone = true; T.v = 0; } } }
+      if (!T.stopAt && cx + W / 2 < -80 && T.a < P.x - 900) { T.gone = true; T.v = 0; } } }      // build 197: once it has stopped it stays (never gone)
+  if (T.go) tankPitch(T);
+  if (T.held && T.stopAt && G.t - T.stopAt > 70 && G.state === 'wait') { T.held = false; G.state = 'play'; G.idle = 0; }      // build 197: a beat after it halts, he may go on
   const tNear = a => 1 - smooth(300, 2600, Math.abs(a - P.x));      // build 164: heard from further (was 2000)
   if (!T.go && T.pre != null) { const a0 = Math.max(P.x + TANK_IN, tankAt(T.p ? T : { p: TANK_LP }, VW + 90 + TANK_IM.cool.width * TANK.k * TANK_LP / TANK.p * TANK_BIG / 2)), u = clamp(T.pre / TANK_PRE); tankSound(.35 * TANK_LOUD * tNear(a0) * u * u * (3 - 2 * u), .8); }      // build 163: heard, not yet seen
-  else tankSound(T.go && !T.gone ? (T.v > .05 ? .16 : .09) * (T.road ? 1 : 2.2 * TANK_LOUD) * tNear(T.a) : 0, T.go ? clamp((lineUp(T.a, tankP(T)) - cam * tankP(T) - VW / 2) / (VW / 2), -1, 1) * .7 : 0);      // build 160: louder (2.2 times) and heard from further, so it shocks
+  else tankSound(T.go && !T.gone ? (.09 + .07 * clamp(T.v / TANK_V)) * (T.road ? 1 : 2.2 * TANK_LOUD) * tNear(T.a) : 0,      /* build 197: the engine falls to its idle as it slows (was a step at v .05) */ T.go ? clamp((lineUp(T.a, tankP(T)) - cam * tankP(T) - VW / 2) / (VW / 2), -1, 1) * .7 : 0);      // build 160: louder (2.2 times) and heard from further, so it shocks
   farGunfire();
 }
 // BUILD 111, THE TANK WAY (owner: "If traveler selects tank as option, it returns and he can 'jump on back' ... at right moment"; then "Tank comes
@@ -3520,7 +3564,8 @@ function drawTank(cam, pass) {
   const riders = behind => { const p2 = G.pli; if (p2 && p2.mode === 'tankhop' && p2.h.t >= 0) { const [W, M, S, SM] = pliSet(); hop(p2.h, p2.h.t < 32 ? W[4] : S, p2.h.t < 32 ? M : SM, behind); }
     if (T.h && T.pOn) hop(T.h, ...(T.h.t < 32 && PW.ready ? [PW[10], PW_META] : PST.ready ? [PST[0], PST_META] : [PW[0], PW_META]), behind); };
   riders(true);
-  c.save(); c.translate(x, 0); c.scale((T.dir || -1) * (Math.sign(T.sx ?? 1) || 1) * Math.max(.22, Math.abs(T.sx ?? 1)), 1);      // the picture faces right: toward the town it is mirrored; swinging round it shows end on for a moment
+  c.save(); c.translate(x, 0); c.scale((T.dir || -1) * (Math.sign(T.sx ?? 1) || 1) * Math.max(.22, Math.abs(T.sx ?? 1)), 1);
+  if (T.pitch) { const gy = base + 2; c.translate(0, gy); c.rotate(T.pitch); c.translate(0, -gy); }      // build 197: the hull's nod as it stops (picture coordinates: its front is to the right)      // the picture faces right: toward the town it is mirrored; swinging round it shows end on for a moment
   if (T.rot != null && TANK_IM.coolBody) { c.translate(-w / 2, y); c.scale(K, K); tankParts(T, 'cool'); if (wm > .01) { c.globalAlpha = wm; tankParts(T, 'warm'); c.globalAlpha = 1; } }
   else { c.drawImage(TANK_IM.cool, -w / 2, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(TANK_IM.warm, -w / 2, y, w, h); c.globalAlpha = 1; } }
   c.restore();
