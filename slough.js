@@ -1119,13 +1119,13 @@ const SL = (() => {
     // the camera pushes in slowly as they fall (the plain's .8 eases to 1.05), the two men about a fifth of the picture's
     // height, their home bank at the left edge, the oak's long limb reaching in over them; the water line is higher so
     // a band of mud lies between them and the words
-    else if (ph === 'pli' && (!pli || pli.alpha < .6 || pli.out)) t = { cx: C2.x + 40, z: 1.2, wl: 320 };      // build 368 (D): he is left alone
-    else if (['fall', 'pli', 'back', 'backtalk'].includes(ph)) t = { cx: -680, z: 1.05, wl: 330 };      // build 395: a little right, so the oak's long limb reaches in over them
+    else if (ph === 'pli' && (!pli || pli.alpha < .6 || pli.out)) t = { cx: C2.x + 40, z: .86, wl: 380 };      // build 182 (owner: "When he falls in he enlarges quite a bit"): .86 (was 1.2): he swims at nearly the plain's size      // build 368 (D): he is left alone
+    else if (['fall', 'pli', 'back', 'backtalk'].includes(ph)) t = { cx: -620, z: .84, wl: 384 };      // build 182: .84, was 1.05 (the plain ends at .8)      // build 395: a little right, so the oak's long limb reaches in over them
     // build 114: the oak is bigger, so at the far bank the camera draws back a little more and the water line sits lower,
     // so the whole crown is in the picture (the top of the screen must be above about 640 units over the water: wl / z)
     // build 202: wading he starts on the left third, close, with open mud ahead; the camera draws back as he nears the far
     // bank, so the oak comes into the picture as his goal
-    else if (ph === 'wade' || ph === 'stuck') { const q = smooth(.45, 1, p); t = { cx: lerp(C2.x + 150, HX - 164, q), z: lerp(1.05, .9, q), wl: lerp(335, 365, q) }; }      // build 183: a little closer at the far bank (was .6); Help's coming draws it back to .6 for the oak
+    else if (ph === 'wade' || ph === 'stuck') { const q = smooth(.45, 1, p); t = { cx: lerp(C2.x + 150, HX - 164, q), z: lerp(.86, .9, q), wl: lerp(380, 365, q) }; }      // build 182: starts at .86 (was 1.05)      // build 183: a little closer at the far bank (was .6); Help's coming draws it back to .6 for the oak
     // build 202: "he could not get out" is seen close, as he struggles at the far bank; only when Help comes does the camera
     // draw back to the whole oak
     else if (ph === 'help' && !help) t = { cx: HX - 164, z: .9, wl: 365 };      // build 86: the cameras of the rescue go with HX
