@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 217 · Dec 4 2026</div>
+  <div id="build">build 218 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4181,7 +4181,7 @@ const ZOOM_GATE = .62;      // build 128 (owner: "Don't need to be zoomed out qu
 // build 215 (owner: "can we start level one slightly more zoomed out (so building don't dominate quite so much, then zoom
 // in with phillip)"): from his door the camera is drawn back to ZOOM_START, and comes in to 1 as he walks out to Phillip
 // (from EVAN_X + 1100 to EVAN_X + 350); once he has met him it stays in until the gate.
-const ZOOM_START = .8;
+const ZOOM_START = 1;      /* build 218 (owner: "Stilllaggy - I think zooming is the issue"): the drawn-back start off, to feel whether the street is smoother without it (it was .8; build 215) */
 function zoomFor(x) { const gate = 1 - (1 - ZOOM_GATE) * smooth(GATE - 1300, GATE - 380, x); if (G.evanDone) return gate; return Math.min(gate, 1 - (1 - ZOOM_START) * smooth(EVAN_X + 350, EVAN_X + 1100, x)); }
 let OYD = 0, ZCAM = 0; const bandC = mk(48, 1);
 function draw() {
