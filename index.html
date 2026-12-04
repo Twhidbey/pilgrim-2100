@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 199 · Dec 4 2026</div>
+  <div id="build">build 200 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4730,37 +4730,41 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
   const vw = dv.videoWidth, vh = dv.videoHeight, W = vw, H = vh, SH = Math.round(H * .8), WT = Math.round(H * .818);      // SH: the sky stops above the shore; WT: the water's top
   if (!DL.F || DL.vw !== vw) {
     const F = mk(W, H), f = F.getContext('2d'); f.drawImage(dv, 0, 0, W, H);
-    const id = f.getImageData(0, 0, W, SH), N = W * SH, tw = new Uint8Array(N), tw2 = new Uint8Array(N);
-    // the towers (anything darker than the sky), grown 5 pixels each way so their pale edges stay with them, not with the moving sky
-    for (let k2 = 0; k2 < N; k2++) { const l = .3 * id.data[k2 * 4] + .59 * id.data[k2 * 4 + 1] + .11 * id.data[k2 * 4 + 2]; tw[k2] = l < 100 ? 1 : 0; }
-    const G5 = 5; for (let y = 0; y < SH; y++) for (let x = 0; x < W; x++) { let v = 0; for (let d = -G5; d <= G5 && !v; d++) { const xx = x + d; if (xx >= 0 && xx < W && tw[y * W + xx]) v = 1; } tw2[y * W + x] = v; }
-    for (let x = 0; x < W; x++) for (let y = 0; y < SH; y++) { let v = 0; for (let d = -G5; d <= G5 && !v; d++) { const yy = y + d; if (yy >= 0 && yy < SH && tw2[yy * W + x]) v = 1; } tw[y * W + x] = v; }
-    const M = mk(W, SH), m = M.getContext('2d'), md = m.createImageData(W, SH);
-    for (let k2 = 0; k2 < N; k2++) md.data[k2 * 4 + 3] = tw[k2] ? 0 : 255;
-    m.putImageData(md, 0, 0); { const M2 = mk(W, SH), m2 = M2.getContext('2d'); m2.filter = 'blur(2px)'; m2.drawImage(M, 0, 0); if (m2.filter === 'blur(2px)') { m.clearRect(0, 0, W, SH); m.drawImage(M2, 0, 0); } }      // softened a little where the browser can
-    // the sky alone (build 198): where a tower stands, each row's sky either side drawn across it, so the slid sky carries no tower
-    const sd = new ImageData(new Uint8ClampedArray(id.data), W, SH), q = sd.data;
-    for (let y = 0; y < SH; y++) { let x = 0; while (x < W) { if (!tw[y * W + x]) { x++; continue; } let e = x; while (e < W && tw[y * W + e]) e++;
-      const l = Math.max(0, x - 1), r = Math.min(W - 1, e); for (let i2 = x; i2 < e; i2++) { const u = (i2 - x) / Math.max(1, e - x); for (let ch = 0; ch < 3; ch++) q[(y * W + i2) * 4 + ch] = q[(y * W + l) * 4 + ch] * (1 - u) + q[(y * W + r) * 4 + ch] * u; } x = e; } }
-    const SKY = mk(W, SH); SKY.getContext('2d').putImageData(sd, 0, 0);
+    // one moving part of the frame (the sky, or the sky's reflection in the bay): the towers (or their reflections: darker than thr) found,
+    // grown 5 pixels each way so their pale edges stay put; the part alone (each row drawn across them) to slide; where it may show (M)
+    const part = (y0, y1, thr) => {
+      const PH = y1 - y0, id = f.getImageData(0, y0, W, PH), N = W * PH, tw = new Uint8Array(N), tw2 = new Uint8Array(N), G5 = 5;
+      for (let k2 = 0; k2 < N; k2++) tw[k2] = .3 * id.data[k2 * 4] + .59 * id.data[k2 * 4 + 1] + .11 * id.data[k2 * 4 + 2] < thr ? 1 : 0;
+      for (let y = 0; y < PH; y++) for (let x = 0; x < W; x++) { let v = 0; for (let d = -G5; d <= G5 && !v; d++) { const xx = x + d; if (xx >= 0 && xx < W && tw[y * W + xx]) v = 1; } tw2[y * W + x] = v; }
+      for (let x = 0; x < W; x++) for (let y = 0; y < PH; y++) { let v = 0; for (let d = -G5; d <= G5 && !v; d++) { const yy = y + d; if (yy >= 0 && yy < PH && tw2[yy * W + x]) v = 1; } tw[y * W + x] = v; }
+      const M = mk(W, PH), m = M.getContext('2d'), md = m.createImageData(W, PH);
+      for (let k2 = 0; k2 < N; k2++) md.data[k2 * 4 + 3] = tw[k2] ? 0 : 255;
+      m.putImageData(md, 0, 0); { const M2 = mk(W, PH), m2 = M2.getContext('2d'); m2.filter = 'blur(2px)'; m2.drawImage(M, 0, 0); if (m2.filter === 'blur(2px)') { m.clearRect(0, 0, W, PH); m.drawImage(M2, 0, 0); } }      // softened a little where the browser can
+      const sd = new ImageData(new Uint8ClampedArray(id.data), W, PH), q = sd.data;
+      for (let y = 0; y < PH; y++) { let x = 0; while (x < W) { if (!tw[y * W + x]) { x++; continue; } let e = x; while (e < W && tw[y * W + e]) e++;
+        const l = Math.max(0, x - 1), r = Math.min(W - 1, e); for (let i2 = x; i2 < e; i2++) { const u = (i2 - x) / Math.max(1, e - x); for (let ch = 0; ch < 3; ch++) q[(y * W + i2) * 4 + ch] = q[(y * W + l) * 4 + ch] * (1 - u) + q[(y * W + r) * 4 + ch] * u; } x = e; } }
+      const S = mk(W, PH); S.getContext('2d').putImageData(sd, 0, 0);
+      return { y0, PH, S, M, T: mk(W, PH) };
+    };
+    const id = f.getImageData(0, 0, W, SH);
     // a few windows in the towers: dark places in the frame's middle, well inside a tower
     const R = rng(2100), L = []; for (let n = 0; n < 4000 && L.length < 7; n++) { const x = Math.round(W * (.44 + .34 * R())), y = Math.round(H * (.58 + .2 * R())), i = (y * W + x) * 4, l = id.data[i] * .3 + id.data[i + 1] * .59 + id.data[i + 2] * .11;
       if (l < 70 && L.every(p => Math.abs(p.x - x) > 18)) L.push({ x, y, on: 700 + L.length * 520 + R() * 300 }); }
-    Object.assign(DL, { vw, F, M, SKY, T: mk(W, SH), L });
+    Object.assign(DL, { vw, F, L, P: [part(0, SH, 100), part(WT, H, 97)] });      // build 200: the sky, and its reflection in the bay
   }
-  const { F, M, T: Tc } = DL, tc = Tc.getContext('2d'), k = sc;
+  const k = sc;
   // the windows come on one by one, softly (each over a third of a second), and stay till the flash
   for (const p of DL.L) { const u = clamp((t - p.on) / 350) * al; if (u <= 0) continue; const x = ox + p.x * k, y = oy + p.y * k, r = 3.2 * k, g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(255,214,150,${.85 * u})`); g.addColorStop(.35, `rgba(255,190,120,${.35 * u})`); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
   if (a <= 0) return;
-  // the clouds: the held sky slid right (about 1.4 frame pixels a second), kept only where the sky is, the towers untouched
+  // the clouds slide right, and their reflection in the bay slides with them, each kept off the towers and their reflections
+  // (build 200, owner: "remove ripples and just put some other kind of motion in water - maybe as clouds move it can change": no ripples)
   const dx = t / 1000 * 3.5;      // build 198 (owner: "make the clouds drift a little faster"): was 1.4
-  tc.globalCompositeOperation = 'copy'; tc.drawImage(DL.SKY, dx, 0); tc.globalCompositeOperation = 'source-over'; tc.drawImage(DL.SKY, 0, 0, 2, SH, 0, 0, Math.ceil(dx) + 1, SH);
-  tc.globalCompositeOperation = 'destination-in'; tc.drawImage(M, 0, 0); tc.globalCompositeOperation = 'source-over';
-  c.globalAlpha = a; c.drawImage(Tc, ox, oy, W * k, SH * k);
-  // the water: each row nudged side to side, the swell slow and longer nearer us
-  for (let y = WT; y < H; y++) { const u = (y - WT) / (H - WT), sh = (.08 + 3.22 * u * Math.sqrt(u)) * Math.sin(y * (1.1 - .9 * u) + t / 1000 * (2.4 - .8 * u)) + .8 * Math.sin(y * 1.15 - t / 1000 * 2.1) * u * u;      /* build 198 (owner: "the ripples should be really fine closer to city and have the width they have now close to viewer"): tiny and close-set by the shore, as before nearest us */
-    c.drawImage(F, 0, y, W, 1, ox + sh * k, oy + y * k, W * k, k + .5); }
+  c.globalAlpha = a;
+  for (const { y0, PH, S, M, T } of DL.P) { const tc = T.getContext('2d');
+    tc.globalCompositeOperation = 'copy'; tc.drawImage(S, dx, 0); tc.globalCompositeOperation = 'source-over'; tc.drawImage(S, 0, 0, 2, PH, 0, 0, Math.ceil(dx) + 1, PH);
+    tc.globalCompositeOperation = 'destination-in'; tc.drawImage(M, 0, 0); tc.globalCompositeOperation = 'source-over';
+    c.drawImage(T, ox, oy + y0 * k, W * k, PH * k); }
   c.globalAlpha = 1;
 }
 function wakeEyes(then) {
