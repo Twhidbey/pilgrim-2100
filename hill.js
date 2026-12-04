@@ -575,7 +575,7 @@ const HL = (() => {
       OAKP = { c, d, tw, rimR: rim(1), rimL: rim(-1), am, aw, ah }; }).catch(() => {});
     return oakLoading;
   }
-  setTimeout(loadOak, 3500);
+  /* build 192: the oak (0.6 MB) is fetched when Level 3 starts (start), not on every page open */
   // the oak in leaf, baked once: back leaves, the limbs, then the leaves toward us, lighter where the low sun reaches them
   let OAKL = null;
   function bakeOak() {

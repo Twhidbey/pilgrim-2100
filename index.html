@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 191 · Dec 4 2026</div>
+  <div id="build">build 192 · Dec 4 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2306,7 +2306,7 @@ function walkTick(dir, max) {
   }
   if (!P.vx) return;
   // the way is shut until the gate opens; and wait for Evangelist's pictures if the phone is still fetching them
-  const lim = G.gateOpen >= 1 ? (G.through ? outX() : OLD_W - 30) : !P.overFence ? GATE_STOP : DOOR0 - 44,      /* build 145: he stops at the fence (GATE_STOP); build 174: and is held there until he is over (his stopping steps carried him 86 on, and the climb walked him back) */ lo = !EVA.ready && !G.evanDone ? EVAN_X + 205 : 30;
+  const lim = G.gateOpen >= 1 ? (G.through ? outX() : OLD_W - 30) : !P.overFence ? GATE_STOP : DOOR0 - 44,      /* build 145: he stops at the fence (GATE_STOP); build 174: and is held there until he is over (his stopping steps carried him 86 on, and the climb walked him back) */ lo = !(EVA.ready || PHN()) && !G.evanDone ? EVAN_X + 205 : 30;
   const ns = narrStop(), lo2 = ns && ns.lo != null ? Math.max(lo, Math.min(P.x, ns.lo)) : lo, lim2 = ns && ns.hi != null ? Math.min(lim, Math.max(P.x, ns.hi)) : lim;
   const nx = clamp(P.x + P.vx, lo2, lim2), moved = Math.abs(nx - P.x), f0 = pwOn() ? pwFrame() : chrFrame();
   P.x = nx; let down = false;
@@ -2556,6 +2556,7 @@ function story() {
   if (G.fam === 2 && !G.watched && P.x > WATCH_X) { G.watched = true; caption(WATCH); G.watch = 520; }      // the neighbours come out to see him run
   if (G.runZone && P.x > RUN_END) { G.runZone = false; caption(FETCH); }      // by now he is a good way off, and walks
   // build 64: the two strangers are already standing in his way when he comes; they fade in out of the dark between the containers
+  if (!loadLate.p && (P.x > LATE_X || G.evanDone || G.phGo)) loadLate();      // build 192: the level's second half, once he has met Phillip or gone on
   if (!G.obst && !G.neigh && P.x > NEIGH_X - 700 && OBS.ready && PLI.ready) { G.obst = { x: NEIGH_X + 190, mode: 'block', st: 1, al: 0, face: -1 }; G.pli = { x: NEIGH_X + 275, mode: 'block', st: 1, al: 0, face: -1 }; }
   if (!G.neigh && G.obst && P.x > NEIGH_X && G.state === 'play' && !saying()) { G.neigh = true; G.obst.mode = G.pli.mode = 'talk'; talk(NEIGH_CALL, () => offer('call', 'Out of this forsaken place.', 'Somewhere else.', '(say nothing)')); }      // build 124: "Open it.", then a long silence
   if (!G.gateSeen && P.x > GATE_STOP - 2 && (!G.tank || !G.tank.go || G.tank.gone || G.tank.ret || G.tank.a < P.x - 150)) {      /* build 145: once the tank has rolled past him */      // build 119: not until the tank that came out of the gate has gone by
@@ -3378,7 +3379,7 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   // build 163 (owner, asked whether music before it shows up would build the moment, chose the sound build-up): it is HEARD first, for
   // TANK_PRE ticks (about 3.5 s) before it rolls into the picture: its engine and tracks rise from far off on the right (panned right)
   // while the music sinks (musTick), and it bursts in at its loudest. The hearing starts TANK_HEAR past the two men's place.
-  if (!T.go && !T.ret && T.pre == null && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && G.state === 'play') T.pre = 0;
+  if (!T.go && !T.ret && T.pre == null && TANK_IM && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && G.state === 'play') T.pre = 0;      /* build 192: and only once its picture is in (it loads with the level's second half) */
   if (T.pre != null && T.pre < TANK_PRE + 40) { T.pre++; tankDrums(T); }      // (counted on a little after it sets off, for the last stroke)
   if (!T.go && !T.ret && T.pre >= TANK_PRE && G.state === 'play') {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_IM.cool.width * tankK(T) / 2)); }      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
   if (T.ret) tankRide(T);
@@ -4242,7 +4243,7 @@ function drawWorld() {
   TALKM = talkMove(E);
   if (Math.abs(G.evan.x - cam - VW / 2) < VW) { const t = G.evan.pt ? (G.evan.pt < 239 ? G.evan.pt : 212 + 27 * (.5 + .5 * Math.sin(G.t / 50))) : G.evan.idle || 0; const pa = 1 - (G.phFade || 0);
     if (pa > .01 && PHN()) { const u = G.evan.pt ? (G.evan.pt < 239 ? G.evan.pt : 120 + 119 * (.5 + .5 * Math.cos(G.t / 90))) : 0; if (!G.evan.pt) drawFrame(PHS[Math.floor(G.evan.st) % PHS.length], PHS_META, G.evan.x - cam, GY, 1, pa); else drawFrame(PHP[atTime(PHP_META, u)], PHP_META, G.evan.x - cam, GY, 1, pa); }
-    else if (pa > .01) { if (!G.evan.pt && EVS.ready) drawFrame(EVS[Math.floor(G.evan.st) % EVS_META.frames], EVS_META, G.evan.x - cam, GY, 1, pa); else drawFrame(EVA[atTime(EVA_META, t)], EVA_META, G.evan.x - cam, GY, 1, pa); } }
+    else if (pa > .01 && (EVS.ready || EVA.ready)) { if (!G.evan.pt && EVS.ready) drawFrame(EVS[Math.floor(G.evan.st) % EVS_META.frames], EVS_META, G.evan.x - cam, GY, 1, pa); else drawFrame(EVA[atTime(EVA_META, t)], EVA_META, G.evan.x - cam, GY, 1, pa); } }
   // a walker: his walking frame, with his standing pose dissolving over it when he has stopped (first the standing pose
   // comes in on top, then the walking one goes: the background never shows through him)
   const walker = (w, fr, meta, stIm, stMeta, face, a) => { const st = w.st || 0; if (st < 1) drawFrame(fr, meta, w.x - cam, GY, face, a * (st < .5 ? 1 : 2 * (1 - st))); if (st > 0) drawFrame(stIm, stMeta, w.x - cam, GY, w.face || 1, a * (st < .5 ? 2 * st : 1)); };      // build 64: a standing man may face either way
@@ -4586,7 +4587,7 @@ function drawDream(c, u, fire) {
 // THE DREAM IS A VIDEO TOO (build 21; owner: "The nuclear bomb needs an animation to make it realistic"): a photo-real dusk skyline after the
 // traced one (no Space Needle; sources/dream/skyline.png), then a video from it: the flash behind the towers at about 2 s, the fireball and
 // the cloud rising, the camera tilting up after it (sources/dream/blast.mp4, 10 s). Silent. The code-drawn dream stays as the fallback.
-const DREAMVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/dream.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=154'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
+const DREAMVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/dream.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=192'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
 const EYEVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=159';      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
 // Build 37 (owner: "animation of eyes opening didn't work", on the iPhone): Safari may not load or play a video that is not in the
 // page, and plays one only after a touch. So both videos are put in the page (hidden, 1 px), and started and stopped once from the
@@ -5048,6 +5049,16 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
     const q = new URLSearchParams(location.search); if (n > mine && q.get('v') !== String(n)) { q.set('v', n); location.replace(location.pathname + '?' + q); }
   }).catch(() => {});
 })();
+// LEVEL 1 LOADS IN TWO HALVES (build 192, owner: "how we not load whole level at beginning in regular mode (too much space) but in editor
+// mode we do"). Before the book opens: what the street and the opening need; then Phillip and the run (as before). The second half (the
+// barricade baked, its climb, the two men, the onlookers, the tank, the sentry: about 8 MB) is fetched only once he has met Phillip or
+// gone past the start (update: LATE_X), or at once for a link or jump past it; in editor mode (?edit, or kept on the device) all at once.
+const EDIT_ALL = (() => { const Q = new URLSearchParams(location.search); try { return Q.has('edit') ? Q.get('edit') !== '0' : localStorage.getItem('pp-edit') === '1'; } catch (e) { return Q.has('edit'); } })(), LATE_X = 2600;
+function loadLate() {
+  if (loadLate.p) return loadLate.p;
+  loadLate.p = Promise.all([loadPack('pilgrim-climb', CLB).catch(() => {}), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); bakeFlags(); }), loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]).catch(() => {}).then(() => { loadLate.done = true; });
+  return loadLate.p;
+}
 (async function boot() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#5d6b80'; ctx.fillRect(0, 0, VW, VH);
   await new Promise(r => setTimeout(r, 30));
@@ -5078,18 +5089,18 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
   // If it is not ready by its line he simply stands (WEEP.ready is checked there).
   // build 149 (owner: "Game is taking a while to load"): the fence climb (1.9 MB) is not waited for before the book opens; it comes a little
   // after the first pictures (fenceRun waits for it if need be); the crouch and the mount (2.3 MB) load only if the shelved tank way starts (tankWayPacks)
-  setTimeout(() => loadPack('pilgrim-climb', CLB).catch(() => {}), 5000);
-  loadPack('christian-weep', WEEP).catch(() => {}).then(() => loadPack('christian-turn', TURN)).then(() => bookLoaded('TURN')).catch(() => {}).then(nbLoad);
-  Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS), loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); bakeFlags(); }), ...['a', 'b', 'c'].map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...['a', 'b', 'c'].map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), loadPack('christian-run-plain', RUNP)]))
-    .then(() => Promise.all([loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]));
+  (EDIT_ALL ? loadPack('christian-weep', WEEP).catch(() => {}) : Promise.resolve()).then(() => loadPack('christian-turn', TURN))      /* build 192: the old figure's weeping (shown only without the 2100 traveler) in editor mode only */
+ .then(() => bookLoaded('TURN')).catch(() => {}).then(nbLoad);
+  Promise.all([loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => (EDIT_ALL || !PHN()) && Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS)]))      /* build 192: the old Evangelist only as a stand-in, or in editor mode */.then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), ...(EDIT_ALL ? ['a', 'b', 'c'] : []).map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...(EDIT_ALL ? ['a', 'b', 'c'] : []).map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), (EDIT_ALL || !PR.ready) && loadPack('christian-run-plain', RUNP)]))
+    .then(() => { if (EDIT_ALL) loadLate(); });      /* build 192: the second half only when needed (loadLate) */
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
 <script src="slough.js?v=87"></script>
-<script src="hill.js?v=662"></script>
+<script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
-<script src="moments.js?v=663"></script>
+<script src="moments.js?v=664"></script>
 <script src="keepsakes.js?v=39"></script>
 <script src="cross.js?v=661"></script>
 <script src="editor.js?v=663"></script>

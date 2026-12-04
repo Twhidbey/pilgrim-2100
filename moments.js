@@ -50,7 +50,8 @@ const MO = (() => {
     const [lv, , ps] = POINTS[i], cond = ps[j][1]; begin(lv);
     const t0 = Date.now(), poll = setInterval(() => {
       if ((G.state === 'wait' || G.state === 'title') && Date.now() - t0 < 10000) return;
-      if (lv === 1 && j >= 3 && typeof OBS !== 'undefined' && !(OBS.ready && PLI.ready) && Date.now() - t0 < 20000) return;      // build 188: the two men's pictures must be in, or a jump runs straight past where they stand
+      if (lv === 1 && j >= 2 && typeof loadLate === 'function') loadLate();      // build 192: a jump past Phillip fetches the level's second half first
+      if (lv === 1 && j >= 3 && typeof OBS !== 'undefined' && !(OBS.ready && PLI.ready && loadLate.done) && Date.now() - t0 < 20000) return;      // build 188: the two men's pictures must be in, or a jump runs straight past where they stand
       clearInterval(poll);
       // a time limit, not a tick count: the house changes rooms on real timers, so while a room waits ('wait') the page is
       // let run a moment before ticking on
