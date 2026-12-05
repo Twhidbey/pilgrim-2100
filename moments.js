@@ -9,7 +9,7 @@
 // A moment is listed for the child only once reached, so nothing is given away. Add a level's moments here when a
 // level is built or its phases change.
 const MO = (() => {
-  const lvl = () => CR.on ? 5 : RM.on ? 4 : HL.on ? 3 : SL.on ? 2 : 1;
+  const lvl = () => levelNo();      // build 229: the engine works it out in one place (levelNo in index.html)
   const text = () => { const d = document.getElementById('dlg'); return d.classList.contains('on') && !d.classList.contains('hint') ? d.querySelector('.t').textContent : ''; };
   const said = (a, i = 0) => () => { const t = text(), w = a && a[i] && a[i][1]; return !!(t && w && t.slice(0, 24) === w.slice(0, 24)); };
   const P3 = (...ps) => () => ps.includes(HL.peek().ph), P2 = (...ps) => () => ps.includes(SL.peek().ph), P5 = (...ps) => () => ps.includes(CR.peek().ph), R4 = id => () => RM.peek().room === id;
@@ -27,7 +27,7 @@ const MO = (() => {
   // watch the level as it is played: note the latest moment whose test is true
   setInterval(() => {
     if (busy || typeof G === 'undefined' || G.state === 'title' || (typeof KS !== 'undefined' && KS.paused)) return;
-    const lv = lvl(), ps = POINTS[lv - 1][2];
+    const lv = lvl(); if (!POINTS[lv - 1]) return; const ps = POINTS[lv - 1][2];      // build 229: a level that plugs in may have no moments listed yet
     if (lv !== curLv) { curLv = lv; cur = 0; }
     for (let j = ps.length - 2; j > 0; j--) { let ok = false; try { ok = ps[j][1] && ps[j][1](); } catch (e) {}
       if (ok) { cur = j; if (!(seen[lv] >= j)) { seen[lv] = j; keep(); } break; } }

@@ -37,7 +37,7 @@ const ED = (() => {
   const stage = document.getElementById('stage'), mkB = (cls, txt) => { const b = document.createElement('button'); b.className = 'edarrow ' + cls; b.textContent = txt; stage.appendChild(b); return b; };
   const bl = mkB('l', '◂'), br = mkB('r', '▸'); bl.style.display = br.style.display = 'none'; const tag = document.createElement('div'); tag.id = 'edtag'; stage.appendChild(tag);
   let n = 0, busy = false;
-  const lvl = () => CR.on ? 5 : RM.on ? 4 : HL.on ? 3 : SL.on ? 2 : 1;
+  const lvl = () => levelNo();      // build 229: the engine works it out in one place (levelNo in index.html)
   const text = () => { const d = document.getElementById('dlg'); return d.classList.contains('on') && !d.classList.contains('hint') ? d.querySelector('.t').textContent : ''; };
   const quiet = on => { try { if (typeof AC !== 'undefined' && AC && MASTER) { MASTER.gain.cancelScheduledValues(AC.currentTime); MASTER.gain.setTargetAtTime(on ? 0 : 1, AC.currentTime, on ? .005 : .25); } } catch (e) {} };
   const label = () => { tag.textContent = G.state === 'title' ? 'editor on · tap build no. 5× to turn off' : 'editor · level ' + lvl() + ' · moment ' + n; };

@@ -465,11 +465,11 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
   // the menu
   // (build 309) the auto-walk switch, shared with the contents page's line (setAuto in index.html)
   const autoLabel = () => { const b = menu.querySelector('[data-auto] b'); if (b) b.textContent = AUTOW ? '- on' : '- off'; const s = menu.querySelector('[data-snd] b'); if (s) s.textContent = muted ? '- off' : '- on'; const w = menu.querySelector('[data-words] b'); if (w) w.textContent = document.body.classList.contains('nowords') ? '- off' : '- on'; };
-  const curLv = () => CR.on ? 5 : RM.on ? 4 : HL.on ? 3 : SL.on ? 2 : 1;
+  const curLv = () => levelNo();      // build 229: the engine works it out in one place (levelNo in index.html)
   const darkOn = () => { try { return localStorage.getItem('pp-dark') === '1'; } catch (e) { return false; } };
   // the page: every level a line; under the level he is in, its moments so far as chapter lines (all of them in the editor)
   function renderMenu() {
-    const lv = curLv(), ps = MO.POINTS[lv - 1][2], all = typeof ED !== 'undefined' && ED.on, far = all ? ps.length - 2 : Math.max(MO.reached(lv), MO.here()), now = MO.here();
+    const lv = curLv(), ps = (MO.POINTS[lv - 1] || [0, 0, [['', () => false]]])[2], all = typeof ED !== 'undefined' && ED.on, far = all ? ps.length - 2 : Math.max(MO.reached(lv), MO.here()), now = MO.here();
     let h = '';
     NAMES.forEach((n, i) => { if (i >= 2) return;      // build 85: the levels not yet redone (3, 4, 5) are not offered
       h += `<button class="kl${i + 1 === lv ? ' here' : ''}" ${i + 1 === lv ? '' : `data-go="${i + 1}"`}><i>${ROMAN[i]}</i><span>${n}</span></button>`;
