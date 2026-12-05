@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 224 · Dec 5 2026</div>
+  <div id="build">build 225 · Dec 5 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -311,7 +311,7 @@ const STD_META={"ax": 101, "ground": 302, "frames": 79, "src": [0, 2, 4, 6, 8, 1
 let VW = 960; const VW0 = 960, VH = 540, GY = 440, LEVEL_W = 12000 + 960, OLD_W = 10800 + 960, PANG = OLD_W - VW, GATE = 9940 + 960;      /* build 201 (owner: "move [the barricade] a whole screen right"): +960 */      // build 96: the level reaches 1200 further, for the rail tunnel; only the train ride's camera goes there (camMax)      // build 494: 1400 longer: the run goes on past the last houses into the fields at the town's edge (FIELD2)
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const stage = document.getElementById('stage');
-let DPR = 1;
+let DPR = 1, DPR_CAP = 2;      // DPR_CAP: build 225, lowered step by step on a phone that cannot keep up (see loop)
 function fit() {
   const w = innerWidth, h = innerHeight;
   const portrait = h > w;
@@ -319,7 +319,7 @@ function fit() {
   let sw = w, sh = w * VH / VW;
   if (sh > h) { sh = h; sw = h * VW / VH; }
   stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
-  DPR = Math.min(2, (window.devicePixelRatio || 1) * sw / VW);
+  DPR = Math.min(DPR_CAP, (window.devicePixelRatio || 1) * sw / VW);
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   // BUILD 144: the title and end cards are sized by the picture, not the screen, so they never spill out of it
   // (portrait iPhone: the picture is only about 240 tall). A phone held upright gets them a little larger.
@@ -892,7 +892,7 @@ function buildScenery() {
 const SEG = [];
 function weatherSegs() {
   SEG.length = 0;
-  const W = cv.width, a = Math.round(clamp(clearAt - .32) * W), b = Math.round(clamp(clearAt + .32) * W), n = Math.ceil((b - a) / (14 * DPR));
+  const W = cv.width, a = Math.round(clamp(clearAt - .32) * W), b = Math.round(clamp(clearAt + .32) * W), n = Math.ceil((b - a) / (28 * DPR));      // build 225 (owner: "Opening walk in city still seems laggy on phone"): strips 28 wide (were 14): half the paint calls
   if (a > 0) SEG.push([0, a, 0]);
   for (let i = 0; i < n; i++) { const x0 = Math.round(a + (b - a) * i / n), x1 = Math.round(a + (b - a) * (i + 1) / n); if (x1 > x0) SEG.push([x0, x1, warm((x0 + x1) / 2 / W)]); }
   if (b < W) SEG.push([b, W, GOLD_MAX]);
@@ -908,6 +908,9 @@ function strip(src, off, q, x0, x1, alpha, y0, y1) {
 function fade(src, off, q, alphaOf, y0 = 0, y1 = VH) { for (const s of SEG) strip(src, off, q, s[0], s[1], alphaOf(s[2]), y0, y1); ctx.globalAlpha = 1; }
 // a layer in its two colours, mixed by the weather, drawn at strength A (the two alphas together cover exactly A)
 function pair(cool, warmer, off, q, A, y0 = 0, y1 = VH) {
+  // build 225: a layer drawn whole (A 1) is laid in its rain colours in ONE call across the picture, and its dawn colours over it only
+  // where the dawn reaches (alpha w): the same picture as before (the cool under the warm adds nothing where the warm is whole), far fewer calls
+  if (A > .999) { strip(cool, off, q, 0, cv.width, 1, y0, y1); for (const s of SEG) if (s[2] > .004) strip(warmer, off, q, s[0], s[1], s[2], y0, y1); ctx.globalAlpha = 1; return; }
   for (const s of SEG) { const w = s[2]; strip(warmer, off, q, s[0], s[1], A * w / (1 - A * (1 - w)), y0, y1); strip(cool, off, q, s[0], s[1], A * (1 - w), y0, y1); }
   ctx.globalAlpha = 1;
 }
@@ -4201,6 +4204,18 @@ function draw() {
   } finally { VW = VW0; DPR = dpr; G.cam = cam; OYD = 0; }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; drawItems();      // the tray stays in its corner
 }
+// the solid bodies of the street's fronts on screen, left out of the far painting (build 225); nothing when no front is in view
+function farClip(cam) {
+  if (!ROW.length || SL.on || HL.on || CR.on) return;
+  const L = LEVELS.home, p = L.par, k = p * HOUSE_K, holes = [];
+  for (const it of ROW) { const B = rowPic(it.key), M = rowMeta(it.key); if (!B) continue; const x = it.x - cam * p, w = M.w * k; if (x > VW || x + w < 0) continue; holes.push([x + 3, L.base + 3 - M.h * k + 170 * k, w - 6]); }
+  if (HOUSE) { const M = HOUSE_META, kh = L.k * HOUSE_K, [dx, , dw] = M.door.map(v => v * kh), x = doorX(cam) - dx - dw / 2, w = M.w * kh; if (x < VW && x + w > 0) holes.push([x + 3, L.base + 3 - M.h * kh + 170 * kh, w - 6]); }
+  if (!holes.length) return;
+  holes.sort((a, b) => a[0] - b[0]);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.beginPath(); ctx.rect(-10, -VH, VW + 20, 3 * VH);
+  let lastR = -1e9; for (const [x, y, w] of holes) { const x0 = Math.max(x, lastR + .5); if (x + w <= x0) continue; ctx.rect(x0 + w - (x0 - x), y, -(w - (x0 - x)), GY + 2 - y); lastR = x + w; }      // drawn the other way round: holes (no two overlap)
+  ctx.clip();
+}
 function drawWorld() {
   const cam = G.cam;
   // the weather: rain through the city, clearing toward the gate; the gold breaks through when the gate is pushed open.
@@ -4208,6 +4223,10 @@ function drawWorld() {
   // It ends with the light won only in the right-hand part of the picture (.12, was -.32 = gold from edge to edge).
   clearAt = lerp(1.02, .12, .55 * smooth(.45, 1, cam / PANG) + .45 * smooth(0, 1, G.gateOpen)) + G.gloom * .5;
   weatherSegs();
+  // build 225 (owner: "Opening walk in city still seems laggy on phone - can trim down load significantly?"): the sky and the far scenery
+  // are not painted where the street's shopfronts will stand over them (they are opaque): a clip leaves out each front's solid body
+  // (inside its edges, below its roof things). The same picture, far less painting on the city street.
+  ctx.save(); farClip(cam);
   ctx.setTransform(1, 0, 0, 1, 0, OYD); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   // sky
   const GD = Math.round((GY + 2) * DPR);
@@ -4252,6 +4271,7 @@ function drawWorld() {
     }
   }
   drawFog(false);      // (the far bank only: FOG[0] is drawn here, FOG[1] after the lane, see below)
+  ctx.restore();      // build 225: the far clip off
   ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
   // the road and everything on it
   const gcol = layerCol(1), wAt = x => warm((x - cam) / VW), on = (x, w = 0, m = 80) => x < cam + VW + m && x + w > cam - m;
@@ -4496,9 +4516,18 @@ function drawGuides() {
 }
 // the same speed on every screen: the world ticks 60 times a second however often the screen redraws
 let lastT = 0, acc = 0;
+// KEEPING UP ON A SLOW PHONE (build 225, owner: "Opening walk in city still seems laggy on phone"): while he is out in a level, if
+// the frames have come slower than about 40 a second for a second and a half together, the picture is drawn at a lower resolution
+// (DPR_CAP down a quarter, never below 1.25; the soft painted scenery hides it); a phone that keeps up keeps full sharpness
+const SLOW = { n: 0, ema: 16.7 };
+function keepUp(dt) {
+  if (G.state === 'title' || G.dreaming || document.hidden || dt > 1000) return; dt = Math.min(dt, 200);
+  SLOW.ema += (dt - SLOW.ema) * .08;
+  if (SLOW.ema > 25) { if ((SLOW.n += dt) > 1500 && DPR_CAP > 1.3) { DPR_CAP = Math.max(1.25, DPR_CAP - .25); SLOW.n = 0; SLOW.ema = 16.7; fit(); } } else SLOW.n = Math.max(0, SLOW.n - 2 * dt);      // SLOW.n: ms of slow frames
+}
 function loop(ts) {
   if (KS.paused) { lastT = ts; acc = 0; requestAnimationFrame(loop); return; }      // the pause menu, the book or the roll is open (keepsakes.js)
-  acc += Math.min(100, ts - lastT); lastT = ts; STEPS = 0;
+  keepUp(ts - lastT); acc += Math.min(100, ts - lastT); lastT = ts; STEPS = 0;
   while (acc >= 16.6 && STEPS < 5) { update(); acc -= 16.667; STEPS++; }
   if (STEPS) CR.on ? CR.draw() : RM.on ? RM.draw() : HL.on || HL.show ? HL.draw() : SL.on || SL.show ? SL.draw() : draw();
   requestAnimationFrame(loop);
