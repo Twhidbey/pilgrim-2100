@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 226 · Dec 5 2026</div>
+  <div id="build">build 227 · Dec 5 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4884,7 +4884,7 @@ function ferryAt(v) {      /* build 221 (owner: "maybe it doesn't get driven off
   if (v > 7.6) return null; const FLASH = 1.08;      /* on till the white has covered all */
   const wash = v < FLASH ? 0 : v < 1.25 ? (v - FLASH) / .17 : v < 2.1 ? 1 : v < 2.7 ? 1 - (v - 2.1) / .6 : 0;
   // the dust wall's front at the water (frame x), measured on the video's frames: 210 at 2.8 s, 150 at 3.05, 120 at 3.2, 90 at 3.35; the ferry fades into it as it is covered
-  const front = v < 4.8 ? null : 360 - 480 * (v - 5), cover = front == null ? 0 : clamp((210 - front) / 90);      /* build 226 (owner: "The dust reaches it at a much later point ... the dust cloud part that reaches it comes more from the center of the screen"): the low surge across the WATER, measured on the frames at the ferry's height: its front at 360 frame px at 5.0 s, 120 at 5.5 s (rolling out from the middle), so it takes the ferry 5.3 to 5.5 s (builds 221 to 224 used the tall wall's front on the far shore, two seconds sooner) */      /* build 222 (owner: "disappeared before cloud got there"): it fades only as the front crosses it (170 to 95; was 150 to 90) */
+  const front = v < 5.3 ? null : 360 - 480 * (v - 5.5), cover = front == null ? 0 : clamp((210 - front) / 90);      /* build 227 (owner: "Even later"): half a second later again: it takes the ferry about 5.8 to 6.0 s, just before the white (from 6.4 s) */      /* build 226 (owner: "The dust reaches it at a much later point ... the dust cloud part that reaches it comes more from the center of the screen"): the low surge across the WATER, measured on the frames at the ferry's height: its front at 360 frame px at 5.0 s, 120 at 5.5 s (rolling out from the middle), so it takes the ferry 5.3 to 5.5 s (builds 221 to 224 used the tall wall's front on the far shore, two seconds sooner) */      /* build 222 (owner: "disappeared before cloud got there"): it fades only as the front crosses it (170 to 95; was 150 to 90) */
   return { a: (1 - .75 * wash) * (1 - cover), lit: v < FLASH ? 1 : 0, dark: .85 * clamp((v - 2.6) / .4),      /* build 224: only once the water itself has darkened (2.6 to 3 s), so it is never a black shape on pale water */ dx: 0, dy: v > 2.6 ? 1.2 * Math.sin((v - 2.6) * 30) : 0, rot: 0, front: front == null ? null : front + 10 };
 }
 // BUILD 217 (owner: "Walking on street right after eyes open, iPhone upright, today, slow response"): once the opening is over nothing of it is
