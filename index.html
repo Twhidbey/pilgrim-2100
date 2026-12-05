@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 219 · Dec 5 2026</div>
+  <div id="build">build 220 · Dec 5 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4835,12 +4835,12 @@ function dreamFerry(c, dv, t, ox, oy, sc, fs) {
       c.fillStyle = `rgba(255,200,130,${(.14 * on * fs.lit).toFixed(3)})`; c.beginPath(); c.ellipse(x, Y(wl + .075 * Lf), r * .8, r * 1.8, 0, 0, 7); c.fill(); } } }
 }
 // where the ferry is at video second v (negative before the video plays): calm till the flash (1.08 s); at the flash its lights go out and the
-// white all but swallows it (as it does everything); the water heaves under it as the surge comes (2.6 s); the surge takes it at 2.95 s, its
-// stern lifting, and drives it left out of the picture, faster and faster (gone by about 3.5 s)
+// white all but swallows it (as it does everything); the water heaves under it as the surge comes (2.6 s); the surge takes it at 2.95 s and
+// drives it left, level on the water, out of the picture, faster and faster (gone by about 3.5 s)
 function ferryAt(v) {
   if (v > 4.2) return null; const FLASH = 1.08, s = Math.max(0, v - 2.95);
   const wash = v < FLASH ? 0 : v < 1.25 ? (v - FLASH) / .17 : v < 2.1 ? 1 : v < 2.7 ? 1 - (v - 2.1) / .6 : 0;
-  return { a: 1 - .75 * wash, lit: v < FLASH ? 1 : 0, dark: clamp((v - 2.2) / .5),      /* a dark shape against the fire from 2.2 s, as the white goes */ dx: -(70 * s + 1100 * s * s), dy: -18 * s + (v > 2.6 && v < 2.95 ? 1.5 * Math.sin((v - 2.6) * 30) : 0), rot: -.35 * Math.min(1, s * 2) };
+  return { a: 1 - .75 * wash, lit: v < FLASH ? 1 : 0, dark: clamp((v - 2.2) / .5),      /* a dark shape against the fire from 2.2 s, as the white goes */ dx: -(70 * s + 1100 * s * s), dy: v > 2.6 ? 1.5 * Math.sin((v - 2.6) * 30) : 0, rot: 0 };      /* build 220 (owner: "it shouldn't tilt like that - that's unrealistic"): level on the water, only the heave; no tilt, no lift */
 }
 // BUILD 217 (owner: "Walking on street right after eyes open, iPhone upright, today, slow response"): once the opening is over nothing of it is
 // shown again in this page's life (later picks of the city go in quickly), so what it held is let go: both videos unloaded (their decoders and
