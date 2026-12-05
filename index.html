@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 223 · Dec 5 2026</div>
+  <div id="build">build 224 · Dec 5 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4832,11 +4832,11 @@ function dreamFerry(c, dv, t, ox, oy, sc, fs) {
       const band = (h, hh, u0, u1, col, gaps) => { const R = rng(77 + h * 1000); let u = u0; while (u < u1 - .005) { const len = .03 + R() * .08, e = Math.min(u1, u + len);
         if (!gaps || R() < .85) { const [a1, b1] = P(u, h), [a2] = P(e, h); g.fillStyle = col; g.fillRect(a1, b1, a2 - a1, Math.max(.7, hh * Lf * q)); } u = e + .004 + R() * .01; } };
       band(.047, .008, .1, .9, 'rgba(58,64,74,.85)', false);      // the lower row, dark
-      const FD = mk(FW, FH), gd = FD.getContext('2d'); gd.drawImage(FC, 0, 0); gd.globalCompositeOperation = 'source-in'; gd.fillStyle = 'rgb(46,40,38)'; gd.fillRect(0, 0, FW, FH);      // build 219: its silhouette, for after the flash (lit from behind by the fire, it is dark toward us)
+      const FD = mk(FW, FH), gd = FD.getContext('2d'); gd.drawImage(FC, 0, 0); gd.globalCompositeOperation = 'source-in'; gd.fillStyle = 'rgb(50,45,44)';      /* build 224 (owner: "Boat looks black"): a dark grey a step below the darkened water (about 75 there), not black (was 46, 40, 38, at full strength) */ gd.fillRect(0, 0, FW, FH);      // build 219: its silhouette, for after the flash (lit from behind by the fire, it is dark toward us)
       DL.ferry = { FC, FD, FW, FH, w0 };
     }
     const { FC, FD, FW, FH, w0 } = DL.ferry, pcx = X(fx + Lf / 2), pcy = Y(wl); c.save(); c.translate(pcx, pcy); c.rotate(fs.rot); c.imageSmoothingEnabled = true; const fdraw = (im, a2) => { if (a2 <= 0) return; c.globalAlpha = a2; c.drawImage(im, X(fx - 2 / q) - pcx, Y(wl - w0 / q) - pcy, FW / q * k, FH / q * k); }; 
-    fdraw(FC, .8 * fs.a * (1 - fs.dark)); fdraw(FD, .8 * fs.a * fs.dark); c.restore(); c.globalAlpha = 1;      /* build 221: .8 (was .95), sitting in the scene's haze */
+    fdraw(FC, .8 * fs.a * (1 - fs.dark)); fdraw(FD, .95 * fs.a * fs.dark); c.restore(); c.globalAlpha = 1;      /* build 221: .8 (was .95), sitting in the scene's haze */
     // build 221: the dust rolls over it from the right as the wall's front passes (soft billows of the video's own dust grey, rising into the wall behind)
     if (fs.front != null) for (let i = 0; i < 9; i++) { const u = i / 8, bx = fx - .25 * Lf + u * 1.5 * Lf, by = wl - (.12 + .3 * ((i * 5) % 3) / 2) * Lf, ai = clamp((bx + 40 - fs.front) / 50) * .42;
       if (ai <= 0) continue; const x = X(bx), y = Y(by), rr = (.32 + .16 * ((i * 7) % 3) / 2) * Lf * k, g = c.createRadialGradient(x, y, 0, x, y, rr);
@@ -4855,8 +4855,8 @@ function ferryAt(v) {      /* build 221 (owner: "maybe it doesn't get driven off
   if (v > 7.6) return null; const FLASH = 1.08;      /* on till the white has covered all */
   const wash = v < FLASH ? 0 : v < 1.25 ? (v - FLASH) / .17 : v < 2.1 ? 1 : v < 2.7 ? 1 - (v - 2.1) / .6 : 0;
   // the dust wall's front at the water (frame x), measured on the video's frames: 210 at 2.8 s, 150 at 3.05, 120 at 3.2, 90 at 3.35; the ferry fades into it as it is covered
-  const front = v < 2.5 ? null : 210 - 240 * (v - 2.8), cover = front == null ? 0 : clamp((150 - front) / 60);
-  return { a: (1 - .75 * wash) * (1 - cover), lit: v < FLASH ? 1 : 0, dark: clamp((v - 2.2) / .5), dx: 0, dy: v > 2.6 ? 1.2 * Math.sin((v - 2.6) * 30) : 0, rot: 0, front: front == null ? null : front + 10 };
+  const front = v < 2.5 ? null : 210 - 240 * (v - 2.8), cover = front == null ? 0 : clamp((170 - front) / 75);      /* build 222 (owner: "disappeared before cloud got there"): it fades only as the front crosses it (170 to 95; was 150 to 90) */
+  return { a: (1 - .75 * wash) * (1 - cover), lit: v < FLASH ? 1 : 0, dark: .85 * clamp((v - 2.6) / .4),      /* build 224: only once the water itself has darkened (2.6 to 3 s), so it is never a black shape on pale water */ dx: 0, dy: v > 2.6 ? 1.2 * Math.sin((v - 2.6) * 30) : 0, rot: 0, front: front == null ? null : front + 10 };
 }
 // BUILD 217 (owner: "Walking on street right after eyes open, iPhone upright, today, slow response"): once the opening is over nothing of it is
 // shown again in this page's life (later picks of the city go in quickly), so what it held is let go: both videos unloaded (their decoders and
@@ -4931,7 +4931,7 @@ function wakeEyes(then) {
         const ax = X0 + (BW - vw * sc1) / 2 + ZA[0] * sc1, ay = Y0 + (BH - vh * sc1) / 2 + ZA[1] * sc1, sc = sc1 * z;
         c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc);
         if (t < fl + 400) dreamLife(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350));
-        { const fs = ferryAt((t - VH) / 1000 * RATE); if (fs) dreamFerry(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, fs); } }      // build 219: the ferry, on past the flash
+        { const fs = ferryAt(dvOn ? dv.currentTime : (t - VH) / 1000 * RATE); if (fs) dreamFerry(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, fs); } }      // build 219: the ferry, on past the flash; build 222: on the video's own clock once it plays (a phone can start it a beat late, and the ferry went before the dust came)
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
       const vt = (t - VH) / 1000 * RATE, white = vt < VW0 ? 0 : vt < VW1 ? ease((vt - VW0) / (VW1 - VW0)) : 1;
