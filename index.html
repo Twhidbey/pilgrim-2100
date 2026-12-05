@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 221 · Dec 5 2026</div>
+  <div id="build">build 222 · Dec 5 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -753,6 +753,12 @@ function buildScenery() {
       const roll = clamp(nz(x + 999, w * .55, 4, .5) * 1.7 * .5 + .5);
       return Math.pow(r, sharp) * .68 + roll * .32 + fine(x, 46, 3, .5) * .022;
     };
+    // build 222 (owner: "redraw rainier blown out - no need for lava - just cone"; Rainier blew in 2075): like Mt. St. Helens after 1980, its
+    // top gone: the cone is cut off low into a broad crater, its left rim higher, the right side breached and lower, the floor a shallow
+    // dip between, the rims a little ragged. u runs -1..1 across the mountain; the height is a share of the old summit's
+    const rainierRim = u => { const c = .02, w = .22, L = .66, R = .55, F = .38, rough = .012 * Math.sin(u * 61) + .008 * Math.sin(u * 137 + 1);
+      if (u <= c - w) return L + rough; if (u >= c + w) return R + rough;
+      const t = (u - c) / w, rim = t < 0 ? L : R; return F + (rim - F) * Math.pow(Math.abs(t), 2.6) + rough * .6; };
     const gy = x => {
       if (first) return base - 14 - amp * range(x, 820, 1.7);
       // rolling hills: broad rounded tops, wide valleys, and a rough edge where woods grow on the skyline
@@ -764,7 +770,7 @@ function buildScenery() {
       return base - amp * v * cityFlat - woods * cityFlat * (1 - portK(x)) - lift * (62 + 26 * v);
     };
     L = { d, par, W, base, s, gy, field, shapes: [], wins: [], dwins: [], steeples: [], trees: [] };
-    if (first) { const rx = 300, rw = 420, rh = 158; poly([[rx - rw, VH + 20], [rx - rw, base - 10], ...Array.from({ length: 81 }, (_, k) => { k /= 2; const u = k / 20 - 1, a = Math.min(1, Math.sqrt(u * u + .006) - .077); return [rx + u * rw, base - 10 - rh * Math.pow(1 - a, 1.9) / Math.pow(1 - (Math.sqrt(.006) - .077), 1.9)]; }), [rx + rw, base - 10], [rx + rw, VH + 20]]); }      // build 13: a great lone volcano far off, in the manner of Mount Rainier (the burning mountain to come)
+    if (first) { const rx = 300, rw = 420, rh = 158; poly([[rx - rw, VH + 20], [rx - rw, base - 10], ...Array.from({ length: 161 }, (_, k) => { k /= 4; const u = k / 20 - 1, a = Math.min(1, Math.sqrt(u * u + .006) - .077); return [rx + u * rw, base - 10 - rh * Math.min(Math.pow(1 - a, 1.9) / Math.pow(1 - (Math.sqrt(.006) - .077), 1.9), rainierRim(u))]; }), [rx + rw, base - 10], [rx + rw, VH + 20]]); }      // build 13: a great lone volcano far off, Mount Rainier; build 222: blown out (it blew in 2075), see rainierRim
     if (first) { const bp = [[-30, VH + 20]]; for (let x = -30; x <= W + 6; x += 2.5) bp.push([x, base - 34 - amp * 1.25 * range(x * .8 + 4321, 1000, 1.5)]); bp.push([W + 6, VH + 20]); poly(bp); L.back = L.shapes.pop(); }
     const hp = [[-30, VH + 20]]; for (let x = -30; x <= W + 6; x += 2.5) hp.push([x, gy(x)]); hp.push([W + 6, VH + 20]);
     poly(hp);
