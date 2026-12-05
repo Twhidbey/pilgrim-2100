@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 227 · Dec 5 2026</div>
+  <div id="build">build 228 · Dec 5 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3034,21 +3034,21 @@ const sh2 = (v, T) => [v[0], v[1] + T, v[2], v[3]];
 // fronts a block behind his street, at the same true sizes but further off (p .36: smaller, slower, paler, softer), so their windows
 // read small because they are far. Quiet: no lit windows, doors shut. Seen over the low fronts and between them; none by the underpass.
 const ROAD_LIFT = .4;
-const BACK_P = .34, BACK_DEPTH = .2, BACK_DETAIL = .22, BROW = [];
+const BACK_P = .34, BACK_M = .66, BACK_DEPTH = .2, BACK_DETAIL = .22, BROW = [];      // build 228 (owner: "the secondary layer slides along in a weird way"): drawn at the size of p .34 but moving at .66, close to the near row's .78, since it stands on the same ground
 const BACK_KINDS = [['b', { ...STREET.b, floors: 2, esc: false }, 980], ['h', { ...STREET.h, floors: 1, bracket: 0 }, 760], ['b', { ...STREET.b, floors: 1, esc: false, arch: false, pil: false, brick: '#8a8a8a', roof: 'step' }, 620], ['h', { ...STREET.h, floors: 3, pairs: false, bracket: 0, roof: 'tank' }, 700]];      // low, with one taller among them
 function bakeBack() {
   BROW.length = 0; BROW.pics = BACK_KINDS.map(([key, F, w]) => bakeTint(streetFront(key, { F, M: { w, h: 300, door: [w * .38, 154, 87, 146], wins: [] } }), BACK_DEPTH, BACK_DETAIL));
   BROW.ws = BACK_KINDS.map(([, , w]) => w); const R = rng(4242);
-  let a = lineUp(2450, BACK_P); const end = lineUp(5750, BACK_P);      // its left end always hidden behind the near row (never over the underpass's embankment), clear of the port
+  let a = lineUp(2450, BACK_M); const end = lineUp(5750, BACK_M);      // its left end always hidden behind the near row (never over the underpass's embankment), clear of the port
   for (let i = 0; a < end; i++) { const n = (i * 3 + (R() < .3 ? 1 : 0)) % BACK_KINDS.length, w = BROW.ws[n]; BROW.push({ n, x: a, flip: R() < .5 }); a += w * BACK_P + (R() < .45 ? 4 + R() * 10 : 40 + R() * 90); }      // some fronts side by side, then sky between
 }
 function drawBackRow(cam) {
   if (!BROW.pics) return;
-  const p = BACK_P, base = LEVELS.home.base - 4, c = ctx;      // build 186 (owner: "the layer back of building is floating. base of buildings needs to hit ground about the same height as the front layer"): it stands on the lane's ground, just behind the near row's foot
-  { const vis = BROW.filter(it => { const w = BROW.pics[it.n].cool.width * p, x = it.x - cam * p; return x < VW + 20 && x + w > -20; });      // build 187 (owner: "a thin blue line under that second level of shops ... make a ground layer at that level"): the lane's ground carried up under their feet
-    if (vis.length) { const x0 = Math.max(-20, Math.min(...vis.map(it => it.x - cam * p)) - 30), x1 = Math.min(VW + 20, Math.max(...vis.map(it => it.x - cam * p + BROW.pics[it.n].cool.width * p)) + 30); c.fillStyle = hGrad(c, ...layerCol(.93)); c.fillRect(x0, base - 5, x1 - x0, LEVELS.home.base - base + 7); } }
+  const p = BACK_P, m = BACK_M, base = LEVELS.home.base - 4, c = ctx;      // build 186 (owner: "the layer back of building is floating. base of buildings needs to hit ground about the same height as the front layer"): it stands on the lane's ground, just behind the near row's foot
+  { const vis = BROW.filter(it => { const w = BROW.pics[it.n].cool.width * p, x = it.x - cam * m; return x < VW + 20 && x + w > -20; });      // build 187 (owner: "a thin blue line under that second level of shops ... make a ground layer at that level"): the lane's ground carried up under their feet
+    if (vis.length) { const x0 = Math.max(-20, Math.min(...vis.map(it => it.x - cam * m)) - 30), x1 = Math.min(VW + 20, Math.max(...vis.map(it => it.x - cam * m + BROW.pics[it.n].cool.width * p)) + 30); c.fillStyle = hGrad(c, ...layerCol(.93)); c.fillRect(x0, base - 5, x1 - x0, LEVELS.home.base - base + 7); } }
   for (const it of BROW) {
-    const B = BROW.pics[it.n], w = B.cool.width * p, h = B.cool.height * p, x = it.x - cam * p, y = base + 3 - h; if (x > VW + 20 || x + w < -20) continue;
+    const B = BROW.pics[it.n], w = B.cool.width * p, h = B.cool.height * p, x = it.x - cam * m, y = base + 3 - h; if (x > VW + 20 || x + w < -20) continue;
     const wm = warm((x + w / 2) / VW);
     c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
     c.drawImage(B.cool, 0, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, 0, y, w, h); c.globalAlpha = 1; }
@@ -3309,7 +3309,7 @@ function droneTick() {
   else if (D.ph === 'out') { const u = D.t / 190; D.rx = 18 + 900 * u * u; D.ry = -350 - 110 * u; if (u >= 1) { D.ph = 'gone'; droneSound(0); return; } }
   D.vx = D.rx - rx0;
   D.f += ((D.ph === 'out' && D.t > 25 ? 1 : -1) - D.f) * .06;      // it faces him, then turns away to leave
-  const near = 1 - smooth(120, 900, Math.abs(D.rx)); droneSound(.13 * near, 1 + Math.min(.25, Math.abs(D.vx) * .03));
+  const near = 1 - smooth(120, 900, Math.abs(D.rx)); droneSound(.05 * near,      /* build 228: was .13 (owner: "drone is too loud. Half as loud or less") */ 1 + Math.min(.25, Math.abs(D.vx) * .03));
 }
 function drawDrone(cam) {
   const D = G.drone; if (!D || D.ph === 'gone') return;
