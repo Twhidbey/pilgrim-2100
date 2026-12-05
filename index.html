@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 220 · Dec 5 2026</div>
+  <div id="build">build 221 · Dec 5 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4808,7 +4808,7 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
 function dreamFerry(c, dv, t, ox, oy, sc, fs) {
   if (!dv.videoWidth) return; const W = dv.videoWidth, H = dv.videoHeight, k = sc, X = x => ox + x * k, Y = y => oy + y * k;
   // a ferry crosses the bay in front of the city, slowly, left to right, its passenger decks lit; its reflection below it
-  { const Lf = 68, fx = W * .1 + t / 1000 * 1.8 + fs.dx,      /* build 219 (owner: "the ferry should be more to the left in the 'white' water"): from .1 of the frame (was .24), low in the pale water (wl .885, was .838) */      /* build 214 (owner: "ferry moves too fast"): 1.8 frame px a second, was 5 */ wl = H * .885 + fs.dy, q = .38, UP = .24, DN = .22;      /* build 211 (owner: "ok make it blurry and twice as large"): 68 long, baked small (q .38) so it comes up soft */      /* build 208 (owner: "make it about 1/4 as large"): 34 long, so far off, slower across the frame and nearer the far shore; baked a little over full size to keep its shape */      /* build 205 (owner: "make the ferry a little smaller"): was 180 long */
+  { const Lf = 68, fx = W * .1 + t / 1000 * 1.8 + fs.dx,      /* build 219 (owner: "the ferry should be more to the left in the 'white' water"): from .1 of the frame (was .24), low in the pale water (wl .885, was .838) */      /* build 214 (owner: "ferry moves too fast"): 1.8 frame px a second, was 5 */ wl = H * .852 + fs.dy,      /* build 221 (owner: "further away from viewer in water and more integrated into scene"): nearer the far shore (was .885) */ q = .38, UP = .24, DN = .22;      /* build 211 (owner: "ok make it blurry and twice as large"): 68 long, baked small (q .38) so it comes up soft */      /* build 208 (owner: "make it about 1/4 as large"): 34 long, so far off, slower across the frame and nearer the far shore; baked a little over full size to keep its shape */      /* build 205 (owner: "make the ferry a little smaller"): was 180 long */
     if (!DL.ferry) {      // baked once, small (q of the frame's size) so it comes up as soft as the washed video round it
       const FW = Math.ceil(Lf * q) + 4, FH = Math.ceil((UP + DN) * Lf * q) + 4, FC = mk(FW, FH), g = FC.getContext('2d'), x0 = 2, w0 = 2 + UP * Lf * q, P = (u, h) => [x0 + u * Lf * q, w0 - h * Lf * q];
       const prof = [[0, .016], [.04, .022], [.055, .045], [.075, .081], [.14, .081], [.14, .11], [.13, .118], [.135, .14], [.2, .14], [.205, .152], [.27, .152], [.27, .132], [.45, .132], [.462, .18], [.538, .18], [.55, .132], [.73, .132], [.73, .152], [.795, .152], [.8, .14], [.865, .14], [.87, .118], [.86, .11], [.86, .081], [.925, .081], [.945, .045], [.96, .022], [1, .016]];
@@ -4826,7 +4826,12 @@ function dreamFerry(c, dv, t, ox, oy, sc, fs) {
       const FD = mk(FW, FH), gd = FD.getContext('2d'); gd.drawImage(FC, 0, 0); gd.globalCompositeOperation = 'source-in'; gd.fillStyle = 'rgb(46,40,38)'; gd.fillRect(0, 0, FW, FH);      // build 219: its silhouette, for after the flash (lit from behind by the fire, it is dark toward us)
       DL.ferry = { FC, FD, FW, FH, w0 };
     }
-    const { FC, FD, FW, FH, w0 } = DL.ferry, pcx = X(fx + Lf / 2), pcy = Y(wl); c.save(); c.translate(pcx, pcy); c.rotate(fs.rot); c.imageSmoothingEnabled = true; const fdraw = (im, a2) => { if (a2 <= 0) return; c.globalAlpha = a2; c.drawImage(im, X(fx - 2 / q) - pcx, Y(wl - w0 / q) - pcy, FW / q * k, FH / q * k); }; fdraw(FC, .95 * fs.a * (1 - fs.dark)); fdraw(FD, .95 * fs.a * fs.dark); c.restore(); c.globalAlpha = 1;      /* turned about its waterline's middle as the blast takes it */
+    const { FC, FD, FW, FH, w0 } = DL.ferry, pcx = X(fx + Lf / 2), pcy = Y(wl); c.save(); c.translate(pcx, pcy); c.rotate(fs.rot); c.imageSmoothingEnabled = true; const fdraw = (im, a2) => { if (a2 <= 0) return; c.globalAlpha = a2; c.drawImage(im, X(fx - 2 / q) - pcx, Y(wl - w0 / q) - pcy, FW / q * k, FH / q * k); }; 
+    fdraw(FC, .8 * fs.a * (1 - fs.dark)); fdraw(FD, .8 * fs.a * fs.dark); c.restore(); c.globalAlpha = 1;      /* build 221: .8 (was .95), sitting in the scene's haze */
+    // build 221: the dust rolls over it from the right as the wall's front passes (soft billows of the video's own dust grey, rising into the wall behind)
+    if (fs.front != null) for (let i = 0; i < 9; i++) { const u = i / 8, bx = fx - .25 * Lf + u * 1.5 * Lf, by = wl - (.12 + .3 * ((i * 5) % 3) / 2) * Lf, ai = clamp((bx + 40 - fs.front) / 50) * .42;
+      if (ai <= 0) continue; const x = X(bx), y = Y(by), rr = (.32 + .16 * ((i * 7) % 3) / 2) * Lf * k, g = c.createRadialGradient(x, y, 0, x, y, rr);
+      g.addColorStop(0, `rgba(96,89,83,${ai.toFixed(3)})`); g.addColorStop(.5, `rgba(96,89,83,${(ai * .55).toFixed(3)})`); g.addColorStop(1, 'rgba(96,89,83,0)');      /* the wall's own lighter brown-grey, thin */ c.fillStyle = g; c.fillRect(x - rr, y - rr, 2 * rr, 2 * rr); }      /* turned about its waterline's middle as the blast takes it */
     // the top row of windows, lit: small round points of warm light, one to a window, a few cabins dark (owner, build 206: "the top row
     // should be just dots of yellow (not rectangular or boxy"); each with a faint point of its light in the water
     { const R = rng(91), r = Math.max(.5, .3 * k); for (let u = .14; u < .87; u += .05) { const ph = R() * 6.28, per = 1.4 + R() * 2.2, b = .5 + .5 * Math.sin(t / 1000 * 6.283 / per + ph), on = b * b * (3 - 2 * b);      /* build 208 (owner: "fade the lights a little but make them blink"): each window slowly on and off in its own time, dimmer */
@@ -4835,12 +4840,14 @@ function dreamFerry(c, dv, t, ox, oy, sc, fs) {
       c.fillStyle = `rgba(255,200,130,${(.14 * on * fs.lit).toFixed(3)})`; c.beginPath(); c.ellipse(x, Y(wl + .075 * Lf), r * .8, r * 1.8, 0, 0, 7); c.fill(); } } }
 }
 // where the ferry is at video second v (negative before the video plays): calm till the flash (1.08 s); at the flash its lights go out and the
-// white all but swallows it (as it does everything); the water heaves under it as the surge comes (2.6 s); the surge takes it at 2.95 s and
-// drives it left, level on the water, out of the picture, faster and faster (gone by about 3.5 s)
-function ferryAt(v) {
-  if (v > 4.2) return null; const FLASH = 1.08, s = Math.max(0, v - 2.95);
+// white all but swallows it (as it does everything); the water heaves under it as the surge comes (2.6 s); the dust wall rolls over it
+// from the right (build 221; builds 219 and 220 drove it out of the picture: do not bring back)
+function ferryAt(v) {      /* build 221 (owner: "maybe it doesn't get driven off screen but envenloped in dust"): it stays where it is; the dust wall rolls over it from the right */
+  if (v > 7.6) return null; const FLASH = 1.08;      /* on till the white has covered all */
   const wash = v < FLASH ? 0 : v < 1.25 ? (v - FLASH) / .17 : v < 2.1 ? 1 : v < 2.7 ? 1 - (v - 2.1) / .6 : 0;
-  return { a: 1 - .75 * wash, lit: v < FLASH ? 1 : 0, dark: clamp((v - 2.2) / .5),      /* a dark shape against the fire from 2.2 s, as the white goes */ dx: -(70 * s + 1100 * s * s), dy: v > 2.6 ? 1.5 * Math.sin((v - 2.6) * 30) : 0, rot: 0 };      /* build 220 (owner: "it shouldn't tilt like that - that's unrealistic"): level on the water, only the heave; no tilt, no lift */
+  // the dust wall's front at the water (frame x), measured on the video's frames: 210 at 2.8 s, 150 at 3.05, 120 at 3.2, 90 at 3.35; the ferry fades into it as it is covered
+  const front = v < 2.5 ? null : 210 - 240 * (v - 2.8), cover = front == null ? 0 : clamp((150 - front) / 60);
+  return { a: (1 - .75 * wash) * (1 - cover), lit: v < FLASH ? 1 : 0, dark: clamp((v - 2.2) / .5), dx: 0, dy: v > 2.6 ? 1.2 * Math.sin((v - 2.6) * 30) : 0, rot: 0, front: front == null ? null : front + 10 };
 }
 // BUILD 217 (owner: "Walking on street right after eyes open, iPhone upright, today, slow response"): once the opening is over nothing of it is
 // shown again in this page's life (later picks of the city go in quickly), so what it held is let go: both videos unloaded (their decoders and
