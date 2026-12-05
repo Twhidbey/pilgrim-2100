@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 218 · Dec 4 2026</div>
+  <div id="build">build 219 · Dec 5 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4793,8 +4793,22 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
   // sources/dream/ferry-reference.png, used only for its proportions):
   // the dusk deepens a little while the windows come on
   { const e = clamp(t / 6000); c.fillStyle = `rgba(6,10,24,${(.2 * e * e * (3 - 2 * e) * al).toFixed(3)})`; } c.fillRect(ox, oy, W * k, H * k);
+  // the ferry: drawn by dreamFerry() from wakeEyes, so it lives on past the flash (build 219)
+  // a slow red light on the tallest tower, about once in two seconds
+  if (DL.top.y < H) { const ph = (t % 2000) / 2000, u = (ph < .2 ? Math.sin(ph / .2 * Math.PI) : 0) * al, x = X(DL.top.x), y = Y(DL.top.y - 2), r = 5 * k;
+    if (u > 0) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,60,40,${.95 * u})`); g.addColorStop(.3, `rgba(255,40,30,${.4 * u})`); g.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }
+  // the windows come on one by one, softly (each over a third of a second), and stay till the flash
+  for (const p of DL.L) { const u = clamp((t - p.on) / 350) * al; if (u <= 0) continue; const x = X(p.x), y = Y(p.y), r = 3.2 * k, g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,214,150,${.85 * u})`); g.addColorStop(.35, `rgba(255,190,120,${.35 * u})`); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  // build 215 (owner: "remove birds"): the three far gulls of build 202 are gone (do not bring back)
+}
+// BUILD 219 (owner: "the ferry should be more to the left in the 'white' water and when the bomb hits, it shouldn't disappear but be boosted
+// out of the shot by the blast waves"): the ferry, drawn in the dream video's own placing (ox, oy, sc) from the calm until it is gone. fs: its
+// state at this moment (ferryAt): a its strength, dx dy its push in frame pixels, rot its tilt, lit its windows.
+function dreamFerry(c, dv, t, ox, oy, sc, fs) {
+  if (!dv.videoWidth) return; const W = dv.videoWidth, H = dv.videoHeight, k = sc, X = x => ox + x * k, Y = y => oy + y * k;
   // a ferry crosses the bay in front of the city, slowly, left to right, its passenger decks lit; its reflection below it
-  { const Lf = 68, fx = W * .24 + t / 1000 * 1.8,      /* build 214 (owner: "ferry moves too fast"): 1.8 frame px a second, was 5 */ wl = H * .838, q = .38, UP = .24, DN = .22;      /* build 211 (owner: "ok make it blurry and twice as large"): 68 long, baked small (q .38) so it comes up soft */      /* build 208 (owner: "make it about 1/4 as large"): 34 long, so far off, slower across the frame and nearer the far shore; baked a little over full size to keep its shape */      /* build 205 (owner: "make the ferry a little smaller"): was 180 long */
+  { const Lf = 68, fx = W * .1 + t / 1000 * 1.8 + fs.dx,      /* build 219 (owner: "the ferry should be more to the left in the 'white' water"): from .1 of the frame (was .24), low in the pale water (wl .885, was .838) */      /* build 214 (owner: "ferry moves too fast"): 1.8 frame px a second, was 5 */ wl = H * .885 + fs.dy, q = .38, UP = .24, DN = .22;      /* build 211 (owner: "ok make it blurry and twice as large"): 68 long, baked small (q .38) so it comes up soft */      /* build 208 (owner: "make it about 1/4 as large"): 34 long, so far off, slower across the frame and nearer the far shore; baked a little over full size to keep its shape */      /* build 205 (owner: "make the ferry a little smaller"): was 180 long */
     if (!DL.ferry) {      // baked once, small (q of the frame's size) so it comes up as soft as the washed video round it
       const FW = Math.ceil(Lf * q) + 4, FH = Math.ceil((UP + DN) * Lf * q) + 4, FC = mk(FW, FH), g = FC.getContext('2d'), x0 = 2, w0 = 2 + UP * Lf * q, P = (u, h) => [x0 + u * Lf * q, w0 - h * Lf * q];
       const prof = [[0, .016], [.04, .022], [.055, .045], [.075, .081], [.14, .081], [.14, .11], [.13, .118], [.135, .14], [.2, .14], [.205, .152], [.27, .152], [.27, .132], [.45, .132], [.462, .18], [.538, .18], [.55, .132], [.73, .132], [.73, .152], [.795, .152], [.8, .14], [.865, .14], [.87, .118], [.86, .11], [.86, .081], [.925, .081], [.945, .045], [.96, .022], [1, .016]];
@@ -4809,22 +4823,24 @@ function dreamLife(c, dv, t, ox, oy, sc, a, al) {
       const band = (h, hh, u0, u1, col, gaps) => { const R = rng(77 + h * 1000); let u = u0; while (u < u1 - .005) { const len = .03 + R() * .08, e = Math.min(u1, u + len);
         if (!gaps || R() < .85) { const [a1, b1] = P(u, h), [a2] = P(e, h); g.fillStyle = col; g.fillRect(a1, b1, a2 - a1, Math.max(.7, hh * Lf * q)); } u = e + .004 + R() * .01; } };
       band(.047, .008, .1, .9, 'rgba(58,64,74,.85)', false);      // the lower row, dark
-      DL.ferry = { FC, FW, FH, w0 };
+      const FD = mk(FW, FH), gd = FD.getContext('2d'); gd.drawImage(FC, 0, 0); gd.globalCompositeOperation = 'source-in'; gd.fillStyle = 'rgb(46,40,38)'; gd.fillRect(0, 0, FW, FH);      // build 219: its silhouette, for after the flash (lit from behind by the fire, it is dark toward us)
+      DL.ferry = { FC, FD, FW, FH, w0 };
     }
-    const { FC, FW, FH, w0 } = DL.ferry; c.globalAlpha = .95 * al; c.imageSmoothingEnabled = true; c.drawImage(FC, X(fx - 2 / q), Y(wl - w0 / q), FW / q * k, FH / q * k); c.globalAlpha = 1;
+    const { FC, FD, FW, FH, w0 } = DL.ferry, pcx = X(fx + Lf / 2), pcy = Y(wl); c.save(); c.translate(pcx, pcy); c.rotate(fs.rot); c.imageSmoothingEnabled = true; const fdraw = (im, a2) => { if (a2 <= 0) return; c.globalAlpha = a2; c.drawImage(im, X(fx - 2 / q) - pcx, Y(wl - w0 / q) - pcy, FW / q * k, FH / q * k); }; fdraw(FC, .95 * fs.a * (1 - fs.dark)); fdraw(FD, .95 * fs.a * fs.dark); c.restore(); c.globalAlpha = 1;      /* turned about its waterline's middle as the blast takes it */
     // the top row of windows, lit: small round points of warm light, one to a window, a few cabins dark (owner, build 206: "the top row
     // should be just dots of yellow (not rectangular or boxy"); each with a faint point of its light in the water
     { const R = rng(91), r = Math.max(.5, .3 * k); for (let u = .14; u < .87; u += .05) { const ph = R() * 6.28, per = 1.4 + R() * 2.2, b = .5 + .5 * Math.sin(t / 1000 * 6.283 / per + ph), on = b * b * (3 - 2 * b);      /* build 208 (owner: "fade the lights a little but make them blink"): each window slowly on and off in its own time, dimmer */
       if (on < .05) continue; const x = X(fx + u * Lf), y = Y(wl - .088 * Lf), rr = r * 2.6, gl = c.createRadialGradient(x, y, 0, x, y, rr);      // build 211: blurred, a soft glow
-      gl.addColorStop(0, `rgba(255,206,128,${(.62 * on * al).toFixed(3)})`); gl.addColorStop(.45, `rgba(255,200,125,${(.25 * on * al).toFixed(3)})`); gl.addColorStop(1, 'rgba(255,200,125,0)'); c.fillStyle = gl; c.fillRect(x - rr, y - rr, 2 * rr, 2 * rr);
-      c.fillStyle = `rgba(255,200,130,${(.14 * on * al).toFixed(3)})`; c.beginPath(); c.ellipse(x, Y(wl + .075 * Lf), r * .8, r * 1.8, 0, 0, 7); c.fill(); } } }
-  // a slow red light on the tallest tower, about once in two seconds
-  if (DL.top.y < H) { const ph = (t % 2000) / 2000, u = (ph < .2 ? Math.sin(ph / .2 * Math.PI) : 0) * al, x = X(DL.top.x), y = Y(DL.top.y - 2), r = 5 * k;
-    if (u > 0) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,60,40,${.95 * u})`); g.addColorStop(.3, `rgba(255,40,30,${.4 * u})`); g.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }
-  // the windows come on one by one, softly (each over a third of a second), and stay till the flash
-  for (const p of DL.L) { const u = clamp((t - p.on) / 350) * al; if (u <= 0) continue; const x = X(p.x), y = Y(p.y), r = 3.2 * k, g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(255,214,150,${.85 * u})`); g.addColorStop(.35, `rgba(255,190,120,${.35 * u})`); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  // build 215 (owner: "remove birds"): the three far gulls of build 202 are gone (do not bring back)
+      gl.addColorStop(0, `rgba(255,206,128,${(.62 * on * fs.lit).toFixed(3)})`); gl.addColorStop(.45, `rgba(255,200,125,${(.25 * on * fs.lit).toFixed(3)})`); gl.addColorStop(1, 'rgba(255,200,125,0)'); c.fillStyle = gl; c.fillRect(x - rr, y - rr, 2 * rr, 2 * rr);
+      c.fillStyle = `rgba(255,200,130,${(.14 * on * fs.lit).toFixed(3)})`; c.beginPath(); c.ellipse(x, Y(wl + .075 * Lf), r * .8, r * 1.8, 0, 0, 7); c.fill(); } } }
+}
+// where the ferry is at video second v (negative before the video plays): calm till the flash (1.08 s); at the flash its lights go out and the
+// white all but swallows it (as it does everything); the water heaves under it as the surge comes (2.6 s); the surge takes it at 2.95 s, its
+// stern lifting, and drives it left out of the picture, faster and faster (gone by about 3.5 s)
+function ferryAt(v) {
+  if (v > 4.2) return null; const FLASH = 1.08, s = Math.max(0, v - 2.95);
+  const wash = v < FLASH ? 0 : v < 1.25 ? (v - FLASH) / .17 : v < 2.1 ? 1 : v < 2.7 ? 1 - (v - 2.1) / .6 : 0;
+  return { a: 1 - .75 * wash, lit: v < FLASH ? 1 : 0, dark: clamp((v - 2.2) / .5),      /* a dark shape against the fire from 2.2 s, as the white goes */ dx: -(70 * s + 1100 * s * s), dy: -18 * s + (v > 2.6 && v < 2.95 ? 1.5 * Math.sin((v - 2.6) * 30) : 0), rot: -.35 * Math.min(1, s * 2) };
 }
 // BUILD 217 (owner: "Walking on street right after eyes open, iPhone upright, today, slow response"): once the opening is over nothing of it is
 // shown again in this page's life (later picks of the city go in quickly), so what it held is let go: both videos unloaded (their decoders and
@@ -4898,7 +4914,8 @@ function wakeEyes(then) {
         const z = 1 + ZM * (t < fl ? 1 : 1 - ease(cl((t - fl) / 2600)));      // build 169 (owner: "can you not do the zoom in just the zoom out after explosion"): held close from the start, no push in; from the flash it eases out
         const ax = X0 + (BW - vw * sc1) / 2 + ZA[0] * sc1, ay = Y0 + (BH - vh * sc1) / 2 + ZA[1] * sc1, sc = sc1 * z;
         c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc);
-        if (t < fl + 400) dreamLife(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350)); }
+        if (t < fl + 400) dreamLife(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350));
+        { const fs = ferryAt((t - VH) / 1000 * RATE); if (fs) dreamFerry(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, fs); } }      // build 219: the ferry, on past the flash
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
       const vt = (t - VH) / 1000 * RATE, white = vt < VW0 ? 0 : vt < VW1 ? ease((vt - VW0) / (VW1 - VW0)) : 1;
@@ -4939,7 +4956,7 @@ function wakeEyes(then) {
         // the window in each iris: fading in as the eyes open (video 2.6 to 3.4 s), gone with the eyes
         const blinkK = vtm < 6.27 || vtm > 6.62 ? 1 : vtm < 6.31 ? 1 - (vtm - 6.27) / .04 : vtm > 6.54 ? (vtm - 6.54) / .08 : 0;      /* build 159: the quick blink, eyes nearly shut 6.29 to 6.54 s */      // build 147: hidden while he blinks (clip 6.4 to 7.25 s)
         const ra = ease(cl((vtm - 2.9) / .5)) * blinkK, win = winTex(t);      // build 147: the eyes open 2.8 to 3.3 s
-        const bk = ease(cl((vtm - 2.85) / .45)) * (1 - ease(cl((vtm - 5.2) / 1))) * blinkK;      // build 207: the bomb in his eyes, in as they open, gone by 6.2 s (before the blink)
+        const bk = ease(cl((vtm - 2.85) / .45)) * (1 - .5 * ease(cl((vtm - 3.4) / 5))) * blinkK;      /* build 219 (owner: "the eye needs to have the bomb the whole time... maybe fading slowly but still visible to the transition to city view"): in as they open, then fading slowly to half by the end of his stare, and going only with the dissolve into the street */      // build 207: the bomb in his eyes (was gone by 6.2 s)
         if (bk > 0 && EYEBOMB.complete && EYEBOMB.naturalWidth) for (const [ex, ey] of PUPIL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = BOMB_S * k * sc * (1 + .02 * Math.sin(t / 160)), pr = PUPIL_R * k * sc;      // a breath of flicker, like fire
           // only within the pupil: the fire's orange reaches its edge and softens away there (a mask that is whole to .7 of its radius, gone at it)
