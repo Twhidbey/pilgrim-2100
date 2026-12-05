@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 222 · Dec 5 2026</div>
+  <div id="build">build 223 · Dec 5 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4587,10 +4587,13 @@ function bookSync() { const T = { CHR, STD, TURN };
   for (const k in T) { const src = wantNB && NOBOOK[k].ready ? NOBOOK[k] : BK[k]; if (!src || !src.length) continue; for (let i = 0; i < src.length; i++) T[k][i] = src[i]; T[k].length = src.length; } }
 function nbLoad() { if (NOBOOK.loading) return; NOBOOK.loading = true; Promise.all([loadPack('christian-walk-nb', NOBOOK.CHR), loadPack('christian-stand-nb', NOBOOK.STD), loadPack('christian-turn-nb', NOBOOK.TURN)]).catch(() => {}).then(bookSync); }
 function bookless(on) { wantNB = on; if (on) nbLoad(); bookSync(); }
-function go3() { CR.on = false; CR.stop(); RM.on = false; RM.stop(); bookless(true); store.set(3); SL.on = false; SL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); HL.start(); }
+// the old 1678 figures the hidden Levels 3 and 5 still draw (the Evangelist, his standing loop, the plain run): fetched when one of them starts
+// (build 223: since build 192 they no longer load with Level 1)
+function oldFigures() { if (!EVA.ready) loadPack('evangelist', EVA).catch(() => {}); if (!EVS.ready) loadPack('evangelist-stand', EVS).catch(() => {}); if (!RUNP.ready) loadPack('christian-run-plain', RUNP).catch(() => {}); }
+function go3() { oldFigures(); CR.on = false; CR.stop(); RM.on = false; RM.stop(); bookless(true); store.set(3); SL.on = false; SL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); HL.start(); }
 function go2() { CR.on = false; CR.stop(); RM.on = false; RM.stop(); bookless(true); store.set(2); HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); SL.start(); }
 // a room of Level 4 on its own (build 257, a preview: ?room=3)
-function go5() { CR.on = false; RM.on = false; RM.stop(); bookless(true); store.set(5); SL.on = false; SL.show = false; HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); CR.start(); }
+function go5() { oldFigures(); CR.on = false; RM.on = false; RM.stop(); bookless(true); store.set(5); SL.on = false; SL.show = false; HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); CR.start(); }
 function goRoom(id) { if (!id || typeof id !== 'string') { id = new URLSearchParams(location.search).get('room') || 'door'; if (/^[1-7]$/.test(id)) id = 'r' + id; } dropPlace(); if (id === 'door') store.set(4); CR.on = false; CR.stop(); bookless(true); document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); RM.start(id); }
 const END1 = [...document.querySelectorAll('#endc h1, #endc p')].map(e => e.textContent);
 // build 110 (owner: "Can you make the links to jump into levels smooth and quick"): a jump from a menu (the book's note, the menu in a
@@ -5311,8 +5314,9 @@ document.getElementById('on2').onclick = () => SL.on ? go3() : HL.on ? go5() : g
 // LEVEL 1 LOADS IN TWO HALVES (build 192, owner: "how we not load whole level at beginning in regular mode (too much space) but in editor
 // mode we do"). Before the book opens: what the street and the opening need; then Phillip and the run (as before). The second half (the
 // barricade baked, its climb, the two men, the onlookers, the tank, the sentry: about 8 MB) is fetched only once he has met Phillip or
-// gone past the start (update: LATE_X), or at once for a link or jump past it; in editor mode (?edit, or kept on the device) all at once.
-const EDIT_ALL = (() => { const Q = new URLSearchParams(location.search); try { return Q.has('edit') ? Q.get('edit') !== '0' : localStorage.getItem('pp-edit') === '1'; } catch (e) { return Q.has('edit'); } })(), LATE_X = 2600;
+// gone past the start (update: LATE_X), or at once for a link or jump past it. Build 223 (owner: "I think the issue was having the whole
+// level load in editor mode" ... "Lag issue that is"): editor mode loads the same way (EDIT_ALL is false); its jumps fetch what they need.
+const EDIT_ALL = false, LATE_X = 2600;
 function loadLate() {
   if (loadLate.p) return loadLate.p;
   loadLate.p = Promise.all([loadPack('pilgrim-climb', CLB).catch(() => {}), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeTint(im, .42, .4); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[8990 + 960, 9110 + 960], [9600 + 960, 9800 + 960]], BF.w / im.width); } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeTint(im, .3, .3); BB_P.top = BB.top; } }); bakeFlags(); }), loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]).catch(() => {}).then(() => { loadLate.done = true; });
