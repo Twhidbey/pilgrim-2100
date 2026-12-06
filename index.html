@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 229 · Dec 5 2026</div>
+  <div id="build">build 230 · Dec 6 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -946,7 +946,7 @@ const TOWN_END = { 1: 5600, 2: 6600 }, FIELD2 = [6700, 9000];
 // build 108 (owner: "put some space between two bad guys and barricade"): 500 sooner again (RUN_END was 7400, NEIGH_X 8050), so about 1900 of clear road lie between them and the barricade
 // build 120 (owner: "a little further down path. Drone should have been gone a few seconds before he sees them"): NEIGH_X 7850 (was 7550): the drone
 // leaves the screen about 3.5 s before the two men come into view
-const EVAN_X = 420, HOME_X = 2150, RUN_END = 6900, NEIGH_X = 7850, GATE_STOP = 9300 + 960, DOOR0 = 9855 + 960, DOOR1 = 10085 + 960, DOORM = 9970 + 960;      /* build 209: the barricade a screen further on */      // build 494 (owner: "run a little farther before he stops (no houses in view) ... path thru a field indicating outskirts of town"): everything from his stop on is 1400 further      // build 110: the street after his house is 900 longer, so each line is said where it belongs while he runs, and the road from the neighbours to the gate 600 longer (owner: "need more space here for obstinate and pliable to catch up and narration to read")      // build 100: a 2.6 m gateway (88 units to a metre)      // build 91: the gateway is wider (was 7006 to 7120), so the painted gatehouse is bigger
+const EVAN_X = 420, HOME_X = 2150, NEIGH_X = 7850, RUN_END = NEIGH_X,      /* build 230 (owner: "Can you make him run till he gets to two guys"): the run lasts until the two men stop him (was 6900) */ GATE_STOP = 9300 + 960, DOOR0 = 9855 + 960, DOOR1 = 10085 + 960, DOORM = 9970 + 960;      /* build 209: the barricade a screen further on */      // build 494 (owner: "run a little farther before he stops (no houses in view) ... path thru a field indicating outskirts of town"): everything from his stop on is 1400 further      // build 110: the street after his house is 900 longer, so each line is said where it belongs while he runs, and the road from the neighbours to the gate 600 longer (owner: "need more space here for obstinate and pliable to catch up and narration to read")      // build 100: a 2.6 m gateway (88 units to a metre)      // build 91: the gateway is wider (was 7006 to 7120), so the painted gatehouse is bigger
 // SKIP AHEAD (owner, build 89: "is there a way to skip ahead to a moment?"): add ?at=NAME to the link. Each name starts
 // the level just before that moment, after Evangelist. (?x=N still works for any place on the road; ?level=2 starts
 // at the Slough of Despond.)
@@ -1313,7 +1313,8 @@ function musCue() {
   // strings, building) while the neighbours watch him run by; it fades before the lights of the hymn's third phrase (x 6250)
   // build 502 (owner: "music should start when he chooses to run past family 'life life eternal life'"): no beat before his door;
   // the run piece begins as his fingers go in his ears (G.ears, either choice at the door) and fades before the hymn's third phrase
-  if (G.fam === 2 && G.runZone && P.x < RUN_END - 150) return 'past';      // build 13: no family, so the run piece begins as he passes his own door
+  // build 230 (owner: "The musics changes somewhat abruptly as he starts to run ... can we maintain the same music as start of level but make
+  // it just pick up pace with more intensity and heartbeat style drums"): no run piece ('past'): the city music plays on through the run (musTick: runDrive)
   // 2100 build 38 (owner: "need atmospheric music"): quiet strings and harp under the city walk, whenever no other piece plays
   if (G.state !== 'end') return 'amb';
   return null;
@@ -1324,16 +1325,17 @@ function musTick() {
   const now = AC.currentTime, cue = musCue();
   if (cue) musGet(cue);
   if (CR.on) musGet('choir');      // the Cross's choir loads early, so it is ready when the Shining Ones come
-  if (G.state !== 'title' && !SL.on && !HL.on && !RM.on && !CR.on) { musGet('run'); musGet('mock'); musGet('heart'); if (G.evanGone) musGet('past'); }      // the beats load early, they are small
+  if (G.state !== 'title' && !SL.on && !HL.on && !RM.on && !CR.on) { musGet('run'); musGet('mock'); musGet('heart'); }      /* build 230: the run piece ('past') no longer loaded */      // the beats load early, they are small
   if (cue !== musCur) { musCur = cue; if (cue && !musV[cue]) musV[cue] = { g: null, srcs: [], next: 0, done: false }; }
   // sink under any voice that is speaking
   const speaking = SPK && (now - SPK.t0) * 20 < SPK.env.length + 6;
   const T = G.tank, tankOn = !!T && !T.ret && ((!T.go && T.pre != null) || (T.go && !T.gone && !(T.stopAt && G.t - T.stopAt > 240)));      // build 197: back 4 s after it stops      // build 163: the music sinks while the tank is heard and passes
   musG.gain.setTargetAtTime((speaking ? (musCur === 'choir' ? .16 : .42) : 1) * (tankOn ? .15 : 1), now, speaking ? .25 : tankOn ? 1.2 : .9);
+  runDrive(now);
   for (const k in musV) {
     const v = musV[k], on = k === musCur, b = musBuf[k];
     if (!v.g) { v.g = AC.createGain(); v.g.gain.value = 0; v.g.connect(musG); }
-    v.g.gain.setTargetAtTime(on ? MUSV[k] : 0, now, on ? (k === 'old100' ? .35 : 1.1) : k === 'heart' ? .5 : 1.4);      // build 166 (owner: "the music style right after tank should happen right before ... the current track is too fast paced"): the standoff's drums go quickly once he leaves the two men, so the calm city music is under him before the tank comes
+    v.g.gain.setTargetAtTime(on ? MUSV[k] * (k === 'amb' ? 1 + .6 * (G.runK || 0) : 1) : 0, now, on ? (k === 'old100' ? .35 : 1.1) : k === 'heart' ? .5 : 1.4);      // build 166 (owner: "the music style right after tank should happen right before ... the current track is too fast paced"): the standoff's drums go quickly once he leaves the two men, so the calm city music is under him before the tank comes
     if (on && b && !v.done && now > v.next - .6) {
       const first = !v.srcs.length, skip = first ? MUS_SKIP[k] || 0 : 0, t0 = Math.max(now + .05, v.next), s = AC.createBufferSource(), sg = AC.createGain(), d = b.duration - skip, once = MUS_ONCE[k];
       s.buffer = b; s.connect(sg); sg.connect(v.g);
@@ -1345,6 +1347,21 @@ function musTick() {
     if (!on) { v.off = (v.off || 0) + 1; if (v.off > 120) { for (const s of v.srcs) try { s.stop(); } catch (e) {} v.g.disconnect(); delete musV[k]; } }
     else v.off = 0;
   }
+}
+// BUILD 230: the run under the city music: while he runs (G.runZone), the music swells (amb to 1.6 times) and a heartbeat comes in under it
+// on our timpani tuned down (timp-c, as in the opening's dread: lub-dub), quickening as he nears the two men (66 to 96 a minute over the
+// road from Phillip to them), its strokes stronger with it; it goes through the music's own gain, so it sinks under voices like the music.
+// At the two men the standoff's heartbeat piece ('heart') takes over and this one fades.
+function runDrive(now) {
+  const on = !!(G.runZone && musCur === 'amb' && G.state !== 'title' && !SL.on && !HL.on && !RM.on && !CR.on);
+  G.runK = (G.runK || 0) + ((on ? 1 : 0) - (G.runK || 0)) * (on ? .06 : .1);
+  if (G.runK < .02 || !SFXB['timp-c']) { G.hbNext = 0; return; }
+  const u = clamp((P.x - (EVAN_X + 300)) / (RUN_END - EVAN_X - 300)), bpm = 66 + 30 * u;
+  if (!G.hbNext || G.hbNext < now) G.hbNext = now + .1;
+  if (now > G.hbNext - .25) { const t = G.hbNext, k = G.runK * (.55 + .45 * u);
+    for (const [dt, kk] of [[0, 1], [.28, .55]]) { const b = AC.createBufferSource(), g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+      b.buffer = SFXB['timp-c']; b.playbackRate.value = .62; g.gain.value = .5 * k * kk; b.connect(g); g.connect(lp); lp.connect(musG); b.start(t + dt); }
+    G.hbNext = t + 60 / bpm; }
 }
 const musOn = () => !!(musCur && musBuf[musCur]);
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
