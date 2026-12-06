@@ -75,7 +75,7 @@ const ED = (() => {
     hush(); dlg.className = ''; choiceEl.className = ''; document.body.classList.remove('talking', 'capped', 'slough');
     G.capQ.length = 0; G.cap = 0; G.hint = null; G.act = null; G.ring = null; G.state = 'wait';
     document.getElementById('endc').className = 'card';
-    if (lv === 5) go5(); else if (lv === 4) goRoom('door'); else if (lv === 3) go3(); else if (lv === 2) go2(); else start();
+    if (newLevelOn()) newLevelOn().start(); else if (lv === 5) go5(); else if (lv === 4) goRoom('door'); else if (lv === 3) go3(); else if (lv === 2) go2(); else start();
     n = 0;
     // a level begins after a short pause of its own ('wait'): come forward once it is under way
     const t0 = Date.now(), poll = setInterval(() => {

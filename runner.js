@@ -26,7 +26,13 @@ const LAY = (() => {
       return v / tot; };
   }
   function layout(def) {
-    const L = { n: def.n || 9, key: def.key, name: def.name || def.key, on: false, def };
+    const L = { n: def.n || 9, key: def.key, name: def.name || def.key, on: false, def, arranging: false, overlay: null };
+    // THE OWNER'S ARRANGEMENT (build 235, arrange.js): in editor mode the owner moves the pieces and the events along the road;
+    // it is kept on the device ('pp-arrange-<key>') and laid over the layout here, so the level plays as arranged.
+    // L.orig keeps the layout as written, for Reset and for the text the owner copies back.
+    L.orig = JSON.parse(JSON.stringify({ start: def.start, pieces: def.pieces || [], at: (def.events || []).map(e => e.at) }));
+    try { const a = JSON.parse(localStorage.getItem('pp-arrange-' + def.key) || 'null');
+      if (a && a.at && a.at.length === (def.events || []).length) { def.start = a.start; def.pieces = a.pieces; a.at.forEach((x, i) => { def.events[i] = { ...def.events[i], at0: def.events[i].at, at: x }; }); } } catch (err) {}
     const light = def.light, SKY = light.sky.map(hex), GRD = hex(light.ground), FIG = hex(light.fig || light.ground);
     const W = def.length, GYL = GY;      // the road's line on the screen, as in every level
     let cam = 0, done = new Set(), bakes = null, endT = 0;
@@ -58,7 +64,9 @@ const LAY = (() => {
       if (moved < .01 && nx >= limit) { P.vx = 0; }
     }
     // ---------- the events along the road ----------
-    const evs = (def.events || []).map((e, i) => ({ ...e, i }));
+    let evs = [];
+    L.order = () => { evs = (def.events || []).map((e, i) => ({ ...e, i, at0: e.at0 ?? e.at })).sort((a, b) => a.at - b.at || a.i - b.i); };      // events happen in the order they lie along the road
+    L.order();
     const nextEv = () => evs.find(e => !done.has(e.i));
     function fire(e) {
       done.add(e.i);
@@ -71,7 +79,7 @@ const LAY = (() => {
     function pick(home) {
       const e = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
       const i = home === true ? 0 : home === false ? 1 : 2, o = e.ask.options[i] || e.ask.options[0];
-      if (o.remember) try { localStorage.setItem(`pp-lay-${def.key}-${e.at}`, o.remember); } catch (err) {}
+      if (o.remember) try { localStorage.setItem(`pp-lay-${def.key}-${e.at0}`, o.remember); } catch (err) {}
       if (o.say) talk(o.say, () => { G.state = 'play'; G.calm = 0; }); else { G.state = 'play'; G.calm = 0; }
     }
     function finish(end) {
@@ -96,6 +104,7 @@ const LAY = (() => {
       FIG_TINT = FIG; cam = camFor(P.x);
     }
     function update() {
+      if (L.arranging) return;      // arranging (arrange.js): the world holds still
       const want = G.state === 'play' && (keys.r || held());
       if (want) clearHint('lay');
       const e = nextEv(), limit = e && e.at > P.x - 1 ? Math.min(W - 40, e.at) : W - 40;      // he cannot pass the next event until it has happened
@@ -124,13 +133,16 @@ const LAY = (() => {
       if ((def.ground || {}).road) { c.fillStyle = css(mix(GRD, SKY[2], .22)); c.fillRect(0, GYL + 3, VW, 11); }
       for (const p of def.pieces || []) piece(c, p, p.x - cam);
       drawChristian(P.x - cam, GYL, P.face, 1);
+      if (L.overlay) L.overlay(c, cam);
     }
     // a few plain things for the road (the scenery library grows in step 5); each in the ground's own dark tone
     function piece(c, p, x) {
       if (x < -200 || x > VW + 200) return;
       const dk = css(mix(GRD, [10, 12, 18], .45));
       c.fillStyle = dk; c.strokeStyle = dk;
-      if (p.kind === 'post') { c.save(); c.translate(x, GYL + 6); c.rotate((p.lean || 0) * Math.PI / 180); c.fillRect(-3, -(p.h || 62), 6, (p.h || 62)); c.restore(); }
+      const lean = p.lean ? p.lean * Math.PI / 180 : 0;      // a lean turns the piece about its foot (build 235: any piece)
+      if (lean) { c.save(); c.translate(x, GYL + 6); c.rotate(lean); c.translate(-x, -GYL - 6); }
+      if (p.kind === 'post') c.fillRect(x - 3, GYL + 6 - (p.h || 62), 6, (p.h || 62));
       else if (p.kind === 'stone') { c.beginPath(); c.ellipse(x, GYL + 4, p.w || 26, (p.w || 26) * .45, 0, Math.PI, 0); c.fill(); }
       else if (p.kind === 'snag') {      // a dead tree, burned bare: a trunk and a few broken limbs, all leaning one way
         const h = p.h || 170, r = rng(p.seed || 5); c.lineCap = 'round';
@@ -138,9 +150,11 @@ const LAY = (() => {
         for (let k = 0; k < 4; k++) { const y0 = GYL - h * (.45 + .14 * k), dir = k % 2 ? -1 : 1, L2 = (20 + r() * 34) * (1 - k * .15);
           c.lineWidth = 3.4 - k * .5; c.beginPath(); c.moveTo(x + 2 + k * 2, y0); c.lineTo(x + 2 + k * 2 + dir * L2, y0 - L2 * (.5 + r() * .4)); c.stroke(); }
       }
+      if (lean) c.restore();
     }
     function touch(sx, sy) {}      // things that answer a touch come with the play pieces (step 6)
-    Object.assign(L, { go, start, update, draw, touch, pick, next: null });
+    Object.assign(L, { go, start, update, draw, touch, pick, next: null, W, camFor });
+    Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, W - VW)); } });
     all[def.key] = L; return addLevel(L);
   }
   return { layout, all };
