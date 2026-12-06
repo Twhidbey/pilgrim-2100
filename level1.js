@@ -85,7 +85,7 @@ const LIFE = [[C, 'Life! Life! Eternal life!', 'quick']];      // said as he run
 // {19} to {24}: the neighbours come out while he is still running; two set out to fetch him back, and overtake him
 // BUILD 27: SCENE 4, BACK DOWN THE STREET (approved; no narrator): said as he runs past the party and the doorways (1 Peter 4:4: they think it strange)
 // build 52 (owner): the onlookers' words as he runs by (was the friend, "He's lost his mind.", "Thinks he's better than us now.")
-const WATCH = [[TW, 'Why is he running?', 'quick'], [DM, 'That man looks silly.', 'quick'], [OL, 'Somebody should stop him.', 'quick']];      // build 69: scene 4 as approved in the script app (only the onlookers)
+const WATCH = [[TW, 'He\'s running the wrong way...', 'quick'], [DM, 'There\'s nothing out there but the war.', 'quick'], [OL, '...Unless he knows something we don\'t.', 'quick']];      /* build 232 (owner: "make the words of the bus stop bystanders more whispers to themselves and not loud ... better lines that fit with context of man running the wrong way"; chose A of two sets): whispered, each to themselves, so quieter than the other voices (the game plays each at its own level) */      // build 69: scene 4 as approved in the script app (only the onlookers)
 const FETCH = [];      // build 27: no narrator
 // build 175 had the first two called out as the two caught up with him; since build 506 (owner) they are said once they have met (the book, {19}): NEIGH_CALL opens the talk NEIGH
 // (people() below)
