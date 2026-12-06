@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 233 · Dec 6 2026</div>
+  <div id="build">build 234 · Dec 6 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3710,7 +3710,7 @@ function loadLate() {
   // a touch): the book opens and the level begins at once. Not for the automated tests (they open the book themselves).
   if (/[?&](level|at|room|lay)=/.test(location.search) && !navigator.webdriver) {
     document.getElementById('sub').textContent = 'Touch to begin';
-    window.addEventListener('pointerup', function jump(e) { window.removeEventListener('pointerup', jump, true); if (e.target.closest && e.target.closest('.tcover')) return; e.stopPropagation();      // build 116: a touch on the cover starts it itself (it started twice)
+    window.addEventListener('pointerup', function jump(e) { window.removeEventListener('pointerup', jump, true); e.stopPropagation();      /* build 234 (owner: "When I go link it takes me to menu"): a touch on the cover too; the cover's own touch only opens the book now (build 195), so nothing starts twice */      // build 116: a touch on the cover starts it itself (it started twice)
       const room = new URLSearchParams(location.search).has('room'); openBook(); tpShow(false);
       const lay = new URLSearchParams(location.search).get('lay'), plug = lay && PLUGS.find(m => m.key === lay);      // build 233: ?lay=test opens a level written as a layout (runner.js)
       if (plug) plug.go(); else if (!room) { const n = +new URLSearchParams(location.search).get('level') || LV, b = document.querySelector('.lv[data-lv="' + n + '"]'); if (b) b.onclick(); } }, true);
