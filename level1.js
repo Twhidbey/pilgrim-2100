@@ -957,7 +957,7 @@ function drawDrone(cam) {
 // whine stops dead, and it tumbles out of the sky under gravity, turning, its rotors still, and drops out of sight behind the heap (it is
 // drawn before the barricade, which hides it); the line goes slack and sinks away. No pieces, no fire (PG). The sentry does not fire. Then
 // the sentry speaks (the engine waits for G.wd.done). World x from the camera at the moment it starts, so it is the same wherever he stands.
-const WD_AT = GATE_STOP - 90, WD_V = 15, WD_HIT = GATE_STOP + 250;      // where he is when it starts (nearly at the barricade, the camera drawn back: it has two thirds of a second in the picture); its speed (units a tick); where it is hit (over the heap, short of the crest)
+const WD_AT = GATE_STOP - 90, WD_V = 7,      /* build 262 (owner: "The drone flying is too fast to see what is it"): 7 (was 15), about two and a half seconds in the picture */ WD_HIT = GATE_STOP + 250;      // where he is when it starts (nearly at the barricade, the camera drawn back: it has two thirds of a second in the picture); its speed (units a tick); where it is hit (over the heap, short of the crest)
 function wallDroneTick() {
   if (!G.wd) { if (G.state !== 'play' || P.x < WD_AT || P.overFence || P.climb) return; const x0 = G.cam + VW / (G.zoom || 1) + 380; G.wd = { ph: 'in', t: 0, x: x0, y: -440, x0, y0: -440, vx: -WD_V, vy: .8, rot: -.3, w: 0, done: false }; }      /* (it starts well off the picture, so its whine is heard coming for a third of a second first) */
   const D = G.wd; if (D.ph === 'gone') return; D.t++;
@@ -986,7 +986,11 @@ function drawWallDrone(cam) {
   c.beginPath(); if (c.roundRect) c.roundRect(-13, -4, 26, 8, 3); else c.rect(-13, -4, 26, 8); c.fill(); c.fillRect(-25, -2, 50, 2.4);
   for (const k of [-25, 25]) { c.fillRect(k - 1.2, -6, 2.4, 5); if (fall) c.fillRect(k - 9, -7, 18, 1.4); else { c.globalAlpha = .35 + .15 * Math.sin(G.t * 1.7 + k); c.beginPath(); c.ellipse(k, -6.5, 13, 1.6, 0, 0, 7); c.fill(); c.globalAlpha = 1; } }
   c.beginPath(); c.arc(-7, 6, 3.4, 0, 7); c.fill(); c.fillRect(8, -1, 9, 5);      // its camera forward (it flies left), the fibre's spool at its tail
+  if (!fall && Math.sin(G.t * .35) > .2) { c.fillStyle = 'rgba(255,70,50,.95)'; c.beginPath(); c.arc(0, 4.5, 1.7, 0, 7); c.fill(); c.fillStyle = 'rgba(255,70,50,.25)'; c.beginPath(); c.arc(0, 4.5, 5, 0, 7); c.fill(); }      // build 262: a small red light blinking under it, so it reads as a machine; it goes out when hit
   c.restore();
+  if (fall) { const k = clamp(D.t / 60), px = D.hx - cam, py = GY + D.hy;      // build 262: where it was hit, a soft grey puff that spreads and fades, and a thin smoke line behind it as it falls (no fire, no pieces)
+    c.save(); const rgb = col.match(/\d+(\.\d+)?/g).slice(0, 3).join(','); for (const [ox, oy, r0] of [[0, 0, 9], [-7, -3, 7], [6, -5, 8], [2, 5, 6], [-3, -9, 6]]) { const qx = px + ox * (1 + 2 * k), qy = py + oy * (1 + 2 * k) - 10 * k, rr = r0 * (1 + 2.5 * k), g = c.createRadialGradient(qx, qy, 0, qx, qy, rr); g.addColorStop(0, `rgba(${rgb},${(.32 * (1 - k)).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(qx - rr, qy - rr, 2 * rr, 2 * rr); }
+    c.globalAlpha = .35 * (1 - clamp(D.t / 120)); c.strokeStyle = col; c.lineWidth = 2.2; c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo((px + x) / 2 - 6, (py + y) / 2 - 10, x, y); c.stroke(); c.restore(); }
 }
 // THE TANK (build 52; owner, with pictures of a modern main battle tank side on: "then a rumbling tank (see pics and scale)"). One painted
 // picture (sources/tank: gen-tank.py, cut-tank.py; assets/tank.webp), no markings, gun level, toned to its level like the port: on its own
@@ -1377,9 +1381,22 @@ function underpass(cam, part) {
   // the one lamp still working, and its light on the wet road
   const lx = UP.lamp - cam, fl = .9 + .1 * Math.sin(G.t * .07) * Math.sin(G.t * .013), on = Math.sin(G.t * .21) > -.985 ? 1 : .35;      // it hums and, now and then, blinks
   if (lx > -200 && lx < VW + 200) {
-    c.fillStyle = col(1.1); c.fillRect(lx - 3, DY, 6, 10); c.fillRect(lx - 11, DY + 10, 22, 5);
+    // build 262 (owner: "The light above phillip should have more detail"): a real under-deck fixture seen side on, hung off-centre from
+    // an L bracket (never a symmetric T): a conduit along the deck's underside to a junction box, the bracket down and across, a low
+    // cast housing with a sloped top, the glass bowl under it glowing with its hot core, a wire guard over the bowl;
+    // its light warms the deck's underside round it. Drawn small: it hangs from a great slab.
+    const fx = lx + 2, fy = DY + 14, a = .55 * fl * on;
+    c.fillStyle = col(.98); c.fillRect(lx - 150, DY + .5, 136, 2.4); c.fillRect(lx - 150, DY - 1, 3, 5);      // the conduit along the soffit, and its strap
+    c.fillStyle = col(1.08); c.fillRect(lx - 17, DY - .5, 11, 8); c.fillStyle = col(.9); c.fillRect(lx - 17, DY + 6.5, 11, 1);      // the junction box
+    c.fillStyle = col(1.12); c.fillRect(lx - 13, DY + 7, 3.2, 9); c.fillRect(lx - 13, DY + 13.5, 9, 3);      // the bracket, down then across
+    c.beginPath(); c.moveTo(fx - 8, fy - 1); c.lineTo(fx + 9, fy - 3.5); c.lineTo(fx + 13, fy + 3); c.lineTo(fx + 12, fy + 5.5); c.lineTo(fx - 9, fy + 5.5); c.lineTo(fx - 10, fy + 2); c.closePath(); c.fill();      // the housing, its top sloping to the street
+    c.fillStyle = col(.86); c.fillRect(fx - 9, fy + 4.5, 21, 1.2);      // the housing's lit lower lip
+    c.fillStyle = `rgba(255,210,140,${(.35 + .6 * fl * on).toFixed(3)})`; c.beginPath(); c.ellipse(fx + 1.5, fy + 5.6, 9.5, 4.2, 0, 0, Math.PI); c.fill();      // the glass bowl, glowing
+    c.fillStyle = `rgba(255,244,214,${(.5 + .5 * fl * on).toFixed(3)})`; c.beginPath(); c.ellipse(fx + 1.5, fy + 6.6, 3.6, 1.6, 0, 0, 7); c.fill();      // its hot core
+    c.strokeStyle = col(1.1); c.lineWidth = .7; c.globalAlpha = .7; c.beginPath(); for (const k of [-3.5, 6.5]) { c.moveTo(fx + k, fy + 5.5); c.quadraticCurveTo(fx + k + .3, fy + 10.5, fx + 1.5 + (k - 1.5) * .35, fy + 10.8); } c.stroke(); c.globalAlpha = 1;      // the wire guard over the bowl
     c.globalCompositeOperation = 'screen';
-    const a = .55 * fl * on, h1 = c.createRadialGradient(lx, DY + 16, 0, lx, DY + 16, 60); h1.addColorStop(0, `rgba(255,196,120,${a})`); h1.addColorStop(1, 'rgba(255,196,120,0)'); c.fillStyle = h1; c.fillRect(lx - 60, DY - 44, 120, 120);
+    { c.save(); c.beginPath(); c.rect(lx - 120, DY - 40, 240, 40); c.clip(); const w = c.createRadialGradient(fx, DY, 0, fx, DY, 110); w.addColorStop(0, `rgba(255,190,110,${.3 * a})`); w.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = w; c.fillRect(lx - 120, DY - 40, 240, 40); c.restore(); }      // the deck's underside warmed round it
+    const h1 = c.createRadialGradient(fx + 1.5, fy + 7, 0, fx + 1.5, fy + 7, 60); h1.addColorStop(0, `rgba(255,196,120,${a})`); h1.addColorStop(1, 'rgba(255,196,120,0)'); c.fillStyle = h1; c.fillRect(fx - 60, fy - 53, 120, 120);
     // (no beam in the air: light lies flat on the ground)
     c.save(); c.translate(lx, GY + 6); c.scale(190, 16); const pool = c.createRadialGradient(0, 0, 0, 0, 0, 1); pool.addColorStop(0, `rgba(255,190,110,${.34 * fl * on})`); pool.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = pool; c.fillRect(-1, -1, 2, 2); c.restore();
     c.globalCompositeOperation = 'source-over';

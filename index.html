@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 261 · Dec 8 2026</div>
+  <div id="build">build 262 · Dec 8 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2368,7 +2368,7 @@ function acts() {
   if (G.state !== 'dialog' || !G.act) return;
   G.actT++;
   if (G.act === 'light' && !turnedToLight()) G.actT = Math.min(G.actT, 60);      // the hint waits until he has turned
-  if (G.act === 'light' && G.actT === 150) { dMore.textContent = 'touch the light ✦'; G.ring = () => { const l = lightPos(); return [Math.min(l.x, VW - 70), l.y]; }; }
+  if (G.act === 'light' && G.actT === 150) dMore.textContent = 'touch the light ✦';      // build 262 (owner: "When phillip points to the light can we have the right side of frame emanate light instead of a point of light in sky"): no touch ring in the sky; the right edge itself swells with light and breathes (edgeGlow, G.callA)
   if (G.act === 'walkon') {                                  // heavy steps away from his own door
     if (G.actT === 70) { dMore.textContent = 'hold to run on ✦'; G.ring = () => [P.x + 130 - G.cam, GY - 70]; }
     if (!P.stand && G.ring) G.ring = null;
@@ -2474,7 +2474,14 @@ function edgeGlow() { if (SKIP.light) return;
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.globalCompositeOperation = 'screen';
   const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, R);
   g.addColorStop(0, `rgba(255,253,248,${A(1)})`); g.addColorStop(.15, `rgba(250,249,244,${A(.85)})`); g.addColorStop(.35, `rgba(228,230,236,${A(.4)})`); g.addColorStop(.65, `rgba(196,202,214,${A(.12)})`); g.addColorStop(1, 'rgba(176,184,200,0)');
-  ctx.fillStyle = g; ctx.fillRect(l.x - R, l.y - R, 2 * R, GY - 40 - (l.y - R)); ctx.restore();      // the whole circle above the ground (build 141)
+  ctx.fillStyle = g; ctx.fillRect(l.x - R, l.y - R, 2 * R, GY - 40 - (l.y - R));      // the whole circle above the ground (build 141)
+  // build 262: while Phillip points and the child is to touch it, the whole right side of the picture gives out light, breathing slowly (about 3 s), in place of the touch ring
+  const want = G.state === 'dialog' && G.act === 'light' && G.actT >= 150 ? 1 : 0; G.callA = (G.callA || 0) + (want - (G.callA || 0)) * (1 - Math.pow(.965, STEPS || 1));
+  if (G.callA > .01) { const ca = G.callA * (.72 + .28 * Math.sin(G.t / 28)) * (1 - .3 * G.gloom), w = VW * .42, top = 0, bot = GY - 30;
+    const h = ctx.createLinearGradient(VW, 0, VW - w, 0); h.addColorStop(0, `rgba(255,253,246,${(.9 * ca).toFixed(3)})`); h.addColorStop(.18, `rgba(246,246,240,${(.55 * ca).toFixed(3)})`); h.addColorStop(.5, `rgba(222,226,234,${(.2 * ca).toFixed(3)})`); h.addColorStop(1, 'rgba(210,216,228,0)');
+    ctx.fillStyle = h; ctx.fillRect(VW - w, top, w, bot - top);
+    const v = ctx.createLinearGradient(0, bot - 90, 0, bot + 30); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(255,252,244,${(.16 * ca).toFixed(3)})`); ctx.fillStyle = v; ctx.fillRect(VW - w * .5, bot - 90, w * .5, 120); }      // (a little of it spills along the ground at the edge)
+  ctx.restore();
 }
 function lightThrough() { if (SKIP.light) return;
   const l = lightPos(), near = Math.min(1, G.cam / PANG), r = (22 + 22 * near + G.got * .22 + G.flare * 26) * (1 - .55 * G.gloom), R = r * 6;
@@ -2549,7 +2556,8 @@ const ZOOM_GATE = .62;      // build 128 (owner: "Don't need to be zoomed out qu
 // in with phillip)"): from his door the camera is drawn back to ZOOM_START, and comes in to 1 as he walks out to Phillip
 // (from EVAN_X + 1100 to EVAN_X + 350); once he has met him it stays in until the gate.
 const ZOOM_START = 1;      /* build 218 (owner: "Stilllaggy - I think zooming is the issue"): the drawn-back start off, to feel whether the street is smoother without it (it was .8; build 215) */
-function zoomFor(x) { const gate = 1 - (1 - ZOOM_GATE) * smooth(GATE - 1300, GATE - 380, x); if (G.evanDone) return gate; return Math.min(gate, 1 - (1 - ZOOM_START) * smooth(EVAN_X + 350, EVAN_X + 1100, x)); }
+const ZOOM_FOOT = .8;      // build 262: at the heap's foot, for the climb, the camera comes back in a little (to .8) so he is not small on it
+function zoomFor(x) { const gate = 1 - (1 - ZOOM_GATE) * smooth(GATE_STOP - 1250, GATE_STOP - 550, x) + (ZOOM_FOOT - ZOOM_GATE) * smooth(GATE_STOP - 350, GATE_STOP - 20, x);      /* build 262 (owner: "Why don't we see more of the wall when pilgrim first walks up?"): the drawing back follows where he now stops (GATE_STOP, the heap's left end, build 244); it was still keyed to the old gate a thousand units further on, so he stopped with the camera hardly drawn back; now fully drawn back (.62) as he walks up and sees the whole heap, and in a little (.8) at its foot */ if (G.evanDone) return gate; return Math.min(gate, 1 - (1 - ZOOM_START) * smooth(EVAN_X + 350, EVAN_X + 1100, x)); }
 let OYD = 0, ZCAM = 0; const bandC = mk(48, 1);
 function draw() {
   const Z = G.zoom || 1;
@@ -3346,7 +3354,7 @@ function wakeEyes(then) {
   if (decided) SND = dreadSound(4.5);      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const frame = now => {
     if (run !== runN) { if (+ec.dataset.run === run) ec.style.display = 'none'; if (SND) SND.stop(); return; }      // build 116: a stale run never hides a newer run's picture (a link naming a level started it twice: the dream and the face were drawn hidden)
-    let verseA = 0, t = now - t0; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
+    let verseA = 0, verseK = 0, t = now - t0; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
     if (!decided && (t > 10000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + 1300; } else DR = 0; T = mkT(); t0 = now; t = 0; SND = dreadSound(4.5); }      /* build 248: it waits in the dark up to 10 s for the dream video (was 1 s), and if it never comes the dream is left out: the old code-drawn dream is never shown */
     if (decided && !faded && t > 2600) { faded = true; bookFade(); }      // build 255: the cello hands over to the drone
     if (ec.width !== W || ec.height !== H) { ec.width = W; ec.height = H; }
@@ -3372,7 +3380,7 @@ function wakeEyes(then) {
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
       // build 255 (owner: "how about just opening with hebrews 11:13"): the verse, low in a thin strip as the city comes up, in the book's own
       // type, over the cello; gone a second before the flash. No year, no game title: the dream opens on the verse.
-      verseA = ease(cl((t - 400) / 900)) * (1 - ease(cl((t - 4300) / 800)));      // drawn after the picture's clip (below it on an upright phone)
+      verseA = cl((t - 300) / 300) * (1 - ease(cl((t - 4300) / 800))); verseK = (t - 400) / 38;      /* build 262 (owner: "Can you have opening verse type out like text from bible on top"): typed out a letter at a time (38 ms each, about 2.6 s), at the top in the calm sky */      // drawn after the picture's clip (below it on an upright phone)
       const vt = (t - VH) / 1000 * RATE, white = vt < VW0 ? 0 : vt < VW1 ? ease((vt - VW0) / (VW1 - VW0)) : 1;
       if (white > 0) { c.fillStyle = `rgba(255,250,240,${white})`; c.fillRect(X0, Y0, BW, BH); }
       const black = t < 1200 ? 1 - t / 1200 : 0;
@@ -3428,13 +3436,15 @@ function wakeEyes(then) {
       }
     }
     c.restore();
-    if (verseA > 0) {      // build 255: the verse; in a thin strip low in the picture, or (upright phone, the picture small) in the dark space below it, larger
+    if (verseA > 0) {      // build 255: the verse; build 262: at the TOP, in the calm sky (the water below is busy), or (upright phone) in the dark space above the picture; typed out a letter at a time, each letter inking in
       const up = document.body.classList.contains('portrait'), fs = up ? Math.max(15 * d, W * .043) : Math.max(11 * d, BH * .043), lines = VERSE_WRAP(c, fs, (up ? W : BW) * .86);
-      const y1 = up ? Y0 + BH + fs * 2.2 : Y0 + BH * .875 - (lines.length - 1) * fs * 1.3;
-      c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 6 * d;
-      c.fillStyle = `rgba(236,228,212,${.78 * verseA})`; c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`;
-      lines.forEach((ln, i) => c.fillText(ln, X0 + BW / 2, y1 + i * fs * 1.3));
-      c.fillStyle = `rgba(220,210,192,${.6 * verseA})`; c.font = `${fs * .72}px 'IM Fell English SC', 'IM Fell English', Georgia, serif`; c.fillText(VERSE[1], X0 + BW / 2, y1 + (lines.length - 1) * fs * 1.3 + fs * 1.35);
+      const lh = fs * 1.3, y1 = up ? Math.max(fs * 1.4, Y0 - fs * 1.6 - (lines.length - 1) * lh - fs * 1.35) : Y0 + BH * .12 + fs;
+      c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 6 * d;
+      c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; let k = verseK;
+      lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - c.measureText(ln).width / 2, yy = y1 + i * lh;
+        for (let n = 0; n < ln.length; n++) { const a = cl(k - n); if (a <= 0) break; c.fillStyle = `rgba(236,228,212,${.78 * verseA * a})`; c.fillText(ln[n], x0 + c.measureText(ln.slice(0, n)).width, yy); }
+        k -= ln.length + 1; });
+      const ra = cl(k / 8); if (ra > 0) { c.textAlign = 'center'; c.fillStyle = `rgba(220,210,192,${.6 * verseA * ra})`; c.font = `${fs * .72}px 'IM Fell English SC', 'IM Fell English', Georgia, serif`; c.fillText(VERSE[1], X0 + BW / 2, y1 + (lines.length - 1) * lh + fs * 1.35); }
       c.restore(); }
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
@@ -3804,7 +3814,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=14"></script>
+<script src="level1.js?v=15"></script>
 <script src="slough.js?v=88"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
