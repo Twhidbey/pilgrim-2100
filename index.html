@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 238 · Dec 6 2026</div>
+  <div id="build">build 239 · Dec 8 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -898,11 +898,29 @@ function weatherSegs() {
   if (b < W) SEG.push([b, W, GOLD_MAX]);
 }
 // y0..y1 (scene units) limits the draw to the band that has something in it
+// BUILD 239 (owner's phone, build 238's self-test: the frame 79 ms with the far layers, 17 ms without): the nearest far layer was baked
+// as ONE picture 8464 px wide (twice: rain and dawn colours), wider than an iPhone's graphics chip holds in one piece (8192), so Safari
+// painted it the slow way every frame. A picture wider than TILE_MAX is cut once, on its first draw, into tiles TILE_W wide (the big
+// one is then let go), and each strip is drawn from the tile or tiles it falls in. The same picture on the screen.
+const TILE_MAX = 4096, TILE_W = 2048;
+function tilesOf(src) {
+  const W = src.width, H = src.height, T = [];
+  for (let x = 0; x < W; x += TILE_W) { const w = Math.min(TILE_W, W - x), t = mk(w, H); t.getContext('2d').drawImage(src, x, 0, w, H, 0, 0, w, H); T.push({ x, w, c: t }); }
+  src.tiled = { W, H, T }; src.width = 1; src.height = 1;      // the big picture's memory is freed; its size is kept in .tiled
+  return src.tiled;
+}
 function strip(src, off, q, x0, x1, alpha, y0, y1) {
   if (alpha < .004) return;
-  let sx, sw; const Y0 = Math.round(y0 * DPR), Y1 = Math.round(y1 * DPR);
-  if (src.width < 8) { sx = 0; sw = src.width; } else { sw = (x1 - x0) / DPR * q; sx = Math.max(0, Math.min(src.width - sw, (off + x0 / DPR) * q)); }
-  ctx.globalAlpha = alpha; ctx.drawImage(src, sx, Y0 / DPR * q, sw, (Y1 - Y0) / DPR * q, x0, Y0, x1 - x0, Y1 - Y0);
+  const TL = src.tiled || (src.width > TILE_MAX ? tilesOf(src) : null), SW = TL ? TL.W : src.width;
+  let sx, sw; const Y0 = Math.round(y0 * DPR), Y1 = Math.round(y1 * DPR), sy = Y0 / DPR * q, sh = (Y1 - Y0) / DPR * q;
+  if (SW < 8) { sx = 0; sw = SW; } else { sw = (x1 - x0) / DPR * q; sx = Math.max(0, Math.min(SW - sw, (off + x0 / DPR) * q)); }
+  ctx.globalAlpha = alpha;
+  if (!TL) { ctx.drawImage(src, sx, sy, sw, sh, x0, Y0, x1 - x0, Y1 - Y0); return; }
+  const k = (x1 - x0) / sw;      // screen pixels per source pixel
+  for (const t of TL.T) {
+    const a = Math.max(sx, t.x), b = Math.min(sx + sw, t.x + t.w); if (b <= a) continue;
+    ctx.drawImage(t.c, a - t.x, sy, b - a, sh, x0 + (a - sx) * k, Y0, (b - a) * k, Y1 - Y0);
+  }
 }
 // a picture whose strength follows the weather: alphaOf(0) in the rain .. alphaOf(1) in the gold
 function fade(src, off, q, alphaOf, y0 = 0, y1 = VH) { for (const s of SEG) strip(src, off, q, s[0], s[1], alphaOf(s[2]), y0, y1); ctx.globalAlpha = 1; }
