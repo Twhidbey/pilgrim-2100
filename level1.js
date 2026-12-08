@@ -197,7 +197,9 @@ function youngFlees() {
 // BUILD 244 (owner: "need to redo animation of him climbing wall"; "Let's try left end"): he climbs the painted heap's LEFT END, its sloping
 // side seen in profile: a new video made on white with the painting itself as a pale teal backdrop (sources/climb-left: make-frames.py,
 // video-left.py, cut-left.py), so every picture sits where the video had him on the painting's own sandbags; on the crest it goes on with
-// build 177's pictures (he stands with his back to us, looks up at the sky, crouches, leaps away behind). CLB_META: x0 where he starts on
+// build 177's pictures (he stands with his back to us, looks up at the sky); build 246 (owner: "His jump off looks corny. Can we have him
+// descend slowly out of view between two fence pieces"): then a second video made the same way (video-down.py, cut-down.py): he looks down
+// the far side and climbs slowly down it, sinking behind the crest between the two leaning fence panels. CLB_META: x0 where he starts on
 // the road, off each picture's top left from there and from the foot line (pack units), crest where he stands, behind the picture from
 // which he is drawn between the two paintings (the front heap hides him as he drops).
 const climbX = i => CLB_META.x0;      // build 174 (owner: "transition between walk and starting to climb needs to be synced up"): he climbs on the spot where he stops (the cut keeps his torso there, X_STOP), so the climb begins and ends where he stands; it was worked out from each picture's box, which put the start 57 back, and he turned left to walk there and round again      // his body in picture i, on the road
