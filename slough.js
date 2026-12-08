@@ -444,7 +444,7 @@ const SL = (() => {
   // line, top = how high the bank stands in the video (pack pixels), end = where his feet are in the last frame. Without the pack
   // he wades to his own bank and rises out of the water as he walks into the mist.
   function preload() {
-    if (!loading) loading = Promise.all([loadPack('help', HELPF), loadPack('help-walk', HWALK).catch(() => {}), loadPack('help-turn', HTURN).catch(() => {}), loadPack('christian-reach', REACH), loadPack('lift', LIFT), loadPack('pliable-climb', PLIC).catch(() => {}), loadPack('pliable-out', PLOUT).catch(() => {}), loadPack('christian-wade', WADE).catch(() => {}), loadPack('christian-stuck', STUCKP).catch(() => {}), loadPack('pliable-stop', PSTOP).catch(() => {}), loadPack('pilgrim-swim', SWIM).catch(() => {}), loadPack('pilgrim-reach', REACHN).catch(() => {}), loadPack('help-kneel', KNEEL).catch(() => {}), loadPack('haul', HAUL).catch(() => {})]).catch(() => {});
+    if (!loading) loading = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL)]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loading;
   }
   // the middle of Pliable in a frame of his climbing video (measured once per frame, on a small copy), to mirror him about himself
@@ -537,7 +537,7 @@ const SL = (() => {
   // lift videos are still the old figure until new ones are made. Until the new packs load, the old walk and stand stand in.
   const NEWP = () => typeof PW !== 'undefined' && PW.ready && PST.ready;
   const wkSet = () => NEWP() ? PW : CHR, wkMeta = () => NEWP() ? PW_META : CHR_META, wkStep = () => NEWP() ? PW_STEP : CHR_STEP;
-  const TURN_TICKS = 50, HTURN_TICKS = 44;      // build 365: Christian's and Help's turns, quick pivots (see A QUICK TURN in update())
+  const TURN_TICKS = 50, HTURN_TICKS = 44, HTURN_N = 80;      // build 248: HTURN_N, the old Help's turn's frame count, still times the mist after the boatman leaves (the pack is no longer fetched)      // build 365: Christian's and Help's turns, quick pivots (see A QUICK TURN in update())
   // build 376 (owner's rule: Amazing Grace is saved to come whole and in tune at the Cross): the lights on the steps no
   // longer sing the hymn's last phrase; each rings one soft tone of a single rising chord, the gold coming back
   const LAST = [67, 71, 74, 79, 74, 78, 83];
@@ -629,7 +629,7 @@ const SL = (() => {
     ph = 'back'; gloomTo = 1; turnC(-1, 2); G.state = 'auto';
   }
   let whoT = 0;
-  function onWay() { turnC(1, 1.5); ph = 'onway'; talk(ONWAY, () => { ph = 'on'; hint('walk2', 'Hold to go on your way.'); if (help && HTURN.length && HWALK.length) help.lv = { t: 0, w: 0, d: 0 }; }); }
+  function onWay() { turnC(1, 1.5); ph = 'onway'; talk(ONWAY, () => { ph = 'on'; hint('walk2', 'Hold to go on your way.'); if (help) help.lv = { t: 0, w: 0, d: 0 }; }); }
   // SPLASHES (build 121, owner: "splashes are great - maybe crank that up a bit"): drops of mud thrown up from the water
   // line wherever someone heaves, falls or is hauled out; they rise, fall back and leave a small ring
   let drops = [], churns = [];
@@ -849,7 +849,7 @@ const SL = (() => {
         openAt().forEach((x, i) => { if (C2.x > x && !capsSaid.has(i)) { capsSaid.add(i); caption(OPEN_SETS[i][1]); } });
         // BUILD 98, SCENE 2: at the water's edge he stops; the road runs on under the flood, the posts out across it; a drone's hum
         // comes up behind them over the fields; then choice 1 (roadTick)
-        if (!nearSaid && C2.x >= ROAD_STOP - MAXV - 1 && !saying() && G.state === 'play' && C2.sd != null) { nearSaid = true; G.state = 'auto'; talk(alone ? NEAR_ALONE : NEAR_WITH, () => { G.state = 'auto'; roadT = 0; drone = { x: C2.x - 900, y: -360, ph: 'come', t: 0 }; }); }
+        if (!nearSaid && C2.x >= ROAD_STOP - MAXV - 1 && !saying() && G.state === 'play' && C2.sd != null && NEWR()) { nearSaid = true; G.state = 'auto'; talk(alone ? NEAR_ALONE : NEAR_WITH, () => { G.state = 'auto'; roadT = 0; drone = { x: C2.x - 900, y: -360, ph: 'come', t: 0 }; }); }
         if (C2.x >= FALL_X) { C2.stand = 0; C2.sd = null; C2.sp = null; ph = 'fall'; G.state = 'auto'; G.capQ.length = 0; C2.fallT = 0; C2.fy = C2.y; sfxS.fall(); clearHint('walk'); splash(C2.x, 13, 1.15); if (pli) splash(pli.x, 11, 1.1); for (const fx of [C2.x, pli ? pli.x : null]) if (fx != null) { fPush(fx, -3, 9); fPush(fx - 20, 2.4, 8); fPush(fx + 20, 2.4, 8); } }
         if (!G.walked && G.t > 400 && C2.x < START + 20) { G.walked = true; hint('walk', 'Hold to walk.'); }
         if (want) clearHint('walk');
@@ -1003,11 +1003,11 @@ const SL = (() => {
     if (help) {
       if (fogH === 1) hiss(260, .5, .05, 3.5, 'lowpass');
       // the mist thins once he has come; it gathers again as he walks back into it, and closes behind Christian at the end
-      const to = ph === 'on' ? .28 : help.lv && help.lv.t >= HTURN.length - 1 ? .5 : 0;
+      const to = ph === 'on' ? .28 : help.lv && help.lv.t >= HTURN_N - 1 ? .5 : 0;
       fogH = to < fogH ? Math.max(to, fogH - .0013) : Math.min(to, fogH + .004); help.a = Math.min(1, help.a + .022);      // build 388: he comes into sight out of the mist (about 3/4 s)
       const lv = help.lv;
       if (lv && !help.gone) {
-        if (lv.t < HTURN.length - 1) { lv.p = Math.min(1, (lv.p || 0) + 1 / HTURN_TICKS); lv.t = lv.p >= 1 ? HTURN.length - 1 : lv.p * lv.p * (3 - 2 * lv.p) * (HTURN.length - 1); }      // build 365: a quick pivot (it took nearly seven seconds, walking round), then he goes
+        if (lv.t < HTURN_N - 1) { lv.p = Math.min(1, (lv.p || 0) + 1 / HTURN_TICKS); lv.t = lv.p >= 1 ? HTURN_N - 1 : lv.p * lv.p * (3 - 2 * lv.p) * (HTURN_N - 1); }      // build 365: a quick pivot (it took nearly seven seconds, walking round), then he goes
         else { lv.w += .2; lv.d += 13.1 * .2 * CHR_K; }      // 13.1 pack px of ground to each frame of his walk (HW_OFF)
       }
       // build 65: he does not walk away: he goes as he came, by boat, bow first back out over the water into the mist
@@ -1871,7 +1871,7 @@ const SL = (() => {
       figure(n, 'reach', REACH[at(REACH_SRC, C2.rt || 0)], META.reach, gx, gy, 1, fig, true, alpha * C2.reach);
       return;
     }
-    if (C2.stand > 0 && STD.length) {
+    if (C2.stand > 0 && (NEWP() || STD.length)) {
       const nw = NEWP(), im = nw ? PST[Math.round(clamp(C2.sd ?? 0, 0, PST_END))] : STD[atTime(STD_META, breathT(C2.sd ?? QUIET[0] + G.t * .4))], sm = nw ? PST_META : STD_META;
       const fr = nw ? (C2.face > 0 ? 1 : 0) : (1 + C2.faceA) / 2;      // build 55: the new pilgrim turns about at once (Level 1's plain turn), never two mirrored pictures
       const cutS = C2.y > 2;

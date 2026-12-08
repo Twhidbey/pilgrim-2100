@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 247 · Dec 8 2026</div>
+  <div id="build">build 248 · Dec 8 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -300,7 +300,7 @@ const SNT = [], SNT_META = {"ax": 132, "ground": 303, "frames": 80};      // bui
 const SNA = [], SNA_META = {"ax": 132, "ground": 303, "frames": 102}, SNA_FROM = 16, SNA_HOLD = 66;
 // build 133 (owner: "Can he push his chest and say something right before he passes"; "He pushes but traveler chest moves a tad bit he doesn't step back"; "you should put in pilgrim into video too (with right spacing)"):
 // the shove, both men in one video (sources/townsfolk/push2.mp4, video frames 20..100 every 2nd): drawn BMP_PG right of the traveler, the big man BMP_GAP right of him
-const BMP = [], BMP_META = {"ax": 187, "ground": 309, "frames": 41}, BMP_PG = 23.7, BMP_GAP = 56.4, BMP_K = .97, BMP_SAY = 6;      /* build 245 (owner: "he pauses quite a bit before pushing chest and saying line there"): the line as his hand reaches the chest (frame 7), was 11 */
+const BMP = [], BMP_META = {"ax": 187, "ground": 309, "frames": 41}, BMP_PG = 23.7, BMP_GAP = 56.4, BMP_K = .97, BMP_SAY = 6;      /* build 248 (owner: "he pauses quite a bit before pushing chest and saying line there"): the line as his hand reaches the chest (frame 7), was 11 */
 const BMS = [], BMS_META = {"ax": 130, "ground": 303}, YMS = [], YMS_META = {"ax": 134, "ground": 304};
 const obsSet = () => BMW.ready ? [BMW, BMW_META, BMS[0] || BMW[22], BMS[0] ? BMS_META : BMW_META] : [OBS, OBS_META, OBS_ST, OBS_ST_META];
 const pliSet = () => YMW.ready && !SL.on ? [YMW, YMW_META, YMS[0] || YMW[0], YMS[0] ? YMS_META : YMW_META] : [PLI, PLI_META, PLI_ST, PLI_ST_META];
@@ -1894,7 +1894,7 @@ function walkTick(dir, max) {
   // the run: from Evangelist he runs, past his own door with his fingers in his ears, until the burden tires him (G.runZone)
   // (build 107 dropped him to a walk near the next place while words were still being said; build 110 gave the street
   // room instead, owner: "maybe we should put more space between things so timing works out")
-  const run = !!(((G.runZone && dir > 0) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0)) && RUN.ready);      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
+  const run = !!(((G.runZone && dir > 0) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0)) && (pwOn() ? PR.ready : RUN.ready));      // build 248: the 2100 run needs only its own pictures (the old run is no longer fetched for Level 1)      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
   if (run !== P.run) {
     poseChange(6, true); P.run = run;
     if (run) P.ranim = runNow()[1].start || 0;      // he sets off from the run's narrowest stride, the frame nearest a standing figure
@@ -2178,7 +2178,7 @@ function story() {
   if (G.runZone && P.x > RUN_END) { G.runZone = false; caption(FETCH); }      // by now he is a good way off, and walks
   // build 64: the two strangers are already standing in his way when he comes; they fade in out of the dark between the containers
   if (!loadLate.p && (P.x > LATE_X || G.evanDone || G.phGo)) loadLate();      // build 192: the level's second half, once he has met Phillip or gone on
-  if (!G.obst && !G.neigh && P.x > NEIGH_X - 700 && OBS.ready && PLI.ready) { G.obst = { x: NEIGH_X + 190, mode: 'block', st: 1, al: 0, face: -1 }; G.pli = { x: NEIGH_X + 275, mode: 'block', st: 1, al: 0, face: -1 }; }
+  if (!G.obst && !G.neigh && P.x > NEIGH_X - 700 && BMW.ready && YMW.ready && BMS.ready && YMS.ready) { G.obst = { x: NEIGH_X + 190, mode: 'block', st: 1, al: 0, face: -1 }; G.pli = { x: NEIGH_X + 275, mode: 'block', st: 1, al: 0, face: -1 }; }
   if (!G.neigh && G.obst && P.x > NEIGH_X && G.state === 'play' && !saying()) { G.neigh = true; G.obst.mode = G.pli.mode = 'talk'; talk(FR_OPEN, () => offer('fr1', 'I\'m leaving.', 'Out. Past the wall.', '(say nothing)')); }      // build 194: the owner's new scene 5 (was build 136's standoff, NEIGH_CALL and its choices, kept unused)      // build 124: "Open it.", then a long silence
   if (!G.gateSeen && P.x > GATE_STOP - 2 && (!G.tank || !G.tank.go || G.tank.gone || G.tank.ret || G.tank.a < P.x - 150)) {      /* build 145: once the tank has rolled past him */      // build 119: not until the tank that came out of the gate has gone by
     G.gateSeen = true; const w = G.alone ? GATE_ALONE : GATEWORDS; const ask = () => { if (!G.alone && G.pli && G.pli.mode === 'follow') { G.sentryAim = { t: 0, face: -1, warn: true }; talk(SENTRY_STOP, youngFlees); } else talk(SENTRY_STOP, gateChoice); };
@@ -2211,7 +2211,7 @@ function people() {
   if (o && o.mode === 'home' && !o.paused && !o.stopping && o.x - P.x < 200) { const m = obsSet()[1], u = m.vpx * CHR_K, d = Math.max(1, o.x - P.x - BMP_GAP); let best = null;
     for (const f of [6, 23]) for (let c = 0; c < 3; c++) { const k = ((f - Math.floor(o.anim ?? 0)) % m.frames + m.frames) % m.frames + c * m.frames - ((o.anim ?? 0) % 1); if (k < 3) continue; const r = k * u / d; if (!best || Math.abs(Math.log(r)) < Math.abs(Math.log(best.r))) best = { f, r }; }
     o.stopping = { to: P.x + BMP_GAP, f: best.f, r: best.r }; }
-  if (o && o.stopping && o.x <= o.stopping.to + .01) { const m = obsSet()[1]; o.x = o.stopping.to; o.px = o.x; o.anim = Math.floor((o.anim ?? 0) / m.frames) * m.frames + o.stopping.f + .2; o.stopping = false; o.paused = true; o.pz = BMP.ready ? 10 : 130; }      /* build 245: he stands face to face a sixth of a second before the shove (was 45 ticks) */
+  if (o && o.stopping && o.x <= o.stopping.to + .01) { const m = obsSet()[1]; o.x = o.stopping.to; o.px = o.x; o.anim = Math.floor((o.anim ?? 0) / m.frames) * m.frames + o.stopping.f + .2; o.stopping = false; o.paused = true; o.pz = BMP.ready ? 10 : 130; }      /* build 248: he stands face to face a sixth of a second before the shove (was 45 ticks) */
   // build 133: standing, he closes the last few units to the video's spacing; then the shove (o.push counts ticks, 5 a picture: the video's 12 a second), his line with his hand on the chest, a beat, and on
   if (o && o.paused && !o.pushed && o.pz === 1 && BMP.ready) { o.pushed = true; o.push = 0; o.x = P.x + BMP_GAP; }
   if (o && o.push != null) { o.push++; const f = Math.floor(o.push / 5);
@@ -2696,15 +2696,7 @@ function drawWorld() {
         ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(cx - hw * k - 1, y0); ctx.lineTo(cx + hw * k + 1, y0); ctx.lineTo(cx + hw * k * 2.3, y0 + d); ctx.lineTo(cx - hw * k * 2.3, y0 + d); ctx.closePath(); ctx.fill();
       }
       ctx.restore(); }
-    // The shadows of those standing in the door (owner, build 64: "can you put shadows of people (wife and kids) when
-    // they are in door"): the light is behind them, so their shapes fall forward out of the doorway onto the lit ground,
-    // flat like the pool (a little way down the picture, never streaming toward us).
-    { const alone = !G.fam && WIFE && WIFE_META, sh = alone ? WIFE_SH : FAM_SH, im = alone ? WIFE : FAM, meta = alone ? WIFE_META : FAM_META, e = G.door * G.door * (3 - 2 * G.door);
-      if (sh && im && e > .3) {
-        const L = LEVELS.home, K = CHR_K * DOOR_FIG * HOUSE_K * L.k, off = alone ? WIFE_DX : 2;
-        ctx.save(); ctx.translate(doorX(cam) + cam + off, L.base + 2); ctx.transform(G.fam ? 1 : -1, 0, -off / 30, -.44, 0, 0);
-        ctx.globalAlpha = .7 * smooth(.3, 1, e); ctx.drawImage(sh, -meta.ax * K, -meta.ground * K, im.width * K, im.height * K); ctx.restore();
-      } }
+    // build 248: the shadows of his wife and family in the door (build 64) are gone with the rest of the 1678 telling
     // His shadow in that light: his own shape laid down on the ground, pointing away from the door. The ground is seen
     // almost edge-on, so the shadow is long sideways and only a little way down the picture (flat, like the pool).
     const dxs = P.x - cam - doorX(cam), near = G.door * smooth(330, 90, Math.abs(dxs)), bk = BACK && !pwOn() ? P.bk || 0 : 0;
@@ -3013,11 +3005,13 @@ function nbLoad() { if (NOBOOK.loading) return; NOBOOK.loading = true; Promise.a
 function bookless(on) { wantNB = on; if (on) nbLoad(); bookSync(); }
 // the old 1678 figures the hidden Levels 3 and 5 still draw (the Evangelist, his standing loop, the plain run): fetched when one of them starts
 // (build 223: since build 192 they no longer load with Level 1)
-function oldFigures() { if (!EVA.ready) loadPack('evangelist', EVA).catch(() => {}); if (!EVS.ready) loadPack('evangelist-stand', EVS).catch(() => {}); if (!RUNP.ready) loadPack('christian-run-plain', RUNP).catch(() => {}); }
-function go3() { oldFigures(); CR.on = false; CR.stop(); RM.on = false; RM.stop(); bookless(true); store.set(3); SL.on = false; SL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); HL.start(); }
-function go2() { CR.on = false; CR.stop(); RM.on = false; RM.stop(); bookless(true); store.set(2); HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); SL.start(); }
+function oldFigures() { if (!EVA.ready) loadPack('evangelist', EVA).catch(() => {}); if (!EVS.ready) loadPack('evangelist-stand', EVS).catch(() => {}); if (!RUNP.ready) loadPack('christian-run-plain', RUNP).catch(() => {}); if (!RUN.ready) loadPack('christian-run', RUN).catch(() => {});
+  if (!oldFigures.p) oldFigures.p = Promise.all([loadPack('christian-walk', CHR).then(() => bookLoaded('CHR')), loadPack('christian-stand', STD).then(() => bookLoaded('STD')), loadPack('christian-turn', TURN).then(() => bookLoaded('TURN'))]).catch(() => {});      // build 248: the old Christian, only for these levels now
+  return oldFigures.p; }
+function go3() { oldFigures(); CR.on = false; CR.stop(); RM.on = false; RM.stop(); bookless(true); store.set(3); SL.on = false; SL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); oldFigures().then(() => HL.start()); }
+function go2() { CR.on = false; CR.stop(); RM.on = false; RM.stop(); wantNB = true;      /* build 248: Level 2 draws only the 2100 traveler: the old book-less Christian is not fetched */ store.set(2); HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); SL.start(); }
 // a room of Level 4 on its own (build 257, a preview: ?room=3)
-function go5() { oldFigures(); CR.on = false; RM.on = false; RM.stop(); bookless(true); store.set(5); SL.on = false; SL.show = false; HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); CR.start(); }
+function go5() { oldFigures(); CR.on = false; RM.on = false; RM.stop(); bookless(true); store.set(5); SL.on = false; SL.show = false; HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); oldFigures().then(() => CR.start()); }
 function goRoom(id) { if (!id || typeof id !== 'string') { id = new URLSearchParams(location.search).get('room') || 'door'; if (/^[1-7]$/.test(id)) id = 'r' + id; } dropPlace(); if (id === 'door') store.set(4); CR.on = false; CR.stop(); bookless(true); document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); RM.start(id); }
 const END1 = [...document.querySelectorAll('#endc h1, #endc p')].map(e => e.textContent);
 // build 110 (owner: "Can you make the links to jump into levels smooth and quick"): a jump from a menu (the book's note, the menu in a
@@ -3047,6 +3041,7 @@ function start() {
   hush(); if (audio()) { AC.resume(); setTimeout(() => sfx.bell(.6), 300); fetchVoices(); }
   const wasAt = TEST_X; dropPlace();
   if (wasAt) { G.state = 'play'; return; }
+  for (const v of [DREAMVID, EYEVID]) if (v && !v.getAttribute('src') && v.dataset.src) try { v.src = v.dataset.src; v.load(); } catch (e) {}      /* build 248 (owner: "when I run back level one it plays old video"): "Walk again" after the opening had let go of its videos (freeOpening) drew the old code-drawn dream; now they are fetched again */
   primeVids();      // build 37: this touch lets the phone play the two videos
   if (quick) { const run = ++runN; G.state = 'wait'; setTimeout(() => { if (run === runN && G.state === 'wait') talk(INTRO, () => { G.state = 'play'; G.idle = 0; }); }, 250); return; }      // build 110: a jump from a menu: no dream, no waking
   const run = ++runN; G.state = 'wait'; wakeEyes(() => { if (run === runN && G.state === 'wait') talk(INTRO, () => { G.state = 'play'; G.idle = 0; }); });   // his eyes open (build 13), then the story (build 37: no party choice here now)
@@ -3287,14 +3282,14 @@ function ferryAt(v) {      /* build 221 (owner: "maybe it doesn't get driven off
 // buffers), the dream's full-size working pictures (DL: the moving sky and water, their masks, the held frame, the ferry), and the eyes canvas
 // shrunk to nothing. If the opening ever ran again it would load them afresh (or fall back to the code-drawn dream, as it does on a slow line).
 function freeOpening(ec) {
-  for (const v of [DREAMVID, EYEVID]) if (v) try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+  for (const v of [DREAMVID, EYEVID]) if (v) try { if (v.getAttribute('src')) v.dataset.src = v.getAttribute('src'); v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}      // build 248: its source kept, so a replay can fetch it again
   for (const k of Object.keys(DL)) delete DL[k];
   if (ec) { ec.width = 0; ec.height = 0; }
 }
 function wakeEyes(then) {
   const ec = document.getElementById('eyes'); if (!ec) { setTimeout(then, 1700); return; }
   if (!DREAM) bakeDream();
-  const c = ec.getContext('2d'), run = runN, t0 = performance.now();
+  const c = ec.getContext('2d'), run = runN; let t0 = performance.now();      // build 248: t0 is set again once the dream video is ready, so the dream starts from its beginning however long it waited
   for (const v of [DREAMVID, EYEVID]) if (v) delete v.dataset.live;
   // the dream: in from black, calm, the flash, the cloud, white, black
   // build 21: the dream is a real video when it has loaded (else the code-drawn one); build 37: the choice waits up to a second (in the black)
@@ -3335,8 +3330,8 @@ function wakeEyes(then) {
   G.dreaming = true; const SND = dreadSound(); let nb = 600, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const frame = now => {
     if (run !== runN) { if (+ec.dataset.run === run) ec.style.display = 'none'; if (SND) SND.stop(); return; }      // build 116: a stale run never hides a newer run's picture (a link naming a level started it twice: the dream and the face were drawn hidden)
-    const t = now - t0, d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
-    if (!decided && (t > 1000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + 1300; T = mkT(); } }
+    let t = now - t0; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
+    if (!decided && (t > 10000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + 1300; } else DR = 0; T = mkT(); t0 = now; t = 0; }      /* build 248: it waits in the dark up to 10 s for the dream video (was 1 s), and if it never comes the dream is left out: the old code-drawn dream is never shown */
     if (ec.width !== W || ec.height !== H) { ec.width = W; ec.height = H; }
     // build 31 (owner: "black frame on eyes make look like movie and not cohesive with rest"): the dream and the eyes are shown in the
     // game's own picture (the box of #cv), on the page's own dark round it, so the street later comes up in the very same place
@@ -3367,7 +3362,7 @@ function wakeEyes(then) {
       const lid = cl((t - (DR - (LID - 50))) / (LID - 50));
       if (lid > 0) { const e2 = ease(lid), mix3 = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u)), col = e2 < .45 ? mix3([255, 250, 240], [150, 92, 66], e2 / .45) : mix3([150, 92, 66], WARMDARK_RGB, (e2 - .45) / .55);
         c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${cl(lid * 3)})`; c.fillRect(X0, Y0, BW, BH); }
-    } else if (t < DR) {
+    } else if (false) {      // build 248: the old code-drawn dream, never shown now (kept only so the far row's skyline can still be baked from DREAM)
       const k = t - FL, u = k > 300 ? cl((k - 300) / 5200) : 0, fire = k > 0 ? 1 : 0, dc = DREAM.can.getContext('2d');
       drawDream(dc, u, fire);
       c.imageSmoothingEnabled = true; cover(DREAM.can, DW, DH);
@@ -3507,7 +3502,7 @@ function nightLand(x, X0, Y0, w, h, o) {
 })();
 // the cover (build 188; owner: "shouldn't menu be cover of book? Before we open it"): brown calf as on the app icon,
 // blind-tooled frames, a tooled lozenge with a small gold cross; the hinge darker. Made once in code. A touch opens it.
-// the ribbon under the closed cover, woven silk (build 245; owner: "can we make bookmark more realistic"): painted once,
+// the ribbon under the closed cover, woven silk (build 248; owner: "can we make bookmark more realistic"): painted once,
 // pixel by pixel: fine warp threads and a faint weft, a soft sheen that drifts across as the ribbon hangs with a slight
 // twist (narrower and brighter there), darker selvedges, a shadow where it comes out from between the leaves, a
 // swallow-tail cut with a few loose threads. Canvas 8 px a unit (16 x 27 units), shown at --u.
@@ -3743,20 +3738,20 @@ document.getElementById('on2').onclick = () => newLevelOn() && newLevelOn().next
 const EDIT_ALL = false, LATE_X = 2600;
 function loadLate() {
   if (loadLate.p) return loadLate.p;
-  loadLate.p = Promise.all([loadPack('pilgrim-climb', CLB).catch(() => {}), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeTint(im, .42, .4); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeTint(im, .3, .3); BB_P.top = BB.top; } }); bakeFlags(); }), loadPack('obstinate', OBS), loadPack('pliable', PLI), loadPack('bigman-walk', BMW).catch(() => {}), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW).catch(() => {}), loadPack('bigman-stand', BMS).catch(() => {}), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS).catch(() => {}), loadImg('obstinate-stand.webp').then(im => { OBS_ST = im; }), loadImg('pliable-stand.webp').then(im => { PLI_ST = im; })]).catch(() => {}).then(() => { loadLate.done = true; });
+  loadLate.p = Promise.all([loadPack('pilgrim-climb', CLB).catch(() => {}), Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeTint(im, .42, .4); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeTint(im, .3, .3); BB_P.top = BB.top; } }); bakeFlags(); }), loadPack('bigman-walk', BMW), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW), loadPack('bigman-stand', BMS), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS)]).catch(() => {}).then(() => { loadLate.done = true; });
   return loadLate.p;
 }
 (async function boot() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#5d6b80'; ctx.fillRect(0, 0, VW, VH);
   await new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());      // build 229: every script on the page has run (Level 1's own lives in level1.js, loaded after this one)
   await new Promise(r => setTimeout(r, 30));
-  const chr = Promise.all([loadPack('christian-walk', CHR), loadPack('pilgrim-walk', PW).catch(() => {}), loadPack('pilgrim-run', PR).catch(() => {}), loadPack('pilgrim-start', PST).catch(() => {}), loadPack('pilgrim-turn', PTN).catch(() => {}), loadPack('christian-stand', STD), 
+  const chr = Promise.all([loadPack('pilgrim-walk', PW), loadPack('pilgrim-run', PR), loadPack('pilgrim-start', PST), loadPack('pilgrim-turn', PTN),      /* build 248 (owner: "There some left over stuff from pilgrims progress in the levels 1 and 2 - can you remove this"): the 2100 traveler's own pictures are waited for, so the old 1678 figure never stands in; the old ones load only for the hidden Levels 3 and 5 (oldFigures) */ 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
     // house and its row, the trees, his wife in the door) now loads before "Open the book" appears, not after
     Promise.resolve().then(() => { HOUSE = bakeTint(streetFront('h'), HOUSE_DEPTH, HOUSE_DETAIL); for (const key of ['b', 'c']) NB[key] = bakeTint(streetFront(key), HOUSE_DEPTH, HOUSE_DETAIL); buildRow(); bakeBack(); }),      // build 13: city buildings drawn in code, not the cottage paintings
-    ...Object.keys(TREE_META).map(key => loadImg('tree-' + key + '.webp').then(im => { if (im) for (const i of [1, 2]) (TREE[i] = TREE[i] || {})[key] = bakeTree(im, SCN[i].d); })), loadImg('wife.webp').then(im => { WIFE = im; if (im) WIFE_SH = mkShadow(im); }), ...Object.keys(PROP_META).map(k => loadImg('prop-' + k + '.webp').then(im => { PROP[k] = im; }))]);
+    ...Object.keys(TREE_META).map(key => loadImg('tree-' + key + '.webp').then(im => { if (im) for (const i of [1, 2]) (TREE[i] = TREE[i] || {})[key] = bakeTree(im, SCN[i].d); })), ...Object.keys(PROP_META).map(k => loadImg('prop-' + k + '.webp').then(im => { PROP[k] = im; }))]);
   buildScenery(); buildWheat(); buildFog(); buildRow(); seed = 99; buildLevel(); bakeFinish();
-  await chr; bookLoaded('CHR'); bookLoaded('STD');      // his pictures with the book, kept for Level 1 (see bookless)
+  await chr;
   { const im = Object.assign({}, PROP); for (const k in PROP) delete PROP[k];
     PROP.road = { lamp: im.lamp && bakeTint(im.lamp, .5, PROP_DETAIL) };
     for (const lv in LEVELS) { PROP[lv] = {}; for (const k in im) if (k !== 'lamp' && im[k]) PROP[lv][k] = bakeTint(im[k], LEVELS[lv].depth, LEVELS[lv].detail); } }
@@ -3778,19 +3773,17 @@ function loadLate() {
   // If it is not ready by its line he simply stands (WEEP.ready is checked there).
   // build 149 (owner: "Game is taking a while to load"): the fence climb (1.9 MB) is not waited for before the book opens; it comes a little
   // after the first pictures (fenceRun waits for it if need be); the crouch and the mount (2.3 MB) load only if the shelved tank way starts (tankWayPacks)
-  (EDIT_ALL ? loadPack('christian-weep', WEEP).catch(() => {}) : Promise.resolve()).then(() => loadPack('christian-turn', TURN))      /* build 192: the old figure's weeping (shown only without the 2100 traveler) in editor mode only */
- .then(() => bookLoaded('TURN')).catch(() => {}).then(nbLoad);
-  Promise.all([loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})]).then(() => (EDIT_ALL || !PHN()) && Promise.all([loadPack('evangelist', EVA), loadPack('evangelist-stand', EVS)]))      /* build 192: the old Evangelist only as a stand-in, or in editor mode */.then(() => Promise.all([loadImg('family.webp').then(im => { FAM = im; if (im) FAM_SH = mkShadow(im); }), ...(EDIT_ALL ? ['a', 'b', 'c'] : []).map(key => loadImg('neighbor-' + key + '.webp').then(im => { WATCH_IM[key] = im; })), ...(EDIT_ALL ? ['a', 'b', 'c'] : []).map(key => loadPack('neighbor-' + key, WATCH_PACK[key]).catch(() => {})), loadImg('christian-back.webp').then(im => { BACK = im; }), loadPack('christian-run', RUN), (EDIT_ALL || !PR.ready) && loadPack('christian-run-plain', RUNP)]))
+  Promise.all([loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})])      /* build 248: no old Evangelist stand-in, family in the door, back view, old runs or neighbours (oldFigures loads what Levels 3 and 5 need) */
     .then(() => { if (EDIT_ALL) loadLate(); });      /* build 192: the second half only when needed (loadLate) */
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
 <script src="level1.js?v=7"></script>
-<script src="slough.js?v=87"></script>
+<script src="slough.js?v=88"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
-<script src="moments.js?v=665"></script>
+<script src="moments.js?v=666"></script>
 <script src="keepsakes.js?v=40"></script>
 <script src="cross.js?v=661"></script>
 <script src="editor.js?v=665"></script>
