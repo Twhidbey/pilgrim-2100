@@ -239,9 +239,11 @@ function climbTick() {
     C.i = FALL[0] + k; C.dy = h - CLB_FEET[k];
     if (C.ft >= FALL[2]) { C.i = FALL[1]; C.dy = 0; }
   } else { C.dy = 0; C.i = Math.min(N - 1, C.i + .2); }      // at the videos' own pace (12 pictures a second)
-  if (!C.aim && C.i > 6) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }
-  if (!C.dn1 && C.i > 16) { C.dn1 = true; caption(SN_DOWN); } if (!C.dn2 && C.i > 58) { C.dn2 = true; caption(SN_DOWN2); }      /* as he climbs: twice, the second lower; he does not fire */      // he raises his rifle and keeps it on him as he climbs
-  if (!C.said && C.i > D + 5) {      /* build 177: just after he has dropped out of sight (the new climb has no landing) */ C.said = true; caption(FENCE_SAY); later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; }); }      // down on the far side: he lowers it
+  /* the order (owner, Dec 8 2026: "the last lines aren't timed right. he starts to go over wall. then guard tells him to stop, then guard raising rifle ... then pilgrim ignores and goes over, then 'he's a dead man'"): he is a second into the climb when the sentry says "Get down."; only then the rifle comes up (it takes about four seconds to level); "...Get down." with the rifle on him as he gains the top; he stands, looks up, climbs down the far side; and once he is GONE, a beat, "He's a dead man.", and the rifle comes down */
+  if (!C.dn1 && C.i > 12) { C.dn1 = true; caption(SN_DOWN); }
+  if (!C.aim && C.i > 30) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }
+  if (!C.dn2 && C.i > 86) { C.dn2 = true; caption(SN_DOWN2); }      /* he does not fire */      // he raises his rifle and keeps it on him as he climbs
+  /* ("He's a dead man." is said once he is gone: below, where the climb ends) */      // down on the far side: he lowers it
   // build 168 (owner: "when he gets off make that transition smooth please"): the climb's last pictures (from 184) lose the top of his head
   // in the video's frame, and it ended facing us with a jump into the walk: now it ends at CLB_END (he has just stood up, facing us) and
   // goes on by his own turn's pictures (PTN) from the one most like it (PTN_FROM, facing us) round to facing right, then he walks on
@@ -251,7 +253,7 @@ function climbTick() {
   }
   if (C.i >= N - 1) {      // standing on the far side, a step to the right: on he walks, behind the barricade, and out of sight
     P.x = CLB_META.crest + 40; poseChange(8, true); P.climb = null; P.overFence = true; P.face = 1; P.stand = null; P.anim = PW_META.rest[0];
-    G.state = 'auto'; G.auto = { dir: 1, to: CLB_META.crest + 140, then: () => { G.state = 'wait'; finish(); } };
+    G.state = 'wait'; later(45, () => { caption(FENCE_SAY); later(170, () => { if (G.sentryAim) G.sentryAim.dn = 0; later(120, finish); }); });      /* gone: a beat, the sentry's verdict, the rifle comes down, and the level ends */
   }
 }
 // the chain-link fence at the barricade's left end (build 134): two posts, a top rail, the diamond mesh; the wall is cut away behind it, so
