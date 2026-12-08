@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="P2100">
+<meta name="apple-mobile-web-app-title" content="Pilgrim">
 <meta name="theme-color" content="#1b1c22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png?v=75">
@@ -17,11 +17,11 @@
 if (/[?&]edit(=|&|$)/.test(location.search)) {
   document.querySelector('link[rel=manifest]').href = 'edit.webmanifest';
   document.querySelector('link[rel=apple-touch-icon]').href = 'assets/icon-edit-180.png?v=75';
-  document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'P2100 Editor';
-  document.title = "P2100 (editor)";
+  document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'Pilgrim Editor';
+  document.title = "Pilgrim (editor)";
 }
 </script>
-<title>P2100</title>
+<title>Pilgrim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=La+Belle+Aurore&family=Herr+Von+Muellerhoff&family=Nanum+Pen+Script&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 254 · Dec 8 2026</div>
+  <div id="build">build 255 · Dec 8 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1325,7 +1325,7 @@ function musCue() {
   if (SL.on) { const p = SL.phase ? SL.phase() : ''; return p === 'plain' || p === 'drawn' || p === 'hist' || p === 'look' || p === 'onway' || p === 'on' ? 'fields' : null; }      // build 190 (owner: "that upbeat song comes back at the end, please remove"): no Old Hundredth anywhere; the cello piece after the rescue too
   if (HL.on || RM.on) return null;
   if (G.state === 'title') return 'book';      // build 250 (owner: "Let's do new 8 cent piece"): its own piece, l1-book (a lone cello over soft strings, C minor like the street's, sources/music/gen-l1-book.py); build 249 (owner: "Opening music needs to match moody music of level opening scene"): the book plays the city's own piece (l1-city2100), not the old game's harp (l1-title)
-  if (G.dreaming) return null;      // build 155: the opening has its own sound (dreadSound): the city music waits for the street
+  if (G.dreaming) return G.bookHold ? 'book' : null;      /* build 255: the book's cello plays on into the dream until wakeEyes hands it over to the drone (bookFade) */      // build 155: the opening has its own sound (dreadSound): the city music waits for the street
   if (G.neigh && !G.nchose && G.state !== 'choice') return 'heart';      // Obstinate and Pliable come after him: a low heartbeat, gone when the choice comes
   // build 493 (owner: "Music for running part in level one as he runs past neighbors"): the whole run piece (frame drums, timpani,
   // strings, building) while the neighbours watch him run by; it fades before the lights of the hymn's third phrase (x 6250)
@@ -1352,8 +1352,8 @@ function musTick() {
   runDrive(now);
   for (const k in musV) {
     const v = musV[k], on = k === musCur, b = musBuf[k];
-    if (!v.g) { v.g = AC.createGain(); v.g.gain.value = 0; v.g.connect(musG); }
-    v.g.gain.setTargetAtTime(on ? MUSV[k] * (k === 'amb' ? 1 + .6 * (G.runK || 0) : 1) : 0, now, on ? (k === 'old100' ? .35 : 1.1) : k === 'heart' ? .5 : 1.4);      // build 166 (owner: "the music style right after tank should happen right before ... the current track is too fast paced"): the standoff's drums go quickly once he leaves the two men, so the calm city music is under him before the tank comes
+    if (!v.g) { v.g = AC.createGain(); v.g.gain.value = 0; if (k === 'book') { v.lp = AC.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.frequency.value = 20000; v.g.connect(v.lp); v.lp.connect(musG); } else v.g.connect(musG); }      // build 255: the book's piece through its own lowpass, closed as it hands over to the dream
+    if (!(k === 'book' && G.bookFading)) v.g.gain.setTargetAtTime(on ? MUSV[k] * (k === 'amb' ? 1 + .6 * (G.runK || 0) : 1) : 0, now, on ? (k === 'old100' ? .35 : 1.1) : k === 'heart' ? .5 : 1.4);      // build 166 (owner: "the music style right after tank should happen right before ... the current track is too fast paced"): the standoff's drums go quickly once he leaves the two men, so the calm city music is under him before the tank comes
     if (on && b && !v.done && now > v.next - .6) {
       const first = !v.srcs.length, skip = first ? MUS_SKIP[k] || 0 : 0, t0 = Math.max(now + .05, v.next), s = AC.createBufferSource(), sg = AC.createGain(), d = b.duration - skip, once = MUS_ONCE[k];
       s.buffer = b; s.connect(sg); sg.connect(v.g);
@@ -3018,15 +3018,15 @@ const END1 = [...document.querySelectorAll('#endc h1, #endc p')].map(e => e.text
 // level, a moment) skips the dream and the waking (QUICK; only the touch on the closed Bible plays the whole opening), and is made under
 // a short soft veil of the page's dark (veil(): in a fifth of a second, out in under half a second) instead of a hard cut
 let QUICK = false;
-function veil(fn, hold = 120) {
+function veil(fn, hold = 120, inMs = 200) {      // build 255: inMs, how slowly the dark comes up (the first pick of the city: 600, the book dimming softly)
   let v = document.getElementById('veil');
   if (!v) { v = document.createElement('div'); v.id = 'veil'; v.style.cssText = 'position:fixed;inset:0;z-index:62;background:#0f0f13;opacity:0;pointer-events:none;transition:opacity .2s ease'; document.body.appendChild(v); }
-  v.style.transition = 'opacity .2s ease'; v.style.opacity = 1; v.style.pointerEvents = 'auto';
+  v.style.transition = `opacity ${inMs / 1000}s ease`; v.style.opacity = 1; v.style.pointerEvents = 'auto';
   setTimeout(() => { fn();
     // build 193 (owner: "when the scene first loads it flashes an open bible in the background"): the book is put away under the veil
     // at once; its own slow fade (900 ms) outlasted the veil, so the open Bible showed through over the street for half a second
     const t = document.getElementById('title'); if (t && t.style.opacity === '0') { t.style.transition = 'none'; t.style.display = 'none'; setTimeout(() => { t.style.transition = ''; }, 60); }
-    setTimeout(() => { v.style.transition = 'opacity .45s ease'; v.style.opacity = 0; v.style.pointerEvents = 'none'; }, hold); }, 210);
+    setTimeout(() => { v.style.transition = 'opacity .45s ease'; v.style.opacity = 0; v.style.pointerEvents = 'none'; }, hold); }, inMs + 10);
 }
 function start() {
   const quick = QUICK; QUICK = false;
@@ -3038,7 +3038,7 @@ function start() {
   document.getElementById('endc').className = 'card';
   document.body.classList.add('playing'); G.opening = null; G.dreaming = false; tpShow(false);      /* build 155: wakeEyes sets it again */
   reset();
-  hush(); if (audio()) { AC.resume(); setTimeout(() => sfx.bell(.6), 300); fetchVoices(); }
+  hush(); if (audio()) { AC.resume(); if (quick || TEST_X) setTimeout(() => sfx.bell(.6), 300); fetchVoices(); }      // build 255: no bell when the opening plays (it rang over the cello's last notes and the first of the dread)
   const wasAt = TEST_X; dropPlace();
   if (wasAt) { G.state = 'play'; return; }
   for (const v of [DREAMVID, EYEVID]) if (v && !v.getAttribute('src') && v.dataset.src) try { v.src = v.dataset.src; v.load(); } catch (e) {}      /* build 248 (owner: "when I run back level one it plays old video"): "Walk again" after the opening had let go of its videos (freeOpening) drew the old code-drawn dream; now they are fetched again */
@@ -3148,12 +3148,12 @@ const WARMDARK_RGB = [11, 14, 23], WARMDARK = 'rgb(11,14,23)';      // build 116
 // tuned down (timp-c, CC0; a code thump until it loads), kept high enough in its overtones for a phone's speaker; at the flash the
 // drone and the heart stop dead (the flash stays silent); the explosion comes as the blast wave reaches the city; the rumble fades
 // with the white, and the heart comes back softly under it and under his waking, slowing, gone as his face dissolves into the street.
-function dreadSound() {
+function dreadSound(rise = 2.6) {      // build 255: rise, the drone's slow coming in (s)
   if (!audio()) return null;
   const out = AC.createGain(); out.gain.value = 1; out.connect(OUT);
   const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(out);
   const thump = (when, k) => {      // one beat of the heart on the drum
-    if (SFXB['timp-c']) { const b = AC.createBufferSource(), g = AC.createGain(); b.buffer = SFXB['timp-c']; b.playbackRate.value = .62; g.gain.value = .42 * k; b.connect(g); g.connect(lp); b.start(when); return; }
+    if (SFXB['timp-c']) { const b = AC.createBufferSource(), g = AC.createGain(); b.buffer = SFXB['timp-c']; b.playbackRate.value = .595; g.gain.value = .42 * k;      /* build 255: .595, nine semitones under C: E-flat, in the music's C minor (.62 was nearer E) */ b.connect(g); g.connect(lp); b.start(when); return; }
     const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(82, when); o.frequency.exponentialRampToValueAtTime(48, when + .22);
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(.25 * k, when + .012); g.gain.exponentialRampToValueAtTime(.0005, when + .55); o.connect(g); g.connect(lp); o.start(when); o.stop(when + .6);
   };
@@ -3162,7 +3162,7 @@ function dreadSound() {
   const oscs = [];
   for (const [f, v, ty] of [[65.4, .5, 'sawtooth'], [65.9, .4, 'sawtooth'], [130.8, .22, 'sawtooth'], [1046.5, .05, 'sine'], [1052.6, .05, 'sine']]) {      // C2 twice (slowly beating), C3, and a faint cold shimmer up high
     const o = AC.createOscillator(), g = AC.createGain(); o.type = ty; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(f > 500 ? drone : dl); o.start(); oscs.push(o); }
-  const t0 = AC.currentTime; drone.gain.setValueAtTime(0, t0); drone.gain.linearRampToValueAtTime(.03, t0 + 2.6);
+  const t0 = AC.currentTime; drone.gain.setValueAtTime(0, t0); drone.gain.linearRampToValueAtTime(.03, t0 + rise);
   return { beat, at: ms => t0 + ms / 1000,
     hush: (when, back) => { out.gain.setValueAtTime(1, when - .03); out.gain.linearRampToValueAtTime(0, when + .03); out.gain.setValueAtTime(0, back - .2); out.gain.linearRampToValueAtTime(1, back - .05);      // the drum's ring cut too: the flash is silent
       drone.gain.cancelScheduledValues(when); drone.gain.setValueAtTime(drone.gain.value, when); drone.gain.linearRampToValueAtTime(0, when + .04); for (const o of oscs) o.stop(when + .1); },
@@ -3286,6 +3286,11 @@ function freeOpening(ec) {
   for (const k of Object.keys(DL)) delete DL[k];
   if (ec) { ec.width = 0; ec.height = 0; }
 }
+// build 255: the verse the opening begins with (owner: "just opening with hebrews 11:13"), its last words (the whole verse is too long to read
+// in the dream's calm), King James as the Bible in the game; split into as many lines as the picture's width needs
+const VERSE = ['\u2026and confessed that they were strangers and pilgrims on the earth.', 'Hebrews 11:13'];
+const VERSE_WRAP = (c, fs, w) => { c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; const out = []; let ln = '';
+  for (const wd of VERSE[0].split(' ')) { const tr = ln ? ln + ' ' + wd : wd; if (ln && c.measureText(tr).width > w) { out.push(ln); ln = wd; } else ln = tr; } out.push(ln); return out; };
 function wakeEyes(then) {
   const ec = document.getElementById('eyes'); if (!ec) { setTimeout(then, 1700); return; }
   if (!DREAM) bakeDream();
@@ -3328,11 +3333,21 @@ function wakeEyes(then) {
   let T = mkT();
   const ease = u => u * u * (3 - 2 * u), cl = v => Math.max(0, Math.min(1, v));
   ec.style.display = 'block'; ec.style.opacity = 1; ec.dataset.run = run; let told = false, woke = false;
-  G.dreaming = true; const SND = dreadSound(); let nb = 600, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
+  // build 255 (owner: "Music from opening book to opening scene needs transition"; two agents' plan, then "All sounds good except title - how about
+  // just opening with hebrews 11:13"): the book's cello plays on into the dream (G.bookHold) and at 2.6 s of the dream sinks and darkens over
+  // 3.5 s (bookFade) while the drone, in the same key, rises over 4.5 s; the first heartbeat at 2.8 s; the sound starts when the dream's own
+  // clock does (once its video is ready: SND was made at the touch, so a late video put the flash's silence and the blast out of step)
+  G.dreaming = true; G.bookHold = true; G.bookFading = false; let SND = null, faded = false, nb = 2800, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
+  const bookFade = () => { const v = musV.book; G.bookFading = true;
+    if (AC && v && v.g) { const n = AC.currentTime; v.g.gain.cancelScheduledValues(n); v.g.gain.setValueAtTime(v.g.gain.value, n); v.g.gain.linearRampToValueAtTime(0, n + 3.5);
+      if (v.lp) { v.lp.frequency.cancelScheduledValues(n); v.lp.frequency.setValueAtTime(v.lp.frequency.value, n); v.lp.frequency.exponentialRampToValueAtTime(400, n + 3.5); } }
+    setTimeout(() => { G.bookHold = false; G.bookFading = false; if (AC && v && v.lp) v.lp.frequency.setValueAtTime(20000, AC.currentTime + .2); }, 3700); };
+  if (decided) SND = dreadSound(4.5);      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const frame = now => {
     if (run !== runN) { if (+ec.dataset.run === run) ec.style.display = 'none'; if (SND) SND.stop(); return; }      // build 116: a stale run never hides a newer run's picture (a link naming a level started it twice: the dream and the face were drawn hidden)
-    let t = now - t0; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
-    if (!decided && (t > 10000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + 1300; } else DR = 0; T = mkT(); t0 = now; t = 0; }      /* build 248: it waits in the dark up to 10 s for the dream video (was 1 s), and if it never comes the dream is left out: the old code-drawn dream is never shown */
+    let verseA = 0, t = now - t0; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
+    if (!decided && (t > 10000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + 1300; } else DR = 0; T = mkT(); t0 = now; t = 0; SND = dreadSound(4.5); }      /* build 248: it waits in the dark up to 10 s for the dream video (was 1 s), and if it never comes the dream is left out: the old code-drawn dream is never shown */
+    if (decided && !faded && t > 2600) { faded = true; bookFade(); }      // build 255: the cello hands over to the drone
     if (ec.width !== W || ec.height !== H) { ec.width = W; ec.height = H; }
     // build 31 (owner: "black frame on eyes make look like movie and not cohesive with rest"): the dream and the eyes are shown in the
     // game's own picture (the box of #cv), on the page's own dark round it, so the street later comes up in the very same place
@@ -3354,6 +3369,9 @@ function wakeEyes(then) {
         { const fs = ferryAt(dvOn ? dv.currentTime : (t - VH) / 1000 * RATE); if (fs) dreamFerry(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, fs); } }      // build 219: the ferry, on past the flash; build 222: on the video's own clock once it plays (a phone can start it a beat late, and the ferry went before the dust came)
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
+      // build 255 (owner: "how about just opening with hebrews 11:13"): the verse, low in a thin strip as the city comes up, in the book's own
+      // type, over the cello; gone a second before the flash. No year, no game title: the dream opens on the verse.
+      verseA = ease(cl((t - 400) / 900)) * (1 - ease(cl((t - 4300) / 800)));      // drawn after the picture's clip (below it on an upright phone)
       const vt = (t - VH) / 1000 * RATE, white = vt < VW0 ? 0 : vt < VW1 ? ease((vt - VW0) / (VW1 - VW0)) : 1;
       if (white > 0) { c.fillStyle = `rgba(255,250,240,${white})`; c.fillRect(X0, Y0, BW, BH); }
       const black = t < 1200 ? 1 - t / 1200 : 0;
@@ -3409,6 +3427,14 @@ function wakeEyes(then) {
       }
     }
     c.restore();
+    if (verseA > 0) {      // build 255: the verse; in a thin strip low in the picture, or (upright phone, the picture small) in the dark space below it, larger
+      const up = document.body.classList.contains('portrait'), fs = up ? Math.max(15 * d, W * .043) : Math.max(11 * d, BH * .043), lines = VERSE_WRAP(c, fs, (up ? W : BW) * .86);
+      const y1 = up ? Y0 + BH + fs * 2.2 : Y0 + BH * .875 - (lines.length - 1) * fs * 1.3;
+      c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 6 * d;
+      c.fillStyle = `rgba(236,228,212,${.78 * verseA})`; c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`;
+      lines.forEach((ln, i) => c.fillText(ln, X0 + BW / 2, y1 + i * fs * 1.3));
+      c.fillStyle = `rgba(220,210,192,${.6 * verseA})`; c.font = `${fs * .72}px 'IM Fell English SC', 'IM Fell English', Georgia, serif`; c.fillText(VERSE[1], X0 + BW / 2, y1 + (lines.length - 1) * fs * 1.3 + fs * 1.35);
+      c.restore(); }
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
       const flash = dv ? VH + 1080 / RATE : FL, boomAt = flash + 300,      /* build 158 (owner: "a little closer to the flash"): the crack .3 s after it (build 157 .6 s; before that 1.3 s) */ whiteAt = dv ? VH + VW0 * 1000 / RATE : FL + 4800;
@@ -3424,7 +3450,7 @@ function wakeEyes(then) {
   requestAnimationFrame(frame);
 }
 let entered = false;
-for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const first = ev && !entered && !navigator.webdriver && +b.dataset.lv === 1; entered = true; const go = () => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev && !first, start()); if (ev && !first) veil(go); else go(); }; }      /* build 195: the first pick of the city on the note (the book just opened from its cover) plays the whole opening, the dream and his waking; later picks go in quickly */      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
+for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const first = ev && !entered && !navigator.webdriver && +b.dataset.lv === 1; entered = true; const go = () => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev && !first, start()); if (ev && !first) veil(go); else if (first) { primeVids(); veil(go, 120, 600); } else go(); }; }      /* build 255 (owner: "Music from opening book to opening scene needs transition"): the first pick dims the open book over .6 s, the cello playing on (the videos are primed by the touch itself, as a phone needs) */      /* build 195: the first pick of the city on the note (the book just opened from its cover) plays the whole opening, the dream and his waking; later picks go in quickly */      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
 // THE GAME'S RETURNING PICTURE AT NIGHT (build 663), for the opening screen and the cover's window: a great dusk-blue
 // sky with a few stars, six misty ridges going back (pale far, dark near), the far light low on the right third behind
 // the second ridge, made to glow by the dark round it (Kuindzhi), and the pilgrim small on a near ridge at the left
