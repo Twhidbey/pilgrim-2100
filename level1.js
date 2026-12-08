@@ -212,7 +212,7 @@ const CLB_END = Infinity, PTN_FROM = 11;      // build 169: off: the new climb e
 const climbLift = i => 0, climbLiftOld = i => { const C = P.climb; if (!C || !C.top || !CLB[i]) return 0; const L = -(CLB_META.off[i][1] + CLB[i].height - 4) * CHR_K; return C.top * clamp(L / 147); };      // build 175: the climb was cut for a top 218 high; lifted (or lowered) to the heap's own top there, in step with his own lift
 const climbMeta = i => ({ ax: (P.x - CLB_META.x0) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] });
 const fenceBehind = () => P.climb ? Math.floor(P.climb.i) >= CLB_META.behind : !!P.overFence;
-const climbFar = () => P.climb ? clamp((P.climb.i - CLB_META.far) / 8) : P.overFence ? 1 : 0;      // 0 between the two paintings, 1 behind the back one
+const climbFar = () => P.climb ? clamp((P.climb.i - CLB_META.far) / 4) : P.overFence ? 1 : 0;      // 0 between the two paintings, 1 behind the back one
 function fenceRun() {
   if (!CLB.ready) { G.state = 'wait'; later(20, fenceRun); return; }
   // build 168 (owner: "transition into climbing doesn't have to have so many turns. he facing the right direction from beginning he can start
@@ -1678,7 +1678,7 @@ function gatePainted() {
   if (painted) { c.restore(); const n = PIECES.length;      // build 210: the back heap, then the front over it (the front first in PIECES, for heapTop)
     const far = climbFar(), him = k => { if (k <= 0) return; c.save(); c.translate(cam, 0); const np = NO_PATCH; NO_PATCH = true; CLIMB_A = k; drawClimber(cam); CLIMB_A = 1; NO_PATCH = np; c.restore(); };
     if (fenceBehind() && far > 0) him(1);      /* build 247 (owner: "After about halfway can his hands and torso go behind the fence layer"): from halfway down he is behind the back painting too, so its leaning fence panels hide his arms and body and he shows only in the gap between them */
-    both(BB_P, BB.x, GY + 1 + FEET_SINK + BB.y, BB.w, BB.h, false); if (fenceBehind()) him(1 - far);      /* (he fades from the nearer place to the further over two thirds of a second, so nothing pops) */      /* build 244: over the top he is between the two paintings */ both(BF_P, BF.x, GY + 1 + FEET_SINK + BF.y, BF.w, BF.h, false); PIECES.unshift(...PIECES.splice(n).reverse()); }
+    both(BB_P, BB.x, GY + 1 + FEET_SINK + BB.y, BB.w, BB.h, false); if (fenceBehind()) him(1 - far);      /* (he fades from the nearer place to the further over a third of a second, so nothing pops; build 247's two thirds showed his arm see-through over the fence) */      /* build 244: over the top he is between the two paintings */ both(BF_P, BF.x, GY + 1 + FEET_SINK + BF.y, BF.w, BF.h, false); PIECES.unshift(...PIECES.splice(n).reverse()); }
 }
 function gate() {                          // the city gate: two towers and an arch, a little paler than the road so Christian shows against it
   if (GATE_P && WALL_P && GATE_META && WALL_META) { gatePainted(); return; }
