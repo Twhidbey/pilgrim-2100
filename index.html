@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 263 · Dec 8 2026</div>
+  <div id="build">build 264 · Dec 8 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1511,7 +1511,7 @@ function fitWords(box) {
 const TXT_MIN = 16, TXT_MAX = 21, TXT_K = .036, TXT_MIN_UP = 11, TXT_K_UP = .052;
 addEventListener('resize', () => { if (dlg.classList.contains('on')) fitWords(dlg.querySelector('.txt')); });
 try { if (localStorage.getItem('pp-words') !== '1') document.body.classList.add('nowords'); } catch (e) { document.body.classList.add('nowords'); }
-function words(who, txt, cls) {
+function words(who, txt, cls) { l1Storm(txt);      /* build 263: the thunderstorm's strikes come with four lines */
   const shown = who !== RD && who !== RD2;      // build 26 (owner: "radio voice does not need script below"): the radio is heard, never written
   dWho.textContent = shown ? (who === PG ? 'Traveler' : who) : '';      // build 73 (owner: "Traveler"): the name shown; his recordings stay filed under 'Pilgrim'
   dTxt.textContent = shown ? txt : ''; dlg.className = 'on ' + cls;      // build 103: this line had been swallowed by the comment above since build 74, so no words showed
@@ -2156,7 +2156,7 @@ function update() {
   // build 51 (owner: "when [he] runs can we not have doors fly open"): the neighbours' doors stay shut (a little crowd of onlookers is to come)
   if (!G.tvRun && P.x > TV_RUN_A - 240 && P.x < TV_RUN_A + 400 && !SPK) { G.tvRun = true; tvNews(TV_UP); }      // build 51: the news from the window as he runs by (build 151: the man's report, from upstairs)
   if (G.roll) G.roll.t++; if (G.hint === 'roll' && --G.rollT <= 0) clearHint('roll');
-  people(); gather(); if (!SL.on && !HL.on && !CR.on) { droneTick(); wallDroneTick(); tankTick(); gateTick(); climbTick(); trainTick(); } motes(); effects(); capTick(); acts(); ambience(); opening();
+  people(); gather(); if (!SL.on && !HL.on && !CR.on) { droneTick(); wallDroneTick(); stormTick(); tankTick(); gateTick(); climbTick(); trainTick(); } motes(); effects(); capTick(); acts(); ambience(); opening();
   if (G.state === 'play') story();
   // build 108 (owner: "When turn after Philip points, screen jumps ... make it smooth"): the room kept in front of him follows the way he
   // faces through an eased value (G.lf), which starts moving as his turn begins, so the camera glides instead of setting off at full pace
@@ -2625,7 +2625,7 @@ function drawWorld() {
       ctx.globalAlpha = 1; ctx.drawImage(hiRainF, sx, 0, sw, 64, sg[0], -1, sg[1] - sg[0], FH); if (sg[2] > .004) { ctx.globalAlpha = sg[2]; ctx.drawImage(hiGoldF, sx, 0, sw, 64, sg[0], -1, sg[1] - sg[0], FH); } }
     ctx.globalAlpha = 1;
   }
-  ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); drawLight(); ctx.setTransform(1, 0, 0, 1, 0, OYD);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); drawLight(); stormDraw(cam); ctx.setTransform(1, 0, 0, 1, 0, OYD);      // build 263: the thunderstorm's strikes and flash, behind the far layers
   // the layers, far to near, each one colour, with mist between
   const vis = warm(SUN[0] / VW) * LOOK.gold, alpha = 1 - LOOK.thru * .62;
   for (let i = 0; i < (SKIP.layers ? 0 : 3); i++) {
@@ -3829,7 +3829,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=15"></script>
+<script src="level1.js?v=16"></script>
 <script src="slough.js?v=88"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
