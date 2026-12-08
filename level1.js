@@ -900,7 +900,7 @@ function laneFence(cam) {      // build 160: the fence along the lane, its own f
 // why guys showed up)"): as he nears the end of his run (DRONE_A) it comes in fast from the right, drops to hang just over his head,
 // keeps over him a few seconds, then turns and flies back off to the right, the way the two men will come from. It moves by its
 // place relative to him (rx, ry), so it keeps over him whether he runs, walks or stops. Its hum is louder and has a higher whine.
-const DRONE_A = 6250; let DRONE_SND = null;      // build 108: 500 sooner, with the run's end
+const DRONE_GAP = 30; let DRONE_SND = null;      // build 256: about 1.5 s after the two men are out of sight (DRONE_A, before them, is gone)
 function droneSound(v, pitch = 1) {
   if (!AC || muted) { if (DRONE_SND) DRONE_SND.g.gain.value = 0; return; }
   if (!DRONE_SND) { try {
@@ -914,11 +914,15 @@ function droneSound(v, pitch = 1) {
   DRONE_SND.os.forEach((o, i) => o.frequency.setTargetAtTime(DRONE_SND.f0[i] * pitch, t, .15));      // it whines higher as it speeds up
 }
 function droneTick() {
-  if (!G.drone) { if (P.x < DRONE_A || (TEST_X && TEST_X > DRONE_A)) return; if (P.x > NEIGH_X - 400) { G.drone = { ph: 'gone' }; return; }      /* build 166 (owner: "drone should only appear before two guys not after"): never once he is near them (a jump past its place came in with it) */ G.drone = { ph: 'in', t: 0, rx: 760, ry: -430, f: -1, vx: 0 }; }
+  if (!G.drone) {      /* build 256 (owner: "drone move to after friends and a little space between friends and drone and drone and tank"): it comes once the two men have gone home out of sight and a beat has passed (DRONE_GAP ticks); the tank is heard only once it flies off (tankTick). Build 166's "only before the two men" is reversed by the owner */
+    if (TEST_X && TEST_X > NEIGH_X) { G.drone = { ph: 'gone' }; return; }      // a link past the men: it has been and gone
+    const o = G.obst, out = G.neigh && G.nchose && o && o.mode === 'home' && o.x - G.cam < -150;
+    if (!out) { G.menOutT = null; return; } if (G.menOutT == null) G.menOutT = G.t; if (G.t - G.menOutT < DRONE_GAP) return;
+    G.drone = { ph: 'in', t: 0, rx: 760, ry: -430, f: -1, vx: 0 }; }
   const D = G.drone; if (D.ph === 'gone') return; D.t++;
   const rx0 = D.rx;
-  if (D.ph === 'in') { const u = Math.min(1, D.t / 170), e = 1 - Math.pow(1 - u, 3); D.rx = lerp(760, 18, e); D.ry = lerp(-430, -350, e); if (u >= 1) { D.ph = 'hover'; D.t = 0; } }
-  else if (D.ph === 'hover') { D.rx = 18 + Math.sin(D.t / 40) * 14; D.ry = -350 + Math.sin(D.t / 55) * 5; if (D.t > 200) { D.ph = 'out'; D.t = 0; } }      // build 143 (owner: "make drone not fly so low over head, but stay pretty high"): was -212, about 60 over his head
+  if (D.ph === 'in') { const u = Math.min(1, D.t / 130),      /* build 256: was 170 */ e = 1 - Math.pow(1 - u, 3); D.rx = lerp(760, 18, e); D.ry = lerp(-430, -350, e); if (u >= 1) { D.ph = 'hover'; D.t = 0; } }
+  else if (D.ph === 'hover') { D.rx = 18 + Math.sin(D.t / 40) * 14; D.ry = -350 + Math.sin(D.t / 55) * 5; if (D.t > 150) { D.ph = 'out'; D.t = 0; } }      /* build 256: hovers 2.5 s (was 3.3), so the tank still stops well short of the barricade */      // build 143 (owner: "make drone not fly so low over head, but stay pretty high"): was -212, about 60 over his head
   else if (D.ph === 'out') { const u = D.t / 190; D.rx = 18 + 900 * u * u; D.ry = -350 - 110 * u; if (u >= 1) { D.ph = 'gone'; droneSound(0); return; } }
   D.vx = D.rx - rx0;
   D.f += ((D.ph === 'out' && D.t > 25 ? 1 : -1) - D.f) * .06;      // it faces him, then turns away to leave
@@ -1099,10 +1103,10 @@ function farGunfire() {
 // of stopping: the tracks' recording fades with its speed (at its own pitch); the turbine's whine falls; in the last second the tracks
 // squeal; as it halts, the tracks clank and settle with a deep thud, and the hull nods forward on its suspension and rocks back
 // (T.pitch, a damped spring drawn in drawTank); then only the idling engine and the turbine's low whine. The music comes back 4 s after.
-const TANK_STOP_GAP = 70, TANK_BRAKE = 100;      // screen units between his front and the muzzle; road units it takes to brake from full speed
+const TANK_STOP_GAP = 70, TANK_BRAKE = 100, TANK_BAR_GAP = 60;      // screen units between his front and the muzzle; road units it takes to brake from full speed
 function tankBrake(T, v) {
   if (T.stopAt) return 0;
-  const cam = G.camDraw ?? G.cam, W = TANK_IM.cool.width * tankK(T), aT = (T.held ? null : T.aT) ?? tankAt(T, P.x - cam + TANK_STOP_GAP + W / 2), d = T.a - aT;      /* while he stands held it aims at the spot in front of him as the camera settles */      // once braking, the stop is fixed (he may walk on; it does not chase him)
+  const cam = G.camDraw ?? G.cam, W = TANK_IM.cool.width * tankK(T), aT = (T.held ? null : T.aT) ?? Math.min(tankAt(T, P.x - cam + TANK_STOP_GAP + W / 2), tankAt(T, BB.x - cam - TANK_BAR_GAP - W / 2)), d = T.a - aT;      /* build 256: never stopping against the barricade (TANK_BAR_GAP screen units clear of its back painting), even if he has walked far on */      /* while he stands held it aims at the spot in front of him as the camera settles */      // once braking, the stop is fixed (he may walk on; it does not chase him)
   const vb = Math.sqrt(2 * (TANK_V * TANK_V / (2 * TANK_BRAKE)) * Math.max(0, d));      // the speed from which a steady braking stops it at aT
   if (vb < v) { if (!T.braking) { T.braking = G.t; T.aT = aT; } v = vb; }
   if (T.braking && v < .55 && !T.squeal) { T.squeal = true; tankSqueal(T); }
@@ -1141,7 +1145,7 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   // build 163 (owner, asked whether music before it shows up would build the moment, chose the sound build-up): it is HEARD first, for
   // TANK_PRE ticks (about 3.5 s) before it rolls into the picture: its engine and tracks rise from far off on the right (panned right)
   // while the music sinks (musTick), and it bursts in at its loudest. The hearing starts TANK_HEAR past the two men's place.
-  if (!T.go && !T.ret && T.pre == null && TANK_IM && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && P.x < GATE_STOP - 420 && G.state === 'play') T.pre = 0;      /* build 254: never from a jump to the barricade (it would halt beside him there and the sentry would wait for it for ever) */      /* build 192: and only once its picture is in (it loads with the level's second half) */
+  if (!T.go && !T.ret && T.pre == null && TANK_IM && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && P.x < GATE_STOP - 420 && G.state === 'play' && G.drone && (G.drone.ph === 'out' || G.drone.ph === 'gone' || G.drone.ph === 'hover')) T.pre = 0;      // build 256: only once the drone flies off, so it is out of sight a few seconds before the tank rolls in      /* build 192: and only once its picture is in (it loads with the level's second half) */      /* build 254: never from a jump to the barricade (it would halt beside him there and the sentry would wait for it for ever) */      /* build 192: and only once its picture is in (it loads with the level's second half) */
   if (T.pre != null && T.pre < TANK_PRE + 40) { T.pre++; tankDrums(T); }
   /* build 241 (owner: "when tank shows up pilgrim can still walk"): he is no longer held while it comes (build 197 stopped him short of the old drums, G.state 'wait', T.held, until a beat after it halted); it still aims to stop just ahead of him when it starts braking, and stays there behind the fence */      // build 197: he stops short of the old drums by the road, listening, and waits for it      // (counted on a little after it sets off, for the last stroke)
   if (!T.go && !T.ret && T.pre >= TANK_PRE && (G.state === 'play' || T.held)) {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_IM.cool.width * tankK(T) / 2)); }      /* build 241: he is not stopped as it rolls into sight (build 197 held him, G.state 'wait', till it had stopped) */      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
