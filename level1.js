@@ -189,7 +189,7 @@ const FACE = [[PG, 'Open the gate.'], [SN, 'You deaf? Nobody goes out. Turn arou
 // over 199), so he still sits astride exactly on the top rail, with less of a hop to get there
 const FENCE_A = GATE - 730, FENCE_B = FENCE_A + 300, FENCE_C = FENCE_A + 150, FENCE_H = 210;
 const CLB_DROP = [];      // build 169: the new climb carries its own lift in CLB_META.off (sources/fence/cut-nofence.py)
-const FENCE_SAY = [[SN, 'He\'s going to die anyway.']];
+const FENCE_SAY = [[SN, 'He\'s a dead man.']];      // owner, Dec 8 2026: "He's a dead man ... would that be better line?" (was "He's going to die anyway.", builds 122 to 258): a verdict, said low as the rifle comes down
 const TANK_WAIT = [[PG, 'Wait.']], TANK_NOW = [[PG, 'Now.']];
 const TRAIN_SEE = [[PG, 'A train. It\'s going out.']], TRAIN_RUN = [[YM, 'It\'s moving!'], [PG, 'Run.']], TRAIN_RUN1 = [[PG, 'Run.']];
 const GATE_ALL = [...FACE, ...FENCE_SAY, ...SENTRY_STOP, ...SN_OUT, ...SN_LIGHT, ...SN_STAY, ...SN_HOME, ...SN_DOWN, ...SN_DOWN2, ...GUARD_ASK, ...GUARD_ASK1, ...GUARD_YES, ...GUARD_NO, ...TANK_WAIT, ...TANK_NOW, ...TRAIN_SEE, ...TRAIN_RUN];
