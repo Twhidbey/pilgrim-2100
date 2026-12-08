@@ -222,7 +222,7 @@ function fenceRun() {
   G.state = 'auto'; G.auto = { dir: -1, to: climbX(0), wait: true, then: () => { G.state = 'wait'; P.climbWait = true; turnToLight(); } };      // he stops, turns to the fence (his quick turn), and climbs
 }
 function climbTick() {
-  if (P.climbWait && !P.turnV && P.face > 0) { P.climbWait = false; poseChange(10); P.climb = { i: 0 }; }
+  if (P.climbWait && !P.turnV && P.face > 0) { P.climbWait = false; poseChange(10); P.x = climbX(0); P.climb = { i: 0 }; }      /* build 254: on the climb's own spot, wherever his stopping steps left him */
   const C = P.climb; if (!C || !CLB.ready) return;
   const N = CLB.length, D = CLB_META.down;
   if (C.i >= FALL[0] && C.i < FALL[1]) {      // build 148: the drop, under gravity
@@ -938,6 +938,44 @@ function drawDrone(cam) {
   c.fillRect(-9 * s, 4 * s, 2 * s, 4 * s); c.fillRect(7 * s, 4 * s, 2 * s, 4 * s);      // its legs
   c.restore();
 }
+// THE DRONE OVER THE WALL (build 254, owner: "Let's have drone after (change that rule) and have fiber optic cable stringing from it and make it
+// much fast coming in and then crack! falling from the sky"): as he comes up to the barricade a second drone, the enemy's, comes in FAST and
+// high from beyond the wall (from the right), a fibre-optic line paying out behind it back the way it came (a hairline with a slow sag: such
+// drones are flown down a thread of glass so they cannot be jammed); over the barricade a CRACK from guns we never see beyond the wall, its
+// whine stops dead, and it tumbles out of the sky under gravity, turning, its rotors still, and drops out of sight behind the heap (it is
+// drawn before the barricade, which hides it); the line goes slack and sinks away. No pieces, no fire (PG). The sentry does not fire. Then
+// the sentry speaks (the engine waits for G.wd.done). World x from the camera at the moment it starts, so it is the same wherever he stands.
+const WD_AT = GATE_STOP - 90, WD_V = 15, WD_HIT = GATE_STOP + 250;      // where he is when it starts (nearly at the barricade, the camera drawn back: it has two thirds of a second in the picture); its speed (units a tick); where it is hit (over the heap, short of the crest)
+function wallDroneTick() {
+  if (!G.wd) { if (G.state !== 'play' || P.x < WD_AT || P.overFence || P.climb) return; const x0 = G.cam + VW / (G.zoom || 1) + 380; G.wd = { ph: 'in', t: 0, x: x0, y: -440, x0, y0: -440, vx: -WD_V, vy: .8, rot: -.3, w: 0, done: false }; }      /* (it starts well off the picture, so its whine is heard coming for a third of a second first) */
+  const D = G.wd; if (D.ph === 'gone') return; D.t++;
+  if (D.ph === 'in') { D.x += D.vx; D.y += D.vy; droneSound(.07 * smooth(1500, 300, Math.abs(D.x - P.x)), 1.45);
+    if (D.x <= WD_HIT) { D.ph = 'fall'; D.t = 0; D.vx = -2; D.vy = -1.2; D.w = .11;      /* stopped in the air: it comes down nearly where it was hit, behind the heap */ D.hx = D.x; D.hy = D.y; droneSound(0); if (DRONE_SND && AC) { const g = DRONE_SND.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(0, AC.currentTime); } farCrack(); } }
+  else if (D.ph === 'fall') { D.vy += .34; D.vx *= .992; D.x += D.vx; D.y += D.vy; D.rot += D.w;
+    if (D.y > -40 && !D.thud) { D.thud = true; farCrack(true); }      // down behind the heap: a soft far thud
+    if (D.t > 150) { D.ph = 'gone'; D.done = true; }
+    if (D.t > 75) D.done = true; }
+}
+function farCrack(thud) {      // a rifle crack from beyond the wall (a short hard burst of noise, then its roll off the heap), or the soft thud of the thing coming down; made in code
+  if (!AC || muted || !NOISE) return; try {
+    const t = AC.currentTime, shot = (at, dur, f0, f1, v, type) => { const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = type; fl.frequency.setValueAtTime(f0, at); fl.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .004); g.gain.exponentialRampToValueAtTime(.0008, at + dur); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(at, Math.random()); r.stop(at + dur + .05); };
+    if (thud) { shot(t, .35, 220, 60, .22, 'lowpass'); return; }
+    shot(t, .09, 5200, 1800, .55, 'bandpass'); shot(t + .012, .5, 1400, 300, .3, 'lowpass'); shot(t + .34, .9, 700, 180, .1, 'lowpass');      // the crack, its body, its echo rolling back
+  } catch (e) {}
+}
+function drawWallDrone(cam) {
+  const D = G.wd; if (!D || D.ph === 'gone') return;
+  const c = ctx, x = D.x - cam, y = GY + D.y, col = css(mix(layerCol(.92)[0], layerCol(.92)[1], warm(clamp(x / VW)))), fall = D.ph === 'fall', u = fall ? clamp(D.t / 110) : 0;
+  // the fibre: from its tail back to where it came from, sagging; once hit it is still tied to it, slack, sinking and thinning away
+  const ax = x + 12 * Math.cos(D.rot), ay = y + 2 + 12 * Math.sin(D.rot), bx = D.x0 - cam + 500, by = GY + D.y0 - 20 + u * 160, sag = 26 + u * 190;
+  c.save(); c.globalAlpha = .6 * (1 - u * u); c.strokeStyle = col; c.lineWidth = 1.1; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + sag, bx, by); c.stroke(); c.restore();
+  if (x < -80 || x > VW + 200 || y > GY + 40) return;
+  c.save(); c.translate(x, y); c.rotate(D.rot); c.fillStyle = col;
+  c.beginPath(); if (c.roundRect) c.roundRect(-13, -4, 26, 8, 3); else c.rect(-13, -4, 26, 8); c.fill(); c.fillRect(-25, -2, 50, 2.4);
+  for (const k of [-25, 25]) { c.fillRect(k - 1.2, -6, 2.4, 5); if (fall) c.fillRect(k - 9, -7, 18, 1.4); else { c.globalAlpha = .35 + .15 * Math.sin(G.t * 1.7 + k); c.beginPath(); c.ellipse(k, -6.5, 13, 1.6, 0, 0, 7); c.fill(); c.globalAlpha = 1; } }
+  c.beginPath(); c.arc(-7, 6, 3.4, 0, 7); c.fill(); c.fillRect(8, -1, 9, 5);      // its camera forward (it flies left), the fibre's spool at its tail
+  c.restore();
+}
 // THE TANK (build 52; owner, with pictures of a modern main battle tank side on: "then a rumbling tank (see pics and scale)"). One painted
 // picture (sources/tank: gen-tank.py, cut-tank.py; assets/tank.webp), no markings, gun level, toned to its level like the port: on its own
 // level between the rails and the fence (p .7), well behind him, at real scale (2.6 m high against a man's 1.8 m; 61 px a metre at p .7).
@@ -1103,7 +1141,7 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   // build 163 (owner, asked whether music before it shows up would build the moment, chose the sound build-up): it is HEARD first, for
   // TANK_PRE ticks (about 3.5 s) before it rolls into the picture: its engine and tracks rise from far off on the right (panned right)
   // while the music sinks (musTick), and it bursts in at its loudest. The hearing starts TANK_HEAR past the two men's place.
-  if (!T.go && !T.ret && T.pre == null && TANK_IM && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && G.state === 'play') T.pre = 0;      /* build 192: and only once its picture is in (it loads with the level's second half) */
+  if (!T.go && !T.ret && T.pre == null && TANK_IM && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && P.x < GATE_STOP - 420 && G.state === 'play') T.pre = 0;      /* build 254: never from a jump to the barricade (it would halt beside him there and the sentry would wait for it for ever) */      /* build 192: and only once its picture is in (it loads with the level's second half) */
   if (T.pre != null && T.pre < TANK_PRE + 40) { T.pre++; tankDrums(T); }
   /* build 241 (owner: "when tank shows up pilgrim can still walk"): he is no longer held while it comes (build 197 stopped him short of the old drums, G.state 'wait', T.held, until a beat after it halted); it still aims to stop just ahead of him when it starts braking, and stays there behind the fence */      // build 197: he stops short of the old drums by the road, listening, and waits for it      // (counted on a little after it sets off, for the last stroke)
   if (!T.go && !T.ret && T.pre >= TANK_PRE && (G.state === 'play' || T.held)) {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_IM.cool.width * tankK(T) / 2)); }      /* build 241: he is not stopped as it rolls into sight (build 197 held him, G.state 'wait', till it had stopped) */      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
