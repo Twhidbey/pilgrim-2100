@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 252 · Dec 8 2026</div>
+  <div id="build">build 253 · Dec 8 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3133,14 +3133,14 @@ function drawDream(c, u, fire) {
 // the cloud rising, the camera tilting up after it (sources/dream/blast.mp4, 10 s). Silent. The code-drawn dream stays as the fallback.
 const EYEBOMB = new Image(); EYEBOMB.src = 'assets/eye-bomb.webp?v=207';      // build 207: the bomb reflected in his eyes (wakeEyes)
 const DREAMVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/dream.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=192'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
-const EYEVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=231';      /* build 231: the creases between his brows steadied (sources/eyes/cut-street.py) */      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
+const EYEVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=253';      /* build 231: the creases between his brows steadied (sources/eyes/cut-street.py) */      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
 // Build 37 (owner: "animation of eyes opening didn't work", on the iPhone): Safari may not load or play a video that is not in the
 // page, and plays one only after a touch. So both videos are put in the page (hidden, 1 px), and started and stopped once from the
 // touch that begins Level 1 (primeVids, called by start()); if the eyes still do not play, two stills cross-fade instead (EYESTILL:
 // the first and last frames of the clip, eyes shut and open).
 (() => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; for (const v of [DREAMVID, EYEVID]) if (v) { v.style.width = v.style.height = '1px'; box.appendChild(v); } (document.body || document.documentElement).appendChild(box); })();
 function primeVids() { for (const v of [DREAMVID, EYEVID]) if (v) { try { const pr = v.play(); if (pr && pr.then) pr.then(() => { if (!v.dataset.live) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) {} } }
-const EYESTILL = ['shut', 'open'].map(n => { const im = new Image(); im.src = 'assets/eyes-still-' + n + '.webp?v=159'; return im; });
+const EYESTILL = ['shut', 'open'].map(n => { const im = new Image(); im.src = 'assets/eyes-still-' + n + '.webp?v=253'; return im; });
 const WARMDARK_RGB = [11, 14, 23], WARMDARK = 'rgb(11,14,23)';      // build 116: the dark between the dream and his face; build 195 (owner: "yes let's do color fix too"): his room's night blue (the face video's darkest tenth), was a warm brown [24, 13, 10] that tinted his face brown as it came up
 // THE SOUND OF THE OPENING (build 155, owner: "Can you add this sound to opening explosion and start low heartbeat rate thumping
 // drum music for the opening of book - deep ominous, chilling"; the explosion is the owner's file, assets/sfx/dream-blast.mp3, see
@@ -3300,6 +3300,7 @@ function wakeEyes(then) {
   // the second ring is painted out of the video itself (sources/dream/no-ring.py), so it plays nearly to its end, at RATE of its speed
   const LID = 850, VH = 5000, VW0 = 6.4, VW1 = 7.6, RATE = .85, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + LID : FL + 6700;      /* build 193 (owner: "can we do fade to face a little faster"): LID, the white turning to the glow through shut eyelids, was 1300 */
   if (dv) { try { dv.pause(); dv.currentTime = 0; } catch (e) {} } let dvOn = false;
+  // build 253 (owner: "too many wrinkles - too old looking"): the weathered face (sources/eyes/weathered.mp4, cut-weathered.py): 9.25 s, asleep to 2.2 s, the brows drawing together, the eyes open 2.8 to 3.2 s, ONE quick blink 5.58 to 5.92 s, the stare to the end
   // build 147: the street-lamp face (sources/eyes/street.mp4, cut-street.py): 9 s, asleep to 2.8 s with the brows drawing together, the eyes open by 3.3 s, a blink 6.4 to 7.25 s
   // build 21: his eyes are a real video (assets/eyes-open.mp4, 7.5 s: asleep in bed to 2 s, waking 2.5 to 4.5 s, a blink near 6 s, awake); D.inn..D.hold span it
   // build 51 (owner: "open eyes a little quicker but then stare a little longer"): the clip (sources/eyes/eyes-cut-b51.txt) is 2 s asleep, the eyes
@@ -3308,11 +3309,11 @@ function wakeEyes(then) {
   // build 57: where the window's reflection sits in each iris (the existing catchlight, up and left of the pupil; in the 960 x 540 clip the
   // pupils hold at (247, 383) and (675, 383) once open), its size, and how far the push goes in (the window then fills the picture)
   // build 98 (the night look, sources/eyes/look-night.py): the pupils hold at (265, 358) and (688, 357); the painted catchlights just up and left
-  const REFL = [[222, 363], [698, 353]], REFL_S = 17;
+  const REFL = [[224, 360], [701, 350]], REFL_S = 17;      // build 253: the weathered face's painted catchlights
   // build 207 (owner: "can you put reflection of nuclear bomb in eyes in opening shot"): the dream's fireball and cloud (assets/eye-bomb.webp,
   // cut from our own dream video by sources/eyes/make-eye-bomb.py) caught in each eye as it opens, centred on the pupil, laid with 'screen' so
   // only its fire glows; it holds while he stares, as if the dream were still on him, and fades as the window's reflection comes in
-  const PUPIL = [[247, 358], [710, 358]], PUPIL_R = 11.5, BOMB_S = 36;      // build 212 (owner: "make the orange of cloud go to the edge of pupil"): clipped to each pupil (measured in the clip: about 23 px across), the cloud's orange filling it to its edge; build 209: much smaller and subtler than build 207
+  const PUPIL = [[256, 352], [718, 350]], PUPIL_R = 11.5, BOMB_S = 12;      /* build 253 (owner chose option 3 of bomb-options: a small glint, held faint): the weathered face's pupils are (249, 356) and (711, 355); the glint sits up and right of each, BOMB_S across */      // build 212 (owner: "make the orange of cloud go to the edge of pupil"): clipped to each pupil (measured in the clip: about 23 px across), the cloud's orange filling it to its edge; build 209: much smaller and subtler than build 207
   const WIN = document.createElement('canvas'), WM = document.createElement('canvas'); WIN.width = WIN.height = 96; WM.width = WM.height = 12;
   { const m = WM.getContext('2d'); m.fillStyle = '#fff'; m.fillRect(3, 3, 6, 6); }      // a soft square: drawn small, stretched up, so its edge is soft at any size
   const DROPS = Array.from({ length: 0 },      /* build 147 (owner's brief for the street-lamp face: no rain): the window in his eyes is plain, no drops */ (_, i) => ({ x: 8 + ((i * 37) % 80), v: .03 + ((i * 13) % 7) / 220, o: (i * .37) % 1, l: 10 + (i * 7) % 18 }));
@@ -3389,17 +3390,15 @@ function wakeEyes(then) {
         if (src === 'vid') cover(vid, sw, sh);      // build 31: the whole picture, no band, no vignette
         else { cover(EYESTILL[0], sw, sh); if (op > 0 && EYESTILL[1].naturalWidth) { c.globalAlpha = fadeIn * op; cover(EYESTILL[1], sw, sh); } }
         // the window in each iris: fading in as the eyes open (video 2.6 to 3.4 s), gone with the eyes
-        const blinkK = vtm < 6.27 || vtm > 6.62 ? 1 : vtm < 6.31 ? 1 - (vtm - 6.27) / .04 : vtm > 6.54 ? (vtm - 6.54) / .08 : 0;      /* build 159: the quick blink, eyes nearly shut 6.29 to 6.54 s */      // build 147: hidden while he blinks (clip 6.4 to 7.25 s)
-        const ra = ease(cl((vtm - 2.9) / .5)) * blinkK, win = winTex(t);      // build 147: the eyes open 2.8 to 3.3 s
-        const bk = ease(cl((vtm - 2.85) / .45)) * (1 - .5 * ease(cl((vtm - 3.4) / 5))) * blinkK;      /* build 219 (owner: "the eye needs to have the bomb the whole time... maybe fading slowly but still visible to the transition to city view"): in as they open, then fading slowly to half by the end of his stare, and going only with the dissolve into the street */      // build 207: the bomb in his eyes (was gone by 6.2 s)
+        const blinkK = vtm < 5.46 || vtm > 6.02 ? 1 : vtm < 5.54 ? 1 - (vtm - 5.46) / .08 : vtm > 5.9 ? (vtm - 5.9) / .12 : 0;      /* build 253: the weathered clip's own quick blink, 5.58 to 5.92 s, eyes nearly shut 5.62 to 5.75 s; hidden with a margin either side, since the frame shown can trail the video's clock */      /* build 159: the quick blink, eyes nearly shut 6.29 to 6.54 s */      // build 147: hidden while he blinks (clip 6.4 to 7.25 s)
+        const ra = ease(cl((vtm - 3.15) / .4)) * blinkK, win = winTex(t);      // build 253: once the lids are up (they lift 2.8 to 3.2 s)      // build 147: the eyes open 2.8 to 3.3 s
+        const bk = ease(cl((vtm - 3.1) / .4)) * (1 - .6 * ease(cl((vtm - 3.6) / 2))) * blinkK;      /* build 253 (owner: "3 let's go"): a small glint of the fireball, strongest as the eyes open, settling within two seconds to a faint trace that stays to the dissolve */      /* build 219 (owner: "the eye needs to have the bomb the whole time... maybe fading slowly but still visible to the transition to city view"): in as they open, then fading slowly to half by the end of his stare, and going only with the dissolve into the street */      // build 207: the bomb in his eyes (was gone by 6.2 s)
         if (bk > 0 && EYEBOMB.complete && EYEBOMB.naturalWidth) for (const [ex, ey] of PUPIL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = BOMB_S * k * sc * (1 + .02 * Math.sin(t / 160)), pr = PUPIL_R * k * sc;      // a breath of flicker, like fire
-          // only within the pupil: the fire's orange reaches its edge and softens away there (a mask that is whole to .7 of its radius, gone at it)
-          const PB = wakeEyes.pb || (wakeEyes.pb = document.createElement('canvas')); PB.width = PB.height = 64; const q = PB.getContext('2d');
-          q.globalCompositeOperation = 'source-over'; q.drawImage(EYEBOMB, 32 - 32 * z / (2 * pr), 32 - 32 * z / (2 * pr), 64 * z / (2 * pr), 64 * z / (2 * pr));
-          const mg = q.createRadialGradient(32, 32, 0, 32, 32, 32); mg.addColorStop(0, '#fff'); mg.addColorStop(.55, '#fff'); mg.addColorStop(1, 'rgba(255,255,255,0)'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = mg; q.fillRect(0, 0, 64, 64);
-          const PS = wakeEyes.ps || (wakeEyes.ps = document.createElement('canvas')); PS.width = PS.height = 14; const qs = PS.getContext('2d'); qs.clearRect(0, 0, 14, 14); qs.drawImage(PB, 0, 0, 14, 14);      // build 213: painted small and stretched up, so it comes up soft
-          c.globalAlpha = bk * .36; c.globalCompositeOperation = 'lighter'; c.drawImage(PS, cx - pr * 1.1, cy - pr * 1.1, 2.2 * pr, 2.2 * pr);      // its light added to the eye, as a reflection is ('screen' was too faint on the pale iris)
+          // build 253: a small glint, not the whole pupil (build 212's orange to the pupil's edge read as glowing eyes on the new face): the
+          // fire painted small and stretched up so it comes up soft, its light added to the eye as a reflection is
+          const PS = wakeEyes.ps || (wakeEyes.ps = document.createElement('canvas')); PS.width = PS.height = 10; const qs = PS.getContext('2d'); qs.clearRect(0, 0, 10, 10); qs.drawImage(EYEBOMB, 0, 0, 10, 10);
+          c.globalAlpha = bk * .55; c.globalCompositeOperation = 'lighter'; c.drawImage(PS, cx - z / 2, cy - z / 2, z, z);
         }
         for (const [ex, ey] of REFL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = REFL_S * k * sc;
