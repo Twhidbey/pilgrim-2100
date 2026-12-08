@@ -143,6 +143,7 @@ const GATEWORDS = [
   [YM, 'They\'ve walled the city in.'],
   [PG, 'Then we go through.'],
 ];
+const WALLED = [[PG, 'The city is walled off.']], WALLED_X = GATE_STOP - 520;      // build 240 (owner: "When pilgrim near barricade, he should say to himself 'city is walled off'"): said as he walks, once the tank is behind him and the barricade fills the road ahead
 const GATE_ALONE = [];      // build 64: the young man stayed behind: the pilgrim comes to the barricade alone, in silence
 // BUILD 74: THREE WAYS THROUGH THE BARRICADE (owner: "how do they get thru gate by just pushing- think how to make this realistic...maybe
 // give player some options"; "Do all three please"). A sentry stands beyond the gate (SENTRY_X). Choice 6 (gateChoice, pick 'gate'): ask
