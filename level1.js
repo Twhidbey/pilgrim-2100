@@ -156,7 +156,15 @@ const GATE_ALONE = [];      // build 64: the young man stayed behind: the pilgri
 const NO_GATE = true;      // build 172: the barricade has no gate, only more heap (the gate's code kept for the shelved ways)
 const SN = 'Sentry', SENTRY_X = 9390 + 960;      /* build 244: by the heap's left end, where he climbs now, so he is in the picture (was 9800 + 960) */      /* build 210: in front of the painted barricade near its right end, where the level now ends (was DOOR1 + 45, now out of the picture) */
 const outX = () => DOOR1 + 90;      // where they go out through the gateway
-const SENTRY_STOP = [[SN, 'That\'s far enough.']];      // build 172 (owner: "how about no gate too just more heaped garbage"): "The gate's shut." cut from the take (assets/voice/3be1c29a.mp3, the first 1.15 s of 37c84a2e.mp3)
+// SCENE 6 AGAIN (owner, Dec 8 2026: "need dialogue between gate guard and pilgrim redone"; the draft "sounds good"; "Yes record it"; the sentry's
+// new voice D, a deep slow sergeant, "quite diff than pilgrims"): the drone falls; "Third one tonight." (still looking at the sky), "That's far
+// enough."; "I need to get out." / "Nobody gets out. There's nothing out there but mud and drones."; a choice of three answers (pick 'sn': he
+// climbs whichever is chosen; kept as pp-sentry: light, stay, silent), each sent home; "Get down." twice as he climbs, the rifle at the
+// sentry's hip, never fired; and once he is over, "He's going to die anyway." Recorded together (sources/voice/takes-scene6.json).
+const SN_OUT = [[PG, 'I need to get out.'], [SN, 'Nobody gets out. There\'s nothing out there but mud and drones.']];
+const SN_LIGHT = [[PG, 'There\'s a light out there.'], [SN, 'There\'s no light. Go home.']], SN_STAY = [[PG, 'I can\'t stay here.'], [SN, 'Everybody stays. Go home.']], SN_HOME = [[SN, 'Go home.']];
+const SN_DOWN = [[SN, 'Get down.']], SN_DOWN2 = [[SN, '...Get down.']];
+const SENTRY_STOP = [[SN, 'Third one tonight.'], [SN, 'That\'s far enough.']];      // build 172 (owner: "how about no gate too just more heaped garbage"): "The gate's shut." cut from the take (assets/voice/3be1c29a.mp3, the first 1.15 s of 37c84a2e.mp3)
 const GUARD_ASK = [[PG, 'Let us through. Please.']], GUARD_ASK1 = [[PG, 'Let me through. Please.']];
 const GUARD_YES = [[YM, 'It\'s me. Open up.'], [SN, '...You? Out here?'], [YM, 'We\'re leaving.'], [SN, 'Go on, then. I never saw you.']];
 const GUARD_NO = [[SN, 'Orders. Nobody goes out. Go home, friend.']];
@@ -184,7 +192,7 @@ const CLB_DROP = [];      // build 169: the new climb carries its own lift in CL
 const FENCE_SAY = [[SN, 'He\'s going to die anyway.']];
 const TANK_WAIT = [[PG, 'Wait.']], TANK_NOW = [[PG, 'Now.']];
 const TRAIN_SEE = [[PG, 'A train. It\'s going out.']], TRAIN_RUN = [[YM, 'It\'s moving!'], [PG, 'Run.']], TRAIN_RUN1 = [[PG, 'Run.']];
-const GATE_ALL = [...FACE, ...FENCE_SAY, ...SENTRY_STOP, ...GUARD_ASK, ...GUARD_ASK1, ...GUARD_YES, ...GUARD_NO, ...TANK_WAIT, ...TANK_NOW, ...TRAIN_SEE, ...TRAIN_RUN];
+const GATE_ALL = [...FACE, ...FENCE_SAY, ...SENTRY_STOP, ...SN_OUT, ...SN_LIGHT, ...SN_STAY, ...SN_HOME, ...SN_DOWN, ...SN_DOWN2, ...GUARD_ASK, ...GUARD_ASK1, ...GUARD_YES, ...GUARD_NO, ...TANK_WAIT, ...TANK_NOW, ...TRAIN_SEE, ...TRAIN_RUN];
 // BUILD 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle when guy at gate threatens - that simplifies
 // level two significantly"): as the sentry says "That's far enough" he raises his rifle at them (SNA); the young man turns and goes back toward
 // the town (his walk, mode 'home') and is gone; the sentry lowers the rifle (the raise played back, then his standing loop); the traveler
@@ -231,7 +239,8 @@ function climbTick() {
     C.i = FALL[0] + k; C.dy = h - CLB_FEET[k];
     if (C.ft >= FALL[2]) { C.i = FALL[1]; C.dy = 0; }
   } else { C.dy = 0; C.i = Math.min(N - 1, C.i + .2); }      // at the videos' own pace (12 pictures a second)
-  if (!C.aim && C.i > 6) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }      // he raises his rifle and keeps it on him as he climbs
+  if (!C.aim && C.i > 6) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }
+  if (!C.dn1 && C.i > 16) { C.dn1 = true; caption(SN_DOWN); } if (!C.dn2 && C.i > 58) { C.dn2 = true; caption(SN_DOWN2); }      /* as he climbs: twice, the second lower; he does not fire */      // he raises his rifle and keeps it on him as he climbs
   if (!C.said && C.i > D + 5) {      /* build 177: just after he has dropped out of sight (the new climb has no landing) */ C.said = true; caption(FENCE_SAY); later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; }); }      // down on the far side: he lowers it
   // build 168 (owner: "when he gets off make that transition smooth please"): the climb's last pictures (from 184) lose the top of his head
   // in the video's frame, and it ended facing us with a jump into the walk: now it ends at CLB_END (he has just stood up, facing us) and
@@ -352,9 +361,10 @@ function fenceGap() {
 // build 145 (owner: "shelf a lot of the development of leaving level 1 ... he see barrier and there's no choice but to climb barrier"): no choice;
 // after "That's far enough. The gate's shut." he climbs the fence where he stands (he stops at it: GATE_STOP), the gate stays shut.
 // The ways shelved (their code kept, unused): confront the guard, wait for the tank (build 111), jump the train (build 93; out in build 144).
-function gateChoice() {
-  try { localStorage.setItem('pp-gate', 'fence'); } catch (e) {}
-  fenceRun();
+function gateChoice() { talk(SN_OUT, () => offer('sn', 'There\'s a light out there.', 'I can\'t stay here.', '(say nothing)')); }
+function sentryAnswer(home) {      // whichever he answers, he is sent home, and climbs
+  const go = () => { try { localStorage.setItem('pp-gate', 'fence'); localStorage.setItem('pp-sentry', home === true ? 'light' : home === false ? 'stay' : 'silent'); } catch (e) {} fenceRun(); };
+  if (home === true) talk(SN_LIGHT, go); else if (home === false) talk(SN_STAY, go); else { G.state = 'wait'; later(70, () => talk(SN_HOME, go)); }
 }
 // the gate opens by itself (the sentry hauls it from beyond): the light, the tune, then on through it (as when it was pushed)
 function openGate(sneak) { G.state = 'wait'; G.gateOpening = { sneak }; }

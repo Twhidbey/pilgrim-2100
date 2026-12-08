@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 257 · Dec 8 2026</div>
+  <div id="build">build 258 · Dec 8 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1605,6 +1605,7 @@ const nameChoice = () => offer('name', 'And who are you?', 'Thank you.', '(say n
 function pick(home) {
   if (G.state !== 'choice') return;
   const kind = G.choiceKind;
+  if (kind === 'sn') { choiceEl.className = ''; document.body.classList.remove('talking'); document.getElementById('chThird').style.display = 'none'; G.choiceKind = null; sentryAnswer(home); return; }      /* the sentry at the barricade (level1.js) */
   if (kind === 'call' || kind === 'pack') {      // build 136: the standoff's two new choices; every way comes back to the same talk
     choiceEl.className = ''; document.body.classList.remove('talking'); document.getElementById('chThird').style.display = 'none'; G.choiceKind = null;
     const beat = (n, f) => { G.state = 'wait'; later(n, f); };
@@ -3803,7 +3804,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=11"></script>
+<script src="level1.js?v=12"></script>
 <script src="slough.js?v=88"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
