@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 244 · Dec 8 2026</div>
+  <div id="build">build 245 · Dec 8 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -300,7 +300,7 @@ const SNT = [], SNT_META = {"ax": 132, "ground": 303, "frames": 80};      // bui
 const SNA = [], SNA_META = {"ax": 132, "ground": 303, "frames": 102}, SNA_FROM = 16, SNA_HOLD = 66;
 // build 133 (owner: "Can he push his chest and say something right before he passes"; "He pushes but traveler chest moves a tad bit he doesn't step back"; "you should put in pilgrim into video too (with right spacing)"):
 // the shove, both men in one video (sources/townsfolk/push2.mp4, video frames 20..100 every 2nd): drawn BMP_PG right of the traveler, the big man BMP_GAP right of him
-const BMP = [], BMP_META = {"ax": 187, "ground": 309, "frames": 41}, BMP_PG = 23.7, BMP_GAP = 56.4, BMP_K = .97, BMP_SAY = 11;
+const BMP = [], BMP_META = {"ax": 187, "ground": 309, "frames": 41}, BMP_PG = 23.7, BMP_GAP = 56.4, BMP_K = .97, BMP_SAY = 6;      /* build 245 (owner: "he pauses quite a bit before pushing chest and saying line there"): the line as his hand reaches the chest (frame 7), was 11 */
 const BMS = [], BMS_META = {"ax": 130, "ground": 303}, YMS = [], YMS_META = {"ax": 134, "ground": 304};
 const obsSet = () => BMW.ready ? [BMW, BMW_META, BMS[0] || BMW[22], BMS[0] ? BMS_META : BMW_META] : [OBS, OBS_META, OBS_ST, OBS_ST_META];
 const pliSet = () => YMW.ready && !SL.on ? [YMW, YMW_META, YMS[0] || YMW[0], YMS[0] ? YMS_META : YMW_META] : [PLI, PLI_META, PLI_ST, PLI_ST_META];
@@ -2210,7 +2210,7 @@ function people() {
   if (o && o.mode === 'home' && !o.paused && !o.stopping && o.x - P.x < 200) { const m = obsSet()[1], u = m.vpx * CHR_K, d = Math.max(1, o.x - P.x - BMP_GAP); let best = null;
     for (const f of [6, 23]) for (let c = 0; c < 3; c++) { const k = ((f - Math.floor(o.anim ?? 0)) % m.frames + m.frames) % m.frames + c * m.frames - ((o.anim ?? 0) % 1); if (k < 3) continue; const r = k * u / d; if (!best || Math.abs(Math.log(r)) < Math.abs(Math.log(best.r))) best = { f, r }; }
     o.stopping = { to: P.x + BMP_GAP, f: best.f, r: best.r }; }
-  if (o && o.stopping && o.x <= o.stopping.to + .01) { const m = obsSet()[1]; o.x = o.stopping.to; o.px = o.x; o.anim = Math.floor((o.anim ?? 0) / m.frames) * m.frames + o.stopping.f + .2; o.stopping = false; o.paused = true; o.pz = BMP.ready ? 45 : 130; }
+  if (o && o.stopping && o.x <= o.stopping.to + .01) { const m = obsSet()[1]; o.x = o.stopping.to; o.px = o.x; o.anim = Math.floor((o.anim ?? 0) / m.frames) * m.frames + o.stopping.f + .2; o.stopping = false; o.paused = true; o.pz = BMP.ready ? 10 : 130; }      /* build 245: he stands face to face a sixth of a second before the shove (was 45 ticks) */
   // build 133: standing, he closes the last few units to the video's spacing; then the shove (o.push counts ticks, 5 a picture: the video's 12 a second), his line with his hand on the chest, a beat, and on
   if (o && o.paused && !o.pushed && o.pz === 1 && BMP.ready) { o.pushed = true; o.push = 0; o.x = P.x + BMP_GAP; }
   if (o && o.push != null) { o.push++; const f = Math.floor(o.push / 5);
