@@ -143,7 +143,7 @@ const GATEWORDS = [
   [YM, 'They\'ve walled the city in.'],
   [PG, 'Then we go through.'],
 ];
-const WALLED = [[PG, 'The city is walled off.']], WALLED_X = GATE_STOP - 520;      // build 240 (owner: "When pilgrim near barricade, he should say to himself 'city is walled off'"): said as he walks, once the tank is behind him and the barricade fills the road ahead
+const WALLED = [[PG, 'The city is walled off.']], WALLED_X = GATE_STOP - 300;      // build 240 (owner: "When pilgrim near barricade, he should say to himself 'city is walled off'"): said as he walks, once the tank is behind him and the barricade fills the road ahead
 const GATE_ALONE = [];      // build 64: the young man stayed behind: the pilgrim comes to the barricade alone, in silence
 // BUILD 74: THREE WAYS THROUGH THE BARRICADE (owner: "how do they get thru gate by just pushing- think how to make this realistic...maybe
 // give player some options"; "Do all three please"). A sentry stands beyond the gate (SENTRY_X). Choice 6 (gateChoice, pick 'gate'): ask
@@ -154,7 +154,7 @@ const GATE_ALONE = [];      // build 64: the young man stayed behind: the pilgri
 // its flatcar's empty deck, the young man after him, and it carries them out behind the barricade (trainTick, drawOutTrain). The way taken is kept (pp-gate).
 // Words approved in the script app (scene 6, build 106): all recorded (the sentry's in build 112, voice B).
 const NO_GATE = true;      // build 172: the barricade has no gate, only more heap (the gate's code kept for the shelved ways)
-const SN = 'Sentry', SENTRY_X = 9800 + 960;      /* build 210: in front of the painted barricade near its right end, where the level now ends (was DOOR1 + 45, now out of the picture) */
+const SN = 'Sentry', SENTRY_X = 9390 + 960;      /* build 244: by the heap's left end, where he climbs now, so he is in the picture (was 9800 + 960) */      /* build 210: in front of the painted barricade near its right end, where the level now ends (was DOOR1 + 45, now out of the picture) */
 const outX = () => DOOR1 + 90;      // where they go out through the gateway
 const SENTRY_STOP = [[SN, 'That\'s far enough.']];      // build 172 (owner: "how about no gate too just more heaped garbage"): "The gate's shut." cut from the take (assets/voice/3be1c29a.mp3, the first 1.15 s of 37c84a2e.mp3)
 const GUARD_ASK = [[PG, 'Let us through. Please.']], GUARD_ASK1 = [[PG, 'Let me through. Please.']];
@@ -194,7 +194,13 @@ function youngFlees() {
   G.alone = true; try { localStorage.setItem('pp-alone', '1'); } catch (e) {}
   G.state = 'wait'; later(150, () => { if (G.sentryAim) G.sentryAim.dn = 0; later(90, gateChoice); });
 }
-const climbX = i => GATE_STOP - 1;      // build 174 (owner: "transition between walk and starting to climb needs to be synced up"): he climbs on the spot where he stops (the cut keeps his torso there, X_STOP), so the climb begins and ends where he stands; it was worked out from each picture's box, which put the start 57 back, and he turned left to walk there and round again      // his body in picture i, on the road
+// BUILD 244 (owner: "need to redo animation of him climbing wall"; "Let's try left end"): he climbs the painted heap's LEFT END, its sloping
+// side seen in profile: a new video made on white with the painting itself as a pale teal backdrop (sources/climb-left: make-frames.py,
+// video-left.py, cut-left.py), so every picture sits where the video had him on the painting's own sandbags; on the crest it goes on with
+// build 177's pictures (he stands with his back to us, looks up at the sky, crouches, leaps away behind). CLB_META: x0 where he starts on
+// the road, off each picture's top left from there and from the foot line (pack units), crest where he stands, behind the picture from
+// which he is drawn between the two paintings (the front heap hides him as he drops).
+const climbX = i => CLB_META.x0;      // build 174 (owner: "transition between walk and starting to climb needs to be synced up"): he climbs on the spot where he stops (the cut keeps his torso there, X_STOP), so the climb begins and ends where he stands; it was worked out from each picture's box, which put the start 57 back, and he turned left to walk there and round again      // his body in picture i, on the road
 // build 148 (owner: "when he climbs fence, the fall on the other side is slightly jerky"): the drop from the fence (pictures FALL[0]..FALL[1]) fell at
 // one speed in steps (8 units a picture, each held 5 ticks) and stopped dead. Now it falls under gravity (FALL[2] ticks, height growing with
 // the square of time) and slides between pictures: the picture nearest his height is drawn, raised by the rest (P.climb.dy), so his feet
@@ -202,8 +208,8 @@ const climbX = i => GATE_STOP - 1;      // build 174 (owner: "transition between
 const CLB_FEET = [91.7, 87.7, 79.2, 67.7, 59.2, 51.2, 43.3, 35.1, 27.3, 19.3, 10.9, 3.0, 1.4], FALL = [-1, -1, 24];      // build 169: the drop is in the new climb's own pictures (true speed), so this is off
 const CLB_END = Infinity, PTN_FROM = 11;      // build 169: off: the new climb ends side on, facing right, his head whole      // build 168: where the climb hands over to his turn (see climbTick)
 const climbLift = i => 0, climbLiftOld = i => { const C = P.climb; if (!C || !C.top || !CLB[i]) return 0; const L = -(CLB_META.off[i][1] + CLB[i].height - 4) * CHR_K; return C.top * clamp(L / 147); };      // build 175: the climb was cut for a top 218 high; lifted (or lowered) to the heap's own top there, in step with his own lift
-const climbMeta = i => ({ ax: (P.x - FENCE_C) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] - (CLB_DROP[i] || 0) + (P.climb && P.climb.dy ? P.climb.dy / CHR_K : 0) + climbLift(i) / CHR_K });
-const fenceBehind = () => P.climb ? CLB_META.behind[Math.floor(P.climb.i)] === '1' : !!P.overFence;
+const climbMeta = i => ({ ax: (P.x - CLB_META.x0) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] });
+const fenceBehind = () => P.climb ? Math.floor(P.climb.i) >= CLB_META.behind : !!P.overFence;
 function fenceRun() {
   if (!CLB.ready) { G.state = 'wait'; later(20, fenceRun); return; }
   // build 168 (owner: "transition into climbing doesn't have to have so many turns. he facing the right direction from beginning he can start
@@ -232,8 +238,8 @@ function climbTick() {
     const on = () => { if (P.turnV) { later(2, on); return; } G.state = 'auto'; G.auto = { dir: 1, to: FENCE_B + 150, then: () => { G.state = 'wait'; finish(); } }; }; later(2, on); return;
   }
   if (C.i >= N - 1) {      // standing on the far side, a step to the right: on he walks, behind the barricade, and out of sight
-    P.x = climbX(N - 1); poseChange(8, true); P.climb = null; P.overFence = true; P.face = 1; P.stand = null; P.anim = PW_META.rest[0];
-    G.state = 'auto'; G.auto = { dir: 1, to: FENCE_B + 150, then: () => { G.state = 'wait'; finish(); } };
+    P.x = CLB_META.crest + 40; poseChange(8, true); P.climb = null; P.overFence = true; P.face = 1; P.stand = null; P.anim = PW_META.rest[0];
+    G.state = 'auto'; G.auto = { dir: 1, to: CLB_META.crest + 140, then: () => { G.state = 'wait'; finish(); } };
   }
 }
 // the chain-link fence at the barricade's left end (build 134): two posts, a top rail, the diamond mesh; the wall is cut away behind it, so
@@ -289,7 +295,7 @@ const barWire = (T, runs, u, X = BF.x) => { const W = []; for (const [a, b] of r
 // be great"): no fence in a gap: the barricade's own heap runs on unbroken (gatePainted), and he climbs it where he stops (X_CL). heapTop(x)
 // finds the heap's top in the world from the pieces drawn this frame (PIECES, each picture's recorded top line); the climb is lifted to it
 // (climbMeta). A few sheets of chain-link lie bent over the top of the heap here and there (FENCE_DRAPES), never where he climbs.
-const X_CL = GATE_STOP - 1, PIECES = [];
+const X_CL = CLB_META.crest, PIECES = [];
 function heapTop(x) {
   for (const p of PIECES) { if (!p.B.top || x < p.x || x > p.x + p.w) continue;
     const sx = p.w / p.B.cool.width, sy = p.h / p.B.cool.height, ix = p.flip ? (p.x + p.w - x) / sx : (x - p.x) / sx, T = p.B.top;
@@ -1131,7 +1137,7 @@ const tankAt = (T, sx) => (sx + (G.camDraw ?? G.cam) * tankP(T) - 325) / tankP(T
 // springs out ("Now.") and, in one move, runs, grabs the rear deck and swings up onto it and lies flat (assets/pilgrim-mount.pack, drawn on
 // the deck: the grey block in its video stood where the deck is); as he grabs, it rolls on; the gate opens for it and it carries him in.
 // The young man, if he came, stands behind the second drum and hops up after him (his old hop), then lies low behind the turret (T.dk).
-const TANK_DRUM = GATE_STOP - 860;
+const TANK_DRUM = GATE_STOP - 469;
 const tankWayPacks = () => { if (CRH.asked) return; CRH.asked = true; loadPack('pilgrim-crouch', CRH).catch(() => {}); loadPack('pilgrim-mount', MNT).catch(() => {}); };      // build 149: only for the shelved tank way
 function tankBack() {
   tankWayPacks();
@@ -1667,7 +1673,7 @@ function gatePainted() {
     const k = Math.floor(G.t / 8.75 + j * 9) % FLAG_N, B = F.f[k], x = f.x + F.ox * f.k, y = f.y + F.oy * f.k, w = F.cw * f.k, h = F.ch * f.k, wm = warm((x + w / 2 - cam) / VW), a = c.globalAlpha;
     c.drawImage(B.cool, x, y, w, h); if (wm > .01) { c.globalAlpha = a * wm; c.drawImage(B.warm, x, y, w, h); c.globalAlpha = a; } });
   if (painted) { c.restore(); const n = PIECES.length;      // build 210: the back heap, then the front over it (the front first in PIECES, for heapTop)
-    both(BB_P, BB.x, GY + 1 + FEET_SINK + BB.y, BB.w, BB.h, false); both(BF_P, BF.x, GY + 1 + FEET_SINK + BF.y, BF.w, BF.h, false); PIECES.unshift(...PIECES.splice(n).reverse()); }
+    both(BB_P, BB.x, GY + 1 + FEET_SINK + BB.y, BB.w, BB.h, false); if (fenceBehind()) { c.save(); c.translate(cam, 0); const np = NO_PATCH; NO_PATCH = true; drawClimber(cam); NO_PATCH = np; c.restore(); }      /* build 244: over the top he is between the two paintings */ both(BF_P, BF.x, GY + 1 + FEET_SINK + BF.y, BF.w, BF.h, false); PIECES.unshift(...PIECES.splice(n).reverse()); }
 }
 function gate() {                          // the city gate: two towers and an arch, a little paler than the road so Christian shows against it
   if (GATE_P && WALL_P && GATE_META && WALL_META) { gatePainted(); return; }
