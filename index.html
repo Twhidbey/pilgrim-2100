@@ -3467,10 +3467,12 @@ function wakeEyes(then) {
       const up = document.body.classList.contains('portrait'), fs = up ? Math.max(15 * d, W * .043) : Math.max(11 * d, BH * .043), lines = VERSE_WRAP(c, fs, (up ? W : BW) * .86);
       const lh = fs * 1.3, y1 = up ? Math.max(fs * 1.4, Y0 - fs * 1.6 - (lines.length - 1) * lh - fs * 1.35) : Y0 + BH * .12 + fs;
       c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 6 * d;
-      c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; let k = verseK;
+      c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; let k = verseK, cur = null;
       lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - c.measureText(ln).width / 2, yy = y1 + i * lh;
         for (let n = 0; n < ln.length; n++) { const a = cl(k - n); if (a <= 0) break; c.fillStyle = `rgba(236,228,212,${.78 * verseA * a})`; c.fillText(ln[n], x0 + c.measureText(ln.slice(0, n)).width, yy); }
+        if (k >= 0) cur = [x0 + c.measureText(ln.slice(0, Math.min(ln.length, Math.ceil(k)))).width, yy];      /* build 286: where the next letter goes */
         k -= ln.length + 1; });
+      if (cur && (k < 0 || performance.now() % 900 < 520)) { c.fillStyle = `rgba(236,228,212,${.7 * verseA})`; c.fillRect(cur[0] + fs * .1, cur[1] - fs * .74, Math.max(1.5 * d, fs * .07), fs * .92); }      /* build 286 (owner: "should verse it be typed with little cursor like in movies"): a slim cursor leads the letters, steady while it types, blinking once the verse is whole, gone with it */
       const ra = cl(k / 8); if (ra > 0) { c.textAlign = 'center'; c.fillStyle = `rgba(220,210,192,${.6 * verseA * ra})`; c.font = `${fs * .72}px 'IM Fell English SC', 'IM Fell English', Georgia, serif`; c.fillText(VERSE[1], X0 + BW / 2, y1 + (lines.length - 1) * lh + fs * 1.35); }
       c.restore(); }
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
