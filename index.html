@@ -23,7 +23,7 @@ if (/[?&]edit(=|&|$)/.test(location.search)) {
 </script>
 <title>Pilgrim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=VT323&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=La+Belle+Aurore&family=Herr+Von+Muellerhoff&family=Nanum+Pen+Script&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=La+Belle+Aurore&family=Herr+Von+Muellerhoff&family=Nanum+Pen+Script&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#1b1c22;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 295 · Dec 9 2026</div>
+  <div id="build">build 296 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3313,7 +3313,7 @@ function ferryAt(v) {      /* build 221 (owner: "maybe it doesn't get driven off
   const wash = v < FLASH ? 0 : v < 1.25 ? (v - FLASH) / .17 : v < 2.1 ? 1 : v < 2.7 ? 1 - (v - 2.1) / .6 : 0;
   // the dust wall's front at the water (frame x), measured on the video's frames: 210 at 2.8 s, 150 at 3.05, 120 at 3.2, 90 at 3.35; the ferry fades into it as it is covered
   const front = v < 5.3 ? null : 360 - 480 * (v - 5.5), cover = front == null ? 0 : clamp((210 - front) / 90);      /* build 227 (owner: "Even later"): half a second later again: it takes the ferry about 5.8 to 6.0 s, just before the white (from 6.4 s) */      /* build 226 (owner: "The dust reaches it at a much later point ... the dust cloud part that reaches it comes more from the center of the screen"): the low surge across the WATER, measured on the frames at the ferry's height: its front at 360 frame px at 5.0 s, 120 at 5.5 s (rolling out from the middle), so it takes the ferry 5.3 to 5.5 s (builds 221 to 224 used the tall wall's front on the far shore, two seconds sooner) */      /* build 222 (owner: "disappeared before cloud got there"): it fades only as the front crosses it (170 to 95; was 150 to 90) */
-  return { a: (1 - .75 * wash) * (1 - cover), lit: v < FLASH ? 1 : 0, dark: .85 * clamp((v - 2.6) / .4),      /* build 224: only once the water itself has darkened (2.6 to 3 s), so it is never a black shape on pale water */ dx: 0, dy: v > 2.6 ? 1.2 * Math.sin((v - 2.6) * 30) : 0, rot: 0, front: front == null ? null : front + 10 };
+  return { a: (1 - .75 * wash) * (1 - cover), lit: v < FLASH ? 1 : 0, dark: .85 * clamp((v - 2.6) / .4),      /* build 224: only once the water itself has darkened (2.6 to 3 s), so it is never a black shape on pale water */ dx: 0, dy: 0,      /* build 296 (owner: "the ferry bobs in the water (not tied down to location) - please fix"): no heave (it was 1.2 px up and down five times a second from 2.6 s): do not bring back */ rot: 0, front: front == null ? null : front + 10 };
 }
 // BUILD 217 (owner: "Walking on street right after eyes open, iPhone upright, today, slow response"): once the opening is over nothing of it is
 // shown again in this page's life (later picks of the city go in quickly), so what it held is let go: both videos unloaded (their decoders and
@@ -3327,8 +3327,9 @@ function freeOpening(ec) {
 // build 255: the verse the opening begins with (owner: "just opening with hebrews 11:13"), its last words (the whole verse is too long to read
 // in the dream's calm), King James as the Bible in the game; split into as many lines as the picture's width needs
 const VERSE = ['\u2026and confessed that they were strangers and pilgrims on the earth.', 'Hebrews 11:13'];
-const VERSE_FONT = fs => `${fs}px 'VT323', 'Courier New', monospace`, VERSE_K = 1.3, VERSE_COL = [255, 196, 120];      // build 289: an old terminal's screen type and its amber phosphor
-if (document.fonts) document.fonts.load("20px 'VT323'");      // a font used only on the canvas is not fetched until asked for
+const VERSE_FONT = fs => `500 ${fs}px 'IBM Plex Mono', 'Courier New', monospace`, VERSE_K = .85, VERSE_COL = [255, 196, 120];      // build 289: an old terminal's screen type and its amber phosphor
+if (document.fonts) document.fonts.load("500 20px 'IBM Plex Mono'");      // a font used only on the canvas is not fetched until asked for
+const VERSE_BAKE = { key: '', m: null };
 const VERSE_WRAP = (c, fs, w) => { c.font = VERSE_FONT(fs); const out = []; let ln = '';
   for (const wd of VERSE[0].split(' ')) { const tr = ln ? ln + ' ' + wd : wd; if (ln && c.measureText(tr).width > w) { out.push(ln); ln = wd; } else ln = tr; } out.push(ln); return out; };
 function wakeEyes(then) {
@@ -3408,7 +3409,7 @@ function wakeEyes(then) {
         const ax = X0 + (BW - vw * sc1) / 2 + ZA[0] * sc1, ay = Y0 + (BH - vh * sc1) / 2 + ZA[1] * sc1, sc = sc1 * z;
         c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc);
         if (t < fl + 400) dreamLife(c, dv, Math.max(0, t - REVEAL0 + 600), ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350));
-        { const fs = ferryAt(dvOn ? dv.currentTime : (t - VH) / 1000 * RATE); if (fs) dreamFerry(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, fs); } }      // build 219: the ferry, on past the flash; build 222: on the video's own clock once it plays (a phone can start it a beat late, and the ferry went before the dust came)
+        { const fs = ferryAt(dvOn ? dv.currentTime : (t - VH) / 1000 * RATE); if (fs) dreamFerry(c, dv, Math.min(t, fl), ax - ZA[0] * sc, ay - ZA[1] * sc, sc, fs); }      /* build 296: from the flash it holds its place in the picture (it went on sailing while the picture drew back) */ }      // build 219: the ferry, on past the flash; build 222: on the video's own clock once it plays (a phone can start it a beat late, and the ferry went before the dust came)
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
       // build 255 (owner: "how about just opening with hebrews 11:13"): the verse, low in a thin strip as the city comes up, in the book's own
@@ -3472,14 +3473,20 @@ function wakeEyes(then) {
     if (verseA > 0) {      // build 255: the verse; build 262: at the TOP, in the calm sky, or (upright phone) in the dark space above the picture, typed out a letter at a time; build 289 (owner: "I'd like old analog computer screen"): typed as on an old terminal: a dot-matrix screen type (VT323), phosphor letters with a soft glow, the newest letter brightest, a block cursor that blinks once the verse is whole
       const up = document.body.classList.contains('portrait'), fs = (up ? Math.max(15 * d, W * .043) : Math.max(11 * d, BH * .043)) * VERSE_K, lines = [...VERSE_WRAP(c, fs, (up ? W : BW) * .86), VERSE[1]];      /* build 294 (owner: "the reference should be typed too and same size (new line)") */
       const lh = fs * 1.12, y1 = up ? Math.max(fs * 1.2, Y0 - fs * 1.3 - (lines.length - 1) * lh) : Y0 + BH * .12 + fs * .8, [R, Gn, B] = VERSE_COL;
-      c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = `rgba(${R},${Gn},${B},${.55 * verseA})`; c.shadowBlur = 7 * d;
-      c.font = VERSE_FONT(fs); let k = verseK, cur = null; const cw = c.measureText('M').width;
-      const wide = Math.max(...lines.map(l => l.length));      /* a terminal's lines all start at one left edge */
+      // build 296 (owner: "font should be more cathode ray tube and less pixelized mario style"): smooth letters as a tube screen shows them: baked ONCE (never a canvas changed this frame) with dark scan lines cut across them, drawn a line's typed part at a time with a wide soft bloom and a tight glow, a faint mains flicker
+      c.font = VERSE_FONT(fs); const cw = c.measureText('M').width, wide = Math.max(...lines.map(l => l.length)), pad = Math.ceil(fs * .3), key = fs + '|' + lines.join('|') + '|' + cw;
+      if (VERSE_BAKE.key !== key) { const m = mk(Math.ceil(wide * cw) + 2 * pad, Math.ceil(lines.length * lh) + 2 * pad), g = m.getContext('2d'); g.font = VERSE_FONT(fs); g.textBaseline = 'alphabetic'; g.fillStyle = `rgb(${R},${Gn},${B})`;
+        lines.forEach((ln, i) => g.fillText(ln, pad, pad + fs * .8 + i * lh)); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.42)'; const st = Math.max(2, Math.round(fs / 9));
+        for (let y = 0; y < m.height; y += st) g.fillRect(0, y, m.width, Math.max(1, st * .4)); VERSE_BAKE.key = key; VERSE_BAKE.m = m; }
+      const bm = VERSE_BAKE.m, fl2 = .94 + .06 * Math.sin(performance.now() / 23) * Math.sin(performance.now() / 310); let k = verseK, cur = null;
+      c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - cw * wide / 2, yy = y1 + i * lh, n1 = Math.min(ln.length, Math.ceil(k));
-        if (n1 > 0) { c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.fillText(ln.slice(0, n1), x0, yy); if (k < ln.length) { c.fillStyle = `rgba(255,255,255,${.5 * verseA})`; c.fillText(ln[n1 - 1], x0 + cw * (n1 - 1), yy); } }
+        if (n1 > 0) { const sw = Math.min(bm.width, pad + n1 * cw + (n1 === ln.length ? pad : 0)), sy = Math.floor(pad + i * lh), sh = Math.ceil(fs * 1.1);      /* a line's own band of the bake: from just above its tall letters to under its tails (lines are 1.12 fs apart, so bands never share a row) */
+          for (const [blur, al] of [[fs * .9, .5], [fs * .22, .95]]) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = blur; c.globalAlpha = al * verseA * fl2; c.drawImage(bm, 0, sy, sw, sh, x0 - pad, yy - fs * .8 + (sy - pad - i * lh), sw, sh); }
+          c.shadowBlur = 0; c.globalAlpha = 1; if (k < ln.length) { c.fillStyle = `rgba(255,255,255,${.45 * verseA})`; c.fillText(ln[n1 - 1], x0 + cw * (n1 - 1), yy); } }
         if (k >= 0 || i === 0) cur = [x0 + cw * Math.max(0, n1), yy];      /* before the first letter the cursor waits at the line's start */
         k -= ln.length + 1; });
-      if (cur && ((k < 0 && verseK >= 0) || performance.now() % 900 < 520)) { c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .56, cw * .84, fs * .62); }
+      if (cur && ((k < 0 && verseK >= 0) || performance.now() % 900 < 520)) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = fs * .5; c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA * fl2})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .74, cw * .84, fs * .86); }
       c.restore(); }
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
