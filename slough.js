@@ -340,7 +340,7 @@ const SL = (() => {
     // darker), with fibre caught over them (drapes), running down and away along the mud (lines strung from bush to bush
     // read as a fence: not drawn)
     { const r = rngS(77); SHRUBS = [];
-      for (let k = 0; k < 30; k++) { const p = .36 + .4 * r(), t = oak(500 + k, 'bush'), sc = .8 + .7 * r(), tn = .74 - p * .42; SHRUBS.push({ x: -1300 + 3200 * r(), p, sc, tn, b: bakeTree(t, tone(tn), .7) }); }
+      for (let k = 0; k < 11; k++) { const p = .36 + .4 * r(), t = oak(610 + k * 7, false, 3), sc = .8 + .5 * r(), tn = .74 - p * .42, b = bakeTree(t, tone(tn), .5); b.n = 170 / (b.c.height / b.k); SHRUBS.push({ x: -1300 + 3200 * r(), p, sc, tn, b }); }      // build 277 (owner: "the little bushes near barn don't look so good, the trees earlier are great, can make a few bushes using same style"): eleven little bare trees in the trees' own style (was 30 of the 'bush' kind)
       SHRUBS.sort((u, v) => u.p - v.p); }
     // 2100: two farm machines far off over the fields (build 5), see loadMech
     loadMech();
@@ -937,7 +937,7 @@ const SL = (() => {
       else if (c.kind === 'mech' && NMECH) putTree(n, NMECH, c.x + 27, g + 4, .45); }
     // the first drone's line: from far back over the fields to the drone; once caught, over the fork and down to it
     const A = FLD.atk; if (!A) return; const P = SNAG_PT(), dx = A.x, dy = A.y;
-    n.save(); n.strokeStyle = css(mix(tone(.75), LIGHT, .3), .75); n.lineWidth = 1; n.beginPath(); n.moveTo(x0 - 40, -520);
+    n.save(); n.strokeStyle = css(tone(.42 + .2 * look.mist), .6); n.lineWidth = 1.1; n.beginPath(); n.moveTo(x0 - 40, -520);
     if (A.swing || A.fall || A.done) { n.quadraticCurveTo((x0 + P.x) / 2, -330, P.x, P.y); n.quadraticCurveTo(lerp(P.x, dx, .5) + 8, lerp(P.y, dy, .6), dx, dy - 4); }
     else n.quadraticCurveTo((x0 + dx) / 2, Math.max(-520, dy - 60), dx, dy - 4);
     n.stroke(); n.restore();
@@ -952,13 +952,16 @@ const SL = (() => {
     if (!down) { c.fillStyle = css([200, 40, 30], .55 + .45 * (Math.sin(G.t / 9) > 0)); c.beginPath(); c.arc(12, 0, 1.6, 0, 7); c.fill(); }
     c.restore(); }
   // the flying drones of the fields, over everything near (screen coordinates through X, Y)
+  // build 277 (owner: "All drones should have cable"): a hair-thin fibre-optic line from a drone back over the fields behind it
+  function trail(ctx, x, y, z, dir = 1) { const sx = x - dir * 900 * z, sy = y - 170 * z; ctx.save(); ctx.strokeStyle = css(tone(.42 + .2 * look.mist), .6); ctx.lineWidth = Math.max(.8, 1.1 * z);
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + x) / 2, Math.max(sy, y) + 55 * z, x - dir * 6 * z, y + 2 * z); ctx.stroke(); ctx.restore(); }
   function drawFieldDrones(ctx, X, Y, z) {
     if (!FLD) return; const L = [];
     if (FLD.atk && !FLD.atk.done) L.push([FLD.atk, !!(FLD.atk.fall && FLD.atk.rest)]);
     if (FLD.pass) L.push([FLD.pass, false]);
     for (const [D, down] of L) { const bob = D.swing || D.fall ? 0 : Math.sin(G.t / 37) * 3, x = X(D.x), y = Y(D.y + bob);
       if (x < -80 || x > VW + 80) continue; const tilt = D.swing ? D.swing.a * .6 : D.fall ? Math.min(1.2, (D.t || 0) * .01) : clamp(((D.vx ?? 3) * .02), -.25, .25);
-      quad(ctx, x, y, z, tilt, tone(.18 + .25 * look.mist), down); }
+      if (D !== FLD.atk) trail(ctx, x, y, z); quad(ctx, x, y, z, tilt, tone(.18 + .25 * look.mist), down); }
   }
   function update() {
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
@@ -1476,7 +1479,7 @@ const SL = (() => {
     // the shrubs in the swamp and the fibre caught on them (SHRUBS, see build()); they come in with the mire's things, each
     // standing in the mire's rows at its own depth as the drums do, its foot sunk a little
     { const dk = smooth(-1300, -1000, cx); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
-        SHRUBS.forEach((h, i) => { const s = z * h.p * .72 * h.sc, gx = (h.x - cx * h.p) * z + VW / 2, gy = hor + (wl - hor) * (h.p - .3) / .7 + 2 * s;
+        SHRUBS.forEach((h, i) => { const s = z * h.p * .72 * h.sc * (h.b.n || 1), gx = (h.x - cx * h.p) * z + VW / 2, gy = hor + (wl - hor) * (h.p - .3) / .7 + 2 * s;
           if (gx < -260 || gx > VW + 260) return;
           putTree(ctx, h.b, gx, gy, s); drapeLines(ctx, h.b, 300 + i, gx, gy, s, h.tn, discX, lightCol, disc, cx, P); });
         fibres(ctx, P, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } }
@@ -1648,7 +1651,7 @@ const SL = (() => {
     if (ph === 'plain') drawFieldDrones(ctx, X, Y, z);
     // BUILD 98: the drone over the fields (a small quadcopter side on, as in Level 1), in the dark tone of the near things
     if (drone) { const D = drone, bob = Math.sin(G.t / 37) * 3 + Math.sin(G.t / 13), x = X(D.x), y = Y(D.y + bob), k = z;
-      if (x > -60 && x < VW + 60) { const c = ctx; c.save(); c.translate(x, y); c.scale(k, k); c.rotate(clamp(D.vx * .02, -.22, .22) + Math.sin(G.t / 29) * .02);
+      if (x > -60 && x < VW + 60) { const c = ctx; trail(c, x, y, k, D.ph === 'leave' ? 1 : D.vx < -.3 ? -1 : 1); c.save(); c.translate(x, y); c.scale(k, k); c.rotate(clamp(D.vx * .02, -.22, .22) + Math.sin(G.t / 29) * .02);
         c.fillStyle = css(tone(.18 + .25 * look.mist)); c.beginPath(); if (c.roundRect) c.roundRect(-13, -4, 26, 8, 3); else c.rect(-13, -4, 26, 8); c.fill();
         c.fillRect(-25, -2, 50, 2.4);
         for (const ax of [-25, 25]) { c.fillRect(ax - 1.2, -6, 2.4, 5); c.globalAlpha = .35 + .15 * Math.sin(G.t * 1.7 + ax); c.beginPath(); c.ellipse(ax, -6.5, 13, 1.6, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
@@ -1771,7 +1774,7 @@ const SL = (() => {
     // (3) THE FEARS (build 381): the dark mist (see darkMist)
     FP = fearDark();
     if (FP > .01) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); const B = darkMist().band, bw = 1300 * z, bh = 120 * z, off = (((-cx * z * .9 - G.t * .25) % bw) + bw) % bw;      // build 381: a low band of dark mist lying flat across the mire behind him (drawn before the figures, so never over him)
-      ctx.globalAlpha = Math.min(1, .85 * FP); for (let x = off - bw; x < VW; x += bw) ctx.drawImage(B, x, wl - 190 * z, bw, bh); ctx.restore(); }
+      ctx.globalAlpha = Math.min(1, .85 * FP) * DARK_K; for (let x = off - bw; x < VW; x += bw) ctx.drawImage(B, x, wl - 190 * z, bw, bh); ctx.restore(); }
     if (pliIn) { TALKM = talkMove(YM); pliMire(ctx); TALKM = null; }
     if (haulLate >= 0) { const f = haulLate, top = lerp(0, -43, smooth(36, 58, f)); RCLIP = { x1: HX + HAUL_SPLIT, y1: top }; figure(ctx, 'haulP', HAUL[f], META.res, HX, 0, 1, fig, false, clamp(lift ? lift.t / 3.2 : 1)); RCLIP = null; }      // build 76: up over the side
     if (chrLate > 0) { MREC = 'C'; FIG_WET = NEWR() ? null : { D: C2.D || 0, a: .8 }; TALKM = C2.reach > 0 ? null : talkMove(PG); drawChr(ctx, fig, chrLate); TALKM = null; MREC = null; FIG_WET = null; }
@@ -1913,9 +1916,9 @@ const SL = (() => {
     { const g = ctx.createRadialGradient(VW * .5, VH * .5, VH * .42, VW * .5, VH * .5, VW * .78); g.addColorStop(0, css(DARK, 0)); g.addColorStop(1, css(DARK, .5 + .2 * gloom)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
       const t = ctx.createLinearGradient(0, 0, 0, VH * .3); t.addColorStop(0, css(DARK, .28)); t.addColorStop(1, css(DARK, 0)); ctx.fillStyle = t; ctx.fillRect(0, 0, VW, VH * .3); }
     if (FP > .01) { ctx.setTransform(S, 0, 0, S, 0, 0); const D = darkMist(), t = G.t / 60, bt = Math.exp(-(G.t - beatT) / 26);      // build 381: an even dimming, then dark mist closing in from the edges (no pool of light round him)
-      ctx.fillStyle = css(DARK, .34 * FP); ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = css(DARK, .34 * FP * DARK_K); ctx.fillRect(0, 0, VW, VH);
       D.f.forEach((c, i) => { const k = 1.08 - .05 * bt - .03 * FP, sw = Math.sin(t * (.11 + .05 * i) + i * 2), dx = 18 * sw + (i ? -1 : 1) * 10 * Math.sin(t * .07), dy = 8 * Math.cos(t * (.09 + .04 * i) + i);
-        const w = VW * k, h = VH * k; ctx.globalAlpha = Math.min(1, FP * (1.25 + .35 * bt)); ctx.drawImage(c, (VW - w) / 2 + dx, (VH - h) / 2 + dy, w, h); });
+        const w = VW * k, h = VH * k; ctx.globalAlpha = Math.min(1, FP * (1.25 + .35 * bt)) * DARK_K; ctx.drawImage(c, (VW - w) / 2 + dx, (VH - h) / 2 + dy, w, h); });
       ctx.globalAlpha = 1; }
     ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .13; ctx.fillStyle = ctx.createPattern(paper, 'repeat'); ctx.fillRect(0, 0, VW, VH);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -2012,6 +2015,7 @@ const SL = (() => {
   const DRUMS = [[40, .5], [58, .32], [150, .6], [168, .38], [250, .72], [266, .45], [335, .85], [350, .55], [410, 1], [424, .65], [480, 1.1]];
   const FEAR_END = 560;      // build 398: the drums are done by here (the dark no longer lifts by the clock: only when Help comes)
   const HELP_KEEP = .62;
+  const DARK_K = .5;      // build 277 (owner: "darkness when swimming is too much, maybe half the amount of it"): the dark that closes in while he is in the flood, at half
   let FP = 0, preDk = 0, histT = 0, histA = 0, travT = 0, travA = 0, struggleSaid = false, stillSaid = false, fearHelpT = 0, beatT = -1e9, quietT = 0, helpSayT = 0;
   function drum(v) {      // a low skin drum, felt more than heard: a pitch falling from about 80 to 40 Hz, a dull thump of noise
     sweep(82, 40, .7, .13 * v, true); sweep(58, 34, 1, .07 * v); hiss(120, .7, .07 * v, .45, 'lowpass'); hiss(700, .9, .01 * v, .09, 'bandpass');
