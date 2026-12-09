@@ -349,14 +349,19 @@ const L3 = (() => {
       // more foothills, each nearer, lower and a shade darker, mist lying between them (owner: "needs some more layers of foothills")
       const ridge = (base, amp, fq, seed, col, edge, es, from) => { const f = x => H * .64 + (H * base + (nD(x * fq + seed) - .5) * amp + (nF(x * fq * 4 + seed) - .5) * amp * .18 - H * .64) * sstep(from, from + 380, x);
         mist(H * base + 10, H * .045, .34); fill(f, col); snags(x => f(x) + 1, 4200 * W / 1500, 5, .6, edge, es, x => .25 + .5 * nE(x * .01 + es)); return f; };      // a soft, broken edge of trees, thicker in places
+      ridge(.345, 60, .0032, 23, '#887079', 'rgba(112,92,101,.55)', 621, 220);      // many folds of foothills, each a shade nearer and darker (owner: "need many more foothills in gaps")
       ridge(.385, 90, .0028, 91, '#836a73', 'rgba(108,88,97,.6)', 616, 200);
+      ridge(.41, 55, .0041, 61, '#806770', 'rgba(104,85,94,.6)', 622, 190);
       ridge(.44, 50, .0052, 37, '#7d656d', 'rgba(100,81,90,.6)', 617, 160);
+      ridge(.465, 44, .0047, 83, '#7a626a', 'rgba(98,79,88,.6)', 623, 150);
       { const r = rngL(613); c.fillStyle = 'rgba(96,78,86,.28)';      // the burned forest on its face: fine standing trunks, thicker lower down
         for (let i = 0; i < 4000 * W / 1500; i++) { const x = r() * W, top = C1(x), y = top + 4 + Math.pow(r(), .7) * (H * .69 - top); if (y > H * .69 || r() > .35 + .65 * (y - top) / (H * .69 - top + 1)) continue; c.fillRect(x, y - 2 - r() * 3, .7, 2 + r() * 3); } }
       mist(H * .52, H * .05, .25);
       mist(H * .48, H * .04, .3);
       fill(C2, '#78606a');
       { const r = rngL(614); c.fillStyle = 'rgba(78,62,70,.4)'; for (let i = 0; i < 2600 * W / 1500; i++) { const x = r() * W, top = C2(x), y = top + 3 + r() * (H * .7 - top); if (y > H * .7) continue; c.fillRect(x, y - 3 - r() * 4, .8, 3 + r() * 4); } }
+      ridge(.51, 40, .0055, 29, '#745d65', 'rgba(92,74,82,.62)', 624, 130);
+      ridge(.535, 36, .006, 71, '#715a62', 'rgba(90,72,80,.62)', 625, 125);
       ridge(.56, 46, .005, 53, '#6f5961', 'rgba(88,71,79,.65)', 618, 120);      // the last fold before the river, nearest and darkest
       mist(H * .66, H * .05, .45);
       // the river far down at the wall's foot: a pale grey braid catching the last light
@@ -378,20 +383,33 @@ const L3 = (() => {
     // of the top of the picture, open and stumped low down, tall bare trunks higher up, hazier the further up the slope; a few dips in
     // it show the valley, the mountain and, near the end, the far light. At the start (Paradise's meadow) it is not there yet.
     {
-      const DIPS = [[720, H * .40, 380], [1520, H * .34, 330], [2330, H * .38, 420]];      // each a saddle: round-bottomed, closing again soon      // [x on this layer, lowest point, half width]
-      const start = sstep(330, 620, 0), T = x => { const crest = -70 + 95 * Math.pow(nD(x * .0022 + 17), 2); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / w, e = u >= 1 ? 0 : (1 + Math.cos(u * Math.PI)) / 2; y = Math.max(y, crest + (lo - crest) * e); }
+      const DIPS = [[720, H * .46, 330], [1520, H * .43, 290], [2330, H * .46, 370]];      // each a saddle: round-bottomed, closing again soon      // [x on this layer, lowest point, half width]
+      // the ridge stays calm, just above the top of the picture; each gap is broad, level along its floor, with gentle shoulders
+      const start = sstep(330, 620, 0), T = x => { const crest = -60 + 22 * nD(x * .0018 + 17); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / w, e = u >= 1 ? 0 : u < .2 ? 1 : (1 + Math.cos((u - .2) / .8 * Math.PI)) / 2; y = Math.max(y, crest + (lo - crest) * e); }
         const meadow = 1 - sstep(260, 520, x); y = y + (H * .66 - y) * meadow; return y + (nE(x * .02 + 3) - .5) * 10 * (y > 0 ? 1 : 0); };
       g = c.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, '#8e767c'); g.addColorStop(.55, '#75606a'); g.addColorStop(1, '#5c4950'); fill(T, g);      // burned earth, darker low down
       const r = rngL(951), trunks = [], LOW = GY - 72;      // trunks stand from high up the slope down to just above the road
       for (let i = 0; i < 1100 * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10), ry = y0 + Math.pow(r(), .8) * (LOW - y0);
         const t = clamp(ry / LOW); if (r() > 1.15 - t * t * 1.05) continue;      // fewer the nearer, as their size grows (perspective)
+        if (top > 0 && r() < .75 * clamp(top / (H * .4))) continue;      // thin in the gaps, so the foothills show between the trunks
         trunks.push([x, ry, r(), r(), r(), r()]); }
+      // fallen trunks lying across the slope, at a slant, each at its own depth; one that a nearer standing trunk would cross is left out (no crosses)
+      const logs = [], lr = rngL(953);
+      for (let i = 0; i < 260 * W / 2600; i++) { const x = lr() * W, top = T(x); if (top > GY - 160) continue; const y0 = Math.max(top + 20, 10), y = y0 + Math.pow(lr(), .7) * (GY - 110 - y0), t = clamp(y / LOW), p = Math.pow(t, 2.4);
+        const len = (26 + lr() * 60) * (.35 + p * .9), ang = (lr() < .5 ? -1 : 1) * (.14 + lr() * .26), dx = Math.cos(ang) * len / 2, dy = Math.sin(ang) * len / 2;
+        if (trunks.some(([tx, ty]) => ty > y - 4 && Math.abs(tx - x) < Math.abs(dx) + 6) || logs.some(([lx, ly, , ldx]) => Math.abs(lx - x) < Math.abs(ldx) + Math.abs(dx) + 8 && Math.abs(ly - y) < 22)) continue;      // never across a nearer trunk or another log
+        logs.push([x, y, -1, dx, dy, .6 + p * 10 * (.6 + lr() * .5), t]); }
       trunks.sort((a, b) => a[1] - b[1]);
-      for (const [x, ry, a1, a2, a3, a4] of trunks) {
+      const items = [...trunks, ...logs].sort((a, b) => a[1] - b[1]);
+      for (const it of items) {
+        if (it[2] === -1) { const [x, y, , dx, dy, lw, t] = it; c.strokeStyle = `rgb(${Math.round(150 - t * 98)},${Math.round(128 - t * 90)},${Math.round(134 - t * 90)})`; c.lineCap = 'round'; c.lineWidth = lw;
+          c.beginPath(); c.moveTo(x - dx, y - dy); c.lineTo(x + dx, y + dy); c.stroke();
+          c.strokeStyle = 'rgba(170,150,152,.22)'; c.lineWidth = Math.max(.5, lw * .25); c.beginPath(); c.moveTo(x - dx, y - dy - lw * .3); c.lineTo(x + dx, y + dy - lw * .3); c.stroke(); continue; }      // its upper side catches a little light
+        const [x, ry, a1, a2, a3, a4] = it;
         // perspective: thin and pale far up the slope, thick and dark near the road (owner: "trunks should start thick and then thin as ground goes up")
         const t = clamp(ry / LOW), p = Math.pow(t, 2.4), col = `rgb(${Math.round(158 - t * 104)},${Math.round(136 - t * 96)},${Math.round(142 - t * 96)})`, w = .5 + p * 13 * (.7 + a1 * .6), lean = (a2 - .5) * .06;
-        const ridge = T(x), roof = ridge > 0 ? ridge - 10 - a4 * 50 : -80;      // in a dip a tree only stands a little above the ridge, so the view shows
-        const snapped = a3 < .2, h = Math.min(snapped ? (50 + a4 * 160) * (1 + p * 2) : ry + 80, ry - roof), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
+        // each tree its true height for its distance: the far foothills show between the bare trunks, as through a burned forest
+        const snapped = a3 < .2, h = Math.min(snapped ? (50 + a4 * 160) * (1 + p * 2) : (40 + 1150 * p) * (.75 + a4 * .5), ry + 80), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
         const topW = w * (.22 + p * .5);      // a near trunk tapers little before it leaves the picture
         c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
         c.beginPath(); c.moveTo(x - w / 2 - p * 2, ry + 2); c.lineTo(x - w / 2, ry - 4 * p); c.lineTo(tx - topW / 2, ty); c.lineTo(tx + topW / 2, ty); c.lineTo(x + w / 2, ry - 4 * p); c.lineTo(x + w / 2 + p * 2, ry + 2); c.closePath(); c.fill();
@@ -404,7 +422,7 @@ const L3 = (() => {
           else { c.fillStyle = 'rgba(66,52,58,.8)'; c.beginPath(); c.ellipse(x, y, 4 + q() * 6, 2 + q() * 3, 0, Math.PI, 0); c.fill(); } } }
       // haze up the slope: the further up, the paler, so he reads dark against it
       g = c.createLinearGradient(0, 0, 0, GY - 60); g.addColorStop(0, 'rgba(190,164,162,.34)'); g.addColorStop(.6, 'rgba(190,164,162,.14)'); g.addColorStop(1, 'rgba(190,164,162,0)');
-      c.save(); c.beginPath(); c.moveTo(-4, H); for (let x = -4; x <= W + 4; x += 3) c.lineTo(x, T(x) - 30); c.lineTo(W + 4, H); c.closePath(); c.clip(); c.fillStyle = g; c.fillRect(0, 0, W, GY); c.restore();
+      c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, W, GY); c.restore();      // over the slope and every trunk, the gaps' trunks too, never over the view
     }
     mist(GY - 26, 34, .32);
     return cv;
