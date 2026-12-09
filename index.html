@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 306 · Dec 9 2026</div>
+  <div id="build">build 307 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -310,13 +310,38 @@ const BMT = [], BMT_META = {"ax": 144, "ground": 337, "frames": 61}, YMT = [], Y
 // which picture of his talking move a standing man shows: while his own line plays the move runs at its video's 12 a second, round again if
 // the line is longer (its ends are his standing pose); when the line ends early in the move his hands come back down the way they went up,
 // later in it the move plays on to its end; then his standing picture again (null)
-function talkPic(w, pack, meta, who) {
+// build 307 (owner: "the two friends need more variation in the way they move when they talk and their actions can match what they say as
+// they say it ... make one video (several animations bundled in it)"): three GESTURES each, cut from one green-screen video of both
+// (sources/talk2/, recipes bigman-talk2 and youngman-talk2); picture 0 of each pack is his rest pose, seg: [first picture, how many] of
+// each gesture, each from rest and back at 12 a second. Big man: 0 an arm held out toward him, 1 a flat palm pressed down, 2 a reach
+// forward then a scoop back toward the city. Ply: 0 an open hand offered, 1 both palms out, 2 a hand to his chest then turned out.
+const BMG = [], BMG_META = {"ax": 194, "ground": 337, "frames": 72, "seg": [[1, 23], [24, 23], [47, 25]]}, YMG = [], YMG_META = {"ax": 184, "ground": 337, "frames": 87, "seg": [[1, 28], [29, 28], [57, 30]]};
+// which gesture starts when in a line ([seconds into the line, gesture]): set so its PEAK lands on the word (each peaks about .8 s in; the
+// scoop's sweep back and Ply's turned-out hand about 1.3 s in). A line listed here uses only its gestures, standing between them; any
+// other line keeps the old talking loop. Clips are never slowed or sped up to fit.
+const GEST = {
+  "Where are you going, friend? They've shut the city. Nobody gets in or out.": [[.2, 0], [2.5, 1]],      // "going" ... "Nobody"
+  "No you're not.": [[0, 1]], "Past the wall? You're out of your mind.": [[1.4, 0]], "Friend. Listen to me.": [[.1, 1]],
+  "It's war out there. The drones would get you before you reached the wall.": [[0, 1], [2.5, 0]],      // "war" ... "wall"
+  "Don't be like that.": [[0, 1]], "...Come with you? Where?": [[.3, 2]],
+  "He's not even listening.": [[0, 0]], "Come back with us. Let's have some fun before the night's over.": [[0, 2]],
+  "The city will be fine. Our troops are about to take the citadel. Forget all this. Come back to the pub with us.": [[.3, 1], [3.1, 0], [4.7, 2]],      // "fine" ... "Forget" ... "Come back"
+  "Don't listen to him, Ply.": [[.2, 0]], "Hey. I'm talking to you.": [[0, 0]] };
+// returns [picture, its META, how solid over his standing picture] or null (his standing picture alone)
+function talkPic(w, pack, meta, who, gp, gm) {
   if (!pack.ready) return null;
   const k = w.tk || (w.tk = { f: 0, t: G.t }), step = Math.max(0, Math.min(6, G.t - k.t)) * .2; k.t = G.t;
   const on = SPK && SPK.who === who && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2, N = meta.frames;
+  if (gp && gp.ready) {
+    if (on && k.spk !== SPK) { k.spk = SPK; k.cues = GEST[SPK.txt] || null; k.ci = 0; if (k.cues) k.f = 0; }
+    if (on && k.cues) { const c = k.cues[k.ci]; if (c && AC.currentTime - SPK.t0 >= c[0] && (!k.g || k.g.f > k.g.n * .7)) { const sg = gm.seg[c[1]]; k.g = { s: sg[0], n: sg[1], f: 0 }; k.ci++; } }
+    if (k.g) { k.g.f += step; if (k.g.f >= k.g.n) k.g = null; }
+    if (k.g) return [gp[k.g.s + Math.floor(k.g.f)], gm, Math.min(1, (k.g.f + .5) / 2.5, (k.g.n - k.g.f) / 2.5)];      /* its first and last pictures come up over his standing picture (the video's rest is a hair off the standing pose) */
+    if (on && k.cues) return null;
+  }
   if (on) { k.f += step; if (k.f >= N) k.f -= N; k.back = k.f < N * .4; }
   else if (k.f > 0) { if (k.back) k.f = Math.max(0, k.f - step); else { k.f += step; if (k.f >= N - 1) k.f = 0; } }
-  return k.f > 0 ? pack[Math.min(N - 1, Math.floor(k.f))] : null;
+  return k.f > 0 ? [pack[Math.min(N - 1, Math.floor(k.f))], meta, 1] : null;
 }
 const obsSet = () => BMW.ready ? [BMW, BMW_META, BMS[0] || BMW[22], BMS[0] ? BMS_META : BMW_META] : [OBS, OBS_META, OBS_ST, OBS_ST_META];
 const pliSet = () => YMW.ready && !SL.on ? [YMW, YMW_META, YMS[0] || YMW[0], YMS[0] ? YMS_META : YMW_META] : [PLI, PLI_META, PLI_ST, PLI_ST_META];
@@ -1587,7 +1612,7 @@ async function say(who, txt) {
   const me = sayN, buf = await voxBuf(vox(who, txt));
   if (!buf || me !== sayN) { if (!buf && me === sayN && mine()) G.lineEnd = 0; return; }
   if (mine()) G.lineEnd = G.t + Math.ceil(buf.duration * 60);      // build 138
-  SPK = { who, t0: AC.currentTime, env: voiceEnv(buf) };
+  SPK = { who, txt, t0: AC.currentTime, env: voiceEnv(buf) };
   voxSrc = AC.createBufferSource(); voxSrc.buffer = buf; voxSrc.connect(who === C || who === N ? CLEAR : VOICEG); voxSrc.start();      // Christian and the storyteller stay clear when his fingers are in his ears
   if (G.cap > 0) { G.cap = Math.max(G.cap, Math.ceil(buf.duration * 60) + 50); G.capEnd = G.t + Math.ceil(buf.duration * 60); }     // words said while walking stay until they have been spoken
   else if (G.state === 'dialog' && G.guardKey === who + '|' + txt && !HEARD.has(G.guardKey)) G.guard = Math.ceil(buf.duration * 60) + 12;   // and a line cannot be skipped while it is being spoken
@@ -1745,7 +1770,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 79;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 80;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2764,13 +2789,13 @@ function drawWorld() {
     else if (pa > .01 && (EVS.ready || EVA.ready)) { if (!G.evan.pt && EVS.ready) drawFrame(EVS[Math.floor(G.evan.st) % EVS_META.frames], EVS_META, G.evan.x - cam, GY, 1, pa); else drawFrame(EVA[atTime(EVA_META, t)], EVA_META, G.evan.x - cam, GY, 1, pa); } }
   // a walker: his walking frame, with his standing pose dissolving over it when he has stopped (first the standing pose
   // comes in on top, then the walking one goes: the background never shows through him)
-  const walker = (w, fr, meta, stIm, stMeta, face, a, tk) => { const st = w.st || 0; if (st < 1) drawFrame(fr, meta, w.x - cam, GY, face, a * (st < .5 ? 1 : 2 * (1 - st))); if (st > 0) { const tf = tk && st > .99 ? talkPic(w, tk[0], tk[1], tk[2]) : null; drawFrame(tf || stIm, tf ? tk[1] : stMeta, w.x - cam, GY, w.face || 1, a * (st < .5 ? 2 * st : 1)); } };      // build 263: a standing man who is speaking shows his talking move (tk: [pack, meta, his speaker's name])      // build 64: a standing man may face either way
+  const walker = (w, fr, meta, stIm, stMeta, face, a, tk) => { const st = w.st || 0; if (st < 1) drawFrame(fr, meta, w.x - cam, GY, face, a * (st < .5 ? 1 : 2 * (1 - st))); if (st > 0) { const tf = tk && st > .99 ? talkPic(w, tk[0], tk[1], tk[2], tk[3], tk[4]) : null, as = a * (st < .5 ? 2 * st : 1); if (!tf || tf[2] < 1) drawFrame(stIm, stMeta, w.x - cam, GY, w.face || 1, as); if (tf && tf[0]) drawFrame(tf[0], tf[1], w.x - cam, GY, w.face || 1, as * tf[2]); } };      // build 263: a standing man who is speaking shows his talking move (tk: [pack, meta, his speaker's name])      // build 64: a standing man may face either way
   TALKM = talkMove(O);
   const shove = G.obst && G.obst.push != null;      // build 133: both men in the shove video
   if (shove) drawFrame(BMP[Math.min(BMP_META.frames - 1, Math.floor(G.obst.push / 5))], BMP_META, P.x + BMP_PG - cam, GY - 1, 1, G.obst.al ?? 1, CHR_K * BMP_K);
-  else if (G.obst && G.obst.x > cam - 100) { const [W, M, S, SM] = obsSet(); walker(G.obst, W[Math.floor(G.obst.anim ?? M.rest[0]) % W.length], M, S, SM, G.obst.face || (G.obst.mode === 'home' ? -1 : 1), G.obst.al ?? 1, BMS[0] ? [BMT, BMT_META, BM] : null); }
+  else if (G.obst && G.obst.x > cam - 100) { const [W, M, S, SM] = obsSet(); walker(G.obst, W[Math.floor(G.obst.anim ?? M.rest[0]) % W.length], M, S, SM, G.obst.face || (G.obst.mode === 'home' ? -1 : 1), G.obst.al ?? 1, BMS[0] ? [BMT, BMT_META, BM, BMG, BMG_META] : null); }
   TALKM = talkMove(PL);
-  if (G.pli && G.pli.mode !== 'gone' && G.pli.mode !== 'trainhop' && G.pli.mode !== 'tankhop') { const [W, M, S, SM] = pliSet(); figure(G.pli.x, a => walker(G.pli, W[Math.floor(G.pli.anim ?? 0) % W.length], M, S, SM, G.pli.face || 1, a * (G.pli.al ?? 1), YMS[0] && !SL.on ? [YMT, YMT_META, YM] : null)); }
+  if (G.pli && G.pli.mode !== 'gone' && G.pli.mode !== 'trainhop' && G.pli.mode !== 'tankhop') { const [W, M, S, SM] = pliSet(); figure(G.pli.x, a => walker(G.pli, W[Math.floor(G.pli.anim ?? 0) % W.length], M, S, SM, G.pli.face || 1, a * (G.pli.al ?? 1), YMS[0] && !SL.on ? [YMT, YMT_META, YM, YMG, YMG_META] : null)); }
   { const dxs = P.x - cam - doorX(cam), a = G.door * smooth(300, 60, Math.abs(dxs)); RIM = a > .02 ? { dir: dxs > 0 ? -1 : 1, a } : null; }      // the door's light on him
   TALKM = talkMove(C);
   // build 74: the sentry beyond the gate, facing the town; for the tank he turns to watch it go out (a short dissolve to his mirror)
@@ -3821,7 +3846,7 @@ document.getElementById('on2').onclick = () => newLevelOn() && newLevelOn().next
 const EDIT_ALL = false, LATE_X = 2600;
 function loadLate() {
   if (loadLate.p) return loadLate.p;
-  loadLate.p = Promise.all([loadPack('pilgrim-climb', CLB).catch(() => {}), loadPack('bigman-talk', BMT).catch(() => {}), loadPack('youngman-talk', YMT).catch(() => {}),      /* build 263: the friends talking moves */ Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeTint(im, .42, .4); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeTint(im, .3, .3); BB_P.top = BB.top; } }); bakeFlags(); }), loadPack('bigman-walk', BMW), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW), loadPack('bigman-stand', BMS), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS)]).catch(() => {}).then(() => { loadLate.done = true; });
+  loadLate.p = Promise.all([loadPack('pilgrim-climb', CLB).catch(() => {}), loadPack('bigman-talk', BMT).catch(() => {}), loadPack('bigman-talk2', BMG).catch(() => {}), loadPack('youngman-talk2', YMG).catch(() => {}),      /* build 307: the friends' gestures */ loadPack('youngman-talk', YMT).catch(() => {}),      /* build 263: the friends talking moves */ Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeTint(im, .42, .4); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeTint(im, .3, .3); BB_P.top = BB.top; } }); bakeFlags(); }), loadPack('bigman-walk', BMW), ...CROWD.map((w, i) => loadPack('crowd-' + (i + 1), w.pk).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), loadPack('youngman-walk', YMW), loadPack('bigman-stand', BMS), loadPack('bigman-push', BMP).catch(() => {}), loadPack('sentry-stand', SNT).catch(() => {}), loadPack('sentry-aim', SNA).catch(() => {}), loadPack('youngman-stand', YMS)]).catch(() => {}).then(() => { loadLate.done = true; });
   return loadLate.p;
 }
 (async function boot() {
