@@ -64,6 +64,7 @@ const L3 = (() => {
   function fbm(n) { return x => { let s = 0, a = 1, t = 0; for (let k = 0; k < 5; k++) { s += a * n(x * Math.pow(2, k) + k * 13); t += a; a *= .5; } return s / t; }; }
   const nB = fbm(noise1(21)), nC = fbm(noise1(44)), nD = fbm(noise1(71)), nE = fbm(noise1(83)), nF = fbm(noise1(97));
   const DEPTH = { far: .03, mid: .1, near: .3 }, BAKE_K = 1.5;
+  const depthOf = (p, part) => p === 'down' && part === 'far' ? .075 : DEPTH[part];      // build 293: on the ride the mountain falls back behind him as he goes
   // part: 'far' (sky, far light, mountain, plume, far ridges), 'mid' (the foothills, their burned forest and mist), 'near' (the
   // near hill: living fir on the road east; burned slopes and ash under the mountain). close: under the mountain.
   function paint(part, W, close) {
@@ -183,7 +184,7 @@ const L3 = (() => {
   function bakePlace(p) {
     if (bakes[p]) return bakes[p];
     const len = PLACE[p].len, close = p !== 'road', b = {};
-    for (const part of ['far', 'mid', 'near']) b[part] = paint(part, VW + (len - VW) * DEPTH[part] + 4, close);
+    for (const part of ['far', 'mid', 'near']) b[part] = (p === 'down' ? paintDown : paint)(part, VW + (len - VW) * depthOf(p, part) + 4, close);      // down: the ride's own (build 293)
     // the road's verge: tufts of dry grass along its far edge, one strip that repeats
     const tv = document.createElement('canvas'); tv.width = 1920; tv.height = 30; const q = tv.getContext('2d'), r = rngL(31);
     for (let i = 0; i < 300; i++) { const x = r() * 1920, h = 3 + r() * 9; q.strokeStyle = close ? `rgba(70,56,60,${.3 + r() * .4})` : `rgba(52,38,44,${.4 + r() * .4})`; q.lineWidth = 1.2; q.beginPath(); q.moveTo(x, 29); q.lineTo(x + (r() - .5) * 3, 29 - h); q.stroke(); }
@@ -281,6 +282,75 @@ const L3 = (() => {
   function standStill() { P.vx = 0; if (!P.stand) P.stand = { t: 0, st: 0 }; P.sp = null; }
   // ---------- the far booms of the mountain (natural; no shake: only sound, steam and ash) ----------
   function boom(k = 1) { if (!audio()) return; sweep(52, 24, 2.6, .09 * k, false); sweep(40, 22, 3.6, .06 * k, false, .3); hiss(110, .6, .08 * k, 3.4, 'lowpass'); hiss(240, .7, .03 * k, 1.4, 'lowpass', .1); ash.k = Math.min(1, ash.k + .15 * k); }
+  // ---------- the ride's own scenery (build 293; owner, Dec 9: "a mountain like rainier you're not really riding down the sides of mt
+  // itself but the foothills . we should imagine that this shelter is at paradise and we are riding down the hills from that
+  // location"): the mountain high BEHIND him on the left, its broken top steaming, falling back slowly as he rides right; ahead the
+  // foothill ridges fall away one behind another into the haze, and the far light comes up over them near the end. Near: Paradise's
+  // high meadows grey with ash, then the burned forest thickening as he drops lower. (paint() and the other places are the Level 3
+  // chat's; this is the ride's own, handed off from bakePlace.)
+  function paintDown(part, W) {
+    const H = VH, cv = document.createElement('canvas'); cv.width = Math.ceil(W * BAKE_K); cv.height = Math.ceil(H * BAKE_K);
+    const c = cv.getContext('2d'); c.scale(BAKE_K, BAKE_K); const HOR = H * .70;
+    function soft(fn, k) { const o = document.createElement('canvas'); o.width = Math.ceil(W / k); o.height = Math.ceil(H / k); const q = o.getContext('2d'); q.scale(1 / k, 1 / k); fn(q); c.save(); c.imageSmoothingQuality = 'high'; c.drawImage(o, 0, 0, W, H); c.restore(); }
+    const fill = (fy, col, x0 = -4, x1 = W + 4) => { c.fillStyle = col; c.beginPath(); c.moveTo(x0, H); for (let x = x0; x <= x1; x += 2) c.lineTo(x, fy(x)); c.lineTo(x1, H); c.closePath(); c.fill(); };
+    const mist = (y, h, a) => { const g = c.createLinearGradient(0, y - h, 0, y + h); g.addColorStop(0, 'rgba(216,172,154,0)'); g.addColorStop(.55, `rgba(216,172,154,${a})`); g.addColorStop(1, 'rgba(216,172,154,0)'); c.fillStyle = g; c.fillRect(0, y - h, W, h * 2); };
+    function snags(fy, n, h, w, col, seed, dens) {      // standing burned trunks along a ridge, thicker where dens(x) is high
+      const r = rngL(seed); c.fillStyle = col;
+      for (let i = 0; i < n; i++) { const x = r() * W; if (r() > dens(x)) continue; const y = fy(x) + r() * h * .5 + 1, hh = h * (.4 + r() * .9) * (r() < .15 ? .4 : 1), ww = w * (.6 + r() * .8), lean = (r() - .5) * .14;
+        c.beginPath(); c.moveTo(x - ww / 2, y); c.lineTo(x + lean * hh - ww * .12, y - hh); c.lineTo(x + lean * hh + ww * .12, y - hh); c.lineTo(x + ww / 2, y); c.closePath(); c.fill(); }
+    }
+    let g;
+    if (part === 'far') {
+      g = c.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, '#2f2733'); g.addColorStop(.3, '#5a4552'); g.addColorStop(.62, '#a07479'); g.addColorStop(.86, '#cf9b88'); g.addColorStop(1, '#dcae93');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const LX = W - 150, LY = H * .30;      // the far light, low over the foothills ahead: off the screen at the start, in view near the end
+      g = c.createRadialGradient(LX, LY, 0, LX, LY, 300); g.addColorStop(0, 'rgba(255,246,232,.8)'); g.addColorStop(.12, 'rgba(250,228,205,.38)'); g.addColorStop(.45, 'rgba(235,190,160,.13)'); g.addColorStop(1, 'rgba(235,190,160,0)'); c.fillStyle = g; c.fillRect(0, 0, W, HOR + 2);
+      soft(q => { const r = rngL(13);
+        for (let i = 0; i < 16 * W / 960; i++) { const x = r() * W * 1.2 - 60, y = 20 + r() * 90, rx = 110 + r() * 180, ry = 10 + r() * 14; q.fillStyle = `rgba(52,40,50,${.12 + r() * .16})`; q.beginPath(); q.ellipse(x, y, rx, ry, 0, 0, 7); q.fill(); }
+        for (let i = 0; i < 10 * W / 960; i++) { const x = r() * W, y = 150 + r() * 70, rx = 80 + r() * 120, ry = 5 + r() * 6; q.fillStyle = `rgba(214,160,140,${.10 + r() * .12})`; q.beginPath(); q.ellipse(x, y, rx, ry, 0, 0, 7); q.fill(); } }, 6);
+      // the mountain, seen from below its south side: the same traced outline as the road east's, much larger, its summit high at the left
+      const PTS = [[-60, 125], [200, 118], [290, 95], [330, 82], [372, 66], [395, 46], [420, 34], [445, 25], [455, 22], [470, 24], [500, 40], [530, 55], [560, 74], [590, 87], [620, 92], [640, 92], [660, 100], [700, 105], [740, 108], [830, 114], [1000, 122]];
+      const MX = 300, KX = 2.3, Y0 = H * .12, KY = 2.25;      // broad and massive, as Rainier is: its height not stretched
+      const mt = x => { const px = (x - MX) / KX + 455; let i = 0; while (i < PTS.length - 2 && PTS[i + 1][0] < px) i++; const [xa, ya] = PTS[i], [xb, yb] = PTS[i + 1], t = clamp((px - xa) / (xb - xa)), u = (1 - Math.cos(t * Math.PI)) / 2;
+        const sm = (a, b, v) => { const q = clamp((v - a) / (b - a)); return q * q * (3 - 2 * q); };
+        let py = ya + (yb - ya) * u; { const cut = 30 + (px - 425) * .03 + 11 * sm(433, 450, px) * (1 - sm(478, 492, px)) + 7 * sm(476, 492, px), k = 10; py = (py + cut + Math.sqrt((py - cut) * (py - cut) + k * k)) / 2; }      // the blown-out top (as the road east's)
+        return Math.min(HOR, Y0 + (py - 22) * KY + (nB(x * .09) - .5) * 3 + (nC(x * .3) - .5) * 1.6); };
+      g = c.createLinearGradient(0, Y0, 0, HOR); g.addColorStop(0, '#9c8691'); g.addColorStop(.5, '#a58d96'); g.addColorStop(1, '#bb9d9c');
+      fill(mt, g);
+      c.save(); c.beginPath(); c.moveTo(-4, H); for (let x = -4; x <= W + 4; x += 2) c.lineTo(x, mt(x)); c.lineTo(W + 4, H); c.closePath(); c.clip();
+      g = c.createLinearGradient(MX - 300, 0, MX + 500, 0); g.addColorStop(0, 'rgba(60,44,54,.22)'); g.addColorStop(1, 'rgba(30,22,28,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.restore();
+      soft(q => { const r = rngL(5), CX = MX + 12 * KX, CY = Y0 + 14 * KY;      // the steam off the broken top, bending away left with the wind
+        for (let i = 0; i < 140; i++) { const t = Math.pow(r(), .8), x = CX - Math.pow(Math.max(0, t - .3), 1.6) * 700 + (r() - .5) * 14 * t, y = CY - Math.min(t, .5) * 120 - Math.max(0, t - .5) * 20, rad = (12 + t * 70) * (.6 + r() * .7);
+          q.fillStyle = `rgba(${196 + t * 8},${178 + t * 6},${180 + t * 4},${(.14 - t * .1) * (.6 + r() * .8)})`; q.beginPath(); q.ellipse(x + (r() - .5) * rad, y + (r() - .5) * rad * .5, rad * 1.2, rad * .8, 0, 0, 7); q.fill(); } }, 5);
+      // the foothills ahead: long ridges falling away to the right, each lower and paler (the valley he rides toward lies under them)
+      mist(H * .52, H * .06, .35);
+      fill(x => H * .50 + x / W * H * .07 + (nD(x * .004 + 3) - .5) * 26 + (nE(x * .02) - .5) * 5 + 90 * Math.pow(1 - clamp(x / (W * .55)), 2), '#b0919a');      // it rises out of the mountain's lower flank, not cut off
+      mist(H * .58, H * .05, .4);
+      fill(x => H * .57 + x / W * H * .05 + (nE(x * .005 + 9) - .5) * 22 + (nF(x * .03) - .5) * 4, '#a48690');
+      return cv;
+    }
+    if (part === 'mid') {      // the nearer foothills: burned forest on long ridges stepping down to the right, mist in the valleys
+      mist(H * .60, H * .06, .45);
+      const F1 = x => H * .60 + x / W * H * .04 + (nD(x * .003 + 17) - .5) * 30 + (nE(x * .03) - .5) * 4;
+      fill(F1, '#957a82'); snags(F1, 2600 * W / 960, 3, .5, '#7f6870', 611, () => .8);
+      mist(H * .655, H * .05, .45);
+      const F2 = x => H * .655 + x / W * H * .03 + (nE(x * .004 + 29) - .5) * 26 + (nF(x * .04) - .5) * 4;
+      fill(F2, '#866d74'); snags(F2, 2200 * W / 960, 6, .6, '#5f4c53', 612, () => .85);
+      mist(H * .72, H * .04, .3);
+      return cv;
+    }
+    // near: the slope he rides down, falling to the right; Paradise's ash-grey meadow at the start, the burned forest thicker lower down
+    const F3 = x => H * .66 + Math.min(1, x / W * 1.6) * H * .06 - 18 * nE(x * .003 + 5) - 5 * nF(x * .02);
+    const forest = x => clamp((x / W - .12) / .35);
+    g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#9a8588'); g.addColorStop(.25, '#7b6669'); g.addColorStop(.6, '#6a565b'); g.addColorStop(1, '#64515a');
+    fill(F3, g);
+    { const r = rngL(631); c.fillStyle = 'rgba(214,200,200,.16)'; for (let i = 0; i < 60 * W / 960; i++) { const x = r() * W * .45; c.beginPath(); c.ellipse(x, F3(x) + 8 + r() * 30, 20 + r() * 50, 1.5 + r() * 2, 0, 0, 7); c.fill(); } }      // drifts of ash on the high meadow
+    snags(x => F3(x) + 4, 700 * W / 960, 30, 1.6, '#3e3036', 641, x => .04 + .96 * forest(x));
+    snags(x => F3(x) + 2, 260 * W / 960, 52, 2.4, '#33282d', 642, x => .02 + .7 * forest(x));
+    mist(GY - 26, 34, .32);
+    return cv;
+  }
   // ---------- THE RIDE DOWN (build 292; s18: "hold to go, let go to slow ... a smooth line can hide loose ash: a spill ... on the
   // last rise he walks it up"). The bicycle is ONE clean painting (sources/level3/bike/cut-ride-bike.py): its frame still, the inside
   // of its wheels turned in code by the distance it rolls, its pitch and bob from the stones under each tyre. His four clips (the
@@ -307,10 +377,18 @@ const L3 = (() => {
   const ROUGH = [[700, 1050], ...FORKS.map(F => [F.x, F.x + F.len]), [2950, 3250], [4700, 5000]];
   const STONES = (() => { const r = rngL(907), out = []; for (const [a, b] of ROUGH) for (let x = a + 10; x < b; x += 16 + r() * 30) out.push([x, 1.6 + r() * 3.2, 4 + r() * 6, r()]); return out; })();
   const rough = x => ROUGH.some(([a, b]) => x > a && x < b);
+  // the road falls (owner, Dec 9: "road should be slightly steeper ... imagine the road from paradise to longmire"): steep pitches
+  // and gentler runs, a world drop of about 470 over the ride, then the last rise up to the road. GD[i]: the road's drop at x = i * 10.
+  const SLOPES = [[0, .03], [600, .11], [1700, .07], [2650, .12], [3700, .07], [4650, .10], [5350, -.07]];
+  const slopeAt = x => { let v = SLOPES[0][1]; for (const [a, k] of SLOPES) if (x >= a) v = k; return v; };
+  const GD = (() => { const a = new Float32Array(PLACE.down.len / 10 + 2); let y = 0; for (let i = 1; i < a.length; i++) { const x = i * 10, k0 = slopeAt(x - 10), k1 = slopeAt(x), t = .5; y += 10 * (k0 + k1) / 2; a[i] = y; }
+    for (let pass = 0; pass < 3; pass++) { const b = a.slice(), R0 = 16; for (let i = 0; i < a.length; i++) { let t = 0, n = 0; for (let j = i - R0; j <= i + R0; j++) { t += b[clamp(j, 0, a.length - 1)]; n++; } a[i] = t / n; } } return a; })();      // smoothed over about 300, so each change of grade is a long curve      // smoothed, so each change of grade is a curve
+  const gAt = x => { const f = clamp(x / 10, 0, GD.length - 1.001), i = Math.floor(f); return GD[i] + (GD[i + 1] - GD[i]) * (f - i); };
+  const sy = x => GY + gAt(x) - R.camY;      // the road's height on the screen at world x
   const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const smoothY = (F, x) => -13 * sstep(F.x, F.x + 140, x) * (1 - sstep(F.x + F.len - 140, F.x + F.len, x));      // the smooth line rises a little behind the stones
   function bump(x) { let h = 0; for (const [sx, hh, w] of STONES) { const d = Math.abs(x - sx); if (d < w) h = Math.max(h, hh * Math.cos(d / w * Math.PI / 2)); } return -h; }
-  const R = { mode: '', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 0, tick: 0, backTo: 0 };
+  const R = { camY: 0, mode: '', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 0, tick: 0, backTo: 0 };
   function clipTo(k, f, to, then) { R.clip = { k, f, to, then }; }
   function fadeFrom() { const p = ridePose(); if (p) R.fade = { p, t: 0, n: 10 }; }
   function ridePose() {      // [pack, meta, picture] of him now
@@ -322,7 +400,7 @@ const L3 = (() => {
   }
   function enterRide() {
     loadBikes(); setPlace('down', RIDE_FROM); ph = 'ride'; G.state = 'wait';
-    Object.assign(R, { mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 300, tick: 0 });
+    Object.assign(R, { camY: gAt(RIDE_FROM), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 300, tick: 0 });
     ash.k = .55; heavyK = 1;
     clipTo('mount', 0, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; play(); hint('l3', 'Hold to ride. Let go to slow down.'); });
   }
@@ -345,8 +423,9 @@ const L3 = (() => {
     R.lineY += ((R.line ? smoothY(F, x) : 0) - R.lineY) * .25;
     if (R.mode !== 'ride' && R.mode !== 'brake') return;
     const onStones = !R.line && rough(x), near = PUSH_X - x;
-    let vmax = R.line ? 5.4 : onStones ? 2.8 : 4.2; if (near < 420) vmax = Math.min(vmax, .4 + near / 420 * 3);
-    if (want && R.mode === 'ride') R.v += R.v < vmax ? .045 : -.09; else R.v = Math.max(0, R.v - .07);
+    const sl = (gAt(x + 20) - gAt(x - 20)) / 40;
+    let vmax = (R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 14; if (near < 420) vmax = Math.min(vmax, .4 + near / 420 * 3);
+    if (want && R.mode === 'ride') R.v += R.v < vmax ? .045 : -.09; else R.v = Math.max(0, R.v - Math.max(.04, .07 - sl * .25));
     P.x += R.v; R.spin += R.v / (BIKE.tyre * BK);
     // his legs: pedal while he gets going, coast above a calm turn a second, stand on the pedals over the stones; every change at a join
     const want3 = onStones && R.v > .5 ? 'stand' : want && R.v < 3 ? 'pedal' : 'coast', f = R.rf;
@@ -368,7 +447,7 @@ const L3 = (() => {
     if (R.clip) { const c = R.clip, d = Math.sign(c.to - c.f) || 1;
       const pf = c.f; c.f += .2 * d; if ((d > 0 && c.f >= c.to) || (d < 0 && c.f <= c.to)) { c.f = c.to; const t = c.then; c.then = null; if (t) t(); }
       if (c.k === 'spill') { if (pf < 12) { R.v *= .9; P.x += R.v; R.spin += R.v / (BIKE.tyre * BK); }
-        if (pf < 14 && c.f >= 14) { puff(P.x + 20, GY + R.lineY, 9, 1.3); sweep(70, 34, .5, .07, false); hiss(420, .7, .07, .9, 'lowpass'); } } }
+        if (pf < 14 && c.f >= 14) { puff(P.x + 20, sy(P.x + 20) + R.lineY, 9, 1.3); sweep(70, 34, .5, .07, false); hiss(420, .7, .07, .9, 'lowpass'); } } }
     if (R.mode === 'stop' && want) { R.mode = 'brake'; clipTo('mount', 64, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; }); }
     if (R.mode === 'back') {      // he walks the bicycle back a little, out of the loose ash, down onto the stones
       R.pf -= .2; if (R.pf < 33) R.pf += 20; const dx = .2 * 9.5 * CHR_K; P.x -= dx; R.spin -= dx / (BIKE.tyre * BK); R.line = 0;
@@ -385,12 +464,12 @@ const L3 = (() => {
     const fr = bikeTint('bikeFrame'), wh = bikeTint('bikeWheels'); if (!fr || !wh || !bikesIn()) return;
     const x = P.x - cam, k = BK, ry = BIKE.hubs[0][0], rearX = P.x + (BIKE.hubs[0][0] - BIKE.ax) * k, frontX = P.x + (BIKE.hubs[1][0] - BIKE.ax) * k;
     const down = R.clip && R.clip.k === 'spill';
-    const hr = R.line || down ? 0 : bump(rearX), hf = R.line || down ? 0 : bump(frontX), pitch = Math.atan2(hf - hr, frontX - rearX), lift = (hr + hf) / 2;
-    const footY = GY + 4 + R.lineY + lift;
+    const hr = R.line || down ? 0 : bump(rearX), hf = R.line || down ? 0 : bump(frontX), pitch = Math.atan2(sy(frontX) + hf - sy(rearX) - hr, frontX - rearX), lift = (hr + hf) / 2;
+    const footY = sy(P.x) + 4 + R.lineY + lift;
     // the bicycle's own lie in the spill: upright, tipping away from us (seen side on it sinks to a low sliver), down, lifted
     let sq = 1; if (down) { const f = R.clip.f; sq = f < 12 ? 1 : f < 18 ? 1 - .86 * Math.pow((f - 12) / 6, 2) : f < 57 ? .14 : f < 63 ? .14 + .86 * sstep(57, 63, f) : 1; }
     c.save();
-    c.fillStyle = 'rgba(20,14,18,.35)'; c.beginPath(); c.ellipse(x + 8, GY + 5 + R.lineY, 58, 3, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(20,14,18,.35)'; c.beginPath(); c.ellipse(x + 8, sy(P.x + 8) + 5 + R.lineY, 58, 3, Math.atan(slopeAt(P.x)) * .9, 0, 7); c.fill();
     c.translate(x, footY); c.rotate(pitch);
     c.save(); c.scale(1, sq);
     for (const [hx, hy] of BIKE.hubs) { c.save(); c.translate((hx - BIKE.ax) * k, (hy - BIKE.foot) * k); c.beginPath(); c.arc(0, 0, BIKE.r * k, 0, 7); c.clip(); c.rotate(R.spin); c.drawImage(wh, -hx * k, -hy * k, BIKE.w * k, BIKE.h * k); c.restore(); }
@@ -403,19 +482,33 @@ const L3 = (() => {
     for (const p of R.puffs) { const g = c.createRadialGradient(p.x - cam, p.y, 0, p.x - cam, p.y, p.r); g.addColorStop(0, `rgba(176,160,160,${p.a})`); g.addColorStop(1, 'rgba(176,160,160,0)'); c.fillStyle = g; c.fillRect(p.x - cam - p.r, p.y - p.r, p.r * 2, p.r * 2); }
   }
   function drawTrack(c) {      // the stones of the old road, and at each fork the smooth pale line behind them
-    for (const [sx, hh, w, r] of STONES) { const x = sx - cam; if (x < -10 || x > VW + 10) continue; c.fillStyle = r < .5 ? 'rgba(58,46,52,.75)' : 'rgba(84,70,74,.7)'; c.beginPath(); c.ellipse(x, GY + 3 - hh * .4, w * .7, hh * .7 + 1, 0, Math.PI, 0); c.fill(); }
+    for (const [sx, hh, w, r] of STONES) { const x = sx - cam; if (x < -10 || x > VW + 10) continue; c.fillStyle = r < .5 ? 'rgba(58,46,52,.75)' : 'rgba(84,70,74,.7)'; c.beginPath(); c.ellipse(x, sy(sx) + 3 - hh * .4, w * .7, hh * .7 + 1, 0, Math.PI, 0); c.fill(); }
     FORKS.forEach((F, i) => { const a = F.x - cam; if (a > VW + 40 || a + F.len < -40) return;
       const pickA = R.fork === i && P.x < F.x ? .5 + .5 * Math.abs(Math.sin(G.t / 30)) : 1;
       const al = .62 * (R.pick[i] ? 1 : pickA), gx = c.createLinearGradient(a, 0, a + F.len, 0), e = 110 / F.len;      // a soft pale band of ash, fading in and out at its ends
       gx.addColorStop(0, 'rgba(178,162,160,0)'); gx.addColorStop(e, `rgba(178,162,160,${al})`); gx.addColorStop(1 - e, `rgba(178,162,160,${al})`); gx.addColorStop(1, 'rgba(178,162,160,0)');
       c.fillStyle = gx; c.beginPath();
-      for (let x = F.x; x <= F.x + F.len; x += 6) c.lineTo(x - cam, GY - 3 + smoothY(F, x) * .9 - 3.5);
-      for (let x = F.x + F.len; x >= F.x; x -= 6) c.lineTo(x - cam, GY - 3 + smoothY(F, x) * .9 + 3); c.closePath(); c.fill();
-      const ax = F.x + F.ash - cam; const g = c.createRadialGradient(ax, GY - 15, 0, ax, GY - 15, 40); g.addColorStop(0, 'rgba(200,184,180,.35)'); g.addColorStop(1, 'rgba(200,184,180,0)'); c.fillStyle = g; c.fillRect(ax - 40, GY - 30, 80, 30); });      // the loose ash: a softer, paler patch, if you look
+      for (let x = F.x; x <= F.x + F.len; x += 6) c.lineTo(x - cam, sy(x) - 3 + smoothY(F, x) * .9 - 3.5);
+      for (let x = F.x + F.len; x >= F.x; x -= 6) c.lineTo(x - cam, sy(x) - 3 + smoothY(F, x) * .9 + 3); c.closePath(); c.fill();
+      const ax = F.x + F.ash - cam, ay = sy(F.x + F.ash); const g = c.createRadialGradient(ax, ay - 15, 0, ax, ay - 15, 40); g.addColorStop(0, 'rgba(200,184,180,.35)'); g.addColorStop(1, 'rgba(200,184,180,0)'); c.fillStyle = g; c.fillRect(ax - 40, ay - 30, 80, 30); });      // the loose ash: a softer, paler patch, if you look
   }
+  function drawRoadDown(c) {      // the road down: the same pale band as the others, tilted with the fall of the land
+    const RT = x => sy(x + cam) - 6, RB = x => sy(x + cam) + 12, top = [], st = 8;
+    for (let x = -st; x <= VW + st; x += st) top.push(x);
+    c.fillStyle = 'rgba(110,90,94,.55)'; c.beginPath(); for (const x of top) c.lineTo(x, RT(x) - 12); for (let i = top.length - 1; i >= 0; i--) c.lineTo(top[i], RT(top[i])); c.closePath(); c.fill();
+    const v = bakePlace('down').verge;      // the grass tufts along its far edge, in short pieces that follow its slope
+    for (let x = -64; x < VW + 64; x += 32) { const wx = x + cam, sxv = ((wx % 1920) + 1920) % 1920; c.drawImage(v, Math.min(sxv, 1920 - 32), 0, 32, 30, x, RT(x + 16) - 22, 32, 30); }
+    let lo = 1e9, hi = -1e9; for (const x of top) { lo = Math.min(lo, RT(x)); hi = Math.max(hi, RB(x)); }
+    let g = c.createLinearGradient(0, lo, 0, hi); g.addColorStop(0, '#a59190'); g.addColorStop(1, '#857172'); c.fillStyle = g;
+    c.beginPath(); for (const x of top) c.lineTo(x, RT(x)); for (let i = top.length - 1; i >= 0; i--) c.lineTo(top[i], RB(top[i])); c.closePath(); c.fill();
+    g = c.createLinearGradient(0, hi - 18, 0, VH); g.addColorStop(0, '#4a3c42'); g.addColorStop(1, '#1d161b'); c.fillStyle = g;
+    c.beginPath(); for (const x of top) c.lineTo(x, RB(x)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
+  }
+  const liftOf = part => R.camY * (part === 'far' ? .05 : part === 'mid' ? .1 : 0);      // as he drops, the far land rises a little against him
   function rideTouch(sx, sy) {
     const i = R.fork, F = FORKS[i]; if (i < 0 || !F || P.x >= F.x - 10 || R.spilled[i]) return;
-    if (sy > GY - 34 && sy < GY - 7) { R.pick[i] = 1; clearHint('l3'); } else if (sy >= GY - 7 && sy < GY + 26) { R.pick[i] = 0; clearHint('l3'); }
+    const ry = sy - (gAt(sx + cam) - R.camY);      // the touch's height against the road under it
+    if (ry > GY - 34 && ry < GY - 7) { R.pick[i] = 1; clearHint('l3'); } else if (ry >= GY - 7 && ry < GY + 26) { R.pick[i] = 0; clearHint('l3'); }
   }
   // ---------- the story ----------
   const play = () => { G.state = 'play'; G.calm = 0; };
@@ -502,7 +595,7 @@ const L3 = (() => {
     const want = G.state === 'play' && (keys.r || held());
     if (want) clearHint('l3');
     let limit = PLACE[place].len - 40;
-    if (place === 'down') { rideUpdate(want); cam += (clamp(P.x + R.v * 22 - VW * .36, 0, PLACE.down.len - VW) - cam) * .08; return ashTick(); }
+    if (place === 'down') { rideUpdate(want); cam += (clamp(P.x + R.v * 22 - VW * .36, 0, PLACE.down.len - VW) - cam) * .08; R.camY += (gAt(P.x) - R.camY) * .1; return ashTick(); }
     if (place === 'road') {
       if (ph === 'walk' && P.x > 560 && !car.on) carCome();
       if (ph === 'carcome' || ph === 'stopped' || ph === 'meet') limit = MEET;
@@ -539,7 +632,8 @@ const L3 = (() => {
   function draw() {
     const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
     const b = bakePlace(place);
-    for (const part of ['far', 'mid', 'near']) { const im = b[part]; c.drawImage(im, -cam * DEPTH[part], 0, im.width / BAKE_K, im.height / BAKE_K); }
+    for (const part of ['far', 'mid', 'near']) { const im = b[part]; c.drawImage(im, -cam * depthOf(place, part), place === 'down' ? -liftOf(part) : 0, im.width / BAKE_K, im.height / BAKE_K); }
+    if (place === 'down') { drawRoadDown(c); drawTrack(c); drawRide(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); return; }      // the ride (build 293)
     // the road: one narrow, straight, level band, pale with dust; under the mountain the track of loose ash, wider and paler
     const south = place !== 'road', RT = GY - 6, RB = GY + 12;
     let g = c.createLinearGradient(0, RT - 14, 0, RT); g.addColorStop(0, 'rgba(94,71,77,0)'); g.addColorStop(1, south ? 'rgba(110,90,94,.9)' : 'rgba(94,71,77,.9)'); c.fillStyle = g; c.fillRect(0, RT - 14, VW, 14);
@@ -548,7 +642,6 @@ const L3 = (() => {
     g = c.createLinearGradient(0, RB, 0, VH); g.addColorStop(0, south ? '#4a3c42' : '#3a2c32'); g.addColorStop(1, '#1d161b'); c.fillStyle = g; c.fillRect(0, RB, VW, VH - RB);
     if (!south) { g = c.createLinearGradient(VW * .4, 0, VW, 0); g.addColorStop(0, 'rgba(250,220,200,0)'); g.addColorStop(1, 'rgba(250,224,205,.22)'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT); }
     if (place === 'south') drawDoor(c);
-    if (place === 'down') { drawTrack(c); drawRide(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); return; }
     // people and the car, far to near: the car is beyond him on the road (he walks on its near side)
     drawCar(c, car.x - cam);
     drawStranger(c); drawPhillip(c);
