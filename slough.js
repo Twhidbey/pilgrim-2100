@@ -1292,8 +1292,8 @@ const SL = (() => {
     // BUILD 265, THE DROWNED VALLEY (owner: "Yes go ahead with all of it": the flood should say farm valley; the episode is the Snoqualmie
     // Valley farmland, Duvall to Carnation, in flood): far, pale, quiet shapes standing out of the water, each at its own depth like the
     // ghost trees, coming in with the mire, mirrored faintly by the water: the valley's wooded ridges in the mist behind everything; a
-    // barn's roof and the top of a silo; a run of power poles leaning, one-sided brackets only (never a crossarm), the wire sagging
-    // into the flood; nearer, the roof of a car where the road dips. One or two in the picture at a time, all far behind him.
+    // barn and firs (build 275, after the owner's photographs); a run of power poles leaning, one-sided brackets only (never a crossarm),
+    // the wire sagging into the flood; a far truss bridge; a road sign and drift. One or two in the picture at a time, all far behind him.
     { const aV = smooth(-1300, -1000, cx); if (aV > .01) {
       // the ridges: a long low wooded line just above the horizon, its top a soft edge of conifer points, very pale in the mist
       { const p = .05, base = hor + 2 * z; ctx.save(); ctx.globalAlpha = aV * (.6 + .2 * look.mist); ctx.fillStyle = css(tone(.8)); ctx.beginPath(); ctx.moveTo(0, base);
@@ -1304,10 +1304,33 @@ const SL = (() => {
         const col = css(tone(tn));
         ctx.save(); ctx.globalAlpha = aV; ctx.translate(gx, gy); ctx.scale(s, s); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore();
         ctx.save(); ctx.globalAlpha = aV * .22; ctx.translate(gx, gy + 1); ctx.scale(s, -s * .55); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore(); };      // its faint reflection
-      // the barn's gambrel roof and the silo beside it (units about a centimetre at this scale)
-      put(130, .32, c => { c.beginPath(); c.moveTo(-540, 0); c.lineTo(-540, -60); c.lineTo(-460, -320); c.lineTo(-215, -540); c.lineTo(0, -575); c.lineTo(215, -540); c.lineTo(460, -320); c.lineTo(540, -60); c.lineTo(540, 0); c.closePath(); c.fill();
-        c.save(); c.globalAlpha *= .5; c.fillStyle = css(tone(.55)); c.fillRect(-85, -390, 170, 210); c.restore();      // its hayloft door
-        c.beginPath(); c.moveTo(680, 0); c.lineTo(680, -700); c.ellipse(860, -700, 180, 105, 0, Math.PI, Math.PI * 2); c.lineTo(1040, 0); c.closePath(); c.fill(); }, .72);
+      // build 275, after the owner's photographs of the Carnation flood (news pictures, a guide only): a red barn's end with its round
+      // (Gothic-arch) roof, a hay hood over the loft door, a cupola on the ridge, a lean-to wing, the big doors' tops just out of the
+      // water; tall firs behind it; a small shed further off; far off, a long steel truss bridge over the river (Pratt panels: the
+      // diagonals all lean one way to the middle, never an X); nearer, a road sign leaning in the current and a raft of drift
+      const fir = (c, x, h, w) => { const N = 13, R = []; for (let i = 1; i <= N; i++) R.push(w * (.12 + .88 * Math.pow(i / N, .8)) * (.7 + .3 * Math.abs(Math.sin(x * .7 + i * 2.3))));
+        c.beginPath(); c.moveTo(x, -h); for (let i = 1; i <= N; i++) { const y = -h + h * .9 * i / N, r = R[i - 1]; c.lineTo(x + r * .3, y - h * .045); c.lineTo(x + r, y + h * .012); c.lineTo(x + r * .2, y); }
+        c.lineTo(x + w * .06, 0); c.lineTo(x - w * .06, 0); for (let i = N; i >= 1; i--) { const y = -h + h * .9 * i / N, r = R[(i + 4) % N]; c.lineTo(x - r * .2, y); c.lineTo(x - r, y + h * .012); c.lineTo(x - r * .3, y - h * .045); } c.closePath(); c.fill(); };
+      put(380, .3, c => { fir(c, 0, 1600, 170); fir(c, 210, 1250, 140); fir(c, -230, 1050, 130); }, .8);
+      put(130, .32, c => { c.beginPath(); c.moveTo(-1150, 0); c.lineTo(-1150, -150); c.lineTo(-500, -300); c.lineTo(-585, -285); c.lineTo(-545, -330);
+        c.bezierCurveTo(-525, -610, -255, -790, 0, -880); c.bezierCurveTo(255, -790, 525, -610, 545, -330); c.lineTo(585, -285); c.lineTo(500, -295); c.lineTo(500, 0); c.closePath(); c.fill();
+        c.fillRect(-48, -935, 96, 90); c.beginPath(); c.moveTo(-72, -932); c.lineTo(0, -995); c.lineTo(72, -932); c.closePath(); c.fill();      // the cupola
+        c.beginPath(); c.moveTo(-95, -790); c.lineTo(0, -900); c.lineTo(95, -790); c.closePath(); c.fill();      // the hay hood
+        c.save(); c.fillStyle = css(tone(.55)); c.globalAlpha *= .55; c.fillRect(-62, -735, 124, 175);      // the loft door
+        c.fillRect(-400, -105, 250, 105); c.fillRect(150, -105, 250, 105); c.fillRect(-900, -95, 110, 60); c.restore(); }, .7);      // the big doors' tops, a lean-to window
+      put(-330, .22, c => { c.beginPath(); c.moveTo(-260, 0); c.lineTo(-260, -150); c.lineTo(0, -300); c.lineTo(260, -150); c.lineTo(260, 0); c.closePath(); c.fill(); }, .8);      // a small shed
+      put(-500, .13, c => { const L = 1900, x0 = 0, top = x => -150 - 210 * Math.sin(Math.PI * (x - x0) / L), N = 8, d = L / N;
+        c.fillRect(-1700, -150, 1700 + L + 900, 34);      // the deck, its approaches running on to the banks
+        for (let x = -1700; x <= 0; x += 340) c.fillRect(x - 14, -150, 28, 150);
+        for (let x = L; x <= L + 900; x += 300) c.fillRect(x - 14, -150, 28, 150);
+        c.lineWidth = 30; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, -150);
+        for (let i = 0; i <= N; i++) c.lineTo(x0 + i * d, top(x0 + i * d)); c.lineTo(x0 + L, -150);      // the top chord, a low camel's back
+        for (let i = 1; i < N; i++) { const x = x0 + i * d; c.moveTo(x, -150); c.lineTo(x, top(x)); }      // the verticals
+        for (let i = 0; i < N; i++) { const xa = x0 + i * d, xb = xa + d, inL = i < N / 2; if (inL) { c.moveTo(xa, top(xa)); c.lineTo(xb, -150); } else { c.moveTo(xb, top(xb)); c.lineTo(xa, -150); } }
+        c.stroke(); c.fillRect(x0 - 40, -150, 80, 150); c.fillRect(x0 + L - 40, -150, 80, 150); }, .7);
+      put(-420, .62, c => { c.rotate(.2); c.fillRect(-4, -100, 8, 120); c.beginPath(); c.moveTo(0, -185); c.lineTo(48, -137); c.lineTo(0, -89); c.lineTo(-48, -137); c.closePath(); c.fill(); }, .6);      // a road sign, its face plain
+      put(110, .62, c => { c.scale(.55, .55); c.beginPath(); c.moveTo(-230, 0); c.quadraticCurveTo(-200, -60, -110, -78); c.quadraticCurveTo(0, -100, 120, -72); c.quadraticCurveTo(210, -50, 240, 0); c.closePath(); c.fill();
+        c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (const [x0, y0, x1, y1] of [[-250, -20, -60, -120], [-120, -70, 90, -150], [40, -60, 260, -110], [-180, -90, 20, -40], [60, -140, 200, -30], [-40, -130, -200, -170]]) { c.moveTo(x0, y0); c.lineTo(x1, y1); } c.stroke(); }, .62);      // drift: branches and brush, matted
       // the power line: poles leaning more and more toward the water's flow, the wire from top to top, the last span down into the flood
       const POLES = [[-860, .26, -.02], [-640, .26, .05], [-420, .26, .11], [-215, .26, .2]];
       for (const [wx, p, lean] of POLES) put(wx, p, c => { c.rotate(lean); c.fillRect(-13, -720, 26, 720); c.fillRect(13, -650, 60, 10); c.beginPath(); c.arc(70, -656, 11, 0, 7); c.fill(); }, .72);
@@ -1316,7 +1339,6 @@ const SL = (() => {
         for (let i = 0; i < tops.length - 1; i++) { const [x0, y0] = tops[i], [x1, y1] = tops[i + 1]; ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 70 * s, x1, y1); }
         const [xl, yl] = tops[tops.length - 1]; ctx.moveTo(xl, yl); ctx.quadraticCurveTo(xl + 120 * s, yl + 260 * s, xl + 260 * s, gy);      // the last span down into the water
         ctx.stroke(); ctx.restore(); }
-      // nearer, the roof of a car where the road dips (only its roof and the tops of its windows above the water)
     } }
     // build 9: the diffuse mist over the far things' feet: two layers drifting against each other
     { const M = farMist(), w = VW * 1.5, h = 120 * z, y = hor - 62 * z; ctx.globalAlpha = .55 + .3 * look.mist;
