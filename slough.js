@@ -332,7 +332,7 @@ const SL = (() => {
     c.fillStyle = dk; c.globalAlpha *= .5; for (const x of [-30, 30]) c.fillRect(x - 1.2, -58, 2.4, 58);
     c.restore();
   }
-  let MISTB = null;
+  let MISTB = null, MISTDK = null;
   function farMist() { if (FARMIST) return FARMIST; const c = mk(512, 96), k = c.getContext('2d'); let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 46; i++) { const x = rnd() * 512, y = 30 + rnd() * 44, r = 34 + rnd() * 54, a = .1 + rnd() * .13;
       for (const dx of [-512, 0, 512]) { const g = k.createRadialGradient(x + dx, y, 0, x + dx, y, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.save(); k.translate(x + dx, y); k.scale(2.6, .5); k.translate(-x - dx, -y); k.fillRect(x + dx - r, y - r, 2 * r, 2 * r); k.restore(); } }
@@ -1854,6 +1854,17 @@ const SL = (() => {
     // GROUND FOG IN THE DRONE FIELDS (build 299, owner: "put a layer of fog on the ground so he blends in well and explains why drone doesn't see
     // him"): a low layer of mist lying on the fields, about knee high, drifting; standing he is in it to the knee, lying flat he is hidden in it
     // build 306 (owner: "can remove the haze (it's make ground layer be a strip i don't like"): no ground haze; lying flat he still takes its tone (GFOG)
+    // DARK GROUND MIST IN THE FIELDS (build 323, owner: "there still seems to be light mist on ground can you darken that mist and use it to
+    // blend base of mech and cabin into ground and also hide pilgrim slightly when he dives down"): in front of everything near the ground,
+    // a soft mist in the ground's own dark tone, thickest at the ground and gone by about a man's height lying flat; two drifting layers of
+    // its texture over the gradient keep its top uneven, never a straight strip (build 305's even band was turned down)
+    if (ph === 'plain') { const fa = 1 - smooth(FD_END - 300, FD_END + 900, C2.x); if (fa > .01) {
+        if (!MISTDK) { const c = mk(1024, 192), k = c.getContext('2d'); k.drawImage(farMist(), 0, 0, 512, 96, 0, 0, 1024, 192); k.globalCompositeOperation = 'source-in'; k.fillStyle = css(tone(.1)); k.fillRect(0, 0, 1024, 192); MISTDK = c; }
+        const y0 = Y(-70), y1 = Y(14), col = tone(.1), g = ctx.createLinearGradient(0, y0, 0, y1);
+        g.addColorStop(0, css(col, 0)); g.addColorStop(.45, css(col, .3 * fa)); g.addColorStop(.75, css(col, .62 * fa)); g.addColorStop(1, css(col, .8 * fa)); ctx.fillStyle = g; ctx.fillRect(0, y0, VW, y1 - y0);
+        const w = VW * 1.6, h = 120 * z;
+        for (const [sp, pp, dy, al] of [[.025, .95, -8, .9], [-.018, 1, 8, .7]]) { ctx.globalAlpha = fa * al; let x0 = (((G.t * sp - cx * pp * z) % w) + w) % w - w; for (let x = x0; x < VW; x += w) ctx.drawImage(MISTDK, x, Y(-34) + dy * z - h / 2, w, h); }
+        ctx.globalAlpha = 1; } }
     if (ph === 'plain') drawFieldDrones(ctx, X, Y, z);
     // BUILD 98: the drone over the fields (a small quadcopter side on, as in Level 1), in the dark tone of the near things
     if (drone) { const D = drone, x = X(D.x), y = Y(D.y), k = z, a = .6 * (D.ph === 'leave' ? 1 - smooth(200, 320, D.t) : 1);
