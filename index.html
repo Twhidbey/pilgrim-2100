@@ -100,7 +100,7 @@ body.opened .tribbon{opacity:0}
 .slipsc img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .slipw{position:absolute;left:13%;white-space:nowrap;font-family:'La Belle Aurore',cursive;color:rgba(24,30,64,.86);font-size:calc(var(--H) * .09);line-height:1;transform:translateY(-80%) rotate(-1.5deg);transform-origin:0 100%;pointer-events:none}
 .slipw.a{top:38.3%}.slipw.b{top:49.4%;left:21%}
-.tscrap{position:absolute;left:7%;top:76%;--H:calc(var(--u,1) * 100px);transform:rotate(-7deg);cursor:pointer;filter:drop-shadow(0 calc(var(--u,1) * 2px) calc(var(--u,1) * 3px) rgba(0,0,0,.35));display:none}
+.tscrap{position:absolute;left:2%;top:66%;--H:calc(var(--u,1) * 172px);transform:rotate(-7deg);cursor:pointer;filter:drop-shadow(0 calc(var(--u,1) * 2px) calc(var(--u,1) * 3px) rgba(0,0,0,.35));display:none}
 body.hasslip .tscrap{display:block}
 .tslipin{position:absolute;left:54%;top:52%;width:40%;height:30%;background:linear-gradient(160deg,#4a4640,#2c2a27);border:calc(var(--u,1) * 3px) solid #ddd5c4;box-shadow:0 calc(var(--u,1) * 2px) calc(var(--u,1) * 5px) rgba(0,0,0,.3);transform:rotate(9deg)}
 .tnote{position:absolute;left:9%;top:30%;width:66%;height:50%;transform:rotate(-3deg);background:
@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 303 · Dec 9 2026</div>
+  <div id="build">build 304 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3607,6 +3607,8 @@ function nightLand(x, X0, Y0, w, h, o) {
   document.querySelector('.tribbon').style.background = 'url(' + c.toDataURL() + ') center/100% 100% no-repeat';
 })();
 // build 114 (owner, of the slips sticking out of the closed Bible: "Sounds good" to making them read as papers tucked between the pages, not tabs):
+// (build 304, owner: "can we match the size of the stuff inside"): the note and the photograph sticking out are now as tall as the
+// note and photograph in the open book (196 and 120 of the cover's 448; were 62 and 64), the note high, the photograph below it.
 // three things only, at uneven places and angles, painted once in code as paper: the torn lined note (the menu inside), the yellowed
 // corner of an old photograph, a ticket stub at the foot; each with a soft grain, a slight curl (darker where it leaves the pages) and a
 // soft shadow on the table. The canvas reaches past the cover (.tslips: 40 above, 56 right, 24 below, in cover units of 320 x 448);
@@ -3627,19 +3629,19 @@ function tuckedSlips() {
     x.drawImage(s, 0, -h * K / 2); x.restore(); };
   const torn = (sx, pts) => { sx.beginPath(); pts.forEach(([a, b], i) => i ? sx.lineTo(a, b) : sx.moveTo(a, b)); sx.closePath(); };
   // the lined note: torn ragged along its free end, blue rules, the red margin far inside the book
-  slip(66, 62, (sx, w, h) => {
+  slip(66, 196, (sx, w, h) => {
     const pts = [[0, 0]]; let tx = w - 8; for (let y = 0; y <= h; y += 1.5) { tx += (r() - .5) * 1.1 + (w - 8 + Math.sin(y * .09) * 3 - tx) * .08; pts.push([tx + (r() < .12 ? -(r() * 1.4) : 0), y]); } pts.push([0, h]);      // a soft, uneven tear
     torn(sx, pts); sx.fillStyle = '#d9d1bc'; sx.fill(); sx.save(); sx.clip();
     sx.strokeStyle = 'rgba(110,140,170,.55)'; sx.lineWidth = .55; for (let y = 6; y < h; y += 8.6) { sx.beginPath(); sx.moveTo(0, y); sx.lineTo(w, y); sx.stroke(); }
     sx.strokeStyle = 'rgba(70,70,70,.35)'; sx.lineWidth = .7; sx.beginPath(); sx.moveTo(w - 30, 31.5); sx.lineTo(w - 22, 30.8); sx.moveTo(w - 31, 40.2); sx.lineTo(w - 25, 39.9); sx.stroke();      // a pencil stroke or two of his
-    sx.restore(); }, 300, 96, -3.5);
+    sx.restore(); }, 300, 178, -2.5);
   // the old photograph: a yellowed white border, a dark faded picture of a far skyline, a rounded corner
-  slip(44, 64, (sx, w, h) => {
+  slip(44, 120, (sx, w, h) => {
     sx.beginPath(); sx.moveTo(0, 0); sx.lineTo(w - 3, 0); sx.quadraticCurveTo(w, 0, w, 3); sx.lineTo(w, h - 3); sx.quadraticCurveTo(w, h, w - 3, h); sx.lineTo(0, h); sx.closePath();
     sx.fillStyle = '#cbbd9c'; sx.fill(); const b = 4.2, g = sx.createLinearGradient(0, b, 0, h - b); g.addColorStop(0, '#5a5852'); g.addColorStop(.62, '#3b3935'); g.addColorStop(1, '#2a2825');
     sx.fillStyle = g; sx.fillRect(0, b, w - b, h - 2 * b);
     sx.fillStyle = 'rgba(30,29,27,.9)'; sx.beginPath(); sx.moveTo(0, h * .62); for (const [a, t] of [[4, .5], [9, .5], [9, .36], [13, .36], [13, .56], [19, .56], [19, .44], [24, .44], [24, .6], [w - b, .6]]) sx.lineTo(a, h * t); sx.lineTo(w - b, h - b); sx.lineTo(0, h - b); sx.fill();      // a far skyline
-    sx.fillStyle = 'rgba(214,201,170,.25)'; sx.fillRect(w - b - 1, b, 1, h - 2 * b); }, 302, 292, 5.5);
+    sx.fillStyle = 'rgba(214,201,170,.25)'; sx.fillRect(w - b - 1, b, 1, h - 2 * b); }, 302, 352, 4);
   // a ticket stub out of the bottom edge, left of the ribbon (the top of the book is near the screen's top): a perforated end, two faint printed lines
   slip(44, 22, (sx, w, h) => {
     sx.beginPath(); sx.moveTo(0, 0); sx.lineTo(w, 0); for (let y = 0; y <= h; y += 3.4) { sx.lineTo(w, y); sx.arc(w, y + 1.7, 1, -Math.PI / 2, Math.PI / 2, true); } sx.lineTo(w, h); sx.lineTo(0, h); sx.closePath();
