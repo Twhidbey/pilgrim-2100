@@ -141,9 +141,15 @@ const SL = (() => {
   const SWIM = [], REACHN = [], KNEEL = [], HAUL = [], DROPP = [], UPP = [];
   const DROP_META = { ax: 306, ground: 317, frames: 21 }, UP_META = { ax: 247, ground: 317, frames: 44 }, UP_DX = 179, UP_END_DX = 84;      // build 276: throwing himself flat and getting up (sources/figures/recipes/pilgrim-drop.json, pilgrim-getup.json); the getting up drawn UP_DX pack px right so its lying picture lies where the drop's ends; standing again he is UP_END_DX further on
   const NEWR = () => SWIM.ready && REACHN.ready && KNEEL.ready && HAUL.ready;
+  // build 305 (owner: "pilgrim and boatman change size when he pulls pilgrim into boat... also it seems pilgrim gets bigger when he goes into
+  // bog"): the videos grew them, measured by their heads against the standing packs: the swimmer and his reach RG too big all through, Help
+  // growing to RG as he kneels (kneel frames 20 to 60) and the haul RG until they stand (56 to 70). Each is drawn 1/g about the one anchor
+  // they share (HX, the water), so the hands still meet and nothing jumps at the hand-overs
+  const RG = 1.22, gKneel = f => 1 + (RG - 1) * smooth(20, 60, f), gHaul = f => 1 + (RG - 1) * (1 - smooth(56, 70, f));
+  let FIG_S = 1;
   const RW = 288 / 463 * CHR_K, PIL_DX = (360 - 640) * RW;      // the swimmer's middle, from the anchor
   const HAND = [(585 - 640) * RW, (507 - 679) * RW], HAUL_SPLIT = (622 - 640) * RW;      // where the hands meet; left of SPLIT is the pilgrim
-  const HAUL_END = 84, KNEEL_DOWN = 48, KNEEL_REACH = 119, SWIM_LEAVE = 28, PIL_STAND_DX = -54.1;      // pack frames; where he stands after the haul (sources/haul/stand-match.py)
+  const SWIM_REST = [0, 28], HAUL_END = 84, KNEEL_DOWN = 48, KNEEL_REACH = 119, SWIM_LEAVE = 28, PIL_STAND_DX = -54.1;      // pack frames; where he stands after the haul (sources/haul/stand-match.py)
   // ---------- build 65: THE MOTORBOAT (drawn in code, one dark silhouette like the banks) ----------
   // In its own units from where Help kneels (HX): the bow at -62 (he reaches over it), the stern and motor at STERN.
   // It comes in from the right out of the mist (BOAT_IN), the motor cut part way so it glides to a stop beside him; after the
@@ -165,14 +171,19 @@ const SL = (() => {
   // THE PAINTED BOAT (build 299, owner: "boat should have motor and should be image generated (spend 0.15)"): one picture, an old aluminium
   // jon boat with an outboard, side on, bow right (sources/boat/, assets/boat.webp), toned once to the near things' dark by multiplying so its
   // rivets and dents still show; the hull from the transom to the bow spans STERN..BOW (mirrored by MIR), the sheer 44 above the water
-  let BOATIM = null, BOATT = null; { const im = new Image(); im.onload = () => { BOATIM = im; }; im.src = 'assets/boat.webp?v=1'; }
+  let BOATIM = null, BOATT = null; const GUN = [[104, 128], [104, 136], [400, 144], [700, 139], [900, 129], [1050, 113], [1190, 89], [1290, 74]]; { const im = new Image(); im.onload = () => { BOATIM = im; }; im.src = 'assets/boat.webp?v=1'; }      // build 305: GUN, the near gunwale in the picture (px)
   function drawBoat(n, x, a, col) {
     if (!BOATIM) return boatShape(n, x, a, col);
     if (a <= .01) return;
-    if (!BOATT) { const c = mk(BOATIM.width, BOATIM.height), k = c.getContext('2d'); k.drawImage(BOATIM, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(tone(.5)); k.fillRect(0, 0, c.width, c.height); k.globalCompositeOperation = 'destination-in'; k.drawImage(BOATIM, 0, 0); BOATT = c; }      // a mid grey: he swims in front of its bow and must read dark against it (the rule: the traveler always reads)
-    const L = STERN - BOW, W = L / .922, H = W * BOATT.height / BOATT.width, sheer = .21 * H;      // the hull is .922 of the picture (the motor stands out past the transom); its sheer about .21 down
+    if (!BOATT) { const c = mk(BOATIM.width, BOATIM.height), k = c.getContext('2d'); k.drawImage(BOATIM, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(tone(.5)); k.fillRect(0, 0, c.width, c.height); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = .55; k.fillStyle = css(tone(.44)); k.fillRect(0, 0, c.width, c.height); k.globalAlpha = 1; k.globalCompositeOperation = 'destination-in'; k.drawImage(BOATIM, 0, 0); BOATT = c; }      // build 305 (owner: "boat can be made flatter so details don't stand out"): a flat mid grey over its detail      // a mid grey: he swims in front of its bow and must read dark against it (the rule: the traveler always reads)
+    // build 305 (owner: "the boat hull is tilted towards us ... can we make it straight"): the painting looks a little down into the boat; all
+    // above its NEAR gunwale (GUN, picture px) is cut away but the motor, so it is seen straight from the side and the near side hides his legs.
+    // The water at picture row 228 (it floats about a third of its side deep)
+    const L = STERN - BOW, W = L / .915, H = W * BOATT.height / BOATT.width, kx = W / BOATT.width, ky = H / BOATT.height, ox = -BOW - W, oy = -228 * ky;
     n.save(); n.globalAlpha = a; n.translate(x, 0); n.scale(-MIR, 1);      // the picture's bow is on its right: MIR -1 keeps it so
-    n.drawImage(BOATT, -BOW - W, -44 - sheer, W, H); n.restore();
+    n.beginPath(); n.moveTo(ox, oy - 10); n.lineTo(ox + 104 * kx, oy - 10);
+    for (const [px, py] of GUN) n.lineTo(ox + px * kx, oy + py * ky); n.lineTo(ox + W + 4, oy + 72 * ky); n.lineTo(ox + W + 4, oy + H + 4); n.lineTo(ox, oy + H + 4); n.closePath(); n.clip();
+    n.drawImage(BOATT, ox, oy, W, H); n.restore();
   }
   function boatShape(n, x, a, col) {
     // build 78 (owner, of the boat beside their photo: "make changes please and yes Dark silhouette"): closer to the photo's jon boat: the
@@ -281,7 +292,7 @@ const SL = (() => {
   // what a valley farm flood really carries off, all floating low: two round hay bales (about 1.5 m across, their round face toward
   // us, a little more than half under) and a plastic feed drum lying on its side, riding low, no steel hoops. The upright steel
   // oil drums of build 60 are gone: do not bring back. [x, parallax, kind ('b' bale, 'f' feed drum), tilt, how far sunk, seed]
-  const OILD = [[-760, .66, 'b', .05, 84, 1], [-560, .7, 'g', -.1, 92, 4], [-400, .75, 'f', -.05, 24, 2], [-318, .73, 'b', -.07, 92, 3]];
+  const OILD = [[-640, .66, 'b', .05, 84, 1], [-150, .62, 's', .2, 0, 5], [2100, .72, 'g', -.1, 92, 4], [250, .75, 'f', -.05, 24, 2]];      // build 305 (owner: "ok to have just one of an item and calmer"): one bale, the sign, the gate, the drum, spread along the water
   // build 290 (owner: "Yes", to putting the painted props in): the bales are the painted round bale and a farm gate drifts among them,
   // tilted, one end deeper (sources/props: one 4K sheet in the figures' watercolour, cut free); each picture is toned once to its
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
@@ -300,6 +311,7 @@ const SL = (() => {
     const pn = kind === 'b' ? 'bale' : kind === 'g' ? 'gate' : null;
     if (pn && PROPS[pn]) { const t = propToned(pn, col), w = PROP_W[pn], h = w * t.height / t.width; c.drawImage(t, -w / 2, -h, w, h); return; }
     if (kind === 'g') return;
+    if (kind === 's') { c.fillStyle = css(col); c.fillRect(-4, -128, 8, 140); c.beginPath(); c.moveTo(0, -215); c.lineTo(48, -167); c.lineTo(0, -119); c.lineTo(-48, -167); c.closePath(); c.fill(); return; }      // a road sign on its post, its face plain (an arrow read as a cross)
     const dk = css(mix(col, [10, 12, 16], .35)), lt = mix(col, LIGHT, .3);
     c.fillStyle = css(col);
     if (kind === 'b') {      // a round bale, its face: a slightly ragged circle, the rolled layers as faint rings, a pale catch of light on its top
@@ -365,7 +377,10 @@ const SL = (() => {
     // darker), with fibre caught over them (drapes), running down and away along the mud (lines strung from bush to bush
     // read as a fence: not drawn)
     { const r = rngS(77); SHRUBS = [];
-      for (let k = 0; k < 20; k++) { const p = .36 + .4 * r(), t = oak(610 + k * 7, false, 3), sc = .8 + .5 * r(), tn = .74 - p * .42, b = bakeTree(t, tone(tn), .5); b.n = 170 / (b.c.height / b.k); SHRUBS.push({ x: -1300 + (BANK0 + 600 + 1300) * r(), p, sc, tn, b }); }      // build 277 (owner: "the little bushes near barn don't look so good, the trees earlier are great, can make a few bushes using same style"): eleven little bare trees in the trees' own style (was 30 of the 'bush' kind)
+      // build 305 (owner: "bushes need to vary in size depending on where they are ... bushes at pilgrims level should be biggest ... match the tone of
+      // that level"; "too many bushes"): seven, spread along the water, each sized by its depth alone (all one real size, about 3 m, seen at
+      // that distance) and toned like the mire's rows at that depth, a step darker
+      for (let k = 0; k < 7; k++) { const p = .42 + .56 * ((k * 3) % 7) / 6, t = oak(610 + k * 7, false, 3), q = (p - .3) / .7, tn = clamp((.4 + (.84 - .4) * Math.pow(1 - q, 1.1)) * .82), b = bakeTree(t, tone(tn), .5); b.n = 170 / (b.c.height / b.k); SHRUBS.push({ x: -900 + (BANK0 - 600 + 900) * (k + .25 + .5 * r()) / 7, p, sc: 1, tn, b }); }      // build 277 (owner: "the little bushes near barn don't look so good, the trees earlier are great, can make a few bushes using same style"): eleven little bare trees in the trees' own style (was 30 of the 'bush' kind)
       SHRUBS.sort((u, v) => u.p - v.p); }
     // 2100: two farm machines far off over the fields (build 5), see loadMech
     loadMech();
@@ -582,7 +597,7 @@ const SL = (() => {
     if (cut) { c.beginPath(); c.rect(-1e5, -1e5, 2e5, 1e5); c.clip(); }
     if (RCLIP) { const x0 = RCLIP.x0 ?? -1e5, x1 = RCLIP.x1 ?? 1e5; c.beginPath(); c.rect(x0, -1e5, x1 - x0, (RCLIP.y1 ?? 1e5) + 1e5); c.clip(); }
     c.translate(x, y); if (TALKM) c.transform(1, 0, TALKM.sh, 1, 0, 0);      // build 118: whoever is speaking leans a hair with his own voice (talkMove in index.html)
-    c.scale(face * CHR_K, CHR_K * (TALKM ? TALKM.sy : 1));
+    c.scale(face * CHR_K * FIG_S, CHR_K * FIG_S * (TALKM ? TALKM.sy : 1));
     if (!HEADM || meta !== META.stuck) c.drawImage(fc, -meta.ax, -meta.ground);
     else {
       // build 451: the stuck video's calm frames: hood and head (right of x 76, above y 86) turn by HEADM.a about the neck
@@ -681,8 +696,9 @@ const SL = (() => {
     // at the end the lights he gathered settle on the tops of the seven nearest the moored boat's bow ({35}: steps hardly seen).
     POSTS = []; { const R = rngS(33); let px = HOME0 - 330;
       while (px < BANK0 + 90) { const land = px < HOME0 + 10 || px > BANK0 - 6, h = land ? 64 + R() * 10 : 30 + R() * 26, lean = (R() - .5) * (land ? .1 : .26);
-        POSTS.push({ bx: px, g: land ? bankY(px) + 3 : 2, h, lean }); px += 86 + R() * 46; } }
-    { const ws = POSTS.filter(q => q.g === 2 && q.bx < HX + FERRY + BOW - 30).slice(-LAST.length).reverse();
+        POSTS.push({ bx: px, g: land ? bankY(px) + 3 : 2, h, lean }); px += 86 + R() * 46; }
+      { let wet = 0; POSTS = POSTS.filter(q => q.g !== 2 || (q.bx < BANK_MUD && ++wet <= 2)); } }      // build 305 (owner: "i think we remove the posts in the bog now"): the road's posts on land and the first two into the water only
+    { const ws = POSTS.filter(q => q.g === 2 && q.bx < HX + FERRY + BOW - 30).slice(-LAST.length).reverse(); if (ws.length)
       LAST.forEach((nt, i) => { const q = ws[i] || ws[ws.length - 1]; steps.push({ x: q.bx + Math.sin(q.lean) * q.h, h: q.h * Math.cos(q.lean) - q.g, w: 10, nt, lit: 0, i, post: true }); }); }
     Object.assign(cam, { cx: START + 150, z: 1, wl: 440 });
     if (audio()) { AC.resume(); for (const [who, txt] of ALL) vox(who, txt); }
@@ -903,16 +919,25 @@ const SL = (() => {
   // Cover is only what really hides him (owner: "hide behind harvester legs, or behind shed (shed should be 'filled in' to count). trees are not
   // filled in enough"): the sheds (walls now, drawn in front of him) and the harvesters' legs; the bare trees are only on the way.
   const FD_ATK = -6640, SNAG_X = -6330, FD_END = -1720;
-  const COVERS = [{ x: -6080, w: 150, kind: 'tree', seed: 23, s: .62 }, { x: -5420, w: 260, kind: 'barn' }, { x: -4420, w: 760, kind: 'mech' }, { x: -3640, w: 150, kind: 'tree', seed: 37, s: .6 },
-    { x: -3040, w: 260, kind: 'barn', alt: 1 }, { x: -2200, w: 760, kind: 'mech', flip: 1 }, { x: -1840, w: 150, kind: 'tree', seed: 41, s: .58 }];
+  // build 305 (owner: "only one harvester and one shed... a lot of open ground is fine")
+  const COVERS = [{ x: -6080, w: 150, kind: 'tree', seed: 23, s: .62 }, { x: -5250, w: 820, kind: 'barn' }, { x: -3900, w: 760, kind: 'mech' }, { x: -2700, w: 150, kind: 'tree', seed: 37, s: .6 },
+    { x: -1840, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
   let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FSUN = null, FZ = 1;
+  const GFOG = () => mix(tone(.16), tone(.4), .35);      // build 305: the ground haze's tone, between the near ground and the nearest rows
   function fdReset() { FLD = { atk: null, pass: null, quiet: 0, started: false, caught: 0, duckTo: 0, pose: null, lock: false, hinted: 0, downed: null, lives: 3, restarts: 0, blasts: [], olds: [], lost: null, rs: null, tapped: false, lastCover: null };
     if (!SNAG && typeof oak === 'function') { SNAG = bakeTree(oak(29, false, 4), tone(.05), 1); for (const c of COVERS) if (c.kind === 'tree') CTREES[c.seed] = bakeTree(oak(c.seed, false, 4), tone(.06), 1); }
-    if (!NMECH) { const im = new Image(); im.onload = () => {      // build 299 (owner: "need mechanical details on legs and rust"): the new painting (sources/harvester/, assets/mech-near.webp), toned by multiplying so its joints, rams and rust show; the same unit size as before (560 tall)
-        const c = mk(im.width, im.height), k = c.getContext('2d'); k.drawImage(im, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(tone(.42)); k.fillRect(0, 0, c.width, c.height);
-        k.globalCompositeOperation = 'destination-in'; k.drawImage(im, 0, 0); k.globalCompositeOperation = 'source-over';
-        const kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; }; im.src = 'assets/mech-near.webp?v=1'; } }
+    if (!NMECH) { const im = new Image(); im.onload = () => {      // build 299: the new painting (sources/harvester/, assets/mech-near.webp); build 305: dark and soft (darkPic), its detail only a quiet shade
+        const c = darkPic(im), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; }; im.src = 'assets/mech-near.webp?v=1'; } }
+  // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
+  // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
+  let NSHED = null; { const im = new Image(); im.onload = () => { NSHED = darkPic(im); }; im.src = 'assets/shed.webp?v=1'; }
+  // a painting made dark and soft (build 305, owner: "harvester details are too blotchy ... can also tint pretty dark (like before) so details
+  // don't distract, but are subtle"): drawn at half size and up again (softer), multiplied dark, then two thirds laid over with one flat dark
+  function darkPic(im) { const w = im.width >> 1, h = im.height >> 1, c = mk(w, h), k = c.getContext('2d'); k.imageSmoothingEnabled = true; k.drawImage(im, 0, 0, w, h);
+    k.globalCompositeOperation = 'multiply'; k.fillStyle = css(tone(.3)); k.fillRect(0, 0, w, h);
+    k.globalCompositeOperation = 'destination-in'; k.drawImage(im, 0, 0, w, h);
+    k.globalCompositeOperation = 'source-atop'; k.globalAlpha = .62; k.fillStyle = css(tone(.1)); k.fillRect(0, 0, w, h); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; return c; }
   const MECH_S = 1.3 * 1.5;      // build 299 (owner: "harvester needs to be about 50% bigger")      // build 278 (owner: "the scale of the mech in the foreground is way off - it should be almost 3 times that big"): was .45; he walks under its belly between its legs
   const covered = x => COVERS.some(c => HIDES(c) && Math.abs(x - c.x) < c.w / 2);
   const ease = t => t * t * (3 - 2 * t);
@@ -961,7 +986,7 @@ const SL = (() => {
     const LOCK = 80 + 25 * Math.min(2, F.restarts), PRE = 22 + 10 * Math.min(2, F.restarts), DIVE = 40;
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx - VW / 2 / cam.z - 260, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Let go to lie flat in the fog, or hide by the shed.'); }      // the first: as he comes under the first tree
+      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx - VW / 2 / cam.z - 260, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Let go to lie flat, or hide behind the shed.'); }      // the first: as he comes under the first tree
       else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx - VW / 2 / cam.z - 700, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
     const Pz = F.pass;
     if (Pz) { Pz.t++;
@@ -1008,23 +1033,17 @@ const SL = (() => {
   // a drone bursting on the ground: soft earth and smoke, a crack and a thud (build 281)
   function blast(x, miss) { FLD.blasts.push({ x, t: 0, miss }); if (typeof farCrack === 'function') { farCrack(); setTimeout(() => farCrack(true), 60); } }
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
-  function drawFieldsFront(n, x0, x1) { if (!FLD) return; const land = tone(.065);
-    for (const c of COVERS) { if (c.kind !== 'barn' || c.x + 300 < x0 || c.x - 300 > x1) continue; const g = bankY(c.x) + 4, L = c.x - 140, R = c.x + 140, yL = g - 150, yR = g - 116;
-      n.fillStyle = css(mix(land, tone(.3), .3)); n.beginPath(); n.moveTo(L, g + 2); n.lineTo(L, yL); n.lineTo(R, yR); n.lineTo(R, g + 2); n.closePath(); n.fill();
-      n.strokeStyle = css(mix(land, tone(.45), .3)); n.lineWidth = 1.2; n.beginPath(); for (let x = L + 16; x < R; x += 16) { n.moveTo(x, g); n.lineTo(x, lerp(yL, yR, (x - L) / 280) + 2); } n.stroke();      // the planks, upright only
-      n.fillStyle = css(mix(land, [0, 0, 0], .3)); const dx = c.alt ? c.x - 70 : c.x + 40; n.fillRect(dx, g - 92, 46, 94); } }      // the doorway, dark
+  function drawFieldsFront(n, x0, x1) { if (!FLD) return;
+    for (const c of COVERS) { if (c.x + 700 < x0 || c.x - 700 > x1) continue; const g = bankY(c.x) + 4;
+      if (c.kind === 'barn' && NSHED) { const W = 7 * 136, H = W * NSHED.height / NSHED.width; n.drawImage(NSHED, c.x - W / 2, g + 6 - H, W, H); }      // 136 units a metre (he is 1.8 m, about 245)
+      else if (c.kind === 'mech' && NMECH) { n.save(); n.translate(c.x, g + 10); putTree(n, NMECH, 0, 0, MECH_S);
+        if (FSUN) drapeLines(n, NMECH, 71, 0, 0, MECH_S, .3, FSUN.x - c.x, FSUN.col, FSUN.disc, 0, null, 1.3); n.restore(); } } }      // build 299 (owner: "fiber optic cable drapped over it")
   // the near things of the fields: the bare tree that caught the first drone, the covers, the downed drone and its line
   function drawFieldsNear(n, x0, x1) {
     if (!FLD) return; const land = tone(.065);
     if (SNAG && SNAG_X + 260 > x0 && SNAG_X - 260 < x1) putTree(n, SNAG, SNAG_X, bankY(SNAG_X) + 4, .5);
     for (const c of COVERS) { if (c.x + 300 < x0 || c.x - 300 > x1) continue; const g = bankY(c.x) + 4;
-      if (c.kind === 'tree' && CTREES[c.seed]) putTree(n, CTREES[c.seed], c.x, g, c.s);
-      else if (c.kind === 'barn') { n.fillStyle = css(mix(land, tone(.3), .25));      // a pole barn: four posts, a roof sloping one way, hay bales stacked at one end; its walls are drawn in front of him (drawFieldsFront)
-        for (const px of [-118, -40, 40, 118]) n.fillRect(c.x + px - 3.5, g - (150 - (px + 118) * .14), 7, 150 - (px + 118) * .14);
-        n.beginPath(); n.moveTo(c.x - 146, g - 158); n.lineTo(c.x + 146, g - 120); n.lineTo(c.x + 146, g - 107); n.lineTo(c.x - 146, g - 145); n.closePath(); n.fill();
-        for (const [bx, by] of [[90, 0], [112, 0], [101, -20]]) { n.beginPath(); if (n.roundRect) n.roundRect(c.x + bx - 11, g - by - 21, 22, 21, 3); else n.rect(c.x + bx - 11, g - by - 21, 22, 21); n.fill(); } }
-      else if (c.kind === 'mech' && NMECH) { n.save(); n.translate(c.x, g + 10); if (c.flip) n.scale(-1, 1); putTree(n, NMECH, 0, 0, MECH_S);
-        if (FSUN) drapeLines(n, NMECH, c.flip ? 77 : 71, 0, 0, MECH_S, .3, (FSUN.x - c.x) * (c.flip ? -1 : 1), FSUN.col, FSUN.disc, 0, null, 1.3); n.restore(); } }      // build 299 (owner: "fiber optic cable drapped over it")
+      if (c.kind === 'tree' && CTREES[c.seed]) putTree(n, CTREES[c.seed], c.x, g, c.s); }
     // the first drone's line: from far back over the fields to the drone; once caught, over the fork and down to it
     const A = FLD.atk; if (!A || !A.done) return; const P = SNAG_PT();
     const [ex, ey] = quad(n, A.x, A.y - 4, .9, .5, tone(.1), true);
@@ -1159,7 +1178,10 @@ const SL = (() => {
       C2.md = C2.md == null ? to : C2.md + (to - C2.md) * .04; }
     const calm = !!(SPK && SPK.who !== N);      // one of the two is speaking: they hold nearly still
     // build 76: his strokes against the current, at the video's own pace (slower while someone speaks or Help talks to him)
-    if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) C2.sw = (C2.sw || 0) + (calm || ph === 'help' ? .24 : .4);
+    // build 305 (owner: "when player is not moving pilgrim, can he not 'swim'"): let go while swimming and his stroke comes round to a
+    // rest (arms down, SWIM_REST) and holds there until he is held on again
+    if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) { const L = SWIM.length || 1, fi = ((Math.floor(C2.sw || 0) % L) + L) % L;
+      if (!(ph === 'wade' && !want && SWIM.ready && SWIM_REST.includes(fi))) C2.sw = (C2.sw || 0) + (calm || ph === 'help' ? .24 : .4); }
     // build 121 (owner: "struggling feels a bit repetitive"): they struggle in bursts with a breath between, each at his own
     // changing pace (burst(k): 0 resting .. 1 heaving), so no two heaves fall alike; drops fly while they heave
     const burst = k => smooth(.3, .7, .5 + .5 * Math.sin(G.t / (52 + 9 * k) + 2.2 * Math.sin(G.t / (131 + 17 * k) + k)));
@@ -1259,6 +1281,7 @@ const SL = (() => {
       // build 65: the boat backs slowly to the far bank with the two of them standing in it (eased in and out), the motor low
       ferryT++; const o = FERRY * smooth(0, FERRY_T, ferryT), dv = o - boatOff; boatOff = o; C2.x += dv; motorSet(.45 * Math.sin(Math.PI * clamp(ferryT / FERRY_T)));
       if (ferryT % 9 === 0 && dv > .2) rings.push({ x: HX + boatOff + MIR * STERN, y: 0, t: 0, k: .9 });
+      if (ferryT % 10 === 0 && dv > .2) churns.push({ x: HX + boatOff + MIR * STERN, a: .75, slow: 1 });      // build 305 (owner: "we can have some muddy texture in water after boat moves right"): the motor stirs up the mud behind it, settling over some seconds
       if (ferryT >= FERRY_T + 30 && G.state === 'play') { ph = 'look'; goldT = 0; }      // build 299 (owner: "remove the boatmen's dialogue about history of bog and the light up the posts... i'll put something back here later"): HIST and the lights are left out here; the owner's new moment goes HERE
     } else if (ph === 'look') {
       if (!C2.tv) goldT++;
@@ -1393,7 +1416,7 @@ const SL = (() => {
     for (const r of rings) r.t++; rings = rings.filter(r => r.t < 150);
     for (const d of drops) { d.t++; d.x += d.vx * .97; d.y += d.vy; d.vy += MUD_G; if (d.y > 0 && Math.random() < .12 * wetAt(d.x)) rings.push({ x: d.x, y: 0, t: 70, k: .22 }); }
     drops = drops.filter(d => d.y <= 0 && d.t < 120);
-    for (const c of churns) c.a -= .0045; churns = churns.filter(c => c.a > 0); if (churns.length > 40) churns.splice(0, churns.length - 40);
+    for (const c of churns) c.a -= c.slow ? .001 : .0045; churns = churns.filter(c => c.a > 0); if (churns.length > 160) churns.splice(0, churns.length - 160);
     // --- the camera draws back in the mire, and the look follows the story: gold on the plain, mist and grey in the bog ---
     let t, p = clamp((C2.x - FALL_X) / (STUCK_X - FALL_X));
     if (ph === 'plain') { const f = smooth(-1650, FALL_X, C2.x);      // build 279: the camera's swing ahead of him begins earlier and goes slower (was -1350)
@@ -1548,14 +1571,15 @@ const SL = (() => {
       const fir = (c, x, h, w) => { const N = 13, R = []; for (let i = 1; i <= N; i++) R.push(w * (.12 + .88 * Math.pow(i / N, .8)) * (.7 + .3 * Math.abs(Math.sin(x * .7 + i * 2.3))));
         c.beginPath(); c.moveTo(x, -h); for (let i = 1; i <= N; i++) { const y = -h + h * .9 * i / N, r = R[i - 1]; c.lineTo(x + r * .3, y - h * .045); c.lineTo(x + r, y + h * .012); c.lineTo(x + r * .2, y); }
         c.lineTo(x + w * .06, 0); c.lineTo(x - w * .06, 0); for (let i = N; i >= 1; i--) { const y = -h + h * .9 * i / N, r = R[(i + 4) % N]; c.lineTo(x - r * .2, y); c.lineTo(x - r, y + h * .012); c.lineTo(x - r * .3, y - h * .045); } c.closePath(); c.fill(); };
-      put(380, .3, c => { fir(c, 0, 1600, 170); fir(c, 210, 1250, 140); fir(c, -230, 1050, 130); }, .8, inV(.15, .5));
-      put(130, .32, c => { c.beginPath(); c.moveTo(-1150, 0); c.lineTo(-1150, -150); c.lineTo(-500, -300); c.lineTo(-585, -285); c.lineTo(-545, -330);
+      // build 305 (owner: "trees next to barn are no good, please remove"): no firs
+      put(-260, .5, c => { c.scale(.46, .46); c.beginPath();      // build 305 (owner: "is barn too big?"; "not sure barn should stay in background so long... more pass and that's it"): about three quarters its size, a little nearer so it slides by faster, and gone into the mist as he swims out
+      c.moveTo(-1150, 0); c.lineTo(-1150, -150); c.lineTo(-500, -300); c.lineTo(-585, -285); c.lineTo(-545, -330);
         c.bezierCurveTo(-525, -610, -255, -790, 0, -880); c.bezierCurveTo(255, -790, 525, -610, 545, -330); c.lineTo(585, -285); c.lineTo(500, -295); c.lineTo(500, 0); c.closePath(); c.fill();
         c.fillRect(-48, -935, 96, 90); c.beginPath(); c.moveTo(-72, -932); c.lineTo(0, -995); c.lineTo(72, -932); c.closePath(); c.fill();      // the cupola
         c.beginPath(); c.moveTo(-95, -790); c.lineTo(0, -900); c.lineTo(95, -790); c.closePath(); c.fill();      // the hay hood
         c.save(); c.fillStyle = css(tone(.55)); c.globalAlpha *= .55; c.fillRect(-62, -735, 124, 175);      // the loft door
-        c.fillRect(-400, -105, 250, 105); c.fillRect(150, -105, 250, 105); c.fillRect(-900, -95, 110, 60); c.restore(); }, .7, inV(.35, .75));      // the big doors' tops, a lean-to window
-      put(-330, .22, c => { c.beginPath(); c.moveTo(-260, 0); c.lineTo(-260, -150); c.lineTo(0, -300); c.lineTo(260, -150); c.lineTo(260, 0); c.closePath(); c.fill(); }, .8, inV(.2, .55));      // a small shed
+        c.fillRect(-400, -105, 250, 105); c.fillRect(150, -105, 250, 105); c.fillRect(-900, -95, 110, 60); c.restore(); }, .7, inV(.35, .75) * (1 - smooth(150, 700, C2.x)));      // the big doors' tops, a lean-to window
+      // build 305: the small shed out (a calmer valley)
       put(-500, .13, c => { const L = 1900, x0 = 0, top = x => -150 - 210 * Math.sin(Math.PI * (x - x0) / L), N = 8, d = L / N;
         c.fillRect(-1700, -150, 1700 + L + 900, 34);      // the deck, its approaches running on to the banks
         for (let x = -1700; x <= 0; x += 340) c.fillRect(x - 14, -150, 28, 150);
@@ -1565,7 +1589,7 @@ const SL = (() => {
         for (let i = 1; i < N; i++) { const x = x0 + i * d; c.moveTo(x, -150); c.lineTo(x, top(x)); }      // the verticals
         for (let i = 0; i < N; i++) { const xa = x0 + i * d, xb = xa + d, inL = i < N / 2; if (inL) { c.moveTo(xa, top(xa)); c.lineTo(xb, -150); } else { c.moveTo(xb, top(xb)); c.lineTo(xa, -150); } }
         c.stroke(); c.fillRect(x0 - 40, -150, 80, 150); c.fillRect(x0 + L - 40, -150, 80, 150); }, .7, inV(.1, .45));
-      put(-420, .62, c => { c.rotate(.2); c.fillRect(-4, -100, 8, 120); c.beginPath(); c.moveTo(0, -185); c.lineTo(48, -137); c.lineTo(0, -89); c.lineTo(-48, -137); c.closePath(); c.fill(); }, .6, inV(.7, 1));      // a road sign, its face plain
+      // build 305: the road sign is drawn in the flood among the flotsam now, in front of the rows at its depth (OILD kind 's')
       put(110, .62, c => { c.scale(.55, .55); c.beginPath(); c.moveTo(-230, 0); c.quadraticCurveTo(-200, -60, -110, -78); c.quadraticCurveTo(0, -100, 120, -72); c.quadraticCurveTo(210, -50, 240, 0); c.closePath(); c.fill();
         c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (const [x0, y0, x1, y1] of [[-250, -20, -60, -120], [-120, -70, 90, -150], [40, -60, 260, -110], [-180, -90, 20, -40], [60, -140, 200, -30], [-40, -130, -200, -170]]) { c.moveTo(x0, y0); c.lineTo(x1, y1); } c.stroke(); }, .62, inV(.7, 1));      // drift: branches and brush, matted
       // the power line: poles leaning more and more toward the water's flow, the wire from top to top, the last span down into the flood
@@ -1592,15 +1616,15 @@ const SL = (() => {
     // band of water lies along its waterline so it sits in the flood and never floats on top of it. (Build 60's steel drums are gone.)
     FLOT_HIT = [];
     { const aD = inV(.7, 1); if (aD > .01) OILD.forEach((d, i) => {
-        const [x0d, p, kind, tilt, sink, sd] = d, x = x0d - drift * (kind === 'b' ? .75 : kind === 'g' ? .9 : 1.05), q = (p - .3) / .7, s = z * p * .72, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * q;
+        const [x0d, p, kind, tilt, sink, sd] = d, x = x0d - drift * (kind === 's' ? 0 : kind === 'b' ? .75 : kind === 'g' ? .9 : 1.05), q = (p - .3) / .7, s = z * p * .72, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * q;
         if (gx < -100 || gx > VW + 100) return;
-        const col = tone(.7 - .4 * p), wat = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), w = kind === 'b' ? 76 : kind === 'g' ? 150 : 50, h = kind === 'b' ? 144 : kind === 'g' ? 150 : 58, cw = kind === 'g' ? 230 : 110;
+        const col = tone(.7 - .4 * p), wat = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), w = kind === 'b' ? 76 : kind === 'g' ? 150 : kind === 's' ? 10 : 50, h = kind === 'b' ? 144 : kind === 'g' ? 150 : kind === 's' ? 230 : 58, cw = kind === 'g' ? 230 : 110;
         const st = SUNK[i] != null ? G.t - SUNK[i] : -1, down = st < 0 ? 0 : Math.min(h + 10, .5 * .011 * st * st + .12 * st), gone = down >= h + 10;      // its own units: under gravity, slowly at first
-        if (st < 0) FLOT_HIT.push({ i, x: gx, y: gy - .3 * (h - sink) * s, r: Math.max(24, w * s * 1.2) });
+        if (st < 0 && kind !== 's') FLOT_HIT.push({ i, x: gx, y: gy - .3 * (h - sink) * s, r: Math.max(24, w * s * 1.2) });
         if (!gone) {
-          ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-cw * s, -200 * s, 2 * cw * s, 200 * s); ctx.clip();
-          const bob = drift > 0 && st < 0 ? Math.sin(G.t * .012 + x0d) : 0, tip = st < 0 ? 0 : (kind === 'b' ? .25 : -.35) * smooth(0, 90, st);
-          ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob + down); ctx.rotate(tilt + tip + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0)); flotsam(ctx, kind, sd, col); ctx.restore(); ctx.restore();
+          ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-cw * s, -260 * s, 2 * cw * s, 260 * s); ctx.clip();
+          const bob = drift > 0 && st < 0 && kind !== 's' ? Math.sin(G.t * .012 + x0d) : 0, tip = st < 0 ? 0 : (kind === 'b' ? .25 : -.35) * smooth(0, 90, st);
+          ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob + down); ctx.rotate(tilt + tip + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0 && kind !== 's')); flotsam(ctx, kind, sd, col); ctx.restore(); ctx.restore();
           ctx.save(); ctx.globalAlpha = aD * (1 - smooth(h * .6, h + 10, down)); ctx.fillStyle = css(wat); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, w * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
         }
         if (st >= 0 && st < 420) {      // rings spreading on the water, flat (seen edge-on), and bubbles coming up after it
@@ -1691,13 +1715,13 @@ const SL = (() => {
       TALKM = vt > 0 ? null : talkH || { sh: 0, sy: breath(3) };      // not while he kneels and reaches: his hand must stay where Christian's meets it; standing, he breathes (build 120)
       if (help && NEWR()) {      // build 76: the 2100 Help: standing by the console as his boat comes in, then down on one knee in the bow, reaching
         if (help.w < HSEQ.length - 1) figure(n, 'help', KNEEL[0], META.res, HX + boatOff, 0, MIR, fig, false, help.a);
-        else if (mixIn < 1) figure(n, 'help', KNEEL[Math.min(KNEEL.length - 1, Math.floor(vt))], META.res, HX, 0, MIR, fig, false, help.a * (1 - mixIn));
+        else if (mixIn < 1) { const kf = Math.min(KNEEL.length - 1, Math.floor(vt)); FIG_S = 1 / gKneel(kf); figure(n, 'help', KNEEL[kf], META.res, HX, 0, MIR, fig, false, help.a * (1 - mixIn)); FIG_S = 1; }
       }
       else if (help && help.w < HSEQ.length - 1) figure(n, 'help', HELPF[0], META.help, HX + boatOff, HY(), 1, fig, false, help.a);      // build 65: standing in his boat as it comes in
       else if (help && mixIn < 1) figure(n, 'help', HELPF[at(HELP_SRC, vt)], META.help, HX, HY(), 1, fig, false, help.a * (1 - mixIn));
       TALKM = null;
       // build 76: the haul: Help's side (right of HAUL_SPLIT) here, behind the hull; the pilgrim's side later, in front of it (haulLate)
-      if (lift && NEWR()) { RCLIP = clipHelp(HX + MIR * HAUL_SPLIT); figure(n, 'lift', HAUL[Math.min(HAUL_END, Math.floor(lt))], META.res, HX, 0, MIR, fig, false, mixIn); RCLIP = null; haulLate = Math.min(HAUL_END, Math.floor(lt)); }
+      if (lift && NEWR()) { RCLIP = clipHelp(HX + MIR * HAUL_SPLIT); FIG_S = 1 / gHaul(Math.min(HAUL_END, Math.floor(lt))); figure(n, 'lift', HAUL[Math.min(HAUL_END, Math.floor(lt))], META.res, HX, 0, MIR, fig, false, mixIn); FIG_S = 1; RCLIP = null; haulLate = Math.min(HAUL_END, Math.floor(lt)); }
       else if (lift) { const lf = at(LIFT_SRC, lt); MREC = 'L'; FIG_WET = liftWet(lf); figure(n, 'lift', LIFT[lf], META.lift, HX, HY(), 1, fig, true, mixIn); MREC = null; FIG_WET = null; }
       chrLate = 0;
       if (!lift || mixIn < 1) { if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) chrLate = 1 - mixIn; else { TALKM = C2.reach > 0 ? null : talkC; drawChr(n, fig, 1 - mixIn); TALKM = null; } }
@@ -1780,15 +1804,16 @@ const SL = (() => {
         g.addColorStop(0, css(tone(.93), .5 * a)); g.addColorStop(.5, css(tone(.93), .3 * a)); g.addColorStop(1, css(tone(.93), 0));
         ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); };
       if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) { const deep = smooth(C_SINK + 10, SINK + DEEP, C2.y);      // the deeper he is, the lower and thinner it lies: his head must stay clear
-        low(C2.x + 6, (ph === 'fall' ? smooth(20, 120, C2.fallT) : 1) * (lift ? 1 - clamp(lift.t / 60) : 1) * (1 - .45 * deep), lerp(40, 13, deep)); }
+        if (!NEWR()) low(C2.x + 6, (ph === 'fall' ? smooth(20, 120, C2.fallT) : 1) * (lift ? 1 - clamp(lift.t / 60) : 1) * (1 - .45 * deep), lerp(40, 13, deep)); }
       if (pli && pli.mode === 'climb' && !pli.out && pli.ot != null) low(pli.x + (lerp(META.out.b0, META.out.b1, smooth(0, .7, pli.ot / 119)) - META.out.ax) * CHR_K, 1 - smooth(.55, .8, pli.ot / 119));
       else if (pli && pli.mode === 'climb' && !pli.out) low(pli.x + (META.climb.ax - META.climb.c0) * CHR_K * (1 - .6 * smooth(.25, .7, (pli.ct || 0) / 119)), (pli.wk ?? 1) * (1 - smooth(.6, .85, (pli.ct || 0) / 119))); }
     ctx.drawImage(nearC, 0, 0, VW, VH);
     // GROUND FOG IN THE DRONE FIELDS (build 299, owner: "put a layer of fog on the ground so he blends in well and explains why drone doesn't see
     // him"): a low layer of mist lying on the fields, about knee high, drifting; standing he is in it to the knee, lying flat he is hidden in it
-    if (ph === 'plain') { const fa = 1 - smooth(FD_END - 300, FD_END + 500, C2.x); if (fa > .01) { const M = farMist(), w = VW * 1.4, h = 64 * z, y = Y(-40) ;
-        for (const [sp, pp, dy, al] of [[.02, .9, 0, .75], [-.014, 1, 10, .55]]) { ctx.globalAlpha = fa * al; let x0 = (((G.t * sp - cx * pp * z) % w) + w) % w - w; for (let x = x0; x < VW; x += w) ctx.drawImage(M, x, y + dy * z, w, h); }
-        ctx.globalAlpha = 1; } }
+    // build 305 (owner: "the fog should be darker and blend in with ground"): a low haze in the near fields' own dark tone (GFOG), thick to
+    // about his height lying flat and gone by his knee; lying in it he is tinted that tone (drawChr), so he cannot be told from the ground
+    if (ph === 'plain') { const fa = 1 - smooth(FD_END - 300, FD_END + 500, C2.x); if (fa > .01) { const y0 = Y(-58), y1 = Y(2), g = ctx.createLinearGradient(0, y0, 0, y1);
+        g.addColorStop(0, css(GFOG(), 0)); g.addColorStop(.55, css(GFOG(), .55 * fa)); g.addColorStop(.75, css(GFOG(), .92 * fa)); g.addColorStop(1, css(GFOG(), .92 * fa)); ctx.fillStyle = g; ctx.fillRect(0, y0, VW, y1 - y0); } }
     if (ph === 'plain') drawFieldDrones(ctx, X, Y, z);
     // BUILD 98: the drone over the fields (a small quadcopter side on, as in Level 1), in the dark tone of the near things
     if (drone) { const D = drone, x = X(D.x), y = Y(D.y), k = z, a = .6 * (D.ph === 'leave' ? 1 - smooth(200, 320, D.t) : 1);
@@ -1918,7 +1943,7 @@ const SL = (() => {
     if (FP > .01) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); const B = darkMist().band, bw = 1300 * z, bh = 120 * z, off = (((-cx * z * .9 - G.t * .25) % bw) + bw) % bw;      // build 381: a low band of dark mist lying flat across the mire behind him (drawn before the figures, so never over him)
       ctx.globalAlpha = Math.min(1, .85 * FP) * DARK_K; for (let x = off - bw; x < VW; x += bw) ctx.drawImage(B, x, wl - 190 * z, bw, bh); ctx.restore(); }
     if (pliIn) { TALKM = talkMove(YM); pliMire(ctx); TALKM = null; }
-    if (haulLate >= 0) { const f = haulLate, top = lerp(0, -43, smooth(36, 58, f)); RCLIP = { ...clipPil(HX + MIR * HAUL_SPLIT), y1: top }; figure(ctx, 'haulP', HAUL[f], META.res, HX, 0, MIR, fig, false, clamp(lift ? lift.t / 3.2 : 1)); RCLIP = null; }      // build 76: up over the side
+    if (haulLate >= 0) { const f = haulLate, top = lerp(0, -43, smooth(36, 58, f)); RCLIP = { ...clipPil(HX + MIR * HAUL_SPLIT), y1: top }; FIG_S = 1 / gHaul(f); figure(ctx, 'haulP', HAUL[f], META.res, HX, 0, MIR, fig, false, clamp(lift ? lift.t / 3.2 : 1)); FIG_S = 1; RCLIP = null; }      // build 76: up over the side
     if (chrLate > 0) { MREC = 'C'; FIG_WET = NEWR() ? null : { D: C2.D || 0, a: .8 }; TALKM = C2.reach > 0 ? null : talkMove(PG); drawChr(ctx, fig, chrLate); TALKM = null; MREC = null; FIG_WET = null; }
     sense();
     { // (1), (2): the surface line, lifted by the field and by a collar hugging every crossing; seen near the bodies and
@@ -2241,7 +2266,7 @@ const SL = (() => {
     if ((C2.run || C2.frun) && PR.ready && ph === 'plain') { walkIm = PR[Math.floor(C2.ra || 0) % PR.length]; walkM = PR_META; }      // build 276: running from the last drone
     if (ph === 'plain' && FLD && FLD.pose && DROPP.ready && UPP.ready) { const P0 = FLD.pose;      // build 276: flat on the ground under a drone, and up again
       if (P0.k === 'up') figure(n, 'chr0', UPP[Math.min(UPP.length - 1, Math.floor(P0.t / 5))], UP_META, C2.x + UP_DX * CHR_K, C2.y, 1, fig, false, alpha * C2.alpha);
-      else figure(n, 'chr0', DROPP[P0.k === 'down' ? DROPP.length - 1 : Math.min(DROPP.length - 1, Math.floor(P0.t / 5))], DROP_META, C2.x, C2.y, 1, fig, false, alpha * C2.alpha);
+      else { const k = P0.k === 'down' ? 1 : smooth(0, (DROP_META.frames - 1) * 5, P0.t); figure(n, 'chr0', DROPP[P0.k === 'down' ? DROPP.length - 1 : Math.min(DROPP.length - 1, Math.floor(P0.t / 5))], DROP_META, C2.x, C2.y, 1, mix(fig, GFOG(), k), false, alpha * C2.alpha); }      // build 305: flat, he takes the ground haze's tone
       return; }      // build 55: setting off from standing
     // in the mire he heaves and struggles (one video loop) instead of walking
     // build 141: his floundering picture ends at the waist, so it only comes in once he has sunk nearly that far (it came
@@ -2255,7 +2280,7 @@ const SL = (() => {
       if (wk < .5) { figure(n, 'chr0', walkIm, walkM, C2.x, C2.y, C2.face, fig, true, alpha * C2.alpha); return; }
       let im = SWIM[((Math.floor(C2.sw || 0) % SWIM.length) + SWIM.length) % SWIM.length], fc = C2.face;
       if (ph === 'help' && C2.rf != null) { im = REACHN[Math.min(REACHN.length - 1, Math.floor(C2.rf))]; fc = MIR; }
-      FIG_DIP = 0; figure(n, 'swim', im, META.res, C2.x - fc * PIL_DX, 1, fc, fig, true, alpha * C2.alpha); return;
+      FIG_DIP = 0; FIG_S = 1 / RG; figure(n, 'swim', im, META.res, C2.x - fc * PIL_DX, 1, fc, fig, true, alpha * C2.alpha); FIG_S = 1; return;
     }
     if (WADE.length && inWater && wk > 0 && ['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) {
       if (wk < .5) figure(n, 'chr0', walkIm, walkM, C2.x, C2.y, C2.face, fig, true, alpha * C2.alpha);      // build 395: a clean swap under the splash, never both at once
