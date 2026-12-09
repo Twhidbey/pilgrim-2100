@@ -63,7 +63,7 @@ const EVAN2_NO = [[PG, 'No.']];
 const EVAN3 = [
   [PH, 'Do you see that light?', 'light', () => { turnToLight(); P.lookUp = 1; }],
   [PG, 'I think I do.'],
-  [PH, 'Keep it in your eye and go straight to it. Tikvaw keeps it burning. There you\'ll find the gate.'],
+  [PH, 'Keep it in your eye and go straight to it. The one they call Tikvaw keeps it burning. There you\'ll find the gate.'],      /* build 265 (owner: "can we change to 'the one they call tikvah keeps it burning'"; "Yes, change it") */
 ];
 const NAME_ASK = [[PG, 'And who are you?'], [PH, 'Phillip.']], NAME_THANKS = [[PG, 'Thank you.']];
 const GONE = [[PG, '...Gone.']], GONE2 = [[PG, 'Don\'t look back.']];      // build 89 (owner: "Then I'll run is too close to 'gone' ... weak line"; chose "Don't look back.", after Bunyan: he "looked not behind him"): said after a pause of about 2.5 s
@@ -115,8 +115,8 @@ const FR2_A = [[PG, 'I can\'t. This city will perish.']], FR2_B = [[PG, '...Just
 const FR_FINE = [[BM, 'The city will be fine. Our troops are about to take the citadel. Forget all this. Come back to the pub with us.']];
 const FR3_A = [[PG, 'I\'ve seen the light. I can\'t stop now.']], FR3_B = [[PG, 'Come with me.'], [YM, '...Come with you? Where?'], [BM, 'Don\'t listen to him, Ply.']], FR3_C = [[BM, 'Hey. I\'m talking to you.']];
 const FRIENDS = FR_OPEN;      // (moments.js: "The two men in the port")
-const FRIENDS_SHOVE = [[BM, 'You think you know better than us? Go on, then. I won\'t cry if you get crushed.']];      // said with his hand on the traveler's chest
-const FRIENDS_GO = [[BM, 'Come on, Ply. Leave the fool.']];      // as the two turn back to the town
+const FRIENDS_SHOVE = [[BM, 'You think you know better than us? Go on, then. See how far you get.']];      /* build 265 (owner: "'I won't cry if you get crushed' is strange wording"; chose "See how far you get") */      // said with his hand on the traveler's chest
+const FRIENDS_GO = [[BM, 'Come on, Ply. Leave the fool.'], [YM, '...Good luck, friend.']];      /* build 265 (owner: "Ply should say something as he leaves"; chose "...Good luck, friend."): quietly, as they go */      // as the two turn back to the town
 const NEIGH = [
   [C, 'That cannot be. Come with me instead, good neighbors.'],
   [O, 'What! And leave our friends and our comforts behind us?'],      // {20}; then the child chooses (the choice is ours, not the book's)
@@ -977,6 +977,14 @@ function farCrack(thud) {      // a rifle crack from beyond the wall (a short ha
 }
 function drawWallDrone(cam) {
   const D = G.wd; if (!D || D.ph === 'gone') return;
+  // build 265 (owner, asked "faint streaks?": "Yes, faint streaks"): so it reads as SHOT down, four faint streaks of light rise from
+  // guns beyond the wall that we never see (their mouths are behind the heap, which is drawn after and hides them): three pass near it
+  // and go on up, the last meets it as it is hit. Thin, pale, far; no fire at the drone, no pieces.
+  { const tt = D.ph === 'in' ? (D.x - WD_HIT) / WD_V : -D.t, hy = D.ph === 'in' ? D.y + tt * D.vy : D.hy, hx = D.ph === 'in' ? WD_HIT : D.hx;
+    for (let i = 0; i < 4; i++) { const L = 24 + i * 8, u = (L - tt) / 24; if (u <= 0 || u > (i ? 1.6 : 1)) continue;      // streak i leaves L ticks before the hit and flies 24
+      const ox = WD_HIT + 420 + i * 70 - cam, oy = GY - 30, ax = hx - i * 9 * WD_V * .6 - cam, ay = hy + GY - i * 14, P = v => [ox + (ax - ox) * v, oy + (ay - oy) * v];
+      const [x1, y1] = P(u), [x0, y0] = P(Math.max(0, u - .16)), a = .5 * (u > 1 ? 1.6 - u : 1) / .6 * .6;
+      ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(255,232,196,${Math.max(0, Math.min(.5, a)).toFixed(3)})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore(); } }
   const c = ctx, x = D.x - cam, y = GY + D.y, col = css(mix(layerCol(.92)[0], layerCol(.92)[1], warm(clamp(x / VW)))), fall = D.ph === 'fall', u = fall ? clamp(D.t / 110) : 0;
   // the fibre: from its tail back to where it came from, sagging; once hit it is still tied to it, slack, sinking and thinning away
   const ax = x + 12 * Math.cos(D.rot), ay = y + 2 + 12 * Math.sin(D.rot), bx = D.x0 - cam + 500, by = GY + D.y0 - 20 + u * 160, sag = 26 + u * 190;
@@ -1255,6 +1263,18 @@ function drumPair(cam) {
     c.fillStyle = css(mix(mix(PAL.nearC, PAL.nearW, w0), [24, 20, 18], .5)); for (const f of [.3, .68]) c.fillRect(-w / 2 - 1.5 * k, -hh * f - 2 * k, w + 3 * k, 3.4 * k);      // the two rolling hoops, standing proud
     c.restore(); }
 }
+// build 265 (owner, asked for an easter egg on the tank: "Child's chalk sun"): a child has drawn a sun in chalk on the side skirt,
+// faded by the rain, hardly there until the tank is touched; then it comes up softly, as if the light found it, and stays. A wobbly
+// ring and uneven rays, one hand, never a symbol drawn large (it is a hand's width on a 10 m machine). Drawn in the tank's own
+// picture units, so it rides and nods with the hull (a sun reads the same mirrored).
+function tankChalk(T, cx, cy, K) {
+  const a = T.chalk != null ? .03 + .39 * smooth(0, 70, G.t - T.chalk) : .03, r = 38 * K, c = ctx; if (a < .01) return;
+  c.save(); c.strokeStyle = `rgba(240,234,210,${a.toFixed(3)})`; c.lineCap = 'round'; c.lineWidth = Math.max(.8, 5 * K);
+  c.beginPath(); for (let i = 0; i <= 26; i++) { const t = i / 26 * 6.5, rr = r * (1 + .07 * Math.sin(t * 3 + 1) + .04 * Math.sin(t * 7)); i ? c.lineTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t) * .96) : c.moveTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t)); } c.stroke();      // the ring, drawn round once and a little past where it began
+  c.beginPath(); for (let i = 0; i < 9; i++) { const t = i / 9 * 6.283 + .2 + .12 * Math.sin(i * 2.3), l0 = r * 1.3, l1 = r * (1.75 + .3 * Math.sin(i * 1.7)); c.moveTo(cx + l0 * Math.cos(t), cy + l0 * Math.sin(t)); c.lineTo(cx + l1 * Math.cos(t + .05), cy + l1 * Math.sin(t + .05)); } c.stroke();      // nine uneven rays
+  c.globalAlpha = .6; c.beginPath(); c.arc(cx - r * .32, cy - r * .18, r * .08, 0, 7); c.arc(cx + r * .32, cy - r * .18, r * .08, 0, 7); c.stroke(); c.beginPath(); c.arc(cx, cy + r * .05, r * .42, .5, 2.64); c.stroke();      // and, as children do, a face
+  c.restore();
+}
 function drawTank(cam, pass) {
   const T = G.tank; if (!TANK_IM || !T || !T.go || T.gone || !!T.road !== (pass === 'road')) return;      // build 145: not seen until it sets off (it waited behind the fence, the gate no longer opening for it)
   const p = tankP(T), K = tankK(T), x = lineUp(T.a, p) - cam * p, base = HORIZON + 140 * p, w = TANK_IM.cool.width * K, h = TANK_IM.cool.height * K;
@@ -1271,9 +1291,10 @@ function drawTank(cam, pass) {
   riders(true);
   c.save(); c.translate(x, 0); c.scale((T.dir || -1) * (Math.sign(T.sx ?? 1) || 1) * Math.max(.22, Math.abs(T.sx ?? 1)), 1);
   if (T.pitch) { const gy = base + 2; c.translate(0, gy); c.rotate(T.pitch); c.translate(0, -gy); }      // build 197: the hull's nod as it stops (picture coordinates: its front is to the right)      // the picture faces right: toward the town it is mirrored; swinging round it shows end on for a moment
-  if (T.rot != null && TANK_IM.coolBody) { c.translate(-w / 2, y); c.scale(K, K); tankParts(T, 'cool'); if (wm > .01) { c.globalAlpha = wm; tankParts(T, 'warm'); c.globalAlpha = 1; } }
-  else { c.drawImage(TANK_IM.cool, -w / 2, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(TANK_IM.warm, -w / 2, y, w, h); c.globalAlpha = 1; } }
+  if (T.rot != null && TANK_IM.coolBody) { c.translate(-w / 2, y); c.scale(K, K); tankParts(T, 'cool'); if (wm > .01) { c.globalAlpha = wm; tankParts(T, 'warm'); c.globalAlpha = 1; } tankChalk(T, 980, 580, 1); }
+  else { c.drawImage(TANK_IM.cool, -w / 2, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(TANK_IM.warm, -w / 2, y, w, h); c.globalAlpha = 1; } tankChalk(T, -w / 2 + 980 * K, y + 580 * K, K); }
   c.restore();
+  T.box = [x - w / 2, y + h * .3, x + w / 2, base + 4];      // build 265: where a touch finds it
   riders(false);
   c.restore();
 }

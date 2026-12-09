@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 264 · Dec 8 2026</div>
+  <div id="build">build 265 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -725,7 +725,7 @@ function drawFog(front) { if (SKIP.fog) return;
 
 // ---------- build the scenery once ----------
 // Each layer is baked twice, in its rain colour and its golden colour; draw() blends the two by the weather.
-const SCN = [], TUFTS = [];
+const SCN = [], TUFTS = [], SHOW_RAINIER = false;
 let FRONT, skyRain, skyGold, beamC, veilC, hiRain, hiGold, hiRainF, hiGoldF;
 function stencil(Lr, q) {
   const m = mk(Math.ceil(Lr.W * q) + 4, Math.ceil(VH * q) + 2), c = m.getContext('2d');
@@ -771,6 +771,8 @@ function buildScenery() {
     // build 222 (owner: "redraw rainier blown out - no need for lava - just cone"; Rainier blew in 2075): like Mt. St. Helens after 1980, its
     // top gone: the cone is cut off low into a broad crater, its left rim higher, the right side breached and lower, the floor a shallow
     // dip between, the rims a little ragged. u runs -1..1 across the mountain; the height is a share of the old summit's
+    // build 265 (owner, asked which way we look: the dawn on the right means he walks east, so we face north and Rainier lies behind us;
+    // "No mountain in Level 1"): Rainier is not drawn in Level 1 (SHOW_RAINIER); it first shows when he turns south (Level 3). Kept, unused.
     const rainierRim = u => { const c = .02, w = .22, L = .66, R = .55, F = .38, rough = .012 * Math.sin(u * 61) + .008 * Math.sin(u * 137 + 1);
       if (u <= c - w) return L + rough; if (u >= c + w) return R + rough;
       const t = (u - c) / w, rim = t < 0 ? L : R; return F + (rim - F) * Math.pow(Math.abs(t), 2.6) + rough * .6; };
@@ -785,7 +787,7 @@ function buildScenery() {
       return base - amp * v * cityFlat - woods * cityFlat * (1 - portK(x)) - lift * (62 + 26 * v);
     };
     L = { d, par, W, base, s, gy, field, shapes: [], wins: [], dwins: [], steeples: [], trees: [] };
-    if (first) { const rx = 300, rw = 420, rh = 158; poly([[rx - rw, VH + 20], [rx - rw, base - 10], ...Array.from({ length: 161 }, (_, k) => { k /= 4; const u = k / 20 - 1, a = Math.min(1, Math.sqrt(u * u + .006) - .077); return [rx + u * rw, base - 10 - rh * Math.min(Math.pow(1 - a, 1.9) / Math.pow(1 - (Math.sqrt(.006) - .077), 1.9), rainierRim(u))]; }), [rx + rw, base - 10], [rx + rw, VH + 20]]); }      // build 13: a great lone volcano far off, Mount Rainier; build 222: blown out (it blew in 2075), see rainierRim
+    if (first && SHOW_RAINIER) { const rx = 300, rw = 420, rh = 158; poly([[rx - rw, VH + 20], [rx - rw, base - 10], ...Array.from({ length: 161 }, (_, k) => { k /= 4; const u = k / 20 - 1, a = Math.min(1, Math.sqrt(u * u + .006) - .077); return [rx + u * rw, base - 10 - rh * Math.min(Math.pow(1 - a, 1.9) / Math.pow(1 - (Math.sqrt(.006) - .077), 1.9), rainierRim(u))]; }), [rx + rw, base - 10], [rx + rw, VH + 20]]); }      // build 13: a great lone volcano far off, Mount Rainier; build 222: blown out (it blew in 2075), see rainierRim
     if (first) { const bp = [[-30, VH + 20]]; for (let x = -30; x <= W + 6; x += 2.5) bp.push([x, base - 34 - amp * 1.25 * range(x * .8 + 4321, 1000, 1.5)]); bp.push([W + 6, VH + 20]); poly(bp); L.back = L.shapes.pop(); }
     const hp = [[-30, VH + 20]]; for (let x = -30; x <= W + 6; x += 2.5) hp.push([x, gy(x)]); hp.push([W + 6, VH + 20]);
     poly(hp);
@@ -2013,6 +2015,7 @@ function touchAt(sx, sy) {
 // nothing new in the picture: a dark window of a painted cottage lights up; birds lift out of a tree on the field's rise.
 // (A gleam running through the wheat was tried in build 82 and taken out: owner, "don't like glow in wheat".)
 function touchExtra(sx, sy, wx) {
+  if (G.tank && G.tank.box && G.tank.go && !G.tank.gone) { const b = G.tank.box; if (sx > b[0] && sx < b[2] && sy > b[1] && sy < b[3]) { if (G.tank.chalk == null) G.tank.chalk = G.t; touched(); return true; } }      // build 265: a touch on the tank brings up the child's chalk sun
   const L = LEVELS.home, p = L.par, k = p * HOUSE_K;
   for (const it of ROW) {
     const M = rowMeta(it.key), w = M.w * k, x = it.x - G.cam * p, y = L.base + 3 - M.h * k; if (x > sx || x + w < sx) continue;
@@ -3829,13 +3832,13 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=16"></script>
+<script src="level1.js?v=17"></script>
 <script src="slough.js?v=88"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
 <script src="moments.js?v=666"></script>
-<script src="keepsakes.js?v=40"></script>
+<script src="keepsakes.js?v=41"></script>
 <script src="cross.js?v=661"></script>
 <script src="editor.js?v=665"></script>
 <script src="runner.js?v=3"></script>

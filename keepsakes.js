@@ -43,6 +43,13 @@ body.playing #ribbon{display:block}
    tucked in his Bible on the title, in his hand (Nanum Pen Script, small capitals, straight lines, ink); every line of it
    sits on a ruled line (--L apart); under the level he is in, its moments so far, each on its own line, an arrow at where he is */
 #ksmenu{flex-direction:column}
+#ksbible .kbfit{--u:1;width:652px;height:462px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+#ksbible .tbook{transform:none!important;opacity:1!important;margin:0;transition:none}
+#ksbible .tleaf{transition:none}
+.tnote .kblevels .lv{font-family:var(--hand),cursive;text-transform:uppercase;letter-spacing:0;font-size:19px;line-height:1;height:21.8px;padding:0 .1em;display:flex;align-items:flex-end;width:100%;background:none;border:none;cursor:pointer;color:var(--ink);text-align:left}
+.tnote .kblevels .lv i{flex:0 0 1.5em;font-style:normal;color:inherit}
+.tnote .kblevels .lv.dim{color:rgba(30,46,104,.75)}.tnote .kblevels .lv:not(.dim):not(.kbmore)::after{content:'\\2190';color:var(--ink)}
+.tnote .kblevels .lv:active{color:#7a2a1e}
 #ksmenu .kspage{--L:1.5em;--hand:'Nanum Pen Script';--ink:rgba(30,46,104,.9);position:relative;width:min(64vw,max(290px,100vh));max-height:min(86vh,620px);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
   background:linear-gradient(90deg,transparent 2.1em,rgba(190,70,70,.35) 2.1em,rgba(190,70,70,.35) calc(2.1em + 1px),transparent calc(2.1em + 1px)),
     repeating-linear-gradient(180deg,transparent 0,transparent calc(var(--L) - 1px),rgba(88,128,170,.34) calc(var(--L) - 1px),rgba(88,128,170,.34) var(--L)),#efe9da;
@@ -493,12 +500,44 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
     const b = e.target.closest('[data-go]'); if (!b && e.target.closest('.kspage')) return;
     const go = b ? b.dataset.go : 'on'; hide();
     if (go === 'on') return;
+    goTo(go);
+  });
+  function goTo(go) {
     // leave whatever was going on cleanly, then begin the chosen level from its start
     hush(); dlg.className = ''; choiceEl.className = ''; document.body.classList.remove('talking', 'capped', 'slough');
     G.capQ.length = 0; G.cap = 0; G.hint = null; G.act = null; G.ring = null; G.state = 'wait';
     document.getElementById('endc').className = 'card';
     veil(() => { if (go === '5') go5(); else if (go === '4') goRoom('door'); else if (go === '3') go3(); else if (go === '2') go2(); else { QUICK = true; start(); } });      // build 110: quick, under a short veil
-  });
+  }
+
+  // HIS OWN BIBLE (build 265; owner: "When we click bible icon in upper left corner its the old Pilgrim's progress bible, can we make
+  // that the menu over there and make the menu navigable as a bible?", then chose "His black Bible + note"): the book in the tray
+  // opens HIS Bible as on the title: the same worn black leather, open at Hebrews 9 and 10 with his margin notes, the slip and the
+  // pencilled note tucked in it; the note is the menu (a touch on a level goes there; "more" opens the whole note with the
+  // moments and the switches). It is the title's own book, copied once when first opened, so it is always the same book. The
+  // 1678 calf Bible (#ksbook, Romans and Hebrews to turn through) is no longer opened from the tray (kept, unused).
+  let bib = null;
+  function openBible() {
+    if (G.state === 'title' || MO.busy) return;
+    const src = document.querySelector('#title .tbook'); if (!src) { openBook(); return; }
+    if (!bib) {
+      bib = mkEl(`<div id="ksbible" class="kscover"><div class="kbfit"></div><button class="ksx" aria-label="Close">×</button></div>`);
+      const cl = src.cloneNode(true); cl.querySelectorAll('[id]').forEach(e => { if (e.id === 'levels') e.classList.add('kblevels'); e.removeAttribute('id'); });
+      const lvs = cl.querySelector('.kblevels'); if (lvs) { lvs.style.display = ''; lvs.insertAdjacentHTML('beforeend', '<button class="lv kbmore"><i></i><span>more &rsaquo;</span></button>'); }
+      bib.querySelector('.kbfit').appendChild(cl); document.body.appendChild(bib);
+      bib.addEventListener('click', e => {
+        if (e.target === bib || e.target.classList.contains('kbfit') || e.target.closest('.ksx')) { hide(); return; }
+        if (e.target.closest('.kbmore')) { hide(true); openMenu(); return; }
+        const lv = e.target.closest('.lv'); if (lv && lv.dataset.lv) { const n = +lv.dataset.lv; hide(); if (n !== curLv()) goTo(String(n)); return; }
+        if (e.target.closest('.tscrap') && G.roll) { hide(true); openRoll(G.roll.sealed); }
+      });
+    }
+    for (const b of bib.querySelectorAll('.lv[data-lv]')) b.classList.toggle('dim', +b.dataset.lv !== curLv());
+    const sc = bib.querySelector('.tscrap'); if (sc) sc.style.visibility = G.roll ? '' : 'hidden';      // the slip only once Phillip has given it
+    fitBible(); show(bib, .45); rustle(1);
+  }
+  function fitBible() { if (!bib) return; const f = bib.querySelector('.kbfit'), k = Math.min(innerWidth * .94 / 652, innerHeight * .9 / 462); f.style.transform = `scale(${k.toFixed(4)})`; }
+  addEventListener('resize', fitBible);
 
   // the Bible
   const L = book.querySelector('.page.L'), R = book.querySelector('.page.R'), leaf = book.querySelector('.leaf'), front = leaf.querySelector('.front'), back = leaf.querySelector('.back');
@@ -622,5 +661,5 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
   // fetch the fonts early, so the book and the roll look right the first time
   setTimeout(() => { if (document.fonts && document.fonts.load) for (const f of ['16px "IM Fell English"', 'italic 16px "IM Fell English"', '16px "IM Fell English SC"', '16px "Herr Von Muellerhoff"', '700 16px "UnifrakturCook"', '16px "La Belle Aurore"']) document.fonts.load(f).catch(() => {}); }, 2500);
 
-  return { paused: false, autoLabel, book: openBook, roll: openRoll, look: openLook, menu: openMenu, close: () => hide(), turn, waxSeal, get page() { return sp; } };
+  return { paused: false, autoLabel, book: openBible, oldBook: openBook, roll: openRoll, look: openLook, menu: openMenu, close: () => hide(), turn, waxSeal, get page() { return sp; } };
 })();
