@@ -833,6 +833,7 @@ const SL = (() => {
   const helpSaid = () => !(SPK && SPK.who === H && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2) && G.t - (C2.handT || 0) > 40;
   const handReady = () => !!(mv && mv.t >= (NEWR() ? KNEEL_REACH - 6 : 150) && C2.handGo && helpSaid() && !C2.reachGo && !lift);
   function touch(sx, sy) {
+    if (ph === 'plain' && FLD) FLD.tapped = true;      // build 281: a tap in the drone fields throws him flat
     const wx = (sx - VW / 2) / cam.z + cam.cx, wy = (sy - cam.wl) / cam.z;
     if (G.act === 'hand') { const [hx, hy] = handPt(); if (handReady() && Math.hypot(wx - hx, wy - hy) * cam.z < 120) grip(); else G.actT = Math.max(G.actT, 60); return; }
     if (wy > 0 && wx > WATER_L) { rings.push({ x: wx, y: Math.max(0, wy), t: 0, k: .7 }); if (!(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .35))) sfxS.wade(); }
@@ -859,7 +860,7 @@ const SL = (() => {
   const FD_ATK = -4440, SNAG_X = -4130, FD_END = -1720;
   const COVERS = [{ x: -3880, w: 150, kind: 'tree', seed: 23, s: .62 }, { x: -3330, w: 190, kind: 'barn' }, { x: -2640, w: 700, kind: 'mech' }, { x: -1840, w: 150, kind: 'tree', seed: 41, s: .58 }];
   let FLD = null, SNAG = null, CTREES = {}, NMECH = null;
-  function fdReset() { FLD = { atk: null, pass: null, quiet: 0, started: false, caught: 0, duckTo: 0, pose: null, lock: false, hinted: 0, downed: null };
+  function fdReset() { FLD = { atk: null, pass: null, quiet: 0, started: false, caught: 0, duckTo: 0, pose: null, lock: false, hinted: 0, downed: null, lives: 3, restarts: 0, blasts: [], lost: null, rs: null, tapped: false, lastCover: null };
     if (!SNAG && typeof oak === 'function') { SNAG = bakeTree(oak(29, false, 4), tone(.05), 1); for (const c of COVERS) if (c.kind === 'tree') CTREES[c.seed] = bakeTree(oak(c.seed, false, 4), tone(.06), 1); }
     if (!NMECH) { const im = new Image(); im.onload = () => {      // build 278: baked at three times the picture's size with its edge sharpened (drawn near and big it was soft); the reel taken off, the header arm left bare (filled solid it read as a flat hexagon; a ring read as a target, its spokes as a wheel or an X)
         const U = 3, c = mk(im.width * U, im.height * U), k = c.getContext('2d'); k.imageSmoothingEnabled = true; k.drawImage(im, 0, 0, c.width, c.height);
@@ -884,10 +885,9 @@ const SL = (() => {
     // the first drone: comes up behind him, dives, misses, catches its line in the bare tree, swings, drops into the field
     if (!F.atk && C2.x >= FD_ATK && ph === 'plain' && G.state === 'play') { F.atk = { t: 0, x: C2.x - 1100, y: -400, vx: 0, vy: 0, swing: null }; F.lock = true; G.state = 'auto'; clearHint('walk'); }
     const A = F.atk;
-    if (A && !A.done) { A.t++; const t = A.t, hx = C2.x;
+    if (A && !A.done) { A.t++; const t = A.t, hx = C2.x; if (t === 150) F.duckTo = 1;
       if (t < 170) { const u = ease(clamp(t / 170)); A.x = lerp(hx - 1100, hx - 260, u); A.y = lerp(-400, -290, u); }
       else if (t < 215) { const u = ease((t - 170) / 45); A.x = lerp(hx - 260, hx + 10, u); A.y = lerp(-290, -92, u * u); }
-      if (t === 150) F.duckTo = 1;
       else if (t < 268) { const u = (t - 215) / 53, P = SNAG_PT(); A.x = lerp(hx + 10, P.x + 70, u); A.y = lerp(-92, -175, ease(u)) - 40 * Math.sin(Math.PI * u); }
       else if (!A.swing && !A.fall) { const P = SNAG_PT(); A.swing = { a: .9, w: 0, L: 80 }; A.x = P.x + Math.sin(.9) * 80; A.y = P.y + Math.cos(.9) * 80; }
       if (A.swing) { const P = SNAG_PT(), S2 = A.swing; S2.w += -.0058 * Math.sin(S2.a) * 9.8 / 9.8 * 1.0 - S2.w * .012; S2.a += S2.w; A.x = P.x + Math.sin(S2.a) * S2.L; A.y = P.y + Math.cos(S2.a) * S2.L;
@@ -899,28 +899,54 @@ const SL = (() => {
     }
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
     if (F.atkUp && G.t >= F.atkUp && F.lock && !F.pass) { F.duckTo = 0; if (!F.pose) { F.lock = false; F.atkUp = -1; G.state = 'play'; G.calm = 0; } }
-    // the passes: from the first cover on, a drone comes over the fields from behind him every so often, high, looking
-    if (A && A.done && !F.lock && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
+    // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
+    // explode next to you ... if three do, you have to start over"; of the two agents' designs, chosen: "hide and dive only", three lives
+    // with a restart at the last cover, a soft blast "yes", no shooting or throwing). From the first cover on a drone comes over from behind
+    // every so often, high. Under cover it passes over. In the open it SEES him: it stops ahead of him, its red light steady, its whine
+    // rising (LOCK), then DIVES. A tap as it dives throws him flat and it overshoots and bursts in the field past him (harmless). Tap too
+    // soon and he lies there; it waits over him and tries again once he is up. No tap: it bursts beside him, he is thrown flat and a light
+    // goes out. Three out: the picture goes dark and he stands again at the last cover he reached, with three lights. Walk back under cover
+    // while it is aiming and it loses him. After restarts it aims longer and the tap window is wider. Nothing in the blast but soft earth
+    // and smoke (PG: no fire, no pieces, never on him).
+    const LOCK = 80 + 25 * Math.min(2, F.restarts), PRE = 22 + 10 * Math.min(2, F.restarts), DIVE = 40;
+    for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
+    if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
       F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx - VW / 2 / cam.z - 260, y: -330, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Stop under the tree and let it pass.'); }      // the first: as he comes under the first tree
-      else if (F.started && F.quiet > 330) { F.pass = { x: cam.cx - VW / 2 / cam.z - 700, y: -330, t: 0, ph: 'sweep' }; F.quiet = 0; } }
+      else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx - VW / 2 / cam.z - 700, y: -330, t: 0, ph: 'sweep' }; F.quiet = 0; } }
     const Pz = F.pass;
     if (Pz) { Pz.t++;
       if (Pz.ph === 'sweep') { Pz.x += 3.6; Pz.y = -330 + 12 * Math.sin(Pz.t / 40);
-        if (F.hinted < 1 && Pz.x > C2.x - 900 && G.state === 'play') { F.hinted = 1; hint('cover', 'A drone. Stop under cover and let it pass.'); }
-        if (Math.abs(Pz.x - C2.x) < 130 && !covered(C2.x)) { Pz.ph = 'spot'; Pz.t = 0; F.lock = true; F.duckTo = 1; G.state = 'auto'; F.caught++; clearHint('cover'); }
+        if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && !F.pose && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap as it dives, to drop flat.'); } }
         if (Pz.x > C2.x + 1300) F.pass = null; }
-      else if (Pz.ph === 'spot') { Pz.x += (C2.x + 6 - Pz.x) * .05; Pz.y += (-175 - Pz.y) * .04;
-        if (Pz.t > 260) { Pz.ph = 'go'; Pz.t = 0; F.duckTo = 0; } }
-      else if (Pz.ph === 'go') { Pz.x += Math.min(7, 1 + Pz.t * .08); Pz.y -= 1.2;
-        if (F.lock && !F.pose) { F.lock = false; G.state = 'play'; G.calm = 0; if (F.caught === 1) hint('cover', 'Wait under cover until it has gone.'); }
-        if (Pz.t > 260) F.pass = null; } }
+      else if (Pz.ph === 'lock') { const tx = C2.x - 40, ty = -230; Pz.x += (tx - Pz.x) * .06; Pz.y += (ty - Pz.y) * .06;
+        if (covered(C2.x)) { Pz.ph = 'sweep'; clearHint('dive'); }      // back under cover: it has lost him and flies on
+        else if (F.pose) Pz.ph = 'wait';      // down too soon
+        else if (Pz.t >= LOCK) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; } }
+      else if (Pz.ph === 'wait') { Pz.x += (C2.x - 60 - Pz.x) * .05; Pz.y += (-250 - Pz.y) * .05; if (!F.pose) { Pz.ph = 'lock'; Pz.t = 0; } }
+      else if (Pz.ph === 'dive') { const u = Pz.t / DIVE, miss = Pz.miss, tx = miss ? C2.x + 200 : C2.x + 75, ty = -8;
+        Pz.x = lerp(Pz.dx, tx, u); Pz.y = lerp(Pz.dy, ty, u * u);
+        if (Pz.t >= DIVE) { blast(Pz.x, miss); F.pass = null; F.quiet = 0;
+          if (!miss) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1; F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
+      if (Pz && Pz.ph === 'lock' && Pz.t >= LOCK - PRE && F.tapped) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; }
+      if (F.pass && F.pass.ph === 'dive' && F.tapped) F.pass.miss = true; }
+    if (F.tapped) { if (!F.pose && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done) { F.duckTo = 1; F.tapUp = G.t + 40; } F.tapped = false; clearHint('dive'); }
+    if (F.duckTo && F.tapUp && G.t > F.tapUp && !(F.pass && F.pass.ph === 'dive')) { F.duckTo = 0; F.tapUp = 0; }
+    if (F.duckTo && F.hitUp && G.t > F.hitUp && !F.rs) { F.duckTo = 0; F.hitUp = 0; }
+    if (F.lost) { F.lost.t++; if (F.lost.t > 45) F.lost = null; }
+    for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 150);
+    // three lights out: the picture darkens, and he stands again at the last cover he reached
+    if (F.rs) { F.rs.t++; if (F.rs.t === 70) { C2.x = F.lastCover || COVERS[0].x; C2.y = bankY(C2.x) + 4; F.pose = null; F.duckTo = 0; F.hitUp = 0; C2.sd = QUIET[0]; C2.sp = null; C2.stand = 1; F.lives = 3; F.restarts++; F.pass = null; F.quiet = 0; cam.cx = C2.x + 150; }
+      if (F.rs.t > 140) { F.rs = null; hint('cover', 'Try again from here.'); } }
     if (Pz && Pz.ph === 'sweep' && Pz.x > C2.x + 150) clearHint('cover');
+    if (G.hint === 'dive') { F.dhT = F.dhT || G.t; if (G.t - F.dhT > 300) { clearHint('dive'); F.dhT = 0; } } else F.dhT = 0;
     if (G.hint === 'cover') { F.hintT = F.hintT || G.t; if (G.t - F.hintT > 420) { clearHint('cover'); F.hintT = 0; } } else F.hintT = 0;
     // its whine: the one drone sound, by how near the nearest drone is
     if (typeof droneSound === 'function' && !drone) { const D = A && !A.done ? A : Pz; const near = D ? 1 - smooth(120, 1300, Math.hypot(D.x - C2.x, D.y + 100)) : 0;
-      droneSound(D && !(A && D === A && (A.fall || A.swing)) ? .02 + .13 * near : A && A.swing ? .03 : 0, D === A && A && A.swing ? .7 : 1 + (D && D.y > -120 ? .15 : 0)); }
-    return F.lock;
+      droneSound(D && !(A && D === A && (A.fall || A.swing)) ? .02 + .13 * near + (D.ph === 'lock' || D.ph === 'dive' ? .08 : 0) : A && A.swing ? .03 : 0, D === A && A && A.swing ? .7 : D && D.ph === 'dive' ? 1.45 : D && D.ph === 'lock' ? 1.2 + .15 * clamp(D.t / 80) : 1 + (D && D.y > -120 ? .15 : 0)); }
+    return F.lock || !!F.pose || !!F.rs;
   }
+  // a drone bursting on the ground: soft earth and smoke, a crack and a thud (build 281)
+  function blast(x, miss) { FLD.blasts.push({ x, t: 0, miss }); if (typeof farCrack === 'function') { farCrack(); setTimeout(() => farCrack(true), 60); } }
   // the near things of the fields: the bare tree that caught the first drone, the covers, the downed drone and its line
   function drawFieldsNear(n, x0, x1) {
     if (!FLD) return; const land = tone(.065);
@@ -940,7 +966,7 @@ const SL = (() => {
   }
   // a small quadcopter side on, in its own units (as in Level 1); lying (down) it rests tipped on the ground, rotors still
   // build 278 (owner, with a photograph: "drone should look more realistic"): the real fibre-optic FPV drone (fpvDrone in level1.js); returns where its line leaves the spool
-  const quad = (c, x, y, k, tilt, col, down) => fpvDrone(c, x, y, k, tilt, 1, css(col), { still: down, light: !down && Math.sin(G.t / 9) > 0 });
+  const quad = (c, x, y, k, tilt, col, down, aim) => fpvDrone(c, x, y, k, tilt, 1, css(col), { still: down, light: !down && (aim || Math.sin(G.t / 9) > 0) });
   // the flying drones of the fields, over everything near (screen coordinates through X, Y)
   // build 277 (owner: "All drones should have cable"); build 278 (owner: "think about how drone flys while unspooling cable - ... it's not
   // suspending in air but getting laid out by drone's spool"): the line pays out of the spool's rear cap, curves back and down to the
@@ -952,11 +978,28 @@ const SL = (() => {
     if (FLD.pass) L.push([FLD.pass, false]);
     for (const [D, down] of L) { const bob = D.swing || D.fall ? 0 : Math.sin(G.t / 37) * 3, x = X(D.x), y = Y(D.y + bob);
       if (x < -80 || x > VW + 80) continue; const tilt = D.swing ? D.swing.a * .6 : D.fall ? Math.min(1.2, (D.t || 0) * .01) : clamp(((D.vx ?? 3) * .02), -.25, .25);
-      const [ex, ey] = quad(ctx, x, y, z, tilt, tone(.18 + .25 * look.mist), down), a = .6 * (1 - smooth(700, 1300, D.x - C2.x));
+      const [ex, ey] = quad(ctx, x, y, z, D.ph === 'dive' ? .5 : tilt, tone(.18 + .25 * look.mist), down, D.ph === 'lock' || D.ph === 'dive'), a = .6 * (1 - smooth(700, 1300, D.x - C2.x));
       if (D === FLD.atk && (D.swing || D.fall)) { const P = SNAG_PT(), px = X(P.x), py = Y(P.y);      // caught: from the spool up over the fork, then down to the field behind and along it
         ctx.save(); ctx.strokeStyle = lineCol(); ctx.globalAlpha = .6; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo((ex + px) / 2 + 6, Math.max(ey, py) + 10, px, py); ctx.stroke(); ctx.restore();
         fibreLaid(ctx, px, py, gy, -1, lineCol(), .6, 1.1); }
       else fibreLaid(ctx, ex, ey, gy, -1, lineCol(), a, Math.max(.8, 1.1 * z)); }
+    // the blasts: a soft white flash, then earth thrown up in soft dark clods of cloud that fall back, and smoke rising and spreading
+    for (const b of FLD.blasts) { const bx = X(b.x), by = Y(0), t = b.t;
+      if (t < 6) { ctx.fillStyle = css(LIGHT, .32 * (1 - t / 6)); ctx.fillRect(0, 0, VW, VH); }
+      const R = (i) => ((Math.sin(i * 12.9898 + b.x * .01) * 43758.5453) % 1 + 1) % 1;
+      for (let i = 0; i < 14; i++) { const sp = (R(i) - .5) * 2.4, up = 4 + 4 * R(i + 9), tt = Math.min(t, 90), px = bx + sp * tt * 1.6 * z, py = by - (up * tt - .1 * tt * tt) * z;
+        if (py > by + 4) continue; const r = (16 + 14 * R(i + 3) + tt * .6) * z, a = .85 * (1 - smooth(25, 100, t)), g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, css(mix(tone(.1), [80, 60, 40], .4), a)); g.addColorStop(.5, css(mix(tone(.12), [80, 60, 40], .3), a * .6)); g.addColorStop(1, css(tone(.2), 0)); ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); }
+      for (let i = 0; i < 8; i++) { const px = bx + (R(i + 20) - .5) * 60 * z + (i - 3.5) * t * .4 * z, py = by - (20 + i * 12 + t * (.7 + .3 * R(i + 30))) * z, r = (26 + t * .7 + 8 * i) * z, a = .6 * smooth(0, 8, t) * (1 - smooth(50, 150, t));
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, css(tone(.5 + .2 * look.mist), a)); g.addColorStop(1, css(tone(.55), 0)); ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); } }
+    // his three lights, steady at the top of the picture while the drones are about; one flies up and goes out at each blast beside him
+    const show = FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 400 && C2.x < FD_END + 150;
+    if (show || FLD.rs) { const sx = i => VW / 2 + (i - 1) * 24, sy = 24;
+      for (let i = 0; i < 3; i++) { const on = i < FLD.lives || (FLD.lost && i === FLD.lives);
+        if (on && !(FLD.lost && i === FLD.lives)) mote(ctx, sx(i), sy, 3, .95); else { ctx.strokeStyle = css(LIGHT, .35); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx(i), sy, 3.5, 0, 7); ctx.stroke(); } }
+      if (FLD.lost) { const u = smooth(0, 1, FLD.lost.t / 40), fx = lerp(X(FLD.lost.x), sx(FLD.lives), u), fy = lerp(Y(FLD.lost.y), sy, u) - 60 * Math.sin(Math.PI * u); mote(ctx, fx, fy, 3, 1 - smooth(.85, 1, u)); } }
+    // three out: the picture goes dark, and comes back with him at the last cover
+    if (FLD.rs) { const t = FLD.rs.t, a = t < 70 ? smooth(0, 60, t) : 1 - smooth(80, 140, t); ctx.fillStyle = css(DARK, a); ctx.fillRect(0, 0, VW, VH); }
   }
   function update() {
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
@@ -2158,5 +2201,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, fld: FLD && { atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { fld: () => FLD, diving: () => !!(FLD && FLD.pass && FLD.pass.ph === 'dive'), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();

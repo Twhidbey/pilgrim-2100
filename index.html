@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 281 · Dec 9 2026</div>
+  <div id="build">build 282 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2986,7 +2986,7 @@ document.addEventListener('pointerdown', e => {
     else if (!G.act) next();
     return;
   }
-  if (G.state === 'play') downs.set(e.pointerId, G.t);
+  if (G.state === 'play') { downs.set(e.pointerId, G.t); if (SL.on && SL.tapField) SL.tapField(); }      // build 281: a tap outside the picture also throws him flat in the drone fields
 });
 const lift = e => { if (e.type === 'blur') { downs.clear(); pushing = false; return; } downs.delete(e.pointerId); if (e.pointerId === pushId) pushing = false; };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift); addEventListener('blur', lift);
@@ -3834,8 +3834,8 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=22"></script>
-<script src="slough.js?v=96"></script>
+<script src="level1.js?v=23"></script>
+<script src="slough.js?v=97"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
