@@ -273,7 +273,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 327 · Dec 9 2026</div>
+  <div id="build">build 328 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1485,7 +1485,7 @@ function reset() {
     pli: null, obst: null, flare: 0, gloom: 0, gloomTo: 0, gateOpen: 0, act: null, actT: 0, ring: null, auto: null, finale: null, guard: 0, idle: 0, wins: 0,
     evanDone: !!TEST_X, evanGone: TEST_X ? 1 : 0, neigh: TEST_X > NEIGH_X + 300, gateSeen: false, walked: false, touched: false, leaving: false, fam: TEST_X > HOME_X ? 2 : 0, door: 0,      // build 13 (owner: "as far as we know pilgrim has no family, for now"): his door stays shut
     doorShut: false, roll: TEST_X ? { t: 999, x: 0, y: 0 } : null, runZone: !!TEST_X && TEST_X < RUN_END, outSaid: false, walled: TEST_X > WALLED_X, watched: TEST_X > WATCH_X, ears: TEST_X > HOME_X });
-  G.lf = null; G.sunUp = 0; G.waitFn = null; G.drone = null; G.wd = null; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
+  G.lf = null; G.sunUp = 0; G.waitFn = null; G.drone = null; G.wd = null; G.capGo = false; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
   G.through = false; G.homeTo = null; G.autoRun = 0; G.calm = 0; G.doorSaid = false; G.choiceKind = null; G.sawLight = !!TEST_X && TEST_X > EVAN_X; G.nchose = !!TEST_X && TEST_X > NEIGH_X + 300; G.alone = G.nchose;      /* build 254: a jump past the two men goes on alone, as a walk does since build 194 (the young man came along) */      /* build 161: a jump past the two men counts their choice made, so the tank comes */
   G.zoom = zoomFor(START_X);      // starting near the gate (?at=gate): already drawn back; at his door: drawn back a little (build 215)
   G.evan.pt = TEST_X ? 239 : 0; G.evan.go = false; G.turnWait = false; G.evan.st = EVS_META.frames * 100; downs.clear(); pushing = false; keys.r = keys.push = false;
@@ -1633,7 +1633,7 @@ function caption(arr) { for (const l of arr) G.capQ.push(l); }
 function hint(key, txt) { if (G.state !== 'play' || G.cap > 0 || G.capQ.length) return; G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
 function clearHint(key) { if (G.hint === key) { G.hint = null; dlg.className = ''; document.body.classList.remove('capped'); } }
 function capTick() {
-  if (G.state !== 'play' && G.state !== 'auto' && G.state !== 'end') return;
+  if (G.state !== 'play' && G.state !== 'auto' && G.state !== 'end' && !G.capGo) return;      /* build 328: G.capGo: the climb at the barricade runs in the 'wait' state, and the sentry's "Get down." lines waited in the queue until he was gone */
   if (G.state === 'end' && G.cap <= 0 && !G.capQ.length && !G.ended) { G.ended = true; document.getElementById('endc').className = 'card on'; }
   if (G.cap > 0 && --G.cap === 0 && !G.capQ.length) { dlg.className = ''; document.body.classList.remove('capped'); }
   if (G.cap > 0 && G.capQ.length && G.t > (G.capEnd || 0) + (window.CR && CR.on ? 105 : 12)) G.cap = 0;      // Level 5 (builds 458, 470): a second of quiet between the storyteller's lines      // build 106: the next words wait only for the voice, not for the last words to linger
@@ -1778,7 +1778,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 82;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 83;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -3893,7 +3893,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=28"></script>
+<script src="level1.js?v=29"></script>
 <script src="slough.js?v=102"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
