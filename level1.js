@@ -977,9 +977,9 @@ const WD_AT = GATE_STOP - 90, WD_V = 7,      /* build 262 (owner: "The drone fly
 function wallDroneTick() {
   if (!G.wd) { if (G.state !== 'play' || P.x < WD_AT || P.overFence || P.climb) return; const x0 = G.cam + VW / (G.zoom || 1) + 380; G.wd = { ph: 'in', t: 0, x: x0, y: -440, x0, y0: -440, vx: -WD_V, vy: .8, rot: -.3, w: 0, done: false }; }      /* (it starts well off the picture, so its whine is heard coming for a third of a second first) */
   const D = G.wd; if (D.ph === 'gone') return; D.t++;
-  if (D.ph === 'in') { D.x += D.vx; D.y += D.vy; droneSound(.26 * smooth(2400, 200, Math.abs(D.x - P.x)), 1.45);      /* build 269 (owner: "make drone much louder"): .26 (was .07), heard from further off */
+  if (D.ph === 'in') { quadFly(D, D.x - 200, D.y0 + (D.x0 - D.x) * .8 / WD_V, { vx: -WD_V, vmax: 8, kp: .05 }); if (!D.tr) D.tr = trailNew(...spoolAt(D, -1), -10, 1, WD_V); trailTick(D.tr, ...spoolAt(D, -1)); droneSound(.26 * smooth(2400, 200, Math.abs(D.x - P.x)), 1.45);      /* build 269 (owner: "make drone much louder"): .26 (was .07), heard from further off */
     if (D.x <= WD_HIT) { D.ph = 'fall'; D.t = 0; D.vx = 2.2; D.vy = -1.2; D.w = -.11;      /* stopped in the air: it comes down nearly where it was hit, behind the heap */ D.hx = D.x; D.hy = D.y; droneSound(0); if (DRONE_SND && AC) { const g = DRONE_SND.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(0, AC.currentTime); } farCrack(); } }
-  else if (D.ph === 'fall') { D.vy += .34; D.vx *= .992; D.x += D.vx; D.y += D.vy; D.rot += D.w;
+  else if (D.ph === 'fall') { trailTick(D.tr); D.vy += .34;      /* the hit parts its line (build 268: no line below the falling drone): what it laid sinks and fades */ D.vx *= .992; D.x += D.vx; D.y += D.vy; D.rot += D.w;
     if (D.y > -40 && !D.thud) { D.thud = true; farCrack(true); }      // down behind the heap: a soft far thud
     if (D.t > 150) { D.ph = 'gone'; D.done = true; }
     if (D.t > 75) D.done = true; }
@@ -1023,13 +1023,48 @@ function fpvDrone(c, x, y, k, rot, dir, col, o = {}) {
   c.restore();
   const lx = -15.5 * dir * k, ly = 7.3 * k, cs = Math.cos(rot), sn = Math.sin(rot); return [x + lx * cs - ly * sn, y + lx * sn + ly * cs];
 }
-// its line, laid out by the spool as it flies: from the rear cap it curves back and down to the ground behind it, and lies there along
-// the way it came (gy: the ground's screen height; back: -1 to the left, 1 to the right; a: its strength)
-function fibreLaid(c, ex, ey, gy, back, col, a, w = 1) {
-  const drop = Math.max(0, gy - ey), lx = ex + back * Math.max(30, drop * .85);
-  c.save(); c.globalAlpha *= a; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(ex, ey); c.bezierCurveTo(ex + back * drop * .12, ey + drop * .55, lx - back * drop * .25, gy, lx, gy);
-  for (let i = 1; i <= 12; i++) c.lineTo(lx + back * i * 260, gy + 1.2 * Math.sin(i * 2.3 + ex * .001)); c.stroke(); c.restore();
+// BUILD 287 (owner: "Drone flight looks fake and I'm not sure wire spools out like it should - can we find video or analyze physics").
+// HOW A QUADCOPTER FLIES: its four rotors push only along its own up axis, so to move it must LEAN: the lean is the push it needs
+// (to speed up or brake, to hold its height against gravity, to hold its speed against the air) turned into an angle. It brakes by
+// leaning back (nose up), dives nose down, and its body takes a moment to turn (it flies by the lean it HAS, not the one it wants).
+// Its rotors cannot push it DOWN: to dive it throttles back and falls, or (an attack run) pitches far over and drives forward and
+// down along its line, a little thrust holding the lean (o.lean, o.lift).
+// One tick: aim for a velocity toward the target, find the push for it, lean toward that push, then fly by the push at the lean it
+// really has, less the air's drag (part rotor drag, which grows with speed, part plain air, with its square), and a little gusty air.
+// It turns to face the way it flies (yaw), seen side on as a short narrowing. Units about 80 a metre, 60 ticks a second (g .22).
+const QG = .22, QD1 = .008, QD2 = .0004;
+function quadFly(D, tx, ty, o = {}) {
+  if (D.vx == null) D.vx = 0; if (D.vy == null) D.vy = 0; if (D.rot == null) D.rot = 0; if (D.sd == null) D.sd = (D.x * .013) % 6.28;
+  const vmax = o.vmax || 5, kp = o.kp || .035, kv = o.kv || .12, amax = o.amax || .3, drag = v => QD1 * v + QD2 * v * Math.abs(v);
+  let dvx = o.vx != null ? o.vx : (tx - D.x) * kp, dvy = (ty - D.y) * kp; const m = Math.hypot(dvx, dvy); if (m > vmax) { dvx *= vmax / m; dvy *= vmax / m; } if (o.down && D.y < ty - 60) dvy = Math.max(dvy, o.down);
+  let ax = (dvx - D.vx) * kv, ay = (dvy - D.vy) * kv; const am = Math.hypot(ax, ay); if (am > amax) { ax *= amax / am; ay *= amax / am; }
+  const Tx = ax + drag(D.vx), Ty = Math.min(-(o.lift || .02), ay - QG + drag(D.vy)), lim = o.lean || .8, want = Math.max(-lim, Math.min(lim, Math.atan2(Tx, -Ty)));      /* about 45 degrees at most */
+  D.rot += (want - D.rot) * (o.snap || .2); const T = Math.min(Math.hypot(Tx, Ty), -Ty / Math.cos(want), QG * 3);      // held at its lean limit, it never lifts more than it was asked to
+  const gu = .02 * Math.sin(G.t * .071 + D.sd) * Math.sin(G.t * .023 + 2 * D.sd), gv = .015 * Math.sin(G.t * .053 + 3 * D.sd);      // gusty air
+  D.vx += T * Math.sin(D.rot) - drag(D.vx) + gu; D.vy += -T * Math.cos(D.rot) + QG - drag(D.vy) + gv; D.x += D.vx; D.y += D.vy; if (o.floor != null && D.y > o.floor) { D.y = o.floor; D.vy = Math.min(0, D.vy); }
+  const f = D.vx > 1.2 ? 1 : D.vx < -1.2 ? -1 : (D.fd || o.face || 1); D.fd = f; if (D.yaw == null) D.yaw = f; D.yaw += Math.max(-.08, Math.min(.08, f - D.yaw));
 }
+const quadDir = D => { const y = D.yaw == null ? 1 : D.yaw; return (y < 0 ? -1 : 1) * Math.max(.18, Math.abs(y)); };      // its yaw as drawn: never thinner than a sliver
+// where the line leaves its spool's rear cap, in its own world units (fpvDrone's 'fly' picture at k 1)
+function spoolAt(D, dir) { const lx = -25.55 * dir, ly = 3.96, c = Math.cos(D.rot || 0), s = Math.sin(D.rot || 0); return [D.x + lx * c - ly * s, D.y + lx * s + ly * c]; }
+// THE FIBRE: such spools pay the glass out from inside a fixed canister with almost no pull, so the line leaves the drone nearly at
+// rest in the air where the drone just was, and sinks. A hair-thin line (a quarter of a millimetre, about a tenth of a gram a metre)
+// falls broadside at a metre or two a second, so it traces the drone's own path, lowest where it is oldest, a long slope back down
+// to the ground behind a fast drone, steeper behind a slow one, and lies along the way it came, draped over what it falls on.
+// A trail: points oldest first [x, y, vy, rest]; gy the ground's height (a number, or a function of x).
+const FIB_VT = 2, FIB_STEP = 10;
+function trailNew(ex, ey, gy, back, v) { const T = { p: [], gy }, g = x => typeof gy === 'function' ? gy(x) : gy;
+  for (let i = 90; i >= 1; i--) { const x = ex + back * i * 14, y = ey + FIB_VT * i * 14 / Math.max(1, v), gr = g(x); T.p.push(y >= gr ? [x, gr, 0, 1] : [x, y, FIB_VT, 0]); }
+  return T; }
+function trailTick(T, ex, ey) { if (!T) return; const P = T.p, g = x => typeof T.gy === 'function' ? T.gy(x) : T.gy;
+  if (ex != null) { const L = P[P.length - 1]; if (!L || Math.hypot(ex - L[0], ey - L[1]) > FIB_STEP) P.push([ex, ey, 0, 0]); }
+  for (const q of P) { if (q[3]) continue; q[2] = Math.min(FIB_VT, q[2] + .15); q[1] += q[2]; const gr = g(q[0]); if (q[1] >= gr) { q[1] = gr + .8 * Math.sin(q[0] * .07); q[3] = 1; } }
+  if (P.length > 420) P.splice(0, P.length - 420); }
+function trailPin(T, x, y) { if (T) T.p.push([x, y, 0, 2]); }      // caught on something (rest 2: it hangs there)
+function trailDraw(c, T, X, Y, ex, ey, col, a, w = 1) { if (!T || !T.p.length || a <= 0) return;
+  c.save(); c.globalAlpha *= a; c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); let on = false;
+  for (const q of T.p) { const x = X(q[0]), y = Y(q[1]); if (!on) { c.moveTo(x, y); on = true; } else c.lineTo(x, y); }
+  if (ex != null) c.lineTo(ex, ey); c.stroke(); c.restore(); }
 function drawWallDrone(cam) {
   const D = G.wd; if (!D || D.ph === 'gone') return;
   // build 265 (owner, asked "faint streaks?": "Yes, faint streaks"): so it reads as SHOT down, four faint streaks of light rise from
@@ -1043,7 +1078,7 @@ function drawWallDrone(cam) {
   const c = ctx, x = D.x - cam, y = GY + D.y, col = css(mix(layerCol(.92)[0], layerCol(.92)[1], warm(clamp(x / VW)))), fall = D.ph === 'fall', u = fall ? clamp(D.t / 110) : 0;
   if (x < -80 || x > VW + 200 || y > GY + 40) return;
   { const [ex, ey] = fpvDrone(c, x, y, 1, D.rot, -1, col, { still: fall, light: !fall && Math.sin(G.t * .35) > .2 });      // build 278: a real fibre-optic FPV drone, its line laid out behind it by its spool down to the ground beyond the heap (the heap, drawn after, hides where it lies)
-    fibreLaid(c, ex, ey, GY - 10, 1, col, .6 * (1 - u * u), 1.1); }
+    trailDraw(c, D.tr, q => q - cam, q => GY + q, fall ? null : ex, fall ? null : ey, col, .6 * (1 - u * u), 1.1); }      // build 287: the line it really laid, sinking behind it
   if (fall) { const k = clamp(D.t / 60), px = D.hx - cam, py = GY + D.hy;      // build 262: where it was hit, a soft grey puff that spreads and fades (no fire, no pieces; build 266: no smoke line, it read as a wire)
     c.save(); const rgb = col.match(/\d+(\.\d+)?/g).slice(0, 3).join(','); for (const [ox, oy, r0] of [[0, 0, 9], [-7, -3, 7], [6, -5, 8], [2, 5, 6], [-3, -9, 6]]) { const qx = px + ox * (1 + 2 * k), qy = py + oy * (1 + 2 * k) - 10 * k, rr = r0 * (1 + 2.5 * k), g = c.createRadialGradient(qx, qy, 0, qx, qy, rr); g.addColorStop(0, `rgba(${rgb},${(.32 * (1 - k)).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(qx - rr, qy - rr, 2 * rr, 2 * rr); }
     c.restore(); }      // build 266 (owner: "when drone falls there seems to be a wire going from it's shot location down ... this should be removed"): build 262's thin smoke line from the hit down to the falling drone read as a wire: gone (do not bring back); the puff stays

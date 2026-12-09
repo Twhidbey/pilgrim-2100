@@ -864,7 +864,7 @@ const SL = (() => {
   const FD_ATK = -4440, SNAG_X = -4130, FD_END = -1720;
   const COVERS = [{ x: -3880, w: 150, kind: 'tree', seed: 23, s: .62 }, { x: -3330, w: 190, kind: 'barn' }, { x: -2640, w: 700, kind: 'mech' }, { x: -1840, w: 150, kind: 'tree', seed: 41, s: .58 }];
   let FLD = null, SNAG = null, CTREES = {}, NMECH = null;
-  function fdReset() { FLD = { atk: null, pass: null, quiet: 0, started: false, caught: 0, duckTo: 0, pose: null, lock: false, hinted: 0, downed: null, lives: 3, restarts: 0, blasts: [], lost: null, rs: null, tapped: false, lastCover: null };
+  function fdReset() { FLD = { atk: null, pass: null, quiet: 0, started: false, caught: 0, duckTo: 0, pose: null, lock: false, hinted: 0, downed: null, lives: 3, restarts: 0, blasts: [], olds: [], lost: null, rs: null, tapped: false, lastCover: null };
     if (!SNAG && typeof oak === 'function') { SNAG = bakeTree(oak(29, false, 4), tone(.05), 1); for (const c of COVERS) if (c.kind === 'tree') CTREES[c.seed] = bakeTree(oak(c.seed, false, 4), tone(.06), 1); }
     if (!NMECH) { const im = new Image(); im.onload = () => {      // build 278: baked at three times the picture's size with its edge sharpened (drawn near and big it was soft); the reel taken off, the header arm left bare (filled solid it read as a flat hexagon; a ring read as a target, its spokes as a wheel or an X)
         const U = 3, c = mk(im.width * U, im.height * U), k = c.getContext('2d'); k.imageSmoothingEnabled = true; k.drawImage(im, 0, 0, c.width, c.height);
@@ -890,10 +890,13 @@ const SL = (() => {
     if (!F.atk && C2.x >= FD_ATK && ph === 'plain' && G.state === 'play') { F.atk = { t: 0, x: C2.x - 1100, y: -400, vx: 0, vy: 0, swing: null }; F.lock = true; G.state = 'auto'; clearHint('walk'); }
     const A = F.atk;
     if (A && !A.done) { A.t++; const t = A.t, hx = C2.x; if (t === 150) F.duckTo = 1;
-      if (t < 170) { const u = ease(clamp(t / 170)); A.x = lerp(hx - 1100, hx - 260, u); A.y = lerp(-400, -290, u); }
-      else if (t < 215) { const u = ease((t - 170) / 45); A.x = lerp(hx - 260, hx + 10, u); A.y = lerp(-290, -92, u * u); }
-      else if (t < 268) { const u = (t - 215) / 53, P = SNAG_PT(); A.x = lerp(hx + 10, P.x + 70, u); A.y = lerp(-92, -175, ease(u)) - 40 * Math.sin(Math.PI * u); }
-      else if (!A.swing && !A.fall) { const P = SNAG_PT(); A.swing = { a: .9, w: 0, L: 80 }; A.x = P.x + Math.sin(.9) * 80; A.y = P.y + Math.cos(.9) * 80; }
+      // build 287: flown by quadFly (level1.js) toward the same marks: it comes up behind him, dives, pulls up past the tree
+      if (t < 150) quadFly(A, hx - 260, -290, { vmax: 7, kp: .03 });
+      else if (t < 215) quadFly(A, hx + 10, -92, { vmax: 9, kp: .07, kv: .2, amax: .45, down: 7, floor: -40, lean: 1.15, lift: .09 });
+      else if (t < 268) { const P = SNAG_PT(); quadFly(A, P.x + 70, -175, { vmax: 7, kp: .05, kv: .18, amax: .4, floor: -40 }); }
+      else if (!A.swing && !A.fall) { const P = SNAG_PT(), dx = A.x - P.x, dy = A.y - P.y, L = clamp(Math.hypot(dx, dy), 60, 110), a = Math.atan2(dx, dy);      // its line catches in the fork: it swings from there on the line, from where it really was and with the speed it had
+        trailPin(A.tr, P.x, P.y); A.swing = { a, w: clamp((A.vx * Math.cos(a) - A.vy * Math.sin(a)) / L, -.08, .08), L }; A.x = P.x + Math.sin(a) * L; A.y = P.y + Math.cos(a) * L; }
+      if (!A.swing && !A.fall) { const [sx, sy] = spoolAt(A, quadDir(A)); if (!A.tr) A.tr = trailNew(sx, sy, -8, -1, 6); trailTick(A.tr, sx, sy); }
       if (A.swing) { const P = SNAG_PT(), S2 = A.swing; S2.w += -.0058 * Math.sin(S2.a) * 9.8 / 9.8 * 1.0 - S2.w * .012; S2.a += S2.w; A.x = P.x + Math.sin(S2.a) * S2.L; A.y = P.y + Math.cos(S2.a) * S2.L;
         if (t > 420) { A.fall = { vx: S2.w * S2.L * .6, vy: 0 }; A.swing = null; } }
       if (A.fall) { const G0 = bankY(A.x) - 4; A.fall.vy += .25; A.x += A.fall.vx; A.y += A.fall.vy; A.fall.vx *= .99;
@@ -901,6 +904,8 @@ const SL = (() => {
       if (A.rest > 40) { F.downed = { x: A.x, y: A.y }; A.done = true; }
       if (A.done || (A.rest || 0) > 0 && t > 560) {}
     }
+    if (A && (A.swing || A.fall || A.done)) trailTick(A.tr);      // its laid line still settling
+    for (const o of F.olds) { trailTick(o.tr); o.a -= .006; } F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
     if (F.atkUp && G.t >= F.atkUp && F.lock && !F.pass) { F.duckTo = 0; if (!F.pose) { F.lock = false; F.atkUp = -1; G.state = 'play'; G.calm = 0; } }
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
@@ -915,21 +920,26 @@ const SL = (() => {
     const LOCK = 80 + 25 * Math.min(2, F.restarts), PRE = 22 + 10 * Math.min(2, F.restarts), DIVE = 40;
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx - VW / 2 / cam.z - 260, y: -330, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Stop under the tree and let it pass.'); }      // the first: as he comes under the first tree
-      else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx - VW / 2 / cam.z - 700, y: -330, t: 0, ph: 'sweep' }; F.quiet = 0; } }
+      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx - VW / 2 / cam.z - 260, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Stop under the tree and let it pass.'); }      // the first: as he comes under the first tree
+      else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx - VW / 2 / cam.z - 700, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
     const Pz = F.pass;
     if (Pz) { Pz.t++;
-      if (Pz.ph === 'sweep') { Pz.x += 3.6; Pz.y = -330 + 12 * Math.sin(Pz.t / 40);
+      // build 287: every pass flown by quadFly: it cruises leaning into its speed, brakes nose up to hang over him, dives nose down
+      if (Pz.ph === 'sweep') quadFly(Pz, 0, -330, { vx: 6, vmax: 7 });
+      else if (Pz.ph === 'lock') quadFly(Pz, C2.x - 40, -230, { vmax: 6, kp: .05, kv: .14, amax: .2 });
+      else if (Pz.ph === 'wait') quadFly(Pz, C2.x - 60, -250, { vmax: 5, kp: .04 });
+      else if (Pz.ph === 'dive') quadFly(Pz, Pz.miss ? C2.x + 200 : C2.x + 75, -8, { vmax: 10, kp: .09, kv: .22, amax: .45, down: 6, lean: 1.15, lift: .09 });
+      { const [sx, sy] = spoolAt(Pz, quadDir(Pz)); if (!Pz.tr) Pz.tr = trailNew(sx, sy, -8, -1, 6); trailTick(Pz.tr, sx, sy); }
+      if (Pz.ph === 'sweep') {
         if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && !F.pose && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Swipe down as it dives, to drop flat.'); } }
-        if (Pz.x > C2.x + 1300) F.pass = null; }
-      else if (Pz.ph === 'lock') { const tx = C2.x - 40, ty = -230; Pz.x += (tx - Pz.x) * .06; Pz.y += (ty - Pz.y) * .06;
+        if (Pz.x > C2.x + 1300) { if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; } }
+      else if (Pz.ph === 'lock') {
         if (covered(C2.x)) { Pz.ph = 'sweep'; clearHint('dive'); }      // back under cover: it has lost him and flies on
         else if (F.pose) Pz.ph = 'wait';      // down too soon
         else if (Pz.t >= LOCK) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; } }
-      else if (Pz.ph === 'wait') { Pz.x += (C2.x - 60 - Pz.x) * .05; Pz.y += (-250 - Pz.y) * .05; if (!F.pose) { Pz.ph = 'lock'; Pz.t = 0; } }
-      else if (Pz.ph === 'dive') { const u = Pz.t / DIVE, miss = Pz.miss, tx = miss ? C2.x + 200 : C2.x + 75, ty = -8;
-        Pz.x = lerp(Pz.dx, tx, u); Pz.y = lerp(Pz.dy, ty, u * u);
-        if (Pz.t >= DIVE) { blast(Pz.x, miss); F.pass = null; F.quiet = 0;
+      else if (Pz.ph === 'wait') { if (!F.pose) { Pz.ph = 'lock'; Pz.t = 0; } }
+      else if (Pz.ph === 'dive') { const miss = Pz.miss;
+        if (Pz.y >= -24 || Pz.t >= DIVE + 30) { /* it reaches the ground (about DIVE ticks) */ blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
           if (!miss) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1; F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
       if (Pz && Pz.ph === 'lock' && Pz.t >= LOCK - PRE && F.tapped) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; }
       if (F.pass && F.pass.ph === 'dive' && F.tapped) F.pass.miss = true; }
@@ -966,27 +976,29 @@ const SL = (() => {
     const A = FLD.atk; if (!A || !A.done) return; const P = SNAG_PT();
     const [ex, ey] = quad(n, A.x, A.y - 4, .9, .5, tone(.1), true);
     n.save(); n.strokeStyle = lineCol(); n.globalAlpha = .6; n.lineWidth = 1.1; n.beginPath(); n.moveTo(ex, ey); n.quadraticCurveTo(lerp(P.x, ex, .5) + 8, lerp(P.y, ey, .6), P.x, P.y); n.stroke(); n.restore();
-    fibreLaid(n, P.x, P.y, -8, -1, lineCol(), .6, 1.1);
+    trailDraw(n, A.tr, q => q, q => q, null, null, lineCol(), .6, 1.1);      // build 287: the line it laid, back over the field the way it came
   }
   // a small quadcopter side on, in its own units (as in Level 1); lying (down) it rests tipped on the ground, rotors still
   // build 278 (owner, with a photograph: "drone should look more realistic"): the real fibre-optic FPV drone (fpvDrone in level1.js); returns where its line leaves the spool
-  const quad = (c, x, y, k, tilt, col, down, aim) => fpvDrone(c, x, y, k, tilt, 1, css(col), { still: down, light: !down && (aim || Math.sin(G.t / 9) > 0) });
+  const quad = (c, x, y, k, tilt, col, down, aim, dir = 1) => fpvDrone(c, x, y, k, tilt, dir, css(col), { still: down, light: !down && (aim || Math.sin(G.t / 9) > 0) });
   // the flying drones of the fields, over everything near (screen coordinates through X, Y)
   // build 277 (owner: "All drones should have cable"); build 278 (owner: "think about how drone flys while unspooling cable - ... it's not
   // suspending in air but getting laid out by drone's spool"): the line pays out of the spool's rear cap, curves back and down to the
-  // field just behind the road, and lies there along the way the drone came (fibreLaid in level1.js); it fades once the drone is far on
+  // field just behind the road, and lies there along the way the drone came (build 287: the line it really laid, trailNew/trailTick/trailDraw in level1.js); it fades once the drone is far on
   const lineCol = () => css(tone(.4 + .2 * look.mist));
   function drawFieldDrones(ctx, X, Y, z) {
     if (!FLD) return; const L = [], gy = Y(0) - 8 * z;
     if (FLD.atk && !FLD.atk.done) L.push([FLD.atk, !!(FLD.atk.fall && FLD.atk.rest)]);
     if (FLD.pass) L.push([FLD.pass, false]);
-    for (const [D, down] of L) { const bob = D.swing || D.fall ? 0 : Math.sin(G.t / 37) * 3, x = X(D.x), y = Y(D.y + bob);
-      if (x < -80 || x > VW + 80) continue; const tilt = D.swing ? D.swing.a * .6 : D.fall ? Math.min(1.2, (D.t || 0) * .01) : clamp(((D.vx ?? 3) * .02), -.25, .25);
-      const [ex, ey] = quad(ctx, x, y, z, D.ph === 'dive' ? .5 : tilt, tone(.18 + .25 * look.mist), down, D.ph === 'lock' || D.ph === 'dive'), a = .6 * (1 - smooth(700, 1300, D.x - C2.x));
-      if (D === FLD.atk && (D.swing || D.fall)) { const P = SNAG_PT(), px = X(P.x), py = Y(P.y);      // caught: from the spool up over the fork, then down to the field behind and along it
-        ctx.save(); ctx.strokeStyle = lineCol(); ctx.globalAlpha = .6; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo((ex + px) / 2 + 6, Math.max(ey, py) + 10, px, py); ctx.stroke(); ctx.restore();
-        fibreLaid(ctx, px, py, gy, -1, lineCol(), .6, 1.1); }
-      else fibreLaid(ctx, ex, ey, gy, -1, lineCol(), a, Math.max(.8, 1.1 * z)); }
+    for (const o of FLD.olds) trailDraw(ctx, o.tr, X, Y, null, null, lineCol(), o.a, Math.max(.8, 1.1 * z));
+    for (const [D, down] of L) { const x = X(D.x), y = Y(D.y), caught = D === FLD.atk && (D.swing || D.fall), a = .6 * (1 - smooth(700, 1300, D.x - C2.x));
+      if (caught) trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), .6, 1.1);
+      if (x < -80 || x > VW + 80) { if (!caught) trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * z)); continue; }
+      const tilt = D.swing ? D.swing.a * .6 : D.fall ? Math.min(1.2, (D.t || 0) * .01) : D.rot || 0;      // build 287: its lean is its flight (quadFly)
+      const [ex, ey] = quad(ctx, x, y, z, tilt, tone(.18 + .25 * look.mist), down, D.ph === 'lock' || D.ph === 'dive', caught ? 1 : quadDir(D));
+      if (caught) { const P = SNAG_PT(), px = X(P.x), py = Y(P.y);      // caught: from the spool up over the fork (the rest of its line hangs from there and lies back along its way)
+        ctx.save(); ctx.strokeStyle = lineCol(); ctx.globalAlpha = .6; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo((ex + px) / 2 + 6, Math.max(ey, py) + 10, px, py); ctx.stroke(); ctx.restore(); }
+      else trailDraw(ctx, D.tr, X, Y, ex, ey, lineCol(), a, Math.max(.8, 1.1 * z)); }
     // the blasts: a soft white flash, then earth thrown up in soft dark clods of cloud that fall back, and smoke rising and spreading
     for (const b of FLD.blasts) { const bx = X(b.x), by = Y(0), t = b.t;
       if (t < 6) { ctx.fillStyle = css(LIGHT, .32 * (1 - t / 6)); ctx.fillRect(0, 0, VW, VH); }
@@ -1243,8 +1255,10 @@ const SL = (() => {
       if (D.ph === 'come') { tx = C2.x - lerp(900, 560, smooth(0, 220, D.t)); ty = -360; }
       else if (D.ph === 'chase') { if (ph !== 'plain') { D.ph = 'leave'; D.t = 0; } tx = C2.x - lerp(900, 120, smooth(0, 150, D.t)); ty = lerp(-340, -170, smooth(60, 150, D.t)); }      // build 143 (owner): higher (was -260, over the posts -205)
       else if (D.ph === 'over') { const u = smooth(HOME0 - 30, FALL_X, C2.x); tx = C2.x + lerp(-560, road === 'posts' ? 10 : -240, u); ty = lerp(-360, road === 'posts' ? -330 : -350, u); }
-      if (D.ph === 'leave') { D.vx = Math.min(6, (D.vx > 0 ? D.vx : 1) + .05); D.x += D.vx; D.y -= .8; if (D.t > 320) drone = null; }
-      else { const ox = D.x; D.x += (tx - D.x) * .06; D.y += (ty - D.y) * .05; D.vx = D.x - ox; }
+      if (D.ph === 'leave') { quadFly(D, 0, D.y - 60, { vx: 6, vmax: 7 }); }      // build 287: flown by quadFly (level1.js)
+      else quadFly(D, tx, ty, { vmax: 7, kp: .045 });
+      { const [sx, sy] = spoolAt(D, quadDir(D)); if (!D.tr) D.tr = trailNew(sx, sy, -8, -1, 6); trailTick(D.tr, sx, sy); }
+      if (D.ph === 'leave' && D.t > 320) drone = null;
       if (typeof droneSound === 'function') { const near = drone ? 1 - smooth(150, 1100, Math.abs(drone.x - C2.x)) : 0; droneSound(drone ? .025 + .11 * near : 0, 1 + Math.min(.25, Math.abs(D.vx || 0) * .03)); } }
     // --- Pliable ---
     if (pli) {
@@ -1714,9 +1728,10 @@ const SL = (() => {
     ctx.drawImage(nearC, 0, 0, VW, VH);
     if (ph === 'plain') drawFieldDrones(ctx, X, Y, z);
     // BUILD 98: the drone over the fields (a small quadcopter side on, as in Level 1), in the dark tone of the near things
-    if (drone) { const D = drone, bob = Math.sin(G.t / 37) * 3 + Math.sin(G.t / 13), x = X(D.x), y = Y(D.y + bob), k = z;
-      if (x > -60 && x < VW + 60) { const back = D.ph === 'leave' || D.vx >= -.3 ? -1 : 1, [ex, ey] = fpvDrone(ctx, x, y, k, clamp(D.vx * .02, -.22, .22) + Math.sin(G.t / 29) * .02, -back, css(tone(.18 + .25 * look.mist)), { light: Math.sin(G.t / 9) > 0 });      // build 278: the real drone, its line laid out behind it
-        fibreLaid(ctx, ex, ey, Y(0) - 8 * k, back, lineCol(), .6, Math.max(.8, 1.1 * k)); } }
+    if (drone) { const D = drone, x = X(D.x), y = Y(D.y), k = z, a = .6 * (D.ph === 'leave' ? 1 - smooth(200, 320, D.t) : 1);
+      if (x > -60 && x < VW + 60) { const [ex, ey] = fpvDrone(ctx, x, y, k, D.rot || 0, quadDir(D), css(tone(.18 + .25 * look.mist)), { light: Math.sin(G.t / 9) > 0 });      // build 287: its lean is its flight; its line the one it laid
+        trailDraw(ctx, D.tr, X, Y, ex, ey, lineCol(), a, Math.max(.8, 1.1 * k)); }
+      else trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * k)); }
     // --- the mirror: the near picture upside down under the water line, in thin strips that wander more the nearer they are ---
     const wx0 = Math.max(0, X(WATER_L));
     if (wx0 < VW) {
