@@ -894,9 +894,10 @@ function drawPort(cam) {
   }
   if (!(G.tank && G.tank.go && !G.tank.gone && !G.tank.road)) laneFence(cam);      // build 160: while the tank rolls along the lane, after it (drawTank)
 }
+const FENCE_LEFT = 700;      // build 285 (owner: "Can you make start of fence extend to building"): the lane fence begins 700 further left (was at PORT_A), so it runs on to the last brick building
 function laneFence(cam) {      // build 160: the fence along the lane, its own function so the tank can pass behind it
   // the fence along the lane (p .88): posts, a top rail, the mesh as a faint veil
-  const c = ctx; { const p = .88, base = HORIZON + 140 * p, k = p, h = 120 * k, a0 = PORT_A, a1 = PORT_B - 260;
+  const c = ctx; { const p = .88, base = HORIZON + 140 * p, k = p, h = 120 * k, a0 = PORT_A - FENCE_LEFT, a1 = PORT_B - 260;
     const x0 = lineUp(a0, p) - cam * p, x1 = lineUp(a1, p) - cam * p; if (x1 > -10 && x0 < VW + 10) {
       const col = portCol(.82, VW / 2, 0), xs = Math.max(-10, x0), xe = Math.min(VW + 10, x1);
       const g = c.createLinearGradient(x0, 0, x0 + 260, 0); g.addColorStop(0, css(col, 0)); g.addColorStop(1, css(col, .16)); c.fillStyle = g; c.fillRect(xs, base - h, xe - xs, h);      // the mesh
