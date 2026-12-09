@@ -298,12 +298,11 @@ const L3 = (() => {
     q.globalCompositeOperation = 'source-atop'; q.fillStyle = col; q.globalAlpha = fade; q.fillRect(0, 0, o.width, o.height);
     const fxs = (mirror ? bw - fx : fx) * sx; c.drawImage(o, x - fxs, ry - dh + 3 * sx, dw, dh);
   }
-  // the hillside's colour key (owner: "now that we are up close on hillside i don't think the light pink works"; two agents' proposals, Dec 9):
-  // A "ash and char" (after Friedrich: black trunks on pale warm ash, the mauve dusk kept for the sky); B the same with the rose taken out of the sky too
-  const PAL_A = { ground: ['#bab1ac', '#a69b95', '#8a7d76'], trunk: ['#6c6264', '#3b3235', '#1d1719'], haze: [198, 189, 184, .45], slate: 'rgba(122,114,124,.42)', sky: 0, cut: 'rgba(124,86,65,.75)', road: ['#a39a94', '#857b76'], below: '#3f3836', bits: [60, 52, 52] };
-  const PAL_B = { ground: ['#b0a69e', '#a1968e', '#6f5646'], trunk: ['#8f8883', '#514947', '#231e1e'], haze: [189, 179, 170, .55], slate: 'rgba(110,104,100,.5)', sky: .45, cut: 'rgba(111,86,70,.85)', road: ['#9c938c', '#7d746e'], below: '#38312f', bits: [58, 50, 48] };
-  const PAL_0 = { ground: ['#8e767c', '#75606a', '#5c4950'], trunk: ['#9e888e', '#6a585e', '#36282e'], haze: [190, 164, 162, .34], slate: 'rgba(0,0,0,0)', sky: 0, cut: 'rgba(110,90,94,.55)', road: ['#a59190', '#857172'], below: '#4a3c42', bits: [62, 49, 55] };      // the live colours (build 320), until the owner chooses
-  const PD = () => { const k = typeof window !== 'undefined' && window.L3_PAL; return k === 'A' ? PAL_A : k === 'B' ? PAL_B : PAL_0; };
+  // the hillside's colour key (owner: "now that we are up close on hillside i don't think the light pink works"; two agents' proposals; the owner chose B,
+  // "go with B, tint him grey and soften the rust"): pale warm ash, charred trunks, a smoke-grey haze, the rose taken out of the sky too, browner burned
+  // soil low down, cooler slate foothills, one soft rust band where the road is cut; the far light's gold the only warm-bright thing
+  const PAL_B = { ground: ['#b0a69e', '#a1968e', '#6f5646'], trunk: ['#8f8883', '#514947', '#231e1e'], haze: [189, 179, 170, .55], slate: 'rgba(110,104,100,.5)', sky: .45, cut: 'rgba(111,92,82,.45)', road: ['#9c938c', '#7d746e'], below: '#38312f', bits: [58, 50, 48] };
+  const PD = () => PAL_B;
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const ramp = (hs, t) => { const k = clamp(t) * (hs.length - 1), i = Math.min(hs.length - 2, Math.floor(k)), f = k - i, a = hexRgb(hs[i]), b = hexRgb(hs[i + 1]); return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',')})`; };
   function paintDown(part, W) {
@@ -476,10 +475,10 @@ const L3 = (() => {
   let bikesAsked = false;
   function loadBikes() { if (bikesAsked) return; bikesAsked = true; pics(); for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
   const bikesIn = () => BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready;
-  const BTINT = {};
+  const BTINT = {}, RIDE_TINT = '#6c6966';      // on the ride he and the bicycle are toned a neutral grey, to sit in the ash (owner: "tint him grey")
   function bikeTint(k) { const im = pics()[k]; if (!im.complete || !im.naturalWidth) return null; if (BTINT[k]) return BTINT[k];
     const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d'); q.drawImage(im, 0, 0);
-    q.globalCompositeOperation = 'multiply'; q.fillStyle = '#6f5f68'; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); return BTINT[k] = o; }
+    q.globalCompositeOperation = 'multiply'; q.fillStyle = RIDE_TINT; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); return BTINT[k] = o; }
   // the track: two forks, each a smooth pale line that looks quicker (loose ash hides on it) beside the old road's stones
   const FORKS = [{ x: 1700, len: 950, ash: 640 }, { x: 3700, len: 950, ash: 600, last: 1 }], PUSH_X = 5350, RIDE_END = 6150, RIDE_FROM = 260;
   const ROUGH = [[700, 1050], ...FORKS.map(F => [F.x, F.x + F.len]), [2950, 3250], [4700, 5000]];
@@ -509,7 +508,7 @@ const L3 = (() => {
   function enterRide() {
     loadBikes(); setPlace('down', RIDE_FROM); ph = 'ride'; G.state = 'wait';
     Object.assign(R, { camY: gAt(RIDE_FROM), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 300, tick: 0 });
-    ash.k = .55; heavyK = 1;
+    ash.k = .55; heavyK = 1; FIG_TINT = hex(RIDE_TINT);
     clipTo('mount', 0, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; play(); hint('l3', 'Hold to ride. Let go to slow down.'); });
   }
   function puff(x, y, n, big) { for (let i = 0; i < n; i++) R.puffs.push({ x: x + (Math.random() - .5) * 40 * big, y: y - Math.random() * 10, r: (8 + Math.random() * 14) * big, vx: (Math.random() - .3) * .6, vy: -.15 - Math.random() * .3, a: .5, t: 0 }); }
@@ -566,7 +565,7 @@ const L3 = (() => {
       if (want || (R.pf > 0 && R.pf < 33) || !rest) { if (want) clearHint('l3'); const pf = R.pf; R.pf += .2; if (R.pf >= 53) R.pf -= 20;
         if (pf >= 20) { const dx = .2 * 9.5 * CHR_K; P.x += dx; R.spin += dx / (BIKE.tyre * BK); } }
       if (P.x >= RIDE_END && G.state === 'play') { R.mode = 'top'; G.state = 'wait';      // the road: he leaves the bicycle and walks on east
-        veil(() => { setPlace('road', BACK_X); phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; ash.k = .3; heavyK = 1; ph = 'back'; play(); }, 700, 600); } }
+        veil(() => { setPlace('road', BACK_X); FIG_TINT = hex('#6f5f68'); phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; ash.k = .3; heavyK = 1; ph = 'back'; play(); }, 700, 600); } }      // back on the road: the road's dusk light on him again
     rideTick(want);
   }
   function drawRide(c) {
