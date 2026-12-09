@@ -996,9 +996,9 @@ function drawWallDrone(cam) {
   c.beginPath(); c.arc(-7, 6, 3.4, 0, 7); c.fill(); c.fillRect(8, -1, 9, 5);      // its camera forward (it flies left), the fibre's spool at its tail
   if (!fall && Math.sin(G.t * .35) > .2) { c.fillStyle = 'rgba(255,70,50,.95)'; c.beginPath(); c.arc(0, 4.5, 1.7, 0, 7); c.fill(); c.fillStyle = 'rgba(255,70,50,.25)'; c.beginPath(); c.arc(0, 4.5, 5, 0, 7); c.fill(); }      // build 262: a small red light blinking under it, so it reads as a machine; it goes out when hit
   c.restore();
-  if (fall) { const k = clamp(D.t / 60), px = D.hx - cam, py = GY + D.hy;      // build 262: where it was hit, a soft grey puff that spreads and fades, and a thin smoke line behind it as it falls (no fire, no pieces)
+  if (fall) { const k = clamp(D.t / 60), px = D.hx - cam, py = GY + D.hy;      // build 262: where it was hit, a soft grey puff that spreads and fades (no fire, no pieces; build 266: no smoke line, it read as a wire)
     c.save(); const rgb = col.match(/\d+(\.\d+)?/g).slice(0, 3).join(','); for (const [ox, oy, r0] of [[0, 0, 9], [-7, -3, 7], [6, -5, 8], [2, 5, 6], [-3, -9, 6]]) { const qx = px + ox * (1 + 2 * k), qy = py + oy * (1 + 2 * k) - 10 * k, rr = r0 * (1 + 2.5 * k), g = c.createRadialGradient(qx, qy, 0, qx, qy, rr); g.addColorStop(0, `rgba(${rgb},${(.32 * (1 - k)).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(qx - rr, qy - rr, 2 * rr, 2 * rr); }
-    c.globalAlpha = .35 * (1 - clamp(D.t / 120)); c.strokeStyle = col; c.lineWidth = 2.2; c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo((px + x) / 2 - 6, (py + y) / 2 - 10, x, y); c.stroke(); c.restore(); }
+    c.restore(); }      // build 266 (owner: "when drone falls there seems to be a wire going from it's shot location down ... this should be removed"): build 262's thin smoke line from the hit down to the falling drone read as a wire: gone (do not bring back); the puff stays
 }
 // THE TANK (build 52; owner, with pictures of a modern main battle tank side on: "then a rumbling tank (see pics and scale)"). One painted
 // picture (sources/tank: gen-tank.py, cut-tank.py; assets/tank.webp), no markings, gun level, toned to its level like the port: on its own
@@ -1268,8 +1268,14 @@ function drumPair(cam) {
 // ring and uneven rays, one hand, never a symbol drawn large (it is a hand's width on a 10 m machine). Drawn in the tank's own
 // picture units, so it rides and nods with the hull (a sun reads the same mirrored).
 function tankChalk(T, cx, cy, K) {
-  const a = T.chalk != null ? .03 + .39 * smooth(0, 70, G.t - T.chalk) : .03, r = 38 * K, c = ctx; if (a < .01) return;
-  c.save(); c.strokeStyle = `rgba(240,234,210,${a.toFixed(3)})`; c.lineCap = 'round'; c.lineWidth = Math.max(.8, 5 * K);
+  // build 266 (owner: "can we have sun there before we click just dark and faded and then it lights up"): before the touch it is
+  // there, dark and faded (old chalk gone grey with grime); a touch lights it: it turns pale gold and a soft warm glow comes up
+  // round it and settles
+  const u = T.chalk != null ? smooth(0, 60, G.t - T.chalk) : 0, r = 38 * K, c = ctx;
+  if (u > 0) { const gl = u * (.5 + .5 * (1 - smooth(60, 200, G.t - T.chalk))), R = r * 3.2, g = c.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, `rgba(255,214,150,${(.32 * gl).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.save(); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill(); c.restore(); }      /* a round fill, laid on normally (a square fill in 'screen' showed its box) */
+  const col = [lerp(34, 252, u), lerp(36, 232, u), lerp(42, 188, u)], a = lerp(.4, .7, u);
+  c.save(); c.strokeStyle = `rgba(${col.map(Math.round).join(',')},${a.toFixed(3)})`; c.lineCap = 'round'; c.lineWidth = Math.max(.8, 5 * K);
   c.beginPath(); for (let i = 0; i <= 26; i++) { const t = i / 26 * 6.5, rr = r * (1 + .07 * Math.sin(t * 3 + 1) + .04 * Math.sin(t * 7)); i ? c.lineTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t) * .96) : c.moveTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t)); } c.stroke();      // the ring, drawn round once and a little past where it began
   c.beginPath(); for (let i = 0; i < 9; i++) { const t = i / 9 * 6.283 + .2 + .12 * Math.sin(i * 2.3), l0 = r * 1.3, l1 = r * (1.75 + .3 * Math.sin(i * 1.7)); c.moveTo(cx + l0 * Math.cos(t), cy + l0 * Math.sin(t)); c.lineTo(cx + l1 * Math.cos(t + .05), cy + l1 * Math.sin(t + .05)); } c.stroke();      // nine uneven rays
   c.globalAlpha = .6; c.beginPath(); c.arc(cx - r * .32, cy - r * .18, r * .08, 0, 7); c.arc(cx + r * .32, cy - r * .18, r * .08, 0, 7); c.stroke(); c.beginPath(); c.arc(cx, cy + r * .05, r * .42, .5, 2.64); c.stroke();      // and, as children do, a face
