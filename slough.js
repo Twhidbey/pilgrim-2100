@@ -264,6 +264,10 @@ const SL = (() => {
   // us, a little more than half under) and a plastic feed drum lying on its side, riding low, no steel hoops. The upright steel
   // oil drums of build 60 are gone: do not bring back. [x, parallax, kind ('b' bale, 'f' feed drum), tilt, how far sunk, seed]
   const OILD = [[-760, .66, 'b', .05, 84, 1], [-400, .75, 'f', -.05, 24, 2], [-318, .73, 'b', -.07, 92, 3]];
+  // AN EASTER EGG (build 284, owner: "Easter egg -When you click on bobbing things they sink"): a touch on a bale or the drum sends it
+  // down: it tips a little and sinks under gravity (slow at first, faster as it fills), with a soft plop, rings spreading on the water
+  // and a few bubbles coming up after it; it stays down. SUNK: the touch's time for each piece; FLOT_HIT: where each is on the screen.
+  let SUNK = {}, FLOT_HIT = [];
   // one piece in its own units (about 98 to the metre), standing on 0, drawn in its tone col
   function flotsam(c, kind, seed, col) {
     const dk = css(mix(col, [10, 12, 16], .35)), lt = mix(col, LIGHT, .3);
@@ -632,7 +636,7 @@ const SL = (() => {
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
     alone = true;      // build 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle ... that simplifies level two"): he always leaves at the barricade, so Level 2 is always the traveler alone (the young man's Level 2 code is kept, unused)
     pli = alone ? null : { x: START - 80, y: 0, face: 1, anim: 0, alpha: 1, sink: 0, mode: 'follow', px: START - 80, stop: { t: 50, x0: START - 80 - 72.5 * CHR_K, cx: START } };      // he starts standing (his stop video's breathing part)      // he starts standing (his stop video's breathing part)
-    prints = []; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; fdReset(); C2.run = false; drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0;
+    prints = []; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0;
     motes = [...Array(LAST.length)].map((_, i) => ({ ox: -30 - Math.random() * 50, oy: -112 - Math.random() * 40, x: START, y: -150, tw: Math.random() * 6, i }));
     // BUILD 98, THE DROWNED ROAD (scene 2): a line of leaning marker posts runs along the road from the plain, down into the
     // flood and on out across it to the far bank, showing where the road still is, under the water. The steps are the posts:
@@ -833,6 +837,7 @@ const SL = (() => {
   const helpSaid = () => !(SPK && SPK.who === H && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2) && G.t - (C2.handT || 0) > 40;
   const handReady = () => !!(mv && mv.t >= (NEWR() ? KNEEL_REACH - 6 : 150) && C2.handGo && helpSaid() && !C2.reachGo && !lift);
   function touch(sx, sy) {
+    for (const f of FLOT_HIT) if (Math.hypot(sx - f.x, sy - f.y) < f.r) { SUNK[f.i] = G.t; if (audio() && !(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .3))) sfxS.wade(); return; }      // build 284: the easter egg (see SUNK)
     const wx = (sx - VW / 2) / cam.z + cam.cx, wy = (sy - cam.wl) / cam.z;
     if (G.act === 'hand') { const [hx, hy] = handPt(); if (handReady() && Math.hypot(wx - hx, wy - hy) * cam.z < 120) grip(); else G.actT = Math.max(G.actT, 60); return; }
     if (wy > 0 && wx > WATER_L) { rings.push({ x: wx, y: Math.max(0, wy), t: 0, k: .7 }); if (!(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .35))) sfxS.wade(); }
@@ -1514,15 +1519,27 @@ const SL = (() => {
     // the flotsam (OILD, see flotsam()): far off behind him, each riding at its own depth in the flood (the rows' rule: parallax
     // p = .3 + .7 q, q down from the horizon), one tone by depth, drifting on the current, bobbing and rocking a little; a soft
     // band of water lies along its waterline so it sits in the flood and never floats on top of it. (Build 60's steel drums are gone.)
-    { const aD = inV(.7, 1); if (aD > .01) for (const d of OILD) {
+    FLOT_HIT = [];
+    { const aD = inV(.7, 1); if (aD > .01) OILD.forEach((d, i) => {
         const [x0d, p, kind, tilt, sink, sd] = d, x = x0d - drift * (kind === 'b' ? .75 : 1.05), q = (p - .3) / .7, s = z * p * .72, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * q;
-        if (gx < -100 || gx > VW + 100) continue;
-        const col = tone(.7 - .4 * p), wat = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), w = kind === 'b' ? 76 : 50;
-        ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-110 * s, -160 * s, 220 * s, 160 * s); ctx.clip();
-        const bob = drift > 0 ? Math.sin(G.t * .012 + x0d) : 0;
-        ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob); ctx.rotate(tilt + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0)); flotsam(ctx, kind, sd, col); ctx.restore(); ctx.restore();
-        ctx.save(); ctx.globalAlpha = aD; ctx.fillStyle = css(wat); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, w * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
-      } }
+        if (gx < -100 || gx > VW + 100) return;
+        const col = tone(.7 - .4 * p), wat = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), w = kind === 'b' ? 76 : 50, h = kind === 'b' ? 144 : 58;
+        const st = SUNK[i] != null ? G.t - SUNK[i] : -1, down = st < 0 ? 0 : Math.min(h + 10, .5 * .011 * st * st + .12 * st), gone = down >= h + 10;      // its own units: under gravity, slowly at first
+        if (st < 0) FLOT_HIT.push({ i, x: gx, y: gy - .3 * (h - sink) * s, r: Math.max(24, w * s * 1.2) });
+        if (!gone) {
+          ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-110 * s, -160 * s, 220 * s, 160 * s); ctx.clip();
+          const bob = drift > 0 && st < 0 ? Math.sin(G.t * .012 + x0d) : 0, tip = st < 0 ? 0 : (kind === 'b' ? .25 : -.35) * smooth(0, 90, st);
+          ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob + down); ctx.rotate(tilt + tip + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0)); flotsam(ctx, kind, sd, col); ctx.restore(); ctx.restore();
+          ctx.save(); ctx.globalAlpha = aD * (1 - smooth(h * .6, h + 10, down)); ctx.fillStyle = css(wat); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, w * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        if (st >= 0 && st < 420) {      // rings spreading on the water, flat (seen edge-on), and bubbles coming up after it
+          ctx.save(); ctx.globalAlpha = aD; ctx.strokeStyle = css(mix(wat, LIGHT, .55)); ctx.lineWidth = Math.max(.6, 2 * s);
+          for (const t0 of [0, 40, 90]) { const u = (st - t0) / 330; if (u <= 0 || u >= 1) continue; ctx.globalAlpha = aD * .55 * (1 - u); ctx.beginPath(); ctx.ellipse(gx, gy, (w + 260 * u) * s, (4 + 14 * u) * s, 0, 0, Math.PI * 2); ctx.stroke(); }
+          ctx.fillStyle = css(mix(wat, LIGHT, .6));
+          for (let k = 0; k < 7; k++) { const t0 = 20 + k * 38 + (k * 17 % 23), u = (st - t0) / 50; if (u <= 0 || u >= 1) continue;
+            ctx.globalAlpha = aD * .7 * Math.sin(Math.PI * u); ctx.beginPath(); ctx.arc(gx + ((k * 37) % 50 - 25) * s, gy - 2 * s - u * 6 * s, (2.5 + k % 3) * s, 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore(); }
+      }); }
     // the shrubs in the swamp and the fibre caught on them (SHRUBS, see build()); they come in with the mire's things, each
     // standing in the mire's rows at its own depth as the drums do, its foot sunk a little
     { const dk = inV(.55, .95); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
@@ -2205,5 +2222,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { fld: () => FLD, diving: () => !!(FLD && FLD.pass && FLD.pass.ph === 'dive'), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && FLD.pass && FLD.pass.ph === 'dive'), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();
