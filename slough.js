@@ -258,37 +258,28 @@ const SL = (() => {
       MECHS.push({ x: m[1], p: m[2], s: m[3], tn: m[4], b: { c, k: im.height / 560, x0: -530, y0: -556 } }); MECHS.sort((u, v) => u.p - v.p); }; im.src = 'assets/' + m[0] + '.webp?v=11'; }); }
   // build 9: a diffuse mist of its own (soft blobs, wrapping sideways), laid over the feet of the far things
   let FARMIST = null;
-  // build 60: old oil drums in the mire: [x, parallax, kind ('u' upright, 'l' lying on its side), tilt, how far sunk, dented]
-  const OILD = [[-760, .66, 'u', -.1, 36, 1], [-380, .75, 'u', .14, 30, 0], [-337, .75, 'l', -.06, 36, 0]];
-  // one drum in its own units (88 tall, 58 across, base at 0): the body, two rolling hoops standing a little proud, the rim
-  function oilDrum(c, kind, dent, col) {
-    // one outline each (separate pieces left seams), the hoops standing proud of it
-    c.fillStyle = css(col); c.beginPath();
-    if (kind === 'l') {      // on its side: the axis across the picture, rounded ends, the hoops as bumps on its top
-      const top = [[-44, -58], [-19, -58], [-17, -59.3], [-13, -59.3], [-11, -58], [11, -58], [13, -59.3], [17, -59.3], [19, -58], [44, -58]];      // low wide hoops (tall narrow ones read as chimneys)
-      c.moveTo(-44, 0); for (const [x, y] of top) c.lineTo(x, y);
-      c.ellipse(44, -29, 6, 29, 0, -Math.PI / 2, Math.PI / 2); c.lineTo(-44, 0); c.ellipse(-44, -29, 4, 29, 0, Math.PI / 2, Math.PI * 1.5);
-      c.fill(); drumShade(c, col, true); return;
-    }
-    const side = [[29, 0], [29, -26], [31.5, -27], [31.5, -31], [29, -32], [29, -55], [31.5, -56], [31.5, -60], [29, -61], [29.6, -86]];
-    c.moveTo(-29, 0); for (const [x, y] of side) c.lineTo(-x, y);
-    if (dent) { c.lineTo(-12, -87); c.lineTo(-3, -81); c.lineTo(8, -88.4); }
-    c.ellipse(0, -86, 29.6, 2.6, 0, dent ? Math.PI * 2 - Math.acos(8 / 29.6) : Math.PI, Math.PI * 2);      // with a dent the rim starts past it (from the left it crossed itself and left a pale notch)
-    for (const [x, y] of side.slice().reverse()) c.lineTo(x, y);
-    c.closePath(); c.fill(); drumShade(c, col, false, dent);
-  }
-  // build 265 (owner: "Yes go ahead with all of it", of the drums reading as grey boxes): round shading inside the outline, so each reads as a
-  // steel drum: the body shaded as a cylinder (a soft pale band where the light catches it), its two hoops as dark ridges, its rim a pale
-  // ring (upright) or its end a pale disc (on its side); all in its own tone, held back, so it stays a quiet far shape
-  function drumShade(c, col, lying, dent) {
+  // FLOTSAM IN THE FLOOD (build 281, owner: "The water in flood would be pretty deep so upright barrels aren't making a lot of sense -
+  // also we should make sure everything fits with farming theme- are these oils style barrels appropriate?", then "Yes make swap"):
+  // what a valley farm flood really carries off, all floating low: two round hay bales (about 1.5 m across, their round face toward
+  // us, a little more than half under) and a plastic feed drum lying on its side, riding low, no steel hoops. The upright steel
+  // oil drums of build 60 are gone: do not bring back. [x, parallax, kind ('b' bale, 'f' feed drum), tilt, how far sunk, seed]
+  const OILD = [[-760, .66, 'b', .05, 84, 1], [-400, .75, 'f', -.05, 24, 2], [-318, .73, 'b', -.07, 92, 3]];
+  // one piece in its own units (about 98 to the metre), standing on 0, drawn in its tone col
+  function flotsam(c, kind, seed, col) {
     const dk = css(mix(col, [10, 12, 16], .35)), lt = mix(col, LIGHT, .3);
-    c.save(); c.clip();
-    const g = lying ? c.createLinearGradient(0, -60, 0, 0) : c.createLinearGradient(-30, 0, 30, 0);
-    g.addColorStop(0, 'rgba(0,0,0,.25)'); g.addColorStop(.32, css(lt, .5)); g.addColorStop(.5, css(lt, .18)); g.addColorStop(1, 'rgba(0,0,0,.32)');
-    c.fillStyle = g; c.fillRect(-60, -100, 120, 110);
-    c.fillStyle = dk;
-    if (lying) { for (const x of [-15, 15]) c.fillRect(x - 1.6, -60, 3.2, 62); c.fillStyle = css(lt, .55); c.beginPath(); c.ellipse(44, -29, 5, 26, 0, 0, Math.PI * 2); c.fill(); }
-    else { for (const y of [-29, -58]) c.fillRect(-34, y - 1.8, 68, 3.6); if (!dent) { c.strokeStyle = css(lt, .7); c.lineWidth = 2.4; c.beginPath(); c.ellipse(0, -85, 27, 4.2, 0, Math.PI, Math.PI * 2); c.stroke(); } }
+    c.fillStyle = css(col);
+    if (kind === 'b') {      // a round bale, its face: a slightly ragged circle, the rolled layers as faint rings, a pale catch of light on its top
+      const R = 72, cy = -R; c.beginPath();
+      for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, r = R * (1 + .025 * Math.sin(a * 7 + seed) + .015 * Math.sin(a * 13 + 2 * seed)); i ? c.lineTo(r * Math.cos(a), cy + r * Math.sin(a)) : c.moveTo(r * Math.cos(a), cy + r * Math.sin(a)); }
+      c.closePath(); c.fill(); c.save(); c.clip();
+      const g = c.createLinearGradient(0, cy - R, 0, cy + R); g.addColorStop(0, css(lt, .45)); g.addColorStop(.45, css(lt, .1)); g.addColorStop(1, 'rgba(0,0,0,.3)'); c.fillStyle = g; c.fillRect(-R - 4, cy - R - 4, 2 * R + 8, 2 * R + 8);
+      c.strokeStyle = dk; c.globalAlpha *= .35; c.lineWidth = 2.2; for (const r of [16, 31, 46, 60]) { c.beginPath(); c.arc(2, cy + 2, r, 0, Math.PI * 2); c.stroke(); }
+      c.restore(); return;
+    }
+    // a plastic feed drum on its side: a capsule, rounded ends, a shallow moulded rib near each end, shaded as a cylinder
+    c.beginPath(); if (c.roundRect) c.roundRect(-46, -58, 92, 58, 18); else c.rect(-46, -58, 92, 58); c.fill(); c.save(); c.clip();
+    const g = c.createLinearGradient(0, -58, 0, 0); g.addColorStop(0, 'rgba(0,0,0,.2)'); g.addColorStop(.3, css(lt, .45)); g.addColorStop(.55, css(lt, .12)); g.addColorStop(1, 'rgba(0,0,0,.3)'); c.fillStyle = g; c.fillRect(-50, -62, 100, 66);
+    c.fillStyle = dk; c.globalAlpha *= .5; for (const x of [-30, 30]) c.fillRect(x - 1.2, -58, 2.4, 58);
     c.restore();
   }
   function farMist() { if (FARMIST) return FARMIST; const c = mk(512, 96), k = c.getContext('2d'); let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -1473,19 +1464,17 @@ const SL = (() => {
     // build 395: the horizon back as one soft pale line across the mire (it had melted into the mist, so sky and mud were one grey)
     if (ph !== 'plain') { const h0 = hor - 5 * z, g = ctx.createLinearGradient(0, h0, 0, h0 + 12 * z), k = .28 * look.mist; g.addColorStop(0, css(LIGHT, 0)); g.addColorStop(.5, css(LIGHT, k)); g.addColorStop(1, css(LIGHT, 0)); ctx.fillStyle = g; ctx.fillRect(0, h0, VW, 12 * z); }
 
-    // build 60 (owner: "Can we put some old oil drums in slough poking out"): old steel drums half sunk in the mire, far off
-    // behind him, one tone each by depth (nearer darker), drawn in code; they come in with the mire's ghost trees, as the camera
-    // reaches the mire. No reflection (the rows are mud, not water) and no pale ring (it read as a drawn line).
+    // the flotsam (OILD, see flotsam()): far off behind him, each riding at its own depth in the flood (the rows' rule: parallax
+    // p = .3 + .7 q, q down from the horizon), one tone by depth, drifting on the current, bobbing and rocking a little; a soft
+    // band of water lies along its waterline so it sits in the flood and never floats on top of it. (Build 60's steel drums are gone.)
     { const aD = inV(.7, 1); if (aD > .01) for (const d of OILD) {
-        // each stands IN the mire's rows at its own depth (the rows' rule: parallax p = .3 + .7 q, q down from the horizon)
-        const [x0d, p, kind, tilt, sink, dent] = d, x = x0d - drift * (.6 + .5 * (kind === 'l')), q = (p - .3) / .7, s = z * p * .72, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * q;
-        if (gx < -80 || gx > VW + 80) continue;
-        const col = tone(.7 - .4 * p), mud = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1));
-        ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-90 * s, -130 * s, 180 * s, 130 * s); ctx.clip();
-        const bob = drift > 0 ? Math.sin(G.t * .012 + x0d) : 0;      // build 265: in the current they bob and turn a little
-        ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob); ctx.rotate(tilt + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0)); oilDrum(ctx, kind, dent, col); ctx.restore(); ctx.restore();
-        // the mud heaped a little round its foot, in the mud's own tone, so it sits in the mire and never floats
-        ctx.save(); ctx.globalAlpha = aD; ctx.fillStyle = css(mud); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, (kind === 'l' ? 58 : 42) * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
+        const [x0d, p, kind, tilt, sink, sd] = d, x = x0d - drift * (kind === 'b' ? .75 : 1.05), q = (p - .3) / .7, s = z * p * .72, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * q;
+        if (gx < -100 || gx > VW + 100) continue;
+        const col = tone(.7 - .4 * p), wat = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), w = kind === 'b' ? 76 : 50;
+        ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-110 * s, -160 * s, 220 * s, 160 * s); ctx.clip();
+        const bob = drift > 0 ? Math.sin(G.t * .012 + x0d) : 0;
+        ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob); ctx.rotate(tilt + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0)); flotsam(ctx, kind, sd, col); ctx.restore(); ctx.restore();
+        ctx.save(); ctx.globalAlpha = aD; ctx.fillStyle = css(wat); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, w * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
       } }
     // the shrubs in the swamp and the fibre caught on them (SHRUBS, see build()); they come in with the mire's things, each
     // standing in the mire's rows at its own depth as the drums do, its foot sunk a little
