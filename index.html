@@ -23,7 +23,7 @@ if (/[?&]edit(=|&|$)/.test(location.search)) {
 </script>
 <title>Pilgrim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=La+Belle+Aurore&family=Herr+Von+Muellerhoff&family=Nanum+Pen+Script&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=La+Belle+Aurore&family=Herr+Von+Muellerhoff&family=Nanum+Pen+Script&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#1b1c22;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 288 · Dec 9 2026</div>
+  <div id="build">build 289 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3325,7 +3325,9 @@ function freeOpening(ec) {
 // build 255: the verse the opening begins with (owner: "just opening with hebrews 11:13"), its last words (the whole verse is too long to read
 // in the dream's calm), King James as the Bible in the game; split into as many lines as the picture's width needs
 const VERSE = ['\u2026and confessed that they were strangers and pilgrims on the earth.', 'Hebrews 11:13'];
-const VERSE_WRAP = (c, fs, w) => { c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; const out = []; let ln = '';
+const VERSE_FONT = fs => `${fs}px 'VT323', 'Courier New', monospace`, VERSE_K = 1.3, VERSE_COL = [255, 196, 120];      // build 289: an old terminal's screen type and its amber phosphor
+if (document.fonts) document.fonts.load("20px 'VT323'");      // a font used only on the canvas is not fetched until asked for
+const VERSE_WRAP = (c, fs, w) => { c.font = VERSE_FONT(fs); const out = []; let ln = '';
   for (const wd of VERSE[0].split(' ')) { const tr = ln ? ln + ' ' + wd : wd; if (ln && c.measureText(tr).width > w) { out.push(ln); ln = wd; } else ln = tr; } out.push(ln); return out; };
 function wakeEyes(then) {
   const ec = document.getElementById('eyes'); if (!ec) { setTimeout(then, 1700); return; }
@@ -3463,17 +3465,18 @@ function wakeEyes(then) {
       }
     }
     c.restore();
-    if (verseA > 0) {      // build 255: the verse; build 262: at the TOP, in the calm sky (the water below is busy), or (upright phone) in the dark space above the picture; typed out a letter at a time, each letter inking in
-      const up = document.body.classList.contains('portrait'), fs = up ? Math.max(15 * d, W * .043) : Math.max(11 * d, BH * .043), lines = VERSE_WRAP(c, fs, (up ? W : BW) * .86);
-      const lh = fs * 1.3, y1 = up ? Math.max(fs * 1.4, Y0 - fs * 1.6 - (lines.length - 1) * lh - fs * 1.35) : Y0 + BH * .12 + fs;
-      c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 6 * d;
-      c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; let k = verseK, cur = null;
-      lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - c.measureText(ln).width / 2, yy = y1 + i * lh;
-        for (let n = 0; n < ln.length; n++) { const a = cl(k - n); if (a <= 0) break; c.fillStyle = `rgba(236,228,212,${.78 * verseA * a})`; c.fillText(ln[n], x0 + c.measureText(ln.slice(0, n)).width, yy); }
-        if (k >= 0) cur = [x0 + c.measureText(ln.slice(0, Math.min(ln.length, Math.ceil(k)))).width, yy];      /* build 287: where the next letter goes */
+    if (verseA > 0) {      // build 255: the verse; build 262: at the TOP, in the calm sky, or (upright phone) in the dark space above the picture, typed out a letter at a time; build 289 (owner: "I'd like old analog computer screen"): typed as on an old terminal: a dot-matrix screen type (VT323), phosphor letters with a soft glow, the newest letter brightest, a block cursor that blinks once the verse is whole
+      const up = document.body.classList.contains('portrait'), fs = (up ? Math.max(15 * d, W * .043) : Math.max(11 * d, BH * .043)) * VERSE_K, lines = VERSE_WRAP(c, fs, (up ? W : BW) * .86);
+      const lh = fs * 1.12, y1 = up ? Math.max(fs * 1.2, Y0 - fs * 1.3 - (lines.length - 1) * lh - fs * 1.1) : Y0 + BH * .12 + fs * .8, [R, Gn, B] = VERSE_COL;
+      c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = `rgba(${R},${Gn},${B},${.55 * verseA})`; c.shadowBlur = 7 * d;
+      c.font = VERSE_FONT(fs); let k = verseK, cur = null; const cw = c.measureText('M').width;
+      const wide = Math.max(...lines.map(l => l.length));      /* a terminal's lines all start at one left edge */
+      lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - cw * wide / 2, yy = y1 + i * lh, n1 = Math.min(ln.length, Math.ceil(k));
+        if (n1 > 0) { c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.fillText(ln.slice(0, n1), x0, yy); if (k < ln.length) { c.fillStyle = `rgba(255,255,255,${.5 * verseA})`; c.fillText(ln[n1 - 1], x0 + cw * (n1 - 1), yy); } }
+        if (k >= 0) cur = [x0 + cw * n1, yy];
         k -= ln.length + 1; });
-      if (cur && (k < 0 || performance.now() % 900 < 520)) { c.fillStyle = `rgba(236,228,212,${.7 * verseA})`; c.fillRect(cur[0] + fs * .1, cur[1] - fs * .74, Math.max(1.5 * d, fs * .07), fs * .92); }      /* build 287 (owner: "should verse it be typed with little cursor like in movies"): a slim cursor leads the letters, steady while it types, blinking once the verse is whole, gone with it */
-      const ra = cl(k / 8); if (ra > 0) { c.textAlign = 'center'; c.fillStyle = `rgba(220,210,192,${.6 * verseA * ra})`; c.font = `${fs * .72}px 'IM Fell English SC', 'IM Fell English', Georgia, serif`; c.fillText(VERSE[1], X0 + BW / 2, y1 + (lines.length - 1) * lh + fs * 1.35); }
+      if (cur && (k < 0 || performance.now() % 900 < 520)) { c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .56, cw * .84, fs * .62); }
+      const ra = cl(k / 8); if (ra > 0) { c.textAlign = 'center'; c.fillStyle = `rgba(${R},${Gn},${B},${.6 * verseA * ra})`; c.font = VERSE_FONT(fs * .78); c.fillText(VERSE[1], X0 + BW / 2, y1 + (lines.length - 1) * lh + fs * 1.05); }
       c.restore(); }
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
