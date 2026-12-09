@@ -940,15 +940,15 @@ const SL = (() => {
   // THE LEGS CLOSE UP (build 317, owner: "can we just do legs really big? need that level of detail you can only get with zoom"; "make super
   // realistics detailed - maybe have fable subagent figure out prompt"): each leg group painted again close up (sources/harvester/gen-leg.py,
   // prompts by a Fable agent, leg-prompts.json), cut by cut-legs.py and laid exactly over the machine (LEG_AT: where, in mech-near.webp's px)
-  const LEG_AT = { rear: [449.8, 982.5, 1225.6, 1045.1], front: [1823.6, 982.5, 875.4, 1045.1] }, LEG_FEATHER = { rear: 'tr', front: 'tlr' }, MLEGS = {};
+  const LEG_AT = { belly: [1412.8, 733.3, 673.4, 875.4], rear: [449.8, 982.5, 1225.6, 1045.1], front: [1823.6, 982.5, 875.4, 1045.1], header: [2699.0, 969.0, 929.3, 1010.1] }, LEG_FEATHER = { rear: 'tr', front: 'tlr', header: 'tl', belly: 'tlrb' }, MLEGS = {};      // build 319: the belly and the header too (owner: "maybe do other parts like front loader things and belly"); drawn in this order, the belly under the legs
   // under each close-up the old legs are taken out of the machine's picture, faded across the same soft edges (cut-legs.py: 4% of its width), so
   // nothing shows double
   function legErase(nm) { const [lx, ly, lw, lh] = LEG_AT[nm], m = mk(Math.ceil(lw), Math.ceil(lh)), k = m.getContext('2d'), F = .04 * lw, fe = LEG_FEATHER[nm];
     k.fillStyle = '#000'; k.fillRect(0, 0, m.width, m.height); k.globalCompositeOperation = 'destination-in';
     const side = (x0, y0, x1, y1) => { const g = k.createLinearGradient(x0, y0, x1, y1); const L = Math.hypot(x1 - x0, y1 - y0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(F / L, 'rgba(0,0,0,0)'); g.addColorStop(2 * F / L, '#000'); g.addColorStop(1, '#000'); k.fillStyle = g; k.fillRect(0, 0, m.width, m.height); };      // the old fades out just inside where the new is whole, so the two never leave a see-through seam
-    if (fe.includes('t')) side(0, 0, 0, lh); if (fe.includes('l')) side(0, 0, lw, 0); if (fe.includes('r')) side(lw, 0, 0, 0);
+    if (fe.includes('t')) side(0, 0, 0, lh); if (fe.includes('l')) side(0, 0, lw, 0); if (fe.includes('r')) side(lw, 0, 0, 0); if (fe.includes('b')) side(0, lh, 0, 0);
     const c = NMECH.c.getContext('2d'); c.globalCompositeOperation = 'destination-out'; c.drawImage(m, lx, ly); c.globalCompositeOperation = 'source-over'; }
-  for (const nm in LEG_AT) { const im = new Image(); im.onload = () => { MLEGS[nm] = darkPic(im, .36); }; im.src = 'assets/mech-leg-' + nm + '.webp?v=1'; }
+  for (const nm in LEG_AT) { const im = new Image(); im.onload = () => { MLEGS[nm] = darkPic(im, .36); }; im.src = 'assets/mech-leg-' + nm + '.webp?v=2'; }
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const d = darkPic(im), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
       k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css(tone(.2), .95);
       for (const [x, y, w, h] of SHED_HOLES) { const sx = d.width / 2752, r = [x * sx, y * sx, w * sx, h * sx]; k.fillRect(...r); ki.fillRect(...r); }
@@ -1056,7 +1056,7 @@ const SL = (() => {
     for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? NMECH.c.width / NMECH.k * MECH_S * .6 + 300 : 700; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
       if (c.kind === 'barn' && NSHED) { const W = SHED_W, H = W * NSHED.height / NSHED.width; n.drawImage(NSHED, c.x - W / 2, g + 6 - H, W, H); }      // 136 units a metre (he is 1.8 m, about 245)
       else if (c.kind === 'mech' && NMECH) { n.save(); n.translate(c.x, g + 10); putTree(n, NMECH, 0, 0, MECH_S);
-        for (const nm in MLEGS) { if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; } const [lx, ly, lw, lh] = LEG_AT[nm], K = MECH_S / NMECH.k; n.drawImage(MLEGS[nm], NMECH.x0 * MECH_S + lx * K, NMECH.y0 * MECH_S + ly * K, lw * K, lh * K); }
+        for (const nm in LEG_AT) { if (!MLEGS[nm]) continue; if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; } const [lx, ly, lw, lh] = LEG_AT[nm], K = MECH_S / NMECH.k; n.drawImage(MLEGS[nm], NMECH.x0 * MECH_S + lx * K, NMECH.y0 * MECH_S + ly * K, lw * K, lh * K); }
         if (FSUN) drapeLines(n, NMECH, 71, 0, 0, MECH_S, .3, FSUN.x - c.x, FSUN.col, FSUN.disc, 0, null, 1.3); n.restore(); } } }      // build 299 (owner: "fiber optic cable drapped over it")
   // the near things of the fields: the bare tree that caught the first drone, the covers, the downed drone and its line
   function drawFieldsNear(n, x0, x1) {
