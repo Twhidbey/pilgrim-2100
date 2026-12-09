@@ -980,7 +980,21 @@ function farCrack(thud) {      // a rifle crack from beyond the wall (a short ha
 // an X-frame racing quad: thin arms (the far pair paler), four motors with their props a soft blur (a thin bar when stopped), the stack
 // and camera pod on top, the battery strapped over it, and the fibre spool, a fat canister slung under the frame, the line paying out of
 // its rear cap. Drawn in its own units (about 50 across), nose toward dir. Returns the screen point the line leaves the spool.
+// build 279 (owner: "can you use image maker to draw drone - i'd say it's worth .15"): the drone is now a painting (sources/drone/,
+// gen-drone.py, cut-drone.py): assets/drone-fly.webp (props a blur) and drone-still.webp, toned to the scene's colour; the code drawing
+// below stays only until they are in. Each picture 360 px wide drawn 66 units wide, its frame at DRONE_PIC[k].oy, its spool's rear cap at .cap.
+const DRONE_PIC = { fly: { cap: [40.6, 83.6], oy: 62 }, still: { cap: [50.1, 69.7], oy: 50 } }, DRONE_W = 66;
+for (const kd of ['fly', 'still']) { const im = new Image(); im.onload = () => { DRONE_PIC[kd].im = im; }; im.src = 'assets/drone-' + kd + '.webp?v=' + PACK_V; }
+let droneTint = null;
 function fpvDrone(c, x, y, k, rot, dir, col, o = {}) {
+  const P = DRONE_PIC[o.still ? 'still' : 'fly'];
+  if (P.im) { const s = DRONE_W / P.im.width, w = P.im.width, h = P.im.height;
+    if (!droneTint) droneTint = mk(w, 160); const t = droneTint.getContext('2d'); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, droneTint.width, droneTint.height); t.drawImage(P.im, 0, 0);
+    t.globalCompositeOperation = 'source-atop'; t.fillStyle = col; t.globalAlpha = .5; t.fillRect(0, 0, w, h); t.globalAlpha = 1;      // toned to the scene, its own painting showing through
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(k * dir * s, k * s); c.drawImage(droneTint, 0, 0, w, h, -w / 2, -P.oy, w, h);
+    if (o.light) { c.fillStyle = 'rgba(255,70,50,.9)'; c.beginPath(); c.arc(-8, 15, 3.2, 0, 7); c.fill(); }
+    c.restore();
+    const lx = (P.cap[0] - w / 2) * s * dir * k, ly = (P.cap[1] - P.oy) * s * k, cs = Math.cos(rot), sn = Math.sin(rot); return [x + lx * cs - ly * sn, y + lx * sn + ly * cs]; }
   const mot = (mx, my) => { c.fillRect(mx - 1.8, my - 4.2, 3.6, 4.2);
     if (o.still) c.fillRect(mx - 8, my - 5.4, 16, 1.2); else { const a = c.globalAlpha; c.globalAlpha = a * (.35 + .15 * Math.sin(G.t * 1.7 + mx)); c.beginPath(); c.ellipse(mx, my - 5, 11, 1.4, 0, 0, 7); c.fill(); c.globalAlpha = a; } };
   const rr = (x0, y0, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x0, y0, w, h, r); else c.rect(x0, y0, w, h); c.fill(); };
