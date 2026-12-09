@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 293 · Dec 9 2026</div>
+  <div id="build">build 294 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3344,7 +3344,7 @@ function wakeEyes(then) {
   // build 53 (owner: "slow down video just a bit and don't fade quite so much ... keep as much as you can while clipping out secondary rings"):
   // the second ring is painted out of the video itself (sources/dream/no-ring.py), so it plays nearly to its end, at RATE of its speed
   // build 293 (owner: "i think we start with black and typing should be slower (at least half as fast) and then about halfway thru typing verse the scene starts to reveal and by the time it's finished fading in the verse is done. then two beats and 'boom!'"): the dream begins BLACK with the cursor; the verse types at TYPE ms a letter (76, was 38) from TYPE0; the city fades in from the middle of the typing (REVEAL0) to its last letter (TYPE1); two heartbeats later (BEAT each) the flash. VH, the calm's length, follows from that.
-  const TYPE = 76, TYPE0 = 800, TYPE1 = TYPE0 + VERSE[0].length * TYPE, REVEAL0 = (TYPE0 + TYPE1) / 2, BEAT = 1070;
+  const TYPE = 76, TYPE0 = 800, TYPE1 = TYPE0 + (VERSE[0].length + 1 + VERSE[1].length) * TYPE,      /* build 294: the reference is typed too, as the last line */ REVEAL0 = (TYPE0 + TYPE1) / 2, BEAT = 1070;
   const LID = 650, RATE0 = .85, VH = Math.round(TYPE1 + 2 * BEAT - 1080 / RATE0), VW0 = 6.4, VW1 = 7.6, RATE = RATE0, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + LID : FL + 6700;      /* build 266 (owner: "can you make transition between bomb and face more quick and smooth - like he's waking from dream"): LID 650 (was 850), his sleeping face comes up THROUGH the dimming glow (D.black -350, no dark between), and his clip starts 1 s in (EYE0) so his eyes open about 1.7 s sooner */      /* build 193 (owner: "can we do fade to face a little faster"): LID, the white turning to the glow through shut eyelids, was 1300 */
   if (dv) { try { dv.pause(); dv.currentTime = 0; } catch (e) {} } let dvOn = false;
   // build 254 (owner: "too many wrinkles - too old looking"): the weathered face (sources/eyes/weathered.mp4, cut-weathered.py): 9.25 s, asleep to 2.2 s, the brows drawing together, the eyes open 2.8 to 3.2 s, ONE quick blink 5.58 to 5.92 s, the stare to the end
@@ -3470,8 +3470,8 @@ function wakeEyes(then) {
     }
     c.restore();
     if (verseA > 0) {      // build 255: the verse; build 262: at the TOP, in the calm sky, or (upright phone) in the dark space above the picture, typed out a letter at a time; build 289 (owner: "I'd like old analog computer screen"): typed as on an old terminal: a dot-matrix screen type (VT323), phosphor letters with a soft glow, the newest letter brightest, a block cursor that blinks once the verse is whole
-      const up = document.body.classList.contains('portrait'), fs = (up ? Math.max(15 * d, W * .043) : Math.max(11 * d, BH * .043)) * VERSE_K, lines = VERSE_WRAP(c, fs, (up ? W : BW) * .86);
-      const lh = fs * 1.12, y1 = up ? Math.max(fs * 1.2, Y0 - fs * 1.3 - (lines.length - 1) * lh - fs * 1.1) : Y0 + BH * .12 + fs * .8, [R, Gn, B] = VERSE_COL;
+      const up = document.body.classList.contains('portrait'), fs = (up ? Math.max(15 * d, W * .043) : Math.max(11 * d, BH * .043)) * VERSE_K, lines = [...VERSE_WRAP(c, fs, (up ? W : BW) * .86), VERSE[1]];      /* build 294 (owner: "the reference should be typed too and same size (new line)") */
+      const lh = fs * 1.12, y1 = up ? Math.max(fs * 1.2, Y0 - fs * 1.3 - (lines.length - 1) * lh) : Y0 + BH * .12 + fs * .8, [R, Gn, B] = VERSE_COL;
       c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = `rgba(${R},${Gn},${B},${.55 * verseA})`; c.shadowBlur = 7 * d;
       c.font = VERSE_FONT(fs); let k = verseK, cur = null; const cw = c.measureText('M').width;
       const wide = Math.max(...lines.map(l => l.length));      /* a terminal's lines all start at one left edge */
@@ -3480,7 +3480,6 @@ function wakeEyes(then) {
         if (k >= 0 || i === 0) cur = [x0 + cw * Math.max(0, n1), yy];      /* before the first letter the cursor waits at the line's start */
         k -= ln.length + 1; });
       if (cur && ((k < 0 && verseK >= 0) || performance.now() % 900 < 520)) { c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .56, cw * .84, fs * .62); }
-      const ra = cl(k / 8); if (ra > 0) { c.textAlign = 'center'; c.fillStyle = `rgba(${R},${Gn},${B},${.6 * verseA * ra})`; c.font = VERSE_FONT(fs * .78); c.fillText(VERSE[1], X0 + BW / 2, y1 + (lines.length - 1) * lh + fs * 1.05); }
       c.restore(); }
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
