@@ -38,11 +38,12 @@ const L3 = (() => {
     keep: [[PG, 'Keep to the road.']],
     kept: [[PH, 'You kept to the road.'], [PG, 'A man said there was an easier way.'], [PH, 'There always is. It never takes the pack off.'], [PH, 'Go on. You\'re nearly at the gate.']],
   };
+  const TURN_ROAD = /[?&]turn\b/.test(location.search);      // build 331: the turn road and the shelter's light at Paradise, shown to the owner first (?turn); not yet approved
   const M = 80;      // world units to a metre (the traveler, 1.8 m, is about 145 tall)
   // ---------- the two places, each its own road ----------
   // road: the road east (Scenes 1, 2, 7, and the end after the ride); south: off the road under the mountain (3, 4, 5)
   const PLACE = { road: { len: 4600 }, south: { len: 4400 }, down: { len: 6400 } };      // down (build 292): the ride down the mountain's flank, painted as south
-  const CAR_STOP = 1180, MEET = 1050, ST_X = 1120, KEEP_X = 2050, PH_ROAD = 3250, PH_STOP = 3110, END_X = 4380;      // on the road east
+  const CAR_STOP = 1180, MEET = 985, ST_X = 1095, KEEP_X = 2050, PH_ROAD = 3250, PH_STOP = 3110, END_X = 4380;      // on the road east
   const DRIVE_FROM = 150, DROP_X = 1420, HEAVY_X = 2000, WRONG_X = 2800, WALL_X = 3700, DOOR_X = 3800, DOOR_STOP = 3620, PH_SOUTH = 3470, BACK_X = 2700;      // south
   const L = { n: 3, key: 'l3', name: 'The mountain', on: false };
   let place = 'road', ph = 'walk', cam = 0, t0 = 0, timer = null, bakes = {}, way = null;
@@ -109,6 +110,11 @@ const L3 = (() => {
       c.fillStyle = g; c.fill();
       c.clip(); const gl = c.createLinearGradient(TX(150), 0, TX(620), 0); gl.addColorStop(0, 'rgba(60,44,54,.2)'); gl.addColorStop(1, 'rgba(30,22,28,0)'); c.fillStyle = gl; c.fillRect(-W, 0, 3 * W, H);
       c.restore();
+      // the shelter's one light (build 331, owner: the shelter is at Paradise, high on the mountain's south side): a dim yellow pinpoint up on
+      // the right flank, above the foothills, seen from the road east; not drawn close under the mountain (the door is there)
+      if (!close && TURN_ROAD) { const SX = TX(575), SY = TY(122);
+        g = c.createRadialGradient(SX, SY, 0, SX, SY, 10); g.addColorStop(0, 'rgba(255,214,140,.4)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(SX - 11, SY - 11, 22, 22);
+        g = c.createRadialGradient(SX, SY, 0, SX, SY, 2.2); g.addColorStop(0, 'rgba(255,226,160,.95)'); g.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = g; c.fillRect(SX - 2, SY - 2, 4, 4); }
       // the summit's steam, bending away with the wind (left, over the plain)
       soft(q => { const r = rngL(5); if (close) { const px = TX(470), py = 14; q.translate(px, py); q.scale(1.6, 1.6); q.translate(-px, -py); }
         const CX = TX(462), CY = TY(44), path = t => [CX - Math.pow(Math.max(0, t - .3), 1.6) * 620 + (r() - .5) * 12 * t, CY - Math.min(t, .5) * 330 - Math.max(0, t - .5) * 30];
@@ -158,10 +164,11 @@ const L3 = (() => {
           if (a < .02) top = F2(x) - (r() < .12 ? 2 + r() * 4 : r() * 1.6); else top -= Math.max(0, nF(x * .35 + 3) - .45) * 30 * Math.min(1, a * 3) - Math.max(0, nD(x * .5 + 9) - .7) * 14;
           c.fillRect(x, top, 1.15, H - top); }
         mistBand(H * .76, H * .03, .15);
-        // the shelter far off at the mountain's foot: only its one light, a dim yellow pinpoint (owner, Dec 8)
-        const SX = X0 + 960 * .615, SY = F2(SX) - 3;
-        g = c.createRadialGradient(SX, SY, 0, SX, SY, 9); g.addColorStop(0, 'rgba(255,214,140,.45)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(SX - 10, SY - 10, 20, 20);
-        g = c.createRadialGradient(SX, SY, 0, SX, SY, 2.2); g.addColorStop(0, 'rgba(255,226,160,.95)'); g.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = g; c.fillRect(SX - 2, SY - 2, 4, 4);
+        // the shelter far off at the mountain's foot: only its one light, a dim yellow pinpoint (owner, Dec 8); (build 331: with TURN_ROAD
+        // on, the light is up on the mountain's south flank instead, at Paradise; see 'far')
+        if (!TURN_ROAD) { const SX = X0 + 960 * .615, SY = F2(SX) - 3;
+          g = c.createRadialGradient(SX, SY, 0, SX, SY, 9); g.addColorStop(0, 'rgba(255,214,140,.45)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(SX - 10, SY - 10, 20, 20);
+          g = c.createRadialGradient(SX, SY, 0, SX, SY, 2.2); g.addColorStop(0, 'rgba(255,226,160,.95)'); g.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = g; c.fillRect(SX - 2, SY - 2, 4, 4); }
       } else {      // under the mountain: one long pale ridge of the blown-down forest at its foot, steam low in the valley
         const F1 = x => H * .63 - 40 * Math.pow(nD(x * .0022 + 3), 1.4) + (nE(x * .03) - .5) * 4;
         mistBand(H * .62, H * .06, .5);
@@ -218,9 +225,39 @@ const L3 = (() => {
   const carFront = () => car.x + TRUCK.len;
   // ---------- people ----------
   let FIGT = null;
+  // THE STRANGER MOVES (build 331, owner: "go ahead and do the stranger's walk-in gesture ... spend the 56 cents"): two packs cut from one
+  // green-screen video of two copies of him (sources/level3/stranger/, recipes stranger-walk and stranger-gesture): his walk, an easy
+  // unhurried stride, and his gesture (a quarter turn toward us, an open hand held out low the way he faces, back into his pocket; its
+  // first picture is his standing pose). He gets out on the car's far side and walks round its back into view (drawn behind the car
+  // while he is beside it); on "There is a shelter..." and "Get in." he turns to the mountain and the car (to his right, behind him)
+  // and gestures; turned down, he walks back round the car and is gone. Without the packs he is the still picture, faded in.
+  const STW = [], STG = [], STW_META = { ax: 136, ground: 310, frames: 56, vpx: 5.5 }, STG_META = { ax: 165, ground: 311, frames: 63 }, ST_V = 1;
+  function strangerPacks() { if (STW.asked) return; STW.asked = 1; loadPack('stranger-walk', STW).catch(() => {}); loadPack('stranger-gesture', STG).catch(() => {}); }
+  const stMoves = () => STW.ready && STG.ready;
+  function stWalkTo(x, then) { stg.mode = 'walk'; stg.goal = x; stg.then = then || null; const f = x < stg.x ? -1 : 1; if (f !== stg.face) stTurn(f); }
+  function stTurn(f) { stg.prev = stg.face; stg.turnT = 8; stg.face = f; }
+  function stGesture(f) { if (!stMoves()) return; stTurn(f); stg.mode = 'gesture'; stg.g = 0; }
+  function stTick() {
+    if (stg.turnT > 0) stg.turnT--;
+    if (stg.mode === 'walk') { const d = stg.goal - stg.x, step = Math.min(Math.abs(d), ST_V); stg.x += Math.sign(d) * step; stg.anim = (stg.anim || 0) + step / (STW_META.vpx * CHR_K);
+      if (Math.abs(d) < .5) { stg.mode = 'stand'; const f = stg.then; stg.then = null; f && f(); } }
+    else if (stg.mode === 'gesture') { stg.g += .2; if (stg.g >= STG.length - 1) { stg.mode = 'stand'; stTurn(-1); } }      // 12 pictures a second
+    stg.behind = car.on && stg.x > car.x - 20 && stg.x < carFront() + 20;      // beside the car on its far side
+  }
+  function stPic() {
+    if (!stMoves()) return null;
+    if (stg.mode === 'walk') return [STW[Math.floor(stg.anim || 0) % STW.length], STW_META];
+    return [STG[stg.mode === 'gesture' ? Math.min(STG.length - 1, Math.floor(stg.g)) : 0], STG_META];
+  }
   function drawStranger(c) {
-    const im = pics().stranger; if (stg.a <= .01 || !im.complete || !im.naturalWidth) return;
-    TALKM = talkMove(ST); drawFrame(im, STR_META, stg.x - cam, GY, stg.face, stg.a, STR_K); TALKM = null;
+    if (stg.a <= .01) return;
+    const pk = stPic();
+    if (!pk) { const im = pics().stranger; if (!im.complete || !im.naturalWidth) return;
+      TALKM = talkMove(ST); drawFrame(im, STR_META, stg.x - cam, GY, stg.face, stg.a, STR_K); TALKM = null; return; }
+    const [im, meta] = pk, k = stg.turnT > 0 ? stg.turnT / 8 : 0;      // a quick turn: the old way he faced goes in a moment
+    TALKM = stg.mode === 'stand' ? talkMove(ST) : null;
+    if (k > 0) drawFrame(im, meta, stg.x - cam, GY, stg.prev, stg.a * k * k);
+    drawFrame(im, meta, stg.x - cam, GY, stg.face, stg.a * (1 - k * k * .8)); TALKM = null;
   }
   function drawPhillip(c) {
     if (phl.a <= .01 || !PHS.length) return;
@@ -647,7 +684,7 @@ const L3 = (() => {
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
     downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = 0;
     Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false });
-    Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1 }); Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
+    Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); strangerPacks(); Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
     Object.assign(ash, { k: .12 }); Object.assign(door, { lamp: 1, flick: 0 });
     FIG_TINT = hex('#6f5f68'); ph = 'walk'; setPlace('road', 170);
     hint('l3', 'Hold anywhere to walk.');
@@ -658,13 +695,16 @@ const L3 = (() => {
     ph = 'meet'; standStill();
     talk(L3_WORDS.meet, () => asked('ask1', ['Where does this road go?', 'I\'m going to the light.', '(say nothing)']));
   }
-  function theOffer() { talk(L3_WORDS.offer, () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }
+  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 0 || i === 3 ? [l[0], l[1], null, () => stGesture(1)] : l), () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }      // build 331: toward the mountain, toward the car
   function getIn() {      // Scene 3: he gets in (a short veil), south off the road
     way = 'car'; remember('way', 'car'); ph = 'veil';
     veil(() => { setPlace('south', DRIVE_FROM); ph = 'drive'; stg.a = stg.to = 0; Object.assign(car, { on: true, x: DRIVE_FROM - 100, v: 3.2, face: 1, a: 1, goAway: false }); cam = clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW);
       G.state = 'wait'; wait(70, () => talk(L3_WORDS.drive, () => { ph = 'arrive'; G.state = 'wait'; })); }, 500, 400);
   }
-  function drivesOff() { ph = 'parting'; stg.to = 0; wait(50, () => { car.v = 1.2; car.goAway = true; ph = 'road'; play(); }); }
+  function drivesOff() { ph = 'parting';
+    const go = () => wait(30, () => { car.v = 1.2; car.goAway = true; ph = 'road'; play(); });
+    if (stMoves() && stg.a > .5) { play(); ph = 'parting'; stWalkTo(car.x + 170, () => { stg.a = stg.to = 0; go(); }); }      // build 331: back round the car, in at its far side
+    else { stg.to = 0; wait(20, go); } }
   function pick(home) {
     const k = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     const i = home === true ? 0 : home === false ? 1 : 2;
@@ -698,11 +738,13 @@ const L3 = (() => {
   }
   function update() {
     if (timer && G.t >= timer.at) { const f = timer.f; timer = null; f(); }
-    phl.a += (phl.to - phl.a) * .04; phl.st += .4; stg.a += (stg.to - stg.a) * .06;
+    phl.a += (phl.to - phl.a) * .04; phl.st += .4; stg.a += (stg.to - stg.a) * .06; stTick();
     if (door.flick > 0) door.flick--;
     // the car: rolls in, brakes to a stop ahead of him; drives off; carries him south
     if (car.on) {
-      if (ph === 'carcome') { const left = CAR_STOP - car.x; car.v = Math.min(car.v, Math.max(.4, Math.sqrt(Math.max(0, left)) * .26)); if (left < 1) { car.x = CAR_STOP; car.v = 0; ph = 'stopped'; wait(40, () => { stg.to = 1; wait(55, meet); }); } }
+      if (ph === 'carcome') { const left = CAR_STOP - car.x; car.v = Math.min(car.v, Math.max(.4, Math.sqrt(Math.max(0, left)) * .26)); if (left < 1) { car.x = CAR_STOP; car.v = 0; ph = 'stopped';
+        if (stMoves()) wait(30, () => { Object.assign(stg, { x: car.x + 150, a: 1, to: 1, face: -1, turnT: 0 }); stWalkTo(ST_X, () => wait(20, meet)); });      // build 331: out on the far side, round the back
+        else wait(40, () => { stg.to = 1; wait(55, meet); }); } }
       if (car.goAway) { car.v = Math.min(car.v + .06, 9); if (car.x - cam > VW + 200) { car.on = false; car.goAway = false; } }
       if (ph === 'drive' || ph === 'arrive') { const left = DROP_X - car.x; if (left > 300) car.v = Math.min(car.v + .03, 3.6); else car.v = Math.max(0, Math.min(car.v, Math.sqrt(Math.max(0, left)) * .2)); if (left < 1) { car.x = DROP_X; car.v = 0;
           if (ph === 'arrive') { ph = 'drop'; setPlaceKeep(car.x - 50); P.face = 1; wait(30, () => talk(L3_WORDS.drop, () => { ph = 'leave'; G.state = 'wait'; car.v = .4; car.goAway = true; wait(80, () => { ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }); })); } } }
@@ -747,6 +789,19 @@ const L3 = (() => {
     for (const f of ash.flakes) { f.y += f.v; f.x += Math.sin(G.t / 70 + f.ph) * .25 - .12; if (f.y > GY + 40) { f.y = -5; f.x = Math.random() * VW; } }
   }
   function setPlaceKeep(x) { P.x = x; P.face = 1; P.stand = { t: QUIET[0], st: 0 }; P.vx = 0; P.sp = null; }
+  // THE TURN ROAD (build 331; the look still's, owner Dec 8: "I like old road"): where the car stops, a wide smooth road leaves his narrow
+  // one and winds away south into the foothills toward the mountain, the easier-looking way (rule 8), lost among the trees of the near
+  // hill. Drawn each frame from far to near as flat ovals: each point lies at its own depth (1 at the junction, about .15 far off), so
+  // it turns away into the distance as the camera moves, and a point behind the near hill's top line (the 'near' bake) is not drawn.
+  const TURN_J = 1660, TURN = [], F3ROAD = x => VH * .74 - 22 * nE(x * .0025 + 5) - 6 * nF(x * .02);
+  { const ref = TURN_J - VW * .45; for (let i = 0; i <= 260; i++) { const t = i / 260, e = 1 - Math.pow(1 - t, .7), d = 1 - .85 * e;
+      const sx = TURN_J - ref + 300 * Math.pow(t, .9) + Math.sin(t * Math.PI * 1.3) * 55 * (1 - e * .5);
+      TURN.push([sx + ref * d, GY + 2 - (GY + 2 - 368) * e, 46 * Math.pow(1 - e, 1.6) + 2, e, d]); } }
+  function drawTurn(c) {
+    for (let i = TURN.length - 1; i >= 0; i--) { const [u, y, w, e, d] = TURN[i], x = u - cam * d;
+      if (x < -60 || x > VW + 60 || y < F3ROAD(x + cam * DEPTH.near) + 4) continue;
+      c.fillStyle = `rgb(${160 + e * 14},${128 + e * 12},${124 + e * 10})`; c.beginPath(); c.ellipse(x, y, w, Math.max(.8, w * .16), 0, 0, 7); c.fill(); }
+  }
   function draw() {
     const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
     const b = bakePlace(place);
@@ -764,13 +819,15 @@ const L3 = (() => {
     const south = place !== 'road', RT = GY - 6, RB = GY + 12;
     let g = c.createLinearGradient(0, RT - 14, 0, RT); g.addColorStop(0, 'rgba(94,71,77,0)'); g.addColorStop(1, south ? 'rgba(110,90,94,.9)' : 'rgba(94,71,77,.9)'); c.fillStyle = g; c.fillRect(0, RT - 14, VW, 14);
     { const v = b.verge, off = (cam % 1920 + 1920) % 1920; c.drawImage(v, -off, RT - 28); c.drawImage(v, 1920 - off, RT - 28); }
+    if (place === 'road' && TURN_ROAD) drawTurn(c);      // build 331
     g = c.createLinearGradient(0, RT, 0, RB); g.addColorStop(0, south ? '#a59190' : '#a08380'); g.addColorStop(1, south ? '#857172' : '#7c6264'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT);
     g = c.createLinearGradient(0, RB, 0, VH); g.addColorStop(0, south ? '#4a3c42' : '#3a2c32'); g.addColorStop(1, '#1d161b'); c.fillStyle = g; c.fillRect(0, RB, VW, VH - RB);
     if (!south) { g = c.createLinearGradient(VW * .4, 0, VW, 0); g.addColorStop(0, 'rgba(250,220,200,0)'); g.addColorStop(1, 'rgba(250,224,205,.22)'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT); }
     if (place === 'south') drawDoor(c);
     // people and the car, far to near: the car is beyond him on the road (he walks on its near side)
+    if (stg.behind) drawStranger(c);      // build 331: on the car's far side
     drawCar(c, car.x - cam);
-    drawStranger(c); drawPhillip(c);
+    if (!stg.behind) drawStranger(c); drawPhillip(c);
     if (!(south && (ph === 'drive' || ph === 'arrive' || ph === 'veil'))) drawChristian(P.x - cam, GY, P.face, 1);
     // ash flakes
     c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s);
