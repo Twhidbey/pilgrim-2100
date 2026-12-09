@@ -833,7 +833,6 @@ const SL = (() => {
   const helpSaid = () => !(SPK && SPK.who === H && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2) && G.t - (C2.handT || 0) > 40;
   const handReady = () => !!(mv && mv.t >= (NEWR() ? KNEEL_REACH - 6 : 150) && C2.handGo && helpSaid() && !C2.reachGo && !lift);
   function touch(sx, sy) {
-    if (ph === 'plain' && FLD) FLD.tapped = true;      // build 281: a tap in the drone fields throws him flat
     const wx = (sx - VW / 2) / cam.z + cam.cx, wy = (sy - cam.wl) / cam.z;
     if (G.act === 'hand') { const [hx, hy] = handPt(); if (handReady() && Math.hypot(wx - hx, wy - hy) * cam.z < 120) grip(); else G.actT = Math.max(G.actT, 60); return; }
     if (wy > 0 && wx > WATER_L) { rings.push({ x: wx, y: Math.max(0, wy), t: 0, k: .7 }); if (!(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .35))) sfxS.wade(); }
@@ -916,7 +915,7 @@ const SL = (() => {
     const Pz = F.pass;
     if (Pz) { Pz.t++;
       if (Pz.ph === 'sweep') { Pz.x += 3.6; Pz.y = -330 + 12 * Math.sin(Pz.t / 40);
-        if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && !F.pose && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap as it dives, to drop flat.'); } }
+        if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && !F.pose && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Swipe down as it dives, to drop flat.'); } }
         if (Pz.x > C2.x + 1300) F.pass = null; }
       else if (Pz.ph === 'lock') { const tx = C2.x - 40, ty = -230; Pz.x += (tx - Pz.x) * .06; Pz.y += (ty - Pz.y) * .06;
         if (covered(C2.x)) { Pz.ph = 'sweep'; clearHint('dive'); }      // back under cover: it has lost him and flies on
@@ -1020,7 +1019,12 @@ const SL = (() => {
       // stop points for the words (owner, build 106; as in Level 1): while the storyteller or the two of them are still
       // speaking, he cannot reach the next place where new words begin (so nothing is cut off by the fall, or said late)
       let v = want ? MAXV : 0;
-      if (ph === 'plain' && fieldsTick(want)) v = 0;
+      const fLock = ph === 'plain' && fieldsTick(want); if (fLock) v = 0;
+      // build 283 (owner: "Ok he should be running"): in the drone fields he RUNS while the child holds (the run pack); let go and he stands
+      { const inF = ph === 'plain' && FLD && FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 600 && C2.x < FD_END && !C2.run;
+        if (inF && want && !fLock) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
+        else if (C2.frun) { C2.frun = false; C2.sd = QUIET[0]; C2.sp = null; C2.stand = 1; } }
+      if (ph === 'plain' && C2.frun) v = PR_META.vpx * CHR_K * .4;
       if (ph === 'plain' && C2.run) v = PR_META.vpx * CHR_K * .4;
       if (v && ph === 'plain' && saying()) { const nx = Math.min(...openAt().filter((x, i) => !capsSaid.has(i)), nearSaid ? Infinity : ROAD_STOP, FALL_X); if (C2.x + v >= nx - 1) v = 0; }
       if (v && ph === 'plain' && !nearSaid && C2.x + v >= ROAD_STOP) v = 0;      // build 98: he stops at the water's edge for scene 2
@@ -1040,7 +1044,7 @@ const SL = (() => {
         if (v) { if (C2.sd != null) { C2.sd = null; C2.anim = 1; } }
         else if (C2.sd == null) { if (fr0 === 28 || fr0 === 1 || !STD.length) C2.sd = fr0 === 28 ? 0 : STAND_FROM_1; else v = MAXV; }
       }
-      if (C2.run) { C2.sd = null; C2.sp = null; C2.ra = (C2.ra || 0) + v / (PR_META.vpx * CHR_K); }
+      if (C2.run || C2.frun) { C2.sd = null; C2.sp = null; C2.ra = (C2.ra || 0) + v / (PR_META.vpx * CHR_K); }
       C2.x += v;
       if (nw && C2.sp != null) { C2.sp += v / PW_STEP; if (C2.sp >= PST_END) { C2.anim = PST_JOIN + (C2.sp - PST_END); C2.sp = null; } }
       else C2.anim = stepAnim(C2.anim, v, wkStep(), WM);
@@ -2135,7 +2139,7 @@ const SL = (() => {
     const inWater = C2.y > 2 && ph !== 'look' && ph !== 'onway' && ph !== 'on' && ph !== 'drawn' && ph !== 'ferry' && ph !== 'hist';
     const WS = wkSet(); let walkIm = WS[((Math.floor(C2.anim) % WS.length) + WS.length) % WS.length], walkM = wkMeta();
     if (NEWP() && C2.sp != null) { walkIm = PST[Math.min(PST_END, Math.floor(C2.sp))]; walkM = PST_META; }
-    if (C2.run && PR.ready && ph === 'plain') { walkIm = PR[Math.floor(C2.ra || 0) % PR.length]; walkM = PR_META; }      // build 276: running from the last drone
+    if ((C2.run || C2.frun) && PR.ready && ph === 'plain') { walkIm = PR[Math.floor(C2.ra || 0) % PR.length]; walkM = PR_META; }      // build 276: running from the last drone
     if (ph === 'plain' && FLD && FLD.pose && DROPP.ready && UPP.ready) { const P0 = FLD.pose;      // build 276: flat on the ground under a drone, and up again
       if (P0.k === 'up') figure(n, 'chr0', UPP[Math.min(UPP.length - 1, Math.floor(P0.t / 5))], UP_META, C2.x + UP_DX * CHR_K, C2.y, 1, fig, false, alpha * C2.alpha);
       else figure(n, 'chr0', DROPP[P0.k === 'down' ? DROPP.length - 1 : Math.min(DROPP.length - 1, Math.floor(P0.t / 5))], DROP_META, C2.x, C2.y, 1, fig, false, alpha * C2.alpha);
