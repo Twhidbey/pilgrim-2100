@@ -267,14 +267,28 @@ const SL = (() => {
       const top = [[-44, -58], [-19, -58], [-17, -59.3], [-13, -59.3], [-11, -58], [11, -58], [13, -59.3], [17, -59.3], [19, -58], [44, -58]];      // low wide hoops (tall narrow ones read as chimneys)
       c.moveTo(-44, 0); for (const [x, y] of top) c.lineTo(x, y);
       c.ellipse(44, -29, 6, 29, 0, -Math.PI / 2, Math.PI / 2); c.lineTo(-44, 0); c.ellipse(-44, -29, 4, 29, 0, Math.PI / 2, Math.PI * 1.5);
-      c.fill(); return;
+      c.fill(); drumShade(c, col, true); return;
     }
     const side = [[29, 0], [29, -26], [31.5, -27], [31.5, -31], [29, -32], [29, -55], [31.5, -56], [31.5, -60], [29, -61], [29.6, -86]];
     c.moveTo(-29, 0); for (const [x, y] of side) c.lineTo(-x, y);
     if (dent) { c.lineTo(-12, -87); c.lineTo(-3, -81); c.lineTo(8, -88.4); }
     c.ellipse(0, -86, 29.6, 2.6, 0, dent ? Math.PI * 2 - Math.acos(8 / 29.6) : Math.PI, Math.PI * 2);      // with a dent the rim starts past it (from the left it crossed itself and left a pale notch)
     for (const [x, y] of side.slice().reverse()) c.lineTo(x, y);
-    c.closePath(); c.fill();
+    c.closePath(); c.fill(); drumShade(c, col, false, dent);
+  }
+  // build 265 (owner: "Yes go ahead with all of it", of the drums reading as grey boxes): round shading inside the outline, so each reads as a
+  // steel drum: the body shaded as a cylinder (a soft pale band where the light catches it), its two hoops as dark ridges, its rim a pale
+  // ring (upright) or its end a pale disc (on its side); all in its own tone, held back, so it stays a quiet far shape
+  function drumShade(c, col, lying, dent) {
+    const dk = css(mix(col, [10, 12, 16], .35)), lt = mix(col, LIGHT, .3);
+    c.save(); c.clip();
+    const g = lying ? c.createLinearGradient(0, -60, 0, 0) : c.createLinearGradient(-30, 0, 30, 0);
+    g.addColorStop(0, 'rgba(0,0,0,.25)'); g.addColorStop(.32, css(lt, .5)); g.addColorStop(.5, css(lt, .18)); g.addColorStop(1, 'rgba(0,0,0,.32)');
+    c.fillStyle = g; c.fillRect(-60, -100, 120, 110);
+    c.fillStyle = dk;
+    if (lying) { for (const x of [-15, 15]) c.fillRect(x - 1.6, -60, 3.2, 62); c.fillStyle = css(lt, .55); c.beginPath(); c.ellipse(44, -29, 5, 26, 0, 0, Math.PI * 2); c.fill(); }
+    else { for (const y of [-29, -58]) c.fillRect(-34, y - 1.8, 68, 3.6); if (!dent) { c.strokeStyle = css(lt, .7); c.lineWidth = 2.4; c.beginPath(); c.ellipse(0, -85, 27, 4.2, 0, Math.PI, Math.PI * 2); c.stroke(); } }
+    c.restore();
   }
   function farMist() { if (FARMIST) return FARMIST; const c = mk(512, 96), k = c.getContext('2d'); let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 46; i++) { const x = rnd() * 512, y = 30 + rnd() * 44, r = 34 + rnd() * 54, a = .1 + rnd() * .13;
@@ -1275,6 +1289,35 @@ const SL = (() => {
       if (dk > .99) continue;
       ctx.globalAlpha = 1 - dk; putTree(ctx, g.b, gx, gy, s); drapeLines(ctx, g.b, (g.x & 255) + 3, gx, gy, s, g.tn, discX, lightCol, disc, cx); ctx.globalAlpha = .3 * (1 - dk); putTree(ctx, g.b, gx, gy, s, -s * .7); ctx.globalAlpha = 1;
     }
+    // BUILD 265, THE DROWNED VALLEY (owner: "Yes go ahead with all of it": the flood should say farm valley; the episode is the Snoqualmie
+    // Valley farmland, Duvall to Carnation, in flood): far, pale, quiet shapes standing out of the water, each at its own depth like the
+    // ghost trees, coming in with the mire, mirrored faintly by the water: the valley's wooded ridges in the mist behind everything; a
+    // barn's roof and the top of a silo; a run of power poles leaning, one-sided brackets only (never a crossarm), the wire sagging
+    // into the flood; nearer, the roof of a car where the road dips. One or two in the picture at a time, all far behind him.
+    { const aV = smooth(-1300, -1000, cx); if (aV > .01) {
+      // the ridges: a long low wooded line just above the horizon, its top a soft edge of conifer points, very pale in the mist
+      { const p = .05, base = hor + 2 * z; ctx.save(); ctx.globalAlpha = aV * (.6 + .2 * look.mist); ctx.fillStyle = css(tone(.8)); ctx.beginPath(); ctx.moveTo(0, base);
+        for (let sx = 0; sx <= VW + 4; sx += 3) { const wx = cx * p + (sx - VW / 2) / z, h = (16 + 34 * bankN(wx * .004, 61) + 14 * bankN(wx * .017, 62)) * z, t = (wx * .9 % 7 + 7) % 7 < 3.5 ? 2.2 * z * bankN(wx * .5, 63) : 0;
+          ctx.lineTo(sx, base - h - t); }
+        ctx.lineTo(VW, base); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      const put = (wx, p, draw, tn) => { const s = z * p * .9, gx = (wx - cx * p) * z + VW / 2, gy = hor + (wl - hor) * p * .55; if (gx < -400 * s - 40 || gx > VW + 400 * s + 40) return;
+        const col = css(tone(tn));
+        ctx.save(); ctx.globalAlpha = aV; ctx.translate(gx, gy); ctx.scale(s, s); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore();
+        ctx.save(); ctx.globalAlpha = aV * .22; ctx.translate(gx, gy + 1); ctx.scale(s, -s * .55); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore(); };      // its faint reflection
+      // the barn's gambrel roof and the silo beside it (units about a centimetre at this scale)
+      put(130, .32, c => { c.beginPath(); c.moveTo(-540, 0); c.lineTo(-540, -60); c.lineTo(-460, -320); c.lineTo(-215, -540); c.lineTo(0, -575); c.lineTo(215, -540); c.lineTo(460, -320); c.lineTo(540, -60); c.lineTo(540, 0); c.closePath(); c.fill();
+        c.save(); c.globalAlpha *= .5; c.fillStyle = css(tone(.55)); c.fillRect(-85, -390, 170, 210); c.restore();      // its hayloft door
+        c.beginPath(); c.moveTo(680, 0); c.lineTo(680, -700); c.ellipse(860, -700, 180, 105, 0, Math.PI, Math.PI * 2); c.lineTo(1040, 0); c.closePath(); c.fill(); }, .72);
+      // the power line: poles leaning more and more toward the water's flow, the wire from top to top, the last span down into the flood
+      const POLES = [[-860, .26, -.02], [-640, .26, .05], [-420, .26, .11], [-215, .26, .2]];
+      for (const [wx, p, lean] of POLES) put(wx, p, c => { c.rotate(lean); c.fillRect(-13, -720, 26, 720); c.fillRect(13, -650, 60, 10); c.beginPath(); c.arc(70, -656, 11, 0, 7); c.fill(); }, .72);
+      { const p = .26, s = z * p * .9, gy = hor + (wl - hor) * p * .55, tops = POLES.map(([wx, , lean]) => [(wx - cx * p) * z + VW / 2 + Math.sin(lean) * 720 * s + 70 * s, gy - Math.cos(lean) * 656 * s]);
+        ctx.save(); ctx.globalAlpha = aV * .85; ctx.strokeStyle = css(tone(.72)); ctx.lineWidth = Math.max(.6, 7 * s); ctx.beginPath();
+        for (let i = 0; i < tops.length - 1; i++) { const [x0, y0] = tops[i], [x1, y1] = tops[i + 1]; ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 70 * s, x1, y1); }
+        const [xl, yl] = tops[tops.length - 1]; ctx.moveTo(xl, yl); ctx.quadraticCurveTo(xl + 120 * s, yl + 260 * s, xl + 260 * s, gy);      // the last span down into the water
+        ctx.stroke(); ctx.restore(); }
+      // nearer, the roof of a car where the road dips (only its roof and the tops of its windows above the water)
+    } }
     // build 9: the diffuse mist over the far things' feet: two layers drifting against each other
     { const M = farMist(), w = VW * 1.5, h = 120 * z, y = hor - 62 * z; ctx.globalAlpha = .55 + .3 * look.mist;
       for (const [sp, pp, dy] of [[.012, .16, 0], [-.008, .3, 22]]) { let x0 = (((G.t * sp - cx * pp * z) % w) + w) % w - w; for (let x = x0; x < VW; x += w) ctx.drawImage(M, x, y + dy * z, w, h); }
@@ -1294,7 +1337,8 @@ const SL = (() => {
         if (gx < -80 || gx > VW + 80) continue;
         const col = tone(.7 - .4 * p), mud = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1));
         ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-90 * s, -130 * s, 180 * s, 130 * s); ctx.clip();
-        ctx.save(); ctx.scale(s, s); ctx.translate(0, sink); ctx.rotate(tilt); oilDrum(ctx, kind, dent, col); ctx.restore(); ctx.restore();
+        const bob = drift > 0 ? Math.sin(G.t * .012 + x0d) : 0;      // build 265: in the current they bob and turn a little
+        ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob); ctx.rotate(tilt + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0)); oilDrum(ctx, kind, dent, col); ctx.restore(); ctx.restore();
         // the mud heaped a little round its foot, in the mud's own tone, so it sits in the mire and never floats
         ctx.save(); ctx.globalAlpha = aD; ctx.fillStyle = css(mud); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, (kind === 'l' ? 58 : 42) * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
       } }
@@ -1677,10 +1721,18 @@ const SL = (() => {
       if (!fogC || fogC.width !== cv.width || fogC.height !== cv.height) fogC = mk(cv.width, cv.height);
       const f = fogC.getContext('2d'); f.setTransform(S, 0, 0, S, 0, 0); f.globalCompositeOperation = 'source-over'; f.globalAlpha = 1; f.clearRect(0, 0, VW, VH); f.imageSmoothingEnabled = true;
       f.save(); f.translate(X(HX + 820), 0); f.scale(-1, 1);
-      f.globalAlpha = a; f.drawImage(fogBank, 0, by - 470 * z, 800 * z, 470 * z);
-      f.globalAlpha = a * .8; f.drawImage(fogBank, (-50 + Math.sin(G.t * .004) * 10) * z, by - 410 * z, 900 * z, 410 * z);
+      // build 265 (owner: "Yes go ahead with all of it", of the hard dark edge on the right as the boat comes): the bank thinned to nothing at
+      // its far end, which lay just past the oak; when the camera draws back for the rescue that end came into the picture as an upright
+      // wall of mist. Now its thick body (from a tenth of the way in) is carried on, the same, to past the picture's right edge.
+      const runOn = VW - X(HX + 820) + 20, layB = (ox, w, h, al) => { const k = w / 360, cut = 40; f.globalAlpha = al;
+        f.drawImage(fogBank, cut, 0, 360 - cut, 96, ox + cut * k, by - h, w - cut * k, h);
+        f.drawImage(fogBank, cut, 0, 3, 96, ox - Math.max(0, runOn) - 2, by - h, Math.max(0, runOn) + 2 + cut * k + 1, h); };
+      layB(0, 800 * z, 470 * z, a); layB((-50 + Math.sin(G.t * .004) * 10) * z, 900 * z, 410 * z, a * .8);
       f.restore(); f.globalAlpha = 1;
-      const hx = help && !help.lv ? HX + boatOff : null;      // build 65: where his boat is
+      // build 265 (owner: "Yes go ahead with all of it", of the two men going half see-through at the far bank): once he is told to go on his
+      // way the bank gathers again, but nothing was cut away any more, so it lay OVER the moored boat and both men. Now it stays cut away
+      // from the boat while the boat is there, and from just ahead of him, so he walks into it whole (mist never between a figure and us)
+      const hx = help && !help.lv ? HX + boatOff : help && help.lv ? Math.max(C2.x - 10, help.gone ? -1e9 : HX + boatOff + STERN) : null;      // build 65: where his boat is
       if (hx != null) { const x0 = X(hx + 30), g = f.createLinearGradient(x0, 0, x0 + 120 * z, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
         f.globalCompositeOperation = 'destination-out'; f.fillStyle = g; f.fillRect(0, 0, x0 + 120 * z, VH); f.globalCompositeOperation = 'source-over'; }
       ctx.drawImage(fogC, 0, 0, VW, VH); }
@@ -1847,10 +1899,12 @@ const SL = (() => {
     const blob = (q, x, y, r, a) => { const g = q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(DARK, a)); g.addColorStop(.5, css(DARK, a * .55)); g.addColorStop(1, css(DARK, 0)); q.fillStyle = g; q.fillRect(x - r, y - r, 2 * r, 2 * r); };
     const frame = seed => { const W = 320, H = 180, c = mk(W, H), q = c.getContext('2d'); let r = seed;
       const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 150; i++) { const side = rnd() * 4 | 0, u = rnd(), inset = Math.pow(rnd(), 1.8);
-        let x = side === 0 ? u * W : side === 1 ? W - inset * 70 : side === 2 ? u * W : inset * 70, y = side === 0 ? inset * 60 : side === 1 ? u * H : H - inset * 40, rad = 14 + rnd() * 38;
-        const corner = Math.max(Math.abs(x / W - .5) * 2, Math.abs(y / H - .5) * 2);
-        blob(q, x, y, rad * (.7 + .6 * corner), (.16 + .14 * rnd()) * (.55 + .45 * corner) * (side === 2 ? .7 : 1)); }
+      // build 265 (owner: "Yes go ahead with all of it", of the hard dark edge on the right as he sticks fast): the blobs lay packed along
+      // the four sides, so on a wide picture the right side's dark gathered into an upright band with a plain inner edge. Now they lie
+      // all over the frame, each darker the further it is from the middle (an oval falloff), so the dark closes in as a soft ring with
+      // no straight edge anywhere
+      for (let i = 0; i < 240; i++) { const x = rnd() * W, y = rnd() * H, d = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)), rad = 20 + rnd() * 46;
+        const a = (.12 + .1 * rnd()) * smooth(.38, 1.2, d); if (a > .004) blob(q, x, y, rad * (.8 + .5 * d), a); }
       return soft4(c); };
     const band = (() => { const W = 480, H = 48, c = mk(W, H), q = c.getContext('2d'); let r = 7;
       const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
