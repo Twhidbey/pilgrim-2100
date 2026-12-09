@@ -103,6 +103,7 @@ body.opened .tribbon{opacity:0}
 .tscrap{position:absolute;left:2%;top:66%;--H:calc(var(--u,1) * 172px);transform:rotate(-7deg);cursor:pointer;filter:drop-shadow(0 calc(var(--u,1) * 2px) calc(var(--u,1) * 3px) rgba(0,0,0,.35));display:none}
 body.hasslip .tscrap{display:block}
 .tslipin{position:absolute;left:47%;top:44%;width:36%;aspect-ratio:480/563;background:url(assets/family-photo.webp) center/100% 100% no-repeat;box-shadow:0 calc(var(--u,1) * 2px) calc(var(--u,1) * 5px) rgba(0,0,0,.3);transform:rotate(7deg);cursor:pointer;transition:transform .6s cubic-bezier(.3,.1,.2,1),box-shadow .6s}
+.tstub{position:absolute;left:74%;top:93.5%;width:7%;height:9.5%;background:linear-gradient(180deg,transparent 64%,rgba(60,50,40,.3) 64% 66%,transparent 66% 74%,rgba(60,50,40,.3) 74% 76%,transparent 76%),#cbbd9b;transform:rotate(-6deg);box-shadow:0 calc(var(--u,1) * 1px) calc(var(--u,1) * 3px) rgba(0,0,0,.3);-webkit-mask:radial-gradient(circle at 50% 100%,transparent 18%,#000 19%) 0 0/34% 12% repeat-x,linear-gradient(#000,#000) 0 0/100% 92% no-repeat;mask:radial-gradient(circle at 50% 100%,transparent 18%,#000 19%) 0 0/34% 12% repeat-x,linear-gradient(#000,#000) 0 0/100% 92% no-repeat}      /* build 309: the ticket stub, as it sticks out of the closed book's foot */
 .tslipin.out{transform:translate(78%,-6%) rotate(3deg) scale(1.15);box-shadow:0 calc(var(--u,1) * 6px) calc(var(--u,1) * 14px) rgba(0,0,0,.45)}
 /* build 308 (owner: "make photo hide behind menu so you only see edge but it slides out when you click it"): the photograph lies tucked under the note with only its right edge showing; a touch slides it out past the page, again slides it back */
 .tnote{position:absolute;left:9%;top:30%;width:66%;height:50%;transform:rotate(-3deg);background:
@@ -247,7 +248,7 @@ the whole city.</div>
         <div class="hn" data-at="3" style="--r:5deg">every year.
 every year.</div>
       </div>
-      <div class="tslipin"></div>
+      <div class="tslipin"></div><div class="tstub"></div>
       <div class="tscrap slipsc" aria-label="The slip"><img alt=""><div class="slipw a">Flee from the</div><div class="slipw b">wrath to come.</div></div>
       <div class="tnote"><div class="nin">
         <div class="nh">the way</div>
@@ -273,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 308 · Dec 9 2026</div>
+  <div id="build">build 309 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3640,6 +3641,7 @@ function nightLand(x, X0, Y0, w, h, o) {
 // corner of an old photograph, a ticket stub at the foot; each with a soft grain, a slight curl (darker where it leaves the pages) and a
 // soft shadow on the table. The canvas reaches past the cover (.tslips: 40 above, 56 right, 24 below, in cover units of 320 x 448);
 // the cover and the page edge lie over their roots, so they come out from between the leaves.
+let PHOTO_IM = null;
 function tuckedSlips() {
   const K = 3, OY = 40, CW = 320 + 56, CH = 448 + 40 + 24, c = mk(CW * K, CH * K), x = c.getContext('2d'), r = rng(114);
   const grain = (cv, a) => { const g = cv.getContext('2d'), id = g.getImageData(0, 0, cv.width, cv.height), d = id.data;
@@ -3655,26 +3657,31 @@ function tuckedSlips() {
     x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 5 * K; x.shadowOffsetX = 1.5 * K; x.shadowOffsetY = 3 * K;
     x.drawImage(s, 0, -h * K / 2); x.restore(); };
   const torn = (sx, pts) => { sx.beginPath(); pts.forEach(([a, b], i) => i ? sx.lineTo(a, b) : sx.moveTo(a, b)); sx.closePath(); };
+  // build 309 (owner: "can you make photo edge you see on front cover match - looks for any other consistency issues with menu"): the papers
+  // stick out where they lie inside the open book: the photograph (inside under the note, its right edge past it) is drawn first, from the
+  // print itself (its right part, PHOTO_IM), as tall as it is inside and at its height, tilted as inside, sticking out a little further than
+  // the note; the note over it, as tall and as high as inside; Phillip's slip out of the foot once he has it, where it lies inside
+  slip(58, 134, (sx, w, h) => {
+    sx.beginPath(); sx.moveTo(0, 0); sx.lineTo(w - 3, 0); sx.quadraticCurveTo(w, 0, w, 3); sx.lineTo(w, h - 3); sx.quadraticCurveTo(w, h, w - 3, h); sx.lineTo(0, h); sx.closePath();
+    if (PHOTO_IM && PHOTO_IM.naturalWidth) { sx.save(); sx.clip(); const iw = PHOTO_IM.naturalWidth, ih = PHOTO_IM.naturalHeight, cw = ih * w / h; sx.drawImage(PHOTO_IM, iw - cw, 0, cw, ih, 0, 0, w, h); sx.restore(); }
+    else { sx.fillStyle = '#d8ccae'; sx.fill(); } }, 300, 264, 7);
   // the lined note: torn ragged along its free end, blue rules, the red margin far inside the book
-  slip(66, 196, (sx, w, h) => {
+  slip(42, 224, (sx, w, h) => {
     const pts = [[0, 0]]; let tx = w - 8; for (let y = 0; y <= h; y += 1.5) { tx += (r() - .5) * 1.1 + (w - 8 + Math.sin(y * .09) * 3 - tx) * .08; pts.push([tx + (r() < .12 ? -(r() * 1.4) : 0), y]); } pts.push([0, h]);      // a soft, uneven tear
     torn(sx, pts); sx.fillStyle = '#d9d1bc'; sx.fill(); sx.save(); sx.clip();
     sx.strokeStyle = 'rgba(110,140,170,.55)'; sx.lineWidth = .55; for (let y = 6; y < h; y += 8.6) { sx.beginPath(); sx.moveTo(0, y); sx.lineTo(w, y); sx.stroke(); }
     sx.strokeStyle = 'rgba(70,70,70,.35)'; sx.lineWidth = .7; sx.beginPath(); sx.moveTo(w - 30, 31.5); sx.lineTo(w - 22, 30.8); sx.moveTo(w - 31, 40.2); sx.lineTo(w - 25, 39.9); sx.stroke();      // a pencil stroke or two of his
-    sx.restore(); }, 300, 178, -2.5);
-  // the old photograph (build 306: his family on the shore rocks, assets/family-photo.webp inside): its right edge, a rounded corner
-  slip(44, 120, (sx, w, h) => {
-    sx.beginPath(); sx.moveTo(0, 0); sx.lineTo(w - 3, 0); sx.quadraticCurveTo(w, 0, w, 3); sx.lineTo(w, h - 3); sx.quadraticCurveTo(w, h, w - 3, h); sx.lineTo(0, h); sx.closePath();
-    sx.fillStyle = '#d8ccae'; sx.fill(); const b = 4.2, hb = h * .2;      // build 306: the family photograph's right edge: a paper border (thicker at the foot), then the painting
-    const g = sx.createLinearGradient(0, b, 0, h - hb); g.addColorStop(0, '#b9aa92'); g.addColorStop(.3, '#a89a84'); g.addColorStop(.34, '#9c8f7b'); g.addColorStop(.58, '#988b77'); g.addColorStop(.62, '#4e463d'); g.addColorStop(1, '#3a332c');
-    sx.fillStyle = g; sx.fillRect(0, b, w - b, h - b - hb);      // sky, water, then the dark shore rocks
-    sx.fillStyle = 'rgba(70,62,52,.85)'; sx.beginPath(); sx.moveTo(0, h * .31); sx.quadraticCurveTo(8, h * .26, 18, h * .29); sx.lineTo(18, h * .33); sx.lineTo(0, h * .33); sx.fill();      // the island's last trees
-    sx.fillStyle = 'rgba(190,170,120,.25)'; sx.fillRect(4, h - hb + 3, w - 10, hb - 6);      // a yellowed stain on the border
-    sx.fillStyle = 'rgba(214,201,170,.25)'; sx.fillRect(w - b - 1, b, 1, h - 2 * b); }, 302, 352, 4);
+    sx.restore(); }, 300, 246, -3);
+  // Phillip's slip out of the foot (once he has it): old aged paper, its rules, torn at its free end
+  if (document.body.classList.contains('hasslip')) slip(40, 118, (sx, w, h) => {
+    const pts = [[0, 0]]; let ty = w - 6; for (let y = 0; y <= h; y += 1.5) { ty += (r() - .5) * 1.4 + (w - 6 + Math.sin(y * .11) * 2.5 - ty) * .1; pts.push([ty, y]); } pts.push([0, h]);
+    torn(sx, pts); sx.fillStyle = '#d6c6a2'; sx.fill(); sx.save(); sx.clip();
+    sx.strokeStyle = 'rgba(80,70,60,.32)'; sx.lineWidth = .5; for (let x = 7; x < w; x += 8.5) { sx.beginPath(); sx.moveTo(x, 0); sx.lineTo(x, h); sx.stroke(); }
+    sx.restore(); }, 72, 448 - 22, 96);
   // a ticket stub out of the bottom edge, left of the ribbon (the top of the book is near the screen's top): a perforated end, two faint printed lines
   slip(44, 22, (sx, w, h) => {
     sx.beginPath(); sx.moveTo(0, 0); sx.lineTo(w, 0); for (let y = 0; y <= h; y += 3.4) { sx.lineTo(w, y); sx.arc(w, y + 1.7, 1, -Math.PI / 2, Math.PI / 2, true); } sx.lineTo(w, h); sx.lineTo(0, h); sx.closePath();
-    sx.fillStyle = '#cbbd9b'; sx.fill(); sx.strokeStyle = 'rgba(60,50,40,.35)'; sx.lineWidth = .8; sx.beginPath(); sx.moveTo(w - 13, 7); sx.lineTo(w - 6, 7); sx.moveTo(w - 15, 12); sx.lineTo(w - 6, 12); sx.stroke(); }, 118, 448 - 24, 84);
+    sx.fillStyle = '#cbbd9b'; sx.fill(); sx.strokeStyle = 'rgba(60,50,40,.35)'; sx.lineWidth = .8; sx.beginPath(); sx.moveTo(w - 13, 7); sx.lineTo(w - 6, 7); sx.moveTo(w - 15, 12); sx.lineTo(w - 6, 12); sx.stroke(); }, 252, 448 - 24, 84);      // build 309: right of the ribbon (the slip comes out left of it), where the stub lies inside (.tstub)
   document.querySelector('.tslips').style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')';
 }
 // build 153: Phillip's slip, painted once in code (our own; no picture copied): a torn scrap of old ruled paper, W x H units
@@ -3707,7 +3714,7 @@ function phillipScrap() {
   return SCRAP = c.toDataURL('image/png');
 }
 function slipShow(has) { if (has) { try { localStorage.setItem('pp-slip', '1'); } catch (e) {} } let on = has; try { on = on || localStorage.getItem('pp-slip') === '1'; } catch (e) {}
-  if (!on) return; for (const im of document.querySelectorAll('.slipsc img')) if (!im.src) im.src = phillipScrap(); document.body.classList.add('hasslip'); }
+  if (!on) return; for (const im of document.querySelectorAll('.slipsc img')) if (!im.src) im.src = phillipScrap(); if (!document.body.classList.contains('hasslip')) { document.body.classList.add('hasslip'); try { tuckedSlips(); } catch (e) {} } }
 (function coverArt() {
   // build 276 (owner: "book cover is too realistic - need to be more like story itself"; and it flickered from the drawn
   // cover to the photograph as that loaded): the cover is painted once in code in the game's own language, nothing to
@@ -3743,7 +3750,7 @@ function slipShow(has) { if (has) { try { localStorage.setItem('pp-slip', '1'); 
   g = x.createRadialGradient(W * .3, H * .26, 0, W * .3, H * .26, H * .62); g.addColorStop(0, 'rgba(255,196,140,.075)'); g.addColorStop(.55, 'rgba(255,196,140,.025)'); g.addColorStop(1, 'rgba(255,196,140,0)');
   x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
   g = x.createRadialGradient(W * .3, H * .26, H * .45, W * .3, H * .26, H * 1.05); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.22)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  tuckedSlips(); slipShow(false);
+  tuckedSlips(); slipShow(false); PHOTO_IM = new Image(); PHOTO_IM.onload = () => tuckedSlips(); PHOTO_IM.src = 'assets/family-photo.webp';      // build 309: the photograph's edge on the closed book is the print's own
   { const ts = document.querySelector('.tscrap'); if (ts) ts.addEventListener('click', e => { e.stopPropagation(); KS.roll(); }); }
   { const ph = document.querySelector('.tslipin'); if (ph) ph.addEventListener('click', e => { e.stopPropagation(); ph.classList.toggle('out'); }); }      // build 308: the family photograph slides out and back
   const el = document.querySelector('.tcover'), url = c.toDataURL('image/jpeg', .9); el.style.backgroundImage = 'url(' + url + ')';
