@@ -1612,18 +1612,24 @@ function room(c, x, y, w, h, a, dark, v, st = 0, side = 0) {
     c.globalAlpha = .9; const jx = X(.7); c.beginPath(); c.ellipse(jx, y + h - h * .1, w * .09, h * .1, 0, 0, 7); c.fill(); c.fillRect(jx - w * .04, y + h - h * .26, w * .08, h * .08);
   } else if (st === 10 || st === 11) {         // build 46: a TV left on in a dark shop, the news on it: a cool screen on a stand, its glow, a newsreader's head and shoulders (build 151: 11, the same in a dark upstairs room)
     const on = SPK && SPK.who === (st === 11 ? RD2 : RD), fl = .62 + .1 * Math.sin(G.t / 6.3) + .06 * Math.sin(G.t / 2.1 + v) + (on ? .1 * Math.sin(G.t / 1.7) : 0);
-    const sw = w * .62, sh = sw * .62, sx = x + (w - sw) / 2, sy = y + h * .2;
+    // build 300 (owner, through the planning chat: "can you make tv's in window slightly different"): the upstairs set (11) is an older, smaller
+    // box set: a 4:3 screen with rounded corners in a dark bezel, off to the left on a low cabinet, a warmer grey-green glow, the
+    // newsreader to one side with a pale panel behind him; the shop's (10) stays the wide cool flat screen on its stand
+    const old = st === 11, sw = w * (old ? .44 : .62), sh = sw * (old ? .78 : .62), sx = old ? x + w * .2 : x + (w - sw) / 2, sy = y + h * (old ? .56 : .2), tint = old ? [196, 206, 186] : [190, 212, 235], glo = old ? [170, 182, 150] : [150, 180, 215];
     c.fillStyle = dark; c.fillRect(x, y, w, h);
-    const gl = c.createRadialGradient(sx + sw / 2, sy + sh / 2, 0, sx + sw / 2, sy + sh / 2, w * .75); gl.addColorStop(0, `rgba(150,180,215,${(.32 * fl).toFixed(3)})`); gl.addColorStop(1, 'rgba(150,180,215,0)');
+    const gl = c.createRadialGradient(sx + sw / 2, sy + sh / 2, 0, sx + sw / 2, sy + sh / 2, w * (old ? .6 : .75)); gl.addColorStop(0, `rgba(${glo},${(.32 * fl).toFixed(3)})`); gl.addColorStop(1, `rgba(${glo},0)`);
     c.fillStyle = gl; c.fillRect(x, y, w, h);
-    c.fillStyle = `rgba(190,212,235,${fl.toFixed(3)})`; c.fillRect(sx, sy, sw, sh);
-    c.save(); c.beginPath(); c.rect(sx, sy, sw, sh); c.clip();      // a dim newsreader behind a desk, soft (no icon): head and shoulders in one shape, a darker desk across the foot
+    const scr = () => { c.beginPath(); if (old && c.roundRect) c.roundRect(sx, sy, sw, sh, sw * .1); else c.rect(sx, sy, sw, sh); };
+    if (old) { c.fillStyle = 'rgba(24,26,30,.95)'; const bz = sw * .09; if (c.roundRect) { c.beginPath(); c.roundRect(sx - bz, sy - bz, sw + 2 * bz, sh + 2 * bz * 1.6, bz); c.fill(); } else c.fillRect(sx - bz, sy - bz, sw + 2 * bz, sh + 2 * bz * 1.6); }      // the set's box, deeper below the screen
+    c.fillStyle = `rgba(${tint},${fl.toFixed(3)})`; scr(); c.fill();
+    c.save(); scr(); c.clip();
+    if (old) { c.fillStyle = 'rgba(232,236,222,.32)'; c.fillRect(sx + sw * .58, sy + sh * .14, sw * .32, sh * .3); c.translate(-sw * .14, 0); }      // a pale panel behind him; he sits to the left      // a dim newsreader behind a desk, soft (no icon): head and shoulders in one shape, a darker desk across the foot
     const hg = c.createRadialGradient(sx + sw * .5, sy + sh * .62, 0, sx + sw * .5, sy + sh * .62, sh * .55); hg.addColorStop(0, 'rgba(70,84,104,.5)'); hg.addColorStop(1, 'rgba(70,84,104,0)');
     c.fillStyle = hg; c.fillRect(sx, sy, sw, sh);
     c.fillStyle = 'rgba(62,76,96,.42)'; c.beginPath(); c.moveTo(sx + sw * .18, sy + sh); c.bezierCurveTo(sx + sw * .22, sy + sh * .66, sx + sw * .38, sy + sh * .64, sx + sw * .44, sy + sh * .56);
     c.bezierCurveTo(sx + sw * .38, sy + sh * .3, sx + sw * .62, sy + sh * .3, sx + sw * .56, sy + sh * .56); c.bezierCurveTo(sx + sw * .62, sy + sh * .64, sx + sw * .78, sy + sh * .66, sx + sw * .82, sy + sh); c.fill();
     c.fillStyle = 'rgba(50,60,78,.5)'; c.fillRect(sx, sy + sh * .84, sw, sh * .16); c.restore();
-    c.fillStyle = dark; c.fillRect(sx + sw * .44, sy + sh, sw * .12, h * .12); c.fillRect(x, y + h * .86, w, h * .14);
+    c.fillStyle = dark; if (old) c.fillRect(x, y + h * .81, w * .8, h * .19); else { c.fillRect(sx + sw * .44, sy + sh, sw * .12, h * .12); c.fillRect(x, y + h * .86, w, h * .14); }      // the older set sits on a low cabinet
     if (st === 10) c.fillRect(x + w / 2 - .7, y, 1.4, sy - y);      // the plate glass's upright, above the set (a shop window only)
     TVR = { x, y, w, h };
     c.restore(); return;
