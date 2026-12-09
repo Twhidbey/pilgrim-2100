@@ -903,6 +903,21 @@ function laneFence(cam) {      // build 160: the fence along the lane, its own f
       const g = c.createLinearGradient(x0, 0, x0 + 260, 0); g.addColorStop(0, css(col, 0)); g.addColorStop(1, css(col, .16)); c.fillStyle = g; c.fillRect(xs, base - h, xe - xs, h);      // the mesh
       c.fillStyle = css(col, .9); c.fillRect(xs, base - h, xe - xs, 2);      // the top rail
       for (let x = x0; x < x1; x += 150 * k) if (x > -10 && x < VW + 10) c.fillRect(x, base - h - 3, 3, h + 3);
+      // build 286 (owner: "Should we put angled barbed wire lines on it?" "Yes please"): barbed wire along its top, from a little way into the
+      // port (not by the building): a short arm above each post leaning a little toward the road (seen nearly end on in our flat view, so
+      // only slightly tilted, one-sided, never a cross), three thin strands sagging a touch between the arms, a small slanted tick for each barb (never an X: it read as a cross); a
+      // shade darker than the mesh so it reads against the sky without getting busy
+      const wa = x0 + 4 * 150 * k, ah = 20 * k, lean = 3 * k, dk = col.map(v => v * .72), top = base - h;
+      if (x1 > wa && wa < VW + 10) {
+        c.strokeStyle = css(dk, .8); c.lineWidth = 1.6; c.beginPath();
+        for (let x = x0; x < x1; x += 150 * k) if (x >= wa - 1 && x > -20 && x < VW + 20) { c.moveTo(x + 1.5, top - 2); c.lineTo(x + 1.5 + lean, top - ah); }
+        c.stroke();
+        c.strokeStyle = css(dk, .42); c.lineWidth = .8; c.beginPath();
+        for (let x = x0; x < x1 - 150 * k; x += 150 * k) { if (x < wa - 1 || x + 150 * k < -20 || x > VW + 20) continue; const xb = x + 150 * k;
+          for (let j = 1; j <= 3; j++) { const f = j / 3, ya = top - 2 - (ah - 2) * f, xa = x + 1.5 + lean * f, xe2 = xb + 1.5 + lean * f; c.moveTo(xa, ya); c.quadraticCurveTo((xa + xe2) / 2, ya + 1.4, xe2, ya);
+            for (let bx = xa + 9 + j * 5; bx < xe2 - 6; bx += 19) { const by = ya + 1.4 * (1 - Math.pow(2 * (bx - xa) / (xe2 - xa) - 1, 2)); c.moveTo(bx, by); c.lineTo(bx + 1.2, by - 1.8); }      /* each barb one small slanted tick standing off the strand, never through it (little X's read as crosses: owner's rule) */ } }
+        c.stroke();
+      }
     } }
 }
 // THE DRONE (build 51; owner: "they pass a quadcopter scout drone humming"): a small quadcopter hanging in the air over the road past the
