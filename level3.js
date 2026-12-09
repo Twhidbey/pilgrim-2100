@@ -346,11 +346,18 @@ const L3 = (() => {
       mist(H * .40, H * .06, .3);
       g = c.createLinearGradient(0, H * .25, 0, H * .7); g.addColorStop(0, '#8f747d'); g.addColorStop(1, '#7a626a'); fill(RH, g);
       snags(x => RH(x) + 1, 5200 * W / 1500, 4, .55, 'rgba(92,74,82,.75)', 615, () => .9);      // the burned forest's fine edge along their crest
+      // more foothills, each nearer, lower and a shade darker, mist lying between them (owner: "needs some more layers of foothills")
+      const ridge = (base, amp, fq, seed, col, edge, es, from) => { const f = x => H * .64 + (H * base + (nD(x * fq + seed) - .5) * amp + (nF(x * fq * 4 + seed) - .5) * amp * .18 - H * .64) * sstep(from, from + 380, x);
+        mist(H * base + 10, H * .045, .34); fill(f, col); snags(x => f(x) + 1, 4200 * W / 1500, 5, .6, edge, es, x => .25 + .5 * nE(x * .01 + es)); return f; };      // a soft, broken edge of trees, thicker in places
+      ridge(.385, 90, .0028, 91, '#836a73', 'rgba(108,88,97,.6)', 616, 200);
+      ridge(.44, 50, .0052, 37, '#7d656d', 'rgba(100,81,90,.6)', 617, 160);
       { const r = rngL(613); c.fillStyle = 'rgba(96,78,86,.28)';      // the burned forest on its face: fine standing trunks, thicker lower down
         for (let i = 0; i < 4000 * W / 1500; i++) { const x = r() * W, top = C1(x), y = top + 4 + Math.pow(r(), .7) * (H * .69 - top); if (y > H * .69 || r() > .35 + .65 * (y - top) / (H * .69 - top + 1)) continue; c.fillRect(x, y - 2 - r() * 3, .7, 2 + r() * 3); } }
       mist(H * .52, H * .05, .25);
-      fill(C2, '#80676f');
+      mist(H * .48, H * .04, .3);
+      fill(C2, '#78606a');
       { const r = rngL(614); c.fillStyle = 'rgba(78,62,70,.4)'; for (let i = 0; i < 2600 * W / 1500; i++) { const x = r() * W, top = C2(x), y = top + 3 + r() * (H * .7 - top); if (y > H * .7) continue; c.fillRect(x, y - 3 - r() * 4, .8, 3 + r() * 4); } }
+      ridge(.56, 46, .005, 53, '#6f5961', 'rgba(88,71,79,.65)', 618, 120);      // the last fold before the river, nearest and darkest
       mist(H * .66, H * .05, .45);
       // the river far down at the wall's foot: a pale grey braid catching the last light
       soft(q => { for (let x = 0; x <= W; x += 3) { const seen = nE(x * .006 + 11); if (seen < .45) continue; const a = Math.min(1, (seen - .45) * 4) * .5, y = H * .695 + (nD(x * .008 + 5) - .5) * 10;
