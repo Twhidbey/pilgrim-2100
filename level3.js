@@ -342,13 +342,16 @@ const L3 = (() => {
       mist(H * .56, H * .07, .3);
       g = c.createLinearGradient(0, H * .15, 0, H * .5); g.addColorStop(0, '#9b8189'); g.addColorStop(1, '#8f767e'); fill(C1, g);      // far off, in the haze
       // the rolling burnt hills in front of it: they hide the far peaks most of the way; one shows through now and then, over a saddle
+      const ridge = (base, amp, fq, seed, col, edge, es, from) => { const f = x => H * .64 + (H * base + (nD(x * fq + seed) - .5) * amp + (nF(x * fq * 4 + seed) - .5) * amp * .18 + H * .2 * sstep(W - 520, W - 80, x) - H * .64) * sstep(from, from + 380, x);
+        mist(H * base + 10, H * .045, .34); fill(f, col); snags(x => f(x) + 1, 4200 * W / 1500, 5, .6, edge, es, x => .25 + .5 * nE(x * .01 + es)); return f; };      // a soft, broken edge of trees, thicker in places
+      ridge(.23, 40, .0026, 11, '#957c84', 'rgba(124,104,112,.45)', 626, 260);      // far folds high up, seen through the hillside's shallow gaps
+      ridge(.26, 46, .003, 47, '#917880', 'rgba(120,100,108,.5)', 627, 240);
+      ridge(.29, 50, .0034, 67, '#8c737b', 'rgba(116,96,104,.5)', 628, 230);
       const RH = x => H * .62 + (H * .315 + (nD(x * .0025 + 71) - .5) * 80 + (nE(x * .009 + 13) - .5) * 14 + H * .16 * sstep(W - 420, W - 60, x) - H * .62) * open(x);
       mist(H * .40, H * .06, .3);
       g = c.createLinearGradient(0, H * .25, 0, H * .7); g.addColorStop(0, '#8f747d'); g.addColorStop(1, '#7a626a'); fill(RH, g);
       snags(x => RH(x) + 1, 5200 * W / 1500, 4, .55, 'rgba(92,74,82,.75)', 615, () => .9);      // the burned forest's fine edge along their crest
       // more foothills, each nearer, lower and a shade darker, mist lying between them (owner: "needs some more layers of foothills")
-      const ridge = (base, amp, fq, seed, col, edge, es, from) => { const f = x => H * .64 + (H * base + (nD(x * fq + seed) - .5) * amp + (nF(x * fq * 4 + seed) - .5) * amp * .18 - H * .64) * sstep(from, from + 380, x);
-        mist(H * base + 10, H * .045, .34); fill(f, col); snags(x => f(x) + 1, 4200 * W / 1500, 5, .6, edge, es, x => .25 + .5 * nE(x * .01 + es)); return f; };      // a soft, broken edge of trees, thicker in places
       ridge(.345, 60, .0032, 23, '#887079', 'rgba(112,92,101,.55)', 621, 220);      // many folds of foothills, each a shade nearer and darker (owner: "need many more foothills in gaps")
       ridge(.385, 90, .0028, 91, '#836a73', 'rgba(108,88,97,.6)', 616, 200);
       ridge(.41, 55, .0041, 61, '#806770', 'rgba(104,85,94,.6)', 622, 190);
@@ -383,9 +386,9 @@ const L3 = (() => {
     // of the top of the picture, open and stumped low down, tall bare trunks higher up, hazier the further up the slope; a few dips in
     // it show the valley, the mountain and, near the end, the far light. At the start (Paradise's meadow) it is not there yet.
     {
-      const DIPS = [[720, H * .46, 330], [1520, H * .43, 290], [2330, H * .46, 370]];      // each a saddle: round-bottomed, closing again soon      // [x on this layer, lowest point, half width]
+      const DIPS = [[720, H * .22, 460], [1520, H * .2, 420], [2440, H * .3, 480]];      // each a saddle: round-bottomed, closing again soon      // [x on this layer, lowest point, half width]
       // the ridge stays calm, just above the top of the picture; each gap is broad, level along its floor, with gentle shoulders
-      const start = sstep(330, 620, 0), T = x => { const crest = -60 + 22 * nD(x * .0018 + 17); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / w, e = u >= 1 ? 0 : u < .2 ? 1 : (1 + Math.cos((u - .2) / .8 * Math.PI)) / 2; y = Math.max(y, crest + (lo - crest) * e); }
+      const start = sstep(330, 620, 0), T = x => { const crest = -50 + 12 * nD(x * .0018 + 17); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / w, e = u >= 1 ? 0 : (1 + Math.cos(u * Math.PI)) / 2; y = Math.max(y, crest + (lo - crest) * e); }
         const meadow = 1 - sstep(260, 520, x); y = y + (H * .66 - y) * meadow; return y + (nE(x * .02 + 3) - .5) * 10 * (y > 0 ? 1 : 0); };
       g = c.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, '#8e767c'); g.addColorStop(.55, '#75606a'); g.addColorStop(1, '#5c4950'); fill(T, g);      // burned earth, darker low down
       const r = rngL(951), trunks = [], LOW = GY - 72;      // trunks stand from high up the slope down to just above the road
