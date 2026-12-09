@@ -1,31 +1,426 @@
-// Level 3, the 2100 telling (the script app's Level 3 tab, scenes s13 to s19, approved by the owner Dec 8 2026): the stranger's
-// offer on the road east, south in his car to the steel door under the blown mountain, Phillip, the ride down; or the straight road.
-// For now only the WORDS live here (tools/make-voice.py reads this file to record them); the level itself is still to be built.
-// Not yet loaded by index.html. Every name in this file starts L3 or is the stranger's code ST (one global scope, build 229).
-const ST = 'Stranger';      // the book's Mr. Worldly Wiseman, never named; voice strangerC (owner, Dec 8: "C")
-const L3_WORDS = {
-  // Scene 1: the road east
-  meet: [[ST, 'Evening. You are a long way from anywhere.'], [ST, 'That\'s a heavy pack.']],
-  ask1: [[[PG, 'Where does this road go?'], [ST, 'East. Rough country, and worse past it.']],
-         [[PG, 'I\'m going to the light.'], [ST, 'The light. Yes, I\'ve heard of it. A long, hard road.']],
-         [[ST, 'Not a talker. That\'s all right.']]],
-  // Scene 2: the stranger's offer
-  offer: [[ST, 'There is a shelter at the foot of that mountain. Power. Food. A bed.'], [ST, 'And a man there who can take that pack off your back. Today.'],
-          [PG, 'Off my back?'], [ST, 'I\'m going that way. Get in. You\'ll be there before dark.']],
-  ask2: [[[PG, 'Show me the way.']], [[PG, 'I\'ll keep to the road.'], [ST, 'Suit yourself. It\'s your back.']], [[ST, 'The door\'s open.']]],
-  // Scene 3: south, off the road
-  drive: [[ST, 'Comfortable, isn\'t it? Most people never walk anywhere now.'], [ST, 'The man at the shelter is very good. He has helped a great many people.']],
-  drop: [[ST, 'This is as far as I go. Just up the track. You can\'t miss the door.']],
-  // Scene 4: under the mountain
-  heavy: [[PG, 'It\'s heavier.']], wrong: [[PG, 'This isn\'t right.']],
-  // Scene 5: Phillip at the door
-  phil: [[PH, 'What are you doing here, son?'], [PH, 'Didn\'t I show you the way?']],
-  ask4: [[[PG, 'A man told me there was an easier way.'], [PH, 'There is always a man with an easier way.']],
-         [[PH, 'I know.']],
-         [[PG, 'Will they still let me in?'], [PH, 'The gate is open to anyone who knocks. But not from here.']]],
-  door: [[PH, 'That door can\'t take your pack. Nobody behind it can.'], [PH, 'It\'s a long way back to the road. Take one of those. Nobody inside will need it.']],
-  ask5: [[[PG, 'The dirt bike.']], [[PG, 'The bicycle.']]],
-  // Scene 6: the ride down; Scene 7: the straight road
-  keep: [[PG, 'Keep to the road.']],
-  kept: [[PH, 'You kept to the road.'], [PG, 'A man said there was an easier way.'], [PH, 'There always is. It never takes the pack off.'], [PH, 'Go on. You\'re nearly at the gate.']],
-};
+// LEVEL 3, THE 2100 TELLING: "The mountain" (the script app's Level 3 tab, scenes s13 to s19, approved by the owner Dec 8 2026).
+// The book's idea ({37} to {60}): Mr. Worldly Wiseman's easier way, the hill that hangs over the road, Evangelist sending him back.
+// In 2100: on the road east a stranger in a big quiet off-roader offers him a ride south to a shelter under the blown mountain,
+// "and a man there who can take that pack off your back". He goes (Scenes 3 to 6: the drive, the ash track getting heavier,
+// the steel door, Phillip, a bike to go back on), or keeps to the road (Scene 7: Phillip meets him further on).
+// BUILD 291, THE ROUGH LEVEL (owner, Dec 9: "Yes" to step 1 of four): the scenery is the look still (sources/level3/look.html)
+// baked into three sliding layers for each place (the road east; south under the mountain), the off-roader painted (its wheels
+// turn), the stranger a still picture (his walk clip waits on the owner's yes), Phillip his Level 1 standing video, the door and
+// its wall drawn in code; every line recorded; the five choices; the level's own music (l3-mountain). NOT YET: the ride down
+// (the bicycle clips are made, not cut: steps 2 and 3); after the bike is chosen he is put back on the road under a veil.
+// Opened by ?level=3 (go3 in index.html); still hidden on the note. Every name here is inside L3 (one global scope, build 229):
+// the stranger's code ST is local, since level1.js has an ST of its own. tools/make-voice.py reads the lines from this file.
+const L3 = (() => {
+  const ST = 'Stranger';      // the book's Mr. Worldly Wiseman, never named; voice strangerC (owner, Dec 8: "C")
+  const L3_WORDS = {
+    // Scene 1: the road east
+    meet: [[ST, 'Evening. You are a long way from anywhere.'], [ST, 'That\'s a heavy pack.']],
+    ask1: [[[PG, 'Where does this road go?'], [ST, 'East. Rough country, and worse past it.']],
+           [[PG, 'I\'m going to the light.'], [ST, 'The light. Yes, I\'ve heard of it. A long, hard road.']],
+           [[ST, 'Not a talker. That\'s all right.']]],
+    // Scene 2: the stranger's offer
+    offer: [[ST, 'There is a shelter at the foot of that mountain. Power. Food. A bed.'], [ST, 'And a man there who can take that pack off your back. Today.'],
+            [PG, 'Off my back?'], [ST, 'I\'m going that way. Get in. You\'ll be there before dark.']],
+    ask2: [[[PG, 'Show me the way.']], [[PG, 'I\'ll keep to the road.'], [ST, 'Suit yourself. It\'s your back.']], [[ST, 'The door\'s open.']]],
+    // Scene 3: south, off the road
+    drive: [[ST, 'Comfortable, isn\'t it? Most people never walk anywhere now.'], [ST, 'The man at the shelter is very good. He has helped a great many people.']],
+    drop: [[ST, 'This is as far as I go. Just up the track. You can\'t miss the door.']],
+    // Scene 4: under the mountain
+    heavy: [[PG, 'It\'s heavier.']], wrong: [[PG, 'This isn\'t right.']],
+    // Scene 5: Phillip at the door
+    phil: [[PH, 'What are you doing here, son?'], [PH, 'Didn\'t I show you the way?']],
+    ask4: [[[PG, 'A man told me there was an easier way.'], [PH, 'There is always a man with an easier way.']],
+           [[PH, 'I know.']],
+           [[PG, 'Will they still let me in?'], [PH, 'The gate is open to anyone who knocks. But not from here.']]],
+    door: [[PH, 'That door can\'t take your pack. Nobody behind it can.'], [PH, 'It\'s a long way back to the road. Take one of those. Nobody inside will need it.']],
+    ask5: [[[PG, 'The dirt bike.']], [[PG, 'The bicycle.']]],
+    // Scene 6: the ride down; Scene 7: the straight road
+    keep: [[PG, 'Keep to the road.']],
+    kept: [[PH, 'You kept to the road.'], [PG, 'A man said there was an easier way.'], [PH, 'There always is. It never takes the pack off.'], [PH, 'Go on. You\'re nearly at the gate.']],
+  };
+  const M = 80;      // world units to a metre (the traveler, 1.8 m, is about 145 tall)
+  // ---------- the two places, each its own road ----------
+  // road: the road east (Scenes 1, 2, 7, and the end after the ride); south: off the road under the mountain (3, 4, 5)
+  const PLACE = { road: { len: 4600 }, south: { len: 4400 } };
+  const CAR_STOP = 1180, MEET = 1050, ST_X = 1120, KEEP_X = 2050, PH_ROAD = 3250, PH_STOP = 3110, END_X = 4380;      // on the road east
+  const DRIVE_FROM = 150, DROP_X = 1420, HEAVY_X = 2000, WRONG_X = 2800, WALL_X = 3700, DOOR_X = 3800, DOOR_STOP = 3620, PH_SOUTH = 3470, BACK_X = 2700;      // south
+  const L = { n: 3, key: 'l3', name: 'The mountain', on: false };
+  let place = 'road', ph = 'walk', cam = 0, t0 = 0, timer = null, bakes = {}, way = null;
+  const car = { x: -600, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false };
+  const stg = { a: 0, to: 0, x: ST_X, face: -1 };      // the stranger (a still picture until his clip)
+  const phl = { a: 0, to: 0, x: 0, face: 1, st: 0 };      // Phillip (his standing video from Level 1)
+  const ash = { k: 0, flakes: [] }, door = { lamp: 1, flick: 0 };
+  let booms = [], heavyK = 1;
+  const wait = (n, f) => { timer = { at: G.t + n, f }; };
+  const remember = (k, v) => { try { localStorage.setItem('pp-l3-' + k, v); } catch (e) {} };
+  // ---------- pictures ----------
+  const img = src => { const i = new Image(); i.src = src + '?v=' + PACK_V; return i; };
+  let PIC = null;
+  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), stranger: img('assets/l3-stranger.webp'), bicycle: img('assets/l3-bicycle.webp') }; return PIC; }
+  const TRUCK = { w: 900, foot: 346, wheels: [[200, 262], [751, 262]], r: 86, len: 5.2 * M }, STR_META = { ax: 80, ground: 516 }, STR_K = 1.86 * M / 520;
+  // ---------- the scenery: the look still (sources/level3/look.html), painted once into three sliding layers per place ----------
+  function rngL(seed) { return rng(seed); }
+  function noise1(seed) { const r = rngL(seed), v = []; for (let i = 0; i < 512; i++) v.push(r()); return x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return v[i & 511] * (1 - u) + v[(i + 1) & 511] * u; }; }
+  function fbm(n) { return x => { let s = 0, a = 1, t = 0; for (let k = 0; k < 5; k++) { s += a * n(x * Math.pow(2, k) + k * 13); t += a; a *= .5; } return s / t; }; }
+  const nB = fbm(noise1(21)), nC = fbm(noise1(44)), nD = fbm(noise1(71)), nE = fbm(noise1(83)), nF = fbm(noise1(97));
+  const DEPTH = { far: .03, mid: .1, near: .3 }, BAKE_K = 1.5;
+  // part: 'far' (sky, far light, mountain, plume, far ridges), 'mid' (the foothills, their burned forest and mist), 'near' (the
+  // near hill: living fir on the road east; burned slopes and ash under the mountain). close: under the mountain.
+  function paint(part, W, close) {
+    const H = VH, cv = document.createElement('canvas'); cv.width = Math.ceil(W * BAKE_K); cv.height = Math.ceil(H * BAKE_K);
+    const c = cv.getContext('2d'); c.scale(BAKE_K, BAKE_K);
+    const HOR = H * .70, ROADY = GY + 32;
+    const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+    function soft(fn, k) { const o = document.createElement('canvas'); o.width = Math.ceil(W / k); o.height = Math.ceil(H / k); const q = o.getContext('2d'); q.scale(1 / k, 1 / k); fn(q); c.save(); c.imageSmoothingQuality = 'high'; c.drawImage(o, 0, 0, W, H); c.restore(); }
+    // the photograph's pixels to this canvas: the land is laid over the middle 960 of the canvas and the ends carried on
+    const X0 = (W - 960) / 2, TX = px => X0 + px / 768 * 960, TY = py => H * (.04 + py / 432 * .92);
+    function traced(pts, n, amp) {
+      return x => { const px = (x - X0) / 960 * 768; let i = 0; while (i < pts.length - 2 && pts[i + 1][0] < px) i++;
+        const [xa, ya] = pts[i], [xb, yb] = pts[i + 1], t = clamp((px - xa) / (xb - xa)), u = (1 - Math.cos(t * Math.PI)) / 2;
+        return TY(ya + (yb - ya) * u) + (n ? (n(x * .03) - .5) * amp + (n(x * .11 + 7) - .5) * amp * .4 : 0); };
+    }
+    const ext = pts => [[-600, pts[0][1]], ...pts, [1400, pts[pts.length - 1][1]]];      // carried flat past both ends
+    let g;
+    if (part === 'far') {
+      g = c.createLinearGradient(0, 0, 0, HOR);
+      g.addColorStop(0, '#2f2733'); g.addColorStop(.3, '#5a4552'); g.addColorStop(.62, '#a07479'); g.addColorStop(.86, '#cf9b88'); g.addColorStop(1, '#dcae93');
+      if (close) { g = c.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, '#2a2229'); g.addColorStop(.35, '#4e3c46'); g.addColorStop(.7, '#8a6468'); g.addColorStop(1, '#b98a80'); }
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const LX = X0 + 960 * .78, LY = H * .13;      // the far light, low past the mountain's right shoulder (hidden under it, close)
+      if (!close) { g = c.createRadialGradient(LX, LY, 0, LX, LY, 330); g.addColorStop(0, 'rgba(255,246,232,.75)'); g.addColorStop(.12, 'rgba(250,228,205,.35)'); g.addColorStop(.45, 'rgba(235,190,160,.12)'); g.addColorStop(1, 'rgba(235,190,160,0)'); c.fillStyle = g; c.fillRect(0, 0, W, HOR + 2); }
+      soft(q => { const r = rngL(3);
+        for (let i = 0; i < 16 * W / 960; i++) { const x = r() * W * 1.2 - 60, y = 20 + r() * 90, rx = 110 + r() * 180, ry = 10 + r() * 14; q.fillStyle = `rgba(52,40,50,${.12 + r() * .16})`; q.beginPath(); q.ellipse(x, y, rx, ry, 0, 0, 7); q.fill(); }
+        for (let i = 0; i < 10 * W / 960; i++) { const x = r() * W, y = 150 + r() * 70, rx = 80 + r() * 120, ry = 5 + r() * 6; q.fillStyle = `rgba(214,160,140,${.10 + r() * .12})`; q.beginPath(); q.ellipse(x, y, rx, ry, 0, 0, 7); q.fill(); } }, 6);
+      const ridge = (y0, amp, freq, n, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, HOR + 4); for (let x = 0; x <= W; x += 3) c.lineTo(x, y0 - amp * n(x * freq)); c.lineTo(W, HOR + 4); c.closePath(); c.fill(); };
+      if (!close) { ridge(H * .655, 34, .006, nB, '#a3828a'); ridge(H * .68, 22, .01, nC, '#94767f');
+        g = c.createRadialGradient(X0 + 60, HOR - 6, 0, X0 + 60, HOR - 6, 90); g.addColorStop(0, 'rgba(225,130,90,.28)'); g.addColorStop(1, 'rgba(225,130,90,0)'); c.fillStyle = g; c.fillRect(0, HOR - 100, X0 + 200, 110); }      // the war, far off: a warm smudge
+      // the mountain (traced from the owner's photograph, blown out in 2075); under it (close) it is drawn 1.6 times as large, its broken top just under the top of the picture
+      const MTN = traced(ext([[-60, 125], [200, 118], [290, 95], [330, 82], [372, 66], [395, 46], [420, 34], [445, 25], [455, 22], [470, 24], [500, 40], [530, 55], [560, 74], [590, 87], [620, 92], [640, 92], [660, 100], [700, 105], [740, 108], [830, 114]]));
+      const mtnY = x => { let y = MTN(x); const px = (x - X0) / 960 * 768, cut = TY(30 + (px - 425) * .03 + 11 * sm(433, 450, px) * (1 - sm(478, 492, px)) + 7 * sm(476, 492, px));
+        { const k = 10; y = (y + cut + Math.sqrt((y - cut) * (y - cut) + k * k)) / 2; }
+        { const notch = TY(60 - Math.abs(px - 506) * 1.15); if (notch > y) { const k = 9; y = (y + notch + Math.sqrt((y - notch) * (y - notch) + k * k)) / 2; } }
+        const rough = (nB(x * .09) - .5) * 3 + (nC(x * .3) - .5) * 1.6; return Math.min(HOR, y + rough * Math.min(1, Math.abs(y - HOR) / 60)); };
+      c.save();
+      if (close) { const px = TX(470), py = 14; c.translate(px, py); c.scale(1.6, 1.6); c.translate(-px, -py); }
+      c.beginPath(); c.moveTo(-W, HOR + 6); for (let x = -W * .5; x <= W * 1.5; x += 2) c.lineTo(x, mtnY(x)); c.lineTo(W * 1.5, HOR + 60); c.lineTo(-W, HOR + 60); c.closePath();
+      const TOP = TY(40); g = c.createLinearGradient(0, TOP, 0, HOR); g.addColorStop(0, '#a6909a'); g.addColorStop(.45, '#ad959d'); g.addColorStop(.85, '#b99c9e'); g.addColorStop(1, '#c4a29e');
+      if (close) { g = c.createLinearGradient(0, TOP, 0, HOR); g.addColorStop(0, '#8a7480'); g.addColorStop(.5, '#937b84'); g.addColorStop(1, '#a88c8c'); }
+      c.fillStyle = g; c.fill();
+      c.clip(); const gl = c.createLinearGradient(TX(150), 0, TX(620), 0); gl.addColorStop(0, 'rgba(60,44,54,.2)'); gl.addColorStop(1, 'rgba(30,22,28,0)'); c.fillStyle = gl; c.fillRect(-W, 0, 3 * W, H);
+      c.restore();
+      // the summit's steam, bending away with the wind (left, over the plain)
+      soft(q => { const r = rngL(5); if (close) { const px = TX(470), py = 14; q.translate(px, py); q.scale(1.6, 1.6); q.translate(-px, -py); }
+        const CX = TX(462), CY = TY(44), path = t => [CX - Math.pow(Math.max(0, t - .3), 1.6) * 620 + (r() - .5) * 12 * t, CY - Math.min(t, .5) * 330 - Math.max(0, t - .5) * 30];
+        for (let i = 0; i < 120; i++) { const t = Math.pow(r(), .8), [x, y] = path(t), rad = (16 + t * 80) * (.6 + r() * .7);
+          q.fillStyle = `rgba(${196 + t * 8},${178 + t * 6},${180 + t * 4},${(.13 - t * .095) * (.6 + r() * .8)})`; q.beginPath(); q.ellipse(x + (r() - .5) * rad, y + (r() - .5) * rad * .5, rad * 1.2, rad * .8, 0, 0, 7); q.fill(); } }, 5);
+      return cv;
+    }
+    // the foothills and the near hill share the look still's ways of drawing a ridge of burned forest
+    function burnedTrunk(x, y, h, w, lean, col, whole, rr) {
+      const tx = x + lean * h, ty = y - h, topW = whole ? .12 : w * .45;
+      c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .5, y + 1); c.lineTo(tx - topW * .5, ty); c.lineTo(tx + topW * .5, ty + (whole ? 0 : w * .6)); c.lineTo(x + w * .5, y + 1); c.closePath(); c.fill();
+      if (whole && h > 7) { c.strokeStyle = col; c.lineWidth = Math.max(.35, w * .3); c.lineCap = 'butt';
+        const n = Math.floor(h / 4.5); for (let i = 0; i < n; i++) { const f = .4 + .55 * rr(), side = rr() < .5 ? 1 : -1; if (rr() < .65) continue;
+          const sx = x + (tx - x) * f, sy = y - h * f, len = Math.min(h * (.012 + rr() * .028), 2 + w * 2.5) * (1.2 - f * .6); c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + side * len, sy + len * .45); c.stroke(); } }
+    }
+    function layer(fy, ground, trunk, t, seed) {
+      c.fillStyle = ground; c.beginPath(); c.moveTo(-4, H); for (let x = -4; x <= W + 4; x += 2) c.lineTo(x, fy(x)); c.lineTo(W + 4, H); c.closePath(); c.fill();
+      c.save(); c.beginPath(); c.moveTo(-4, H); for (let x = -4; x <= W + 4; x += 2) c.lineTo(x, fy(x) - t.h * 2); c.lineTo(W + 4, H); c.closePath(); c.clip();
+      const r = rngL(seed), list = [], n = Math.round(t.n * W / 960);
+      for (let i = 0; i < n; i++) { const x = (i + r()) / n * (W + 20) - 10, d = r() * t.depth; list.push([x, fy(x) + d, r(), r(), r(), r()]); }
+      const logs = [];
+      if (t.logs) { c.strokeStyle = trunk; c.lineCap = 'butt'; for (let i = 0; i < t.logs * W / 960; i++) { const x = r() * W, y = fy(x) + 6 + r() * t.depth * .9, len = t.h * (.7 + r() * .6), dir = r() < .5 ? -1 : 1, x2 = x + dir * len * .88, y2 = y + len * .45;
+        c.lineWidth = t.w * 1.3; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); logs.push([Math.min(x, x2) - 3, Math.max(x, x2) + 3, Math.min(y, y2) - t.h * 1.3, Math.max(y, y2) + 3]); } }
+      list.sort((p, q) => p[1] - q[1]);
+      for (const [x, y, a1, a2, a3, a4] of list) { if (logs.some(Lg => x > Lg[0] && x < Lg[1] && y > Lg[2] && y < Lg[3] + t.h)) continue;
+        if (t.blow) { const len = 2.5 + a1 * 3.5, dir = x < W / 2 ? -1 : 1; c.strokeStyle = trunk; c.lineWidth = .55; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dir * len, y + len * .35); c.stroke(); continue; }
+        if (t.grain) { c.fillStyle = trunk; c.fillRect(x, y - t.h * (.4 + a1 * .8), .7, t.h * (.4 + a1 * .8)); continue; }
+        burnedTrunk(x, y, t.h * (.5 + a1 * .9) * (a2 < .15 ? .45 : 1), t.w * (.5 + a3 * 1.1), (a4 - .5) * .16, trunk, a2 >= .15, r); }
+      c.restore();
+    }
+    const mistBand = (y, hgt, a) => { g = c.createLinearGradient(0, y - hgt, 0, y + hgt); g.addColorStop(0, 'rgba(216,172,154,0)'); g.addColorStop(.55, `rgba(216,172,154,${a})`); g.addColorStop(1, 'rgba(216,172,154,0)'); c.fillStyle = g; c.fillRect(0, y - hgt, W, hgt * 2); };
+    const DROP = H * .04;
+    if (part === 'mid') {
+      if (!close) {
+        const F1 = x => traced(ext([[-20, 135], [300, 112], [400, 96], [470, 110], [530, 128], [580, 150], [620, 166], [660, 158], [700, 150], [790, 150]]), nD, 3)(x) + DROP;
+        const FJ = x => traced(ext([[-20, 104], [40, 110], [110, 118], [180, 128], [250, 140], [310, 152], [355, 166], [395, 182], [430, 197], [470, 207], [520, 214], [790, 220]]), nD, 3)(x) + DROP;
+        const F2 = x => traced(ext([[-20, 330], [290, 318], [360, 292], [400, 266], [430, 240], [455, 226], [500, 221], [560, 212], [620, 202], [680, 193], [740, 187], [790, 184]]), nE, 4)(x) + DROP * .7;
+        mistBand(H * .60, H * .07, .55);
+        layer(F1, '#957a7f', '#8a7075', { n: 2600, h: 2.6, w: .4, depth: 60, blow: 1 }, 501);
+        mistBand(H * .62, H * .05, .45);
+        layer(FJ, '#7a6567', '#725e61', { n: 1400, h: 2.2, w: .4, depth: 60, grain: 1 }, 509);
+        mistBand(H * .665, H * .05, .5);
+        layer(F2, '#8e757a', '#4d3c43', { n: 2200, h: 6, w: .45, depth: 55, logs: 5 }, 502);
+        // the living forest fills the middle ridge's lower slopes; the burn lies above it, the border torn into upright fingers
+        const r = rngL(733), live = x => nE(x * .004 + 41); c.fillStyle = '#5a4a50';
+        for (let x = 0; x <= W; x++) { const a = clamp((.62 - live(x)) / .2); let top = F2(x) + a * 70 * (.7 + .3 * nD(x * .04 + 5));
+          if (a < .02) top = F2(x) - (r() < .12 ? 2 + r() * 4 : r() * 1.6); else top -= Math.max(0, nF(x * .35 + 3) - .45) * 30 * Math.min(1, a * 3) - Math.max(0, nD(x * .5 + 9) - .7) * 14;
+          c.fillRect(x, top, 1.15, H - top); }
+        mistBand(H * .76, H * .03, .15);
+        // the shelter far off at the mountain's foot: only its one light, a dim yellow pinpoint (owner, Dec 8)
+        const SX = X0 + 960 * .615, SY = F2(SX) - 3;
+        g = c.createRadialGradient(SX, SY, 0, SX, SY, 9); g.addColorStop(0, 'rgba(255,214,140,.45)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(SX - 10, SY - 10, 20, 20);
+        g = c.createRadialGradient(SX, SY, 0, SX, SY, 2.2); g.addColorStop(0, 'rgba(255,226,160,.95)'); g.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = g; c.fillRect(SX - 2, SY - 2, 4, 4);
+      } else {      // under the mountain: one long pale ridge of the blown-down forest at its foot, steam low in the valley
+        const F1 = x => H * .63 - 40 * Math.pow(nD(x * .0022 + 3), 1.4) + (nE(x * .03) - .5) * 4;
+        mistBand(H * .62, H * .06, .5);
+        layer(F1, '#8d7479', '#6e585e', { n: 2600, h: 4, w: .45, depth: 60, grain: 1 }, 521);
+        mistBand(H * .70, H * .05, .35);
+      }
+      return cv;
+    }
+    // near: the living fir mass on the road east; under the mountain, burned slopes of grey ash with dead trunks standing thick
+    const F3 = close ? (x => H * .74 - 30 * nE(x * .003 + 11) - 10 * nF(x * .02)) : (x => H * .74 - 22 * nE(x * .0025 + 5) - 6 * nF(x * .02));
+    if (!close) {
+      const r = rngL(611), tops = new Float32Array(Math.ceil(W) + 9).fill(1e9);
+      for (let sx = -20; sx < W + 20; sx += 1.5 + r() * 2.5) { const lone = r() < .05, base = F3(sx) + 4, h = lone ? 10 + r() * 8 : 3 + r() * 6, half = h * (.22 + r() * .1);
+        for (let x = Math.max(0, Math.floor(sx - half)); x <= Math.min(W + 8, Math.ceil(sx + half)); x++) { const d = Math.abs(x - sx) / half, y = base - h * (1 - Math.pow(d, 1.5)) + (d > .3 ? r() * 1.6 * d : 0); if (y < tops[x]) tops[x] = y; } }
+      soft(q => { q.fillStyle = '#3a3034'; q.beginPath(); q.moveTo(0, H); for (let x = 0; x <= W + 8; x++) q.lineTo(x, Math.min(tops[x], F3(x) + 6)); q.lineTo(W + 8, H); q.closePath(); q.fill(); }, 1.25);
+    } else layer(F3, '#6d595d', '#3e3036', { n: 900, h: 22, w: 1.4, depth: 40, logs: 7 }, 541);
+    mistBand(GY - 26, 34, .34);
+    return cv;
+  }
+  function bakePlace(p) {
+    if (bakes[p]) return bakes[p];
+    const len = PLACE[p].len, close = p === 'south', b = {};
+    for (const part of ['far', 'mid', 'near']) b[part] = paint(part, VW + (len - VW) * DEPTH[part] + 4, close);
+    // the road's verge: tufts of dry grass along its far edge, one strip that repeats
+    const tv = document.createElement('canvas'); tv.width = 1920; tv.height = 30; const q = tv.getContext('2d'), r = rngL(31);
+    for (let i = 0; i < 300; i++) { const x = r() * 1920, h = 3 + r() * 9; q.strokeStyle = close ? `rgba(70,56,60,${.3 + r() * .4})` : `rgba(52,38,44,${.4 + r() * .4})`; q.lineWidth = 1.2; q.beginPath(); q.moveTo(x, 29); q.lineTo(x + (r() - .5) * 3, 29 - h); q.stroke(); }
+    b.verge = tv;
+    return bakes[p] = b;
+  }
+  // ---------- the off-roader: tinted to the dusk once, its two wheels turned by the distance it rolls ----------
+  let TC = null;
+  function truckCanvas() {
+    const im = pics().truck; if (!im.complete || !im.naturalWidth) return null;
+    if (TC) return TC;
+    const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d');
+    q.drawImage(im, 0, 0); q.globalCompositeOperation = 'multiply';
+    const gg = q.createLinearGradient(0, 0, 0, o.height); gg.addColorStop(0, '#c2abb0'); gg.addColorStop(.35, '#a28c92'); gg.addColorStop(.7, '#86727a'); gg.addColorStop(1, '#5e4f55');
+    q.fillStyle = gg; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0);
+    return TC = o;
+  }
+  function drawCar(c, sx) {
+    const o = truckCanvas(); if (!o || !car.on || car.a <= 0) return;
+    const k = TRUCK.len / TRUCK.w, w = o.width * k, h = o.height * k, y = GY + 4 - TRUCK.foot * k;
+    if (sx + w < -40 || sx > VW + 40) return;
+    c.save(); c.globalAlpha = car.a;
+    c.fillStyle = 'rgba(20,14,18,.5)'; c.beginPath(); c.ellipse(sx + w * .5, GY + 4, w * .52, 3.5, 0, 0, 7); c.fill();
+    c.translate(sx + w / 2, 0); c.scale(car.face, 1); c.translate(-w / 2, y);
+    c.drawImage(o, 0, 0, w, h);
+    for (const [wx, wy] of TRUCK.wheels) {      // the wheels: the same picture turned about each hub, inside the tyre's circle
+      c.save(); c.beginPath(); c.arc(wx * k, wy * k, (TRUCK.r + 2) * k, 0, 7); c.clip();
+      c.translate(wx * k, wy * k); c.rotate(car.spin * car.face); c.translate(-wx * k, -wy * k); c.drawImage(o, 0, 0, w, h); c.restore(); }
+    c.restore();
+  }
+  const carFront = () => car.x + TRUCK.len;
+  // ---------- people ----------
+  let FIGT = null;
+  function drawStranger(c) {
+    const im = pics().stranger; if (stg.a <= .01 || !im.complete || !im.naturalWidth) return;
+    TALKM = talkMove(ST); drawFrame(im, STR_META, stg.x - cam, GY, stg.face, stg.a, STR_K); TALKM = null;
+  }
+  function drawPhillip(c) {
+    if (phl.a <= .01 || !PHS.length) return;
+    TALKM = talkMove(PH); drawFrame(PHS[Math.floor(phl.st) % PHS.length], PHS_META, phl.x - cam, GY, phl.face, phl.a); TALKM = null;
+  }
+  // ---------- the steel door at the mountain's foot: a concrete wall into the slope, one light above the door, two bikes ----------
+  function drawDoor(c) {
+    const x0 = WALL_X - cam, wW = 520, wH = 3.4 * M, top = GY + 4 - wH;
+    if (x0 > VW + 60 || x0 + wW < -60) return;
+    // the slope heaped over the wall's top and down its ends: the shelter dug into the mountain's foot
+    c.fillStyle = '#5b4a50'; c.beginPath(); c.moveTo(x0 - 160, GY + 6); c.quadraticCurveTo(x0 - 40, top - 10, x0 + 40, top - 26); c.lineTo(x0 + wW - 20, top - 34); c.quadraticCurveTo(x0 + wW + 120, top - 30, x0 + wW + 260, GY + 6); c.closePath(); c.fill();
+    let g = c.createLinearGradient(0, top, 0, GY); g.addColorStop(0, '#8b7a7c'); g.addColorStop(1, '#6a5a5e');
+    c.fillStyle = g; c.fillRect(x0, top, wW, wH + 4);
+    c.strokeStyle = 'rgba(60,48,52,.35)'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x0 + i * wW / 4, top); c.lineTo(x0 + i * wW / 4, GY + 4); c.stroke(); }
+    c.fillStyle = 'rgba(40,30,34,.25)'; c.fillRect(x0, top, wW, 6);
+    // the door: 1.1 by 2.2 m of dull steel, set in a darker frame
+    const dx = DOOR_X - cam, dw = 1.1 * M, dh = 2.2 * M;
+    c.fillStyle = '#3e3438'; c.fillRect(dx - 6, GY + 4 - dh - 6, dw + 12, dh + 6);
+    g = c.createLinearGradient(dx, 0, dx + dw, 0); g.addColorStop(0, '#5a5054'); g.addColorStop(1, '#4a4145'); c.fillStyle = g; c.fillRect(dx, GY + 4 - dh, dw, dh);
+    c.fillStyle = '#2e262a'; c.fillRect(dx + dw - 16, GY + 4 - dh * .5, 8, 3);
+    // the one light over it: a dim yellow lamp, its glow a soft pool on the wall (it flickers when he knocks)
+    const lx = dx + dw / 2, ly = GY + 4 - dh - 26, a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
+    g = c.createRadialGradient(lx, ly, 0, lx, ly, 70); g.addColorStop(0, `rgba(255,214,140,${.32 * a})`); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(lx - 70, ly - 70, 140, 140);
+    c.fillStyle = '#2e262a'; c.fillRect(lx - 9, ly - 6, 18, 5);
+    g = c.createRadialGradient(lx, ly + 1, 0, lx, ly + 1, 6); g.addColorStop(0, `rgba(255,230,170,${a})`); g.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = g; c.fillRect(lx - 6, ly - 5, 12, 12);
+    // the two bikes leaning on the wall: the old bicycle (its painting), and a dirt bike in the wall's shadow (drawn in code)
+    const bi = pics().bicycle;
+    if (bi.complete && bi.naturalWidth) { const bw = 1.75 * M, bh = bw * bi.height / bi.width, bx = WALL_X + 430 - cam;
+      if (!FIGT || FIGT.src !== bi) { const o = document.createElement('canvas'); o.width = bi.width; o.height = bi.height; const q = o.getContext('2d'); q.drawImage(bi, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#7d6a70'; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(bi, 0, 0); FIGT = { src: bi, o }; }
+      c.save(); c.translate(bx, GY + 5); c.rotate(-.04); c.drawImage(FIGT.o, -bw / 2, -bh, bw, bh); c.restore(); }
+    { // the dirt bike, side on, facing left: an enduro (wheels .36 m, 1.48 m between the hubs), in the wall's shadow
+      const bx = WALL_X + 250 - cam, y = GY + 5, r = .36 * M, hb = .74 * M, col = '#2a2226'; c.fillStyle = col; c.strokeStyle = col; c.lineJoin = c.lineCap = 'round';
+      const fx = bx - hb, rx = bx + hb, wy = y - r;
+      for (const wx of [fx, rx]) { c.lineWidth = r * .28; c.beginPath(); c.arc(wx, wy, r * .86, 0, 7); c.stroke();
+        c.lineWidth = 2; for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283; c.beginPath(); c.moveTo(wx + Math.cos(a) * r * 1.0, wy + Math.sin(a) * r * 1.0); c.lineTo(wx + Math.cos(a + .1) * r * 1.04, wy + Math.sin(a + .1) * r * 1.04); c.stroke(); }
+        c.lineWidth = 1.4; c.beginPath(); c.arc(wx, wy, r * .14, 0, 7); c.stroke(); }
+      c.lineWidth = 5; c.beginPath(); c.moveTo(fx, wy); c.lineTo(fx + .22 * M, y - 1.02 * M); c.stroke();      // the fork, raked back
+      c.lineWidth = 3; c.beginPath(); c.moveTo(fx + .18 * M, y - 1.06 * M); c.lineTo(fx + .3 * M, y - 1.12 * M); c.stroke();      // the bars
+      c.beginPath(); c.moveTo(rx, wy); c.lineTo(bx + .05 * M, y - .5 * M); c.lineTo(bx - .1 * M, y - .42 * M); c.closePath(); c.lineWidth = 4; c.stroke();      // the swing arm
+      c.beginPath(); c.moveTo(bx - .38 * M, y - .62 * M); c.lineTo(bx + .02 * M, y - .7 * M); c.lineTo(bx + .1 * M, y - .36 * M); c.lineTo(bx - .3 * M, y - .3 * M); c.closePath(); c.fill();      // the engine
+      c.beginPath(); c.moveTo(fx + .2 * M, y - .96 * M); c.quadraticCurveTo(bx - .3 * M, y - 1.0 * M, bx - .1 * M, y - .88 * M);      // the tank and the long flat seat,
+      c.lineTo(rx + .1 * M, y - .92 * M); c.lineTo(rx + .32 * M, y - 1.0 * M); c.lineTo(rx + .2 * M, y - .84 * M); c.lineTo(bx + .1 * M, y - .74 * M); c.lineTo(bx - .4 * M, y - .7 * M); c.closePath(); c.fill();      // the tail swept up behind
+      c.beginPath(); c.moveTo(fx - .16 * M, y - .78 * M); c.quadraticCurveTo(fx, y - .86 * M, fx + .2 * M, y - .8 * M); c.lineTo(fx + .16 * M, y - .76 * M); c.quadraticCurveTo(fx, y - .8 * M, fx - .16 * M, y - .78 * M); c.fill(); }      // the front mudguard
+  }
+  // ---------- the traveler's walk: the runner's walking core, slower as the pack grows heavier ----------
+  function walk(dir, limit) {
+    if (P.blend && ++P.blend.t >= P.blend.n) P.blend = null;
+    const V = MAXV * heavyK;
+    if (dir) { if (P.stand) { if (pstOn() && P.stand.pf == null) P.sp = P.stand.st || 0; else P.anim = 1; P.stand = null; } P.face = dir; P.vx = dir * V; }
+    else if (!P.stand) { const f = pwFrame();
+      if (P.sp != null || f === PST_JOIN) { P.stand = { t: 0, st: P.sp != null ? P.sp : PST_END }; P.sp = null; P.vx = 0; } else P.vx = P.face * V; }
+    else { P.vx = 0; if (P.stand.st > 0) P.stand.st = Math.max(0, P.stand.st - .4); P.stand.t += .4; }
+    if (!P.vx) return;
+    const nx = clamp(P.x + P.vx, 30, limit), moved = Math.abs(nx - P.x), f0 = pwFrame(); P.x = nx;
+    if (P.sp != null) { P.sp += Math.max(moved, .25) / PW_STEP; if (P.sp >= PST_END) { P.anim = PST_JOIN + (P.sp - PST_END); P.sp = null; } }
+    else { P.anim += Math.max(moved, .25) / PW_STEP; const f1 = pwFrame(); if (f1 !== f0 && PW_META.rest.includes(f1)) stepOn('dirt', L1_STEP, place === 'south' ? 1 - heavyK + .2 : 0); }
+    if (moved < .01 && nx >= limit) P.vx = 0;
+  }
+  function standStill() { P.vx = 0; if (!P.stand) P.stand = { t: 0, st: 0 }; P.sp = null; }
+  // ---------- the far booms of the mountain (natural; no shake: only sound, steam and ash) ----------
+  function boom(k = 1) { if (!audio()) return; sweep(52, 24, 2.6, .09 * k, false); sweep(40, 22, 3.6, .06 * k, false, .3); hiss(110, .6, .08 * k, 3.4, 'lowpass'); hiss(240, .7, .03 * k, 1.4, 'lowpass', .1); ash.k = Math.min(1, ash.k + .15 * k); }
+  // ---------- the story ----------
+  const play = () => { G.state = 'play'; G.calm = 0; };
+  const asked = (kind, opts) => { G.state = 'wait'; L.asking = kind; offer('l3', ...opts); };
+  function go() {
+    CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); store.set(3);
+    const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start();
+  }
+  function setPlace(p, x, face = 1) {
+    place = p; bakePlace(p);
+    Object.assign(P, { x, face, vx: 0, anim: 1, sp: null, stand: { t: QUIET[0], st: 0 }, blend: null, run: false, climb: null, crouch: null, turnV: null, weep: null });
+    cam = camFor(x); ash.flakes.length = 0;
+  }
+  const camFor = x => clamp(x - VW * .36, 0, PLACE[place].len - VW);
+  function start() {
+    for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true; pics();
+    document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
+    document.body.classList.add('playing'); document.body.classList.remove('slough'); G.opening = null; hush();
+    Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
+    downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = 0;
+    Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false });
+    Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1 }); Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
+    Object.assign(ash, { k: .12 }); Object.assign(door, { lamp: 1, flick: 0 });
+    FIG_TINT = hex('#6f5f68'); ph = 'walk'; setPlace('road', 170);
+    hint('l3', 'Hold anywhere to walk.');
+  }
+  // the road east: the car comes up behind him and stops ahead; the stranger is there
+  function carCome() { ph = 'carcome'; Object.assign(car, { on: true, x: cam - TRUCK.len - 200, v: 7, face: 1 }); }
+  function meet() {
+    ph = 'meet'; standStill();
+    talk(L3_WORDS.meet, () => asked('ask1', ['Where does this road go?', 'I\'m going to the light.', '(say nothing)']));
+  }
+  function theOffer() { talk(L3_WORDS.offer, () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }
+  function getIn() {      // Scene 3: he gets in (a short veil), south off the road
+    way = 'car'; remember('way', 'car'); ph = 'veil';
+    veil(() => { setPlace('south', DRIVE_FROM); ph = 'drive'; stg.a = stg.to = 0; Object.assign(car, { on: true, x: DRIVE_FROM - 100, v: 3.2, face: 1, a: 1, goAway: false }); cam = clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW);
+      G.state = 'wait'; wait(70, () => talk(L3_WORDS.drive, () => { ph = 'arrive'; G.state = 'wait'; })); }, 500, 400);
+  }
+  function drivesOff() { ph = 'parting'; stg.to = 0; wait(50, () => { car.v = 1.2; car.goAway = true; ph = 'road'; play(); }); }
+  function pick(home) {
+    const k = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
+    const i = home === true ? 0 : home === false ? 1 : 2;
+    if (k === 'ask1') { talk(L3_WORDS.ask1[i], theOffer); return; }
+    if (k === 'ask2') {
+      if (i === 0) talk(L3_WORDS.ask2[0], getIn);
+      else if (i === 1) { way = 'road'; remember('way', 'road'); talk(L3_WORDS.ask2[1], drivesOff); }
+      else talk(L3_WORDS.ask2[2], () => { ph = 'choose'; play(); hint('l3', 'Touch the car to get in, or walk on.'); });
+      return;
+    }
+    if (k === 'ask3') {      // at the door: knock, wait, or turn back; every way, Phillip is there
+      const come = () => { phl.x = PH_SOUTH; phl.face = 1; phl.to = 1; wait(i === 2 ? 30 : 70, () => { P.face = -1; wait(40, () => talk(L3_WORDS.phil, () => asked('ask4', ['A man told me there was an easier way.', '(say nothing)', 'Will they still let me in?']))); }); };
+      G.state = 'wait';
+      if (i === 0) { for (let n = 0; n < 3; n++) setTimeout(() => sfxPlay('knock', 4, .9), n * 520); wait(110, () => { door.flick = 70; wait(90, come); }); }
+      else if (i === 1) wait(150, () => { boom(.8); wait(120, come); });
+      else { P.face = -1; come(); }
+      return;
+    }
+    if (k === 'ask4') { const then = () => talk(L3_WORDS.door, () => asked('ask5', ['The dirt bike.', 'The bicycle.'])); i === 1 ? (G.state = 'wait', wait(110, () => talk(L3_WORDS.ask4[1], then))) : talk(L3_WORDS.ask4[i === 0 ? 0 : 2], then); return; }
+    if (k === 'ask5') {      // the ride down is still to come (steps 2 and 3): under a veil he is back on the road east
+      remember('bike', i === 0 ? 'dirt' : 'bicycle');      // (two ways only: a third answer cannot come)
+      talk(L3_WORDS.ask5[i === 0 ? 0 : 1], () => { ph = 'veil'; G.state = 'wait'; veil(() => { setPlace('road', BACK_X); phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; ash.k = .3; heavyK = 1; ph = 'back'; play(); }, 700, 600); });
+    }
+  }
+  function finish(title) {
+    G.state = 'end'; G.ended = false; ph = 'end';
+    const c = document.getElementById('endc'); c.querySelector('h1').textContent = title;
+    const ps = c.querySelectorAll('p'); ps[0].textContent = way === 'road' ? 'The game remembers he kept to the road.' : 'He went the easier way, and came back.'; ps[1].textContent = '';
+    document.getElementById('on2').style.display = 'none';
+  }
+  function update() {
+    if (timer && G.t >= timer.at) { const f = timer.f; timer = null; f(); }
+    phl.a += (phl.to - phl.a) * .04; phl.st += .4; stg.a += (stg.to - stg.a) * .06;
+    if (door.flick > 0) door.flick--;
+    // the car: rolls in, brakes to a stop ahead of him; drives off; carries him south
+    if (car.on) {
+      if (ph === 'carcome') { const left = CAR_STOP - car.x; car.v = Math.min(car.v, Math.max(.4, Math.sqrt(Math.max(0, left)) * .26)); if (left < 1) { car.x = CAR_STOP; car.v = 0; ph = 'stopped'; wait(40, () => { stg.to = 1; wait(55, meet); }); } }
+      if (car.goAway) { car.v = Math.min(car.v + .06, 9); if (car.x - cam > VW + 200) { car.on = false; car.goAway = false; } }
+      if (ph === 'drive' || ph === 'arrive') { const left = DROP_X - car.x; if (left > 300) car.v = Math.min(car.v + .03, 3.6); else car.v = Math.max(0, Math.min(car.v, Math.sqrt(Math.max(0, left)) * .2)); if (left < 1) { car.x = DROP_X; car.v = 0;
+          if (ph === 'arrive') { ph = 'drop'; setPlaceKeep(car.x - 50); P.face = 1; wait(30, () => talk(L3_WORDS.drop, () => { ph = 'leave'; G.state = 'wait'; car.v = .4; car.goAway = true; wait(80, () => { ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }); })); } } }
+      car.x += car.v; car.spin += car.v / (TRUCK.r * TRUCK.len / TRUCK.w);
+    }
+    // the traveler
+    const want = G.state === 'play' && (keys.r || held());
+    if (want) clearHint('l3');
+    let limit = PLACE[place].len - 40;
+    if (place === 'road') {
+      if (ph === 'walk' && P.x > 560 && !car.on) carCome();
+      if (ph === 'carcome' || ph === 'stopped' || ph === 'meet') limit = MEET;
+      if (ph === 'choose') { limit = PLACE.road.len - 40; if (P.x > carFront() + 120) { way = 'road'; remember('way', 'road'); clearHint('l3'); drivesOff(); } }
+      if (ph === 'road' && P.x >= KEEP_X && !L.kept) { L.kept = 1; caption(L3_WORDS.keep); }
+      if (ph === 'road') { if (P.x > PH_ROAD - 700) { phl.to = 1; phl.x = PH_ROAD; phl.face = -1; } limit = PH_STOP; if (P.x >= PH_STOP - .5 && G.state === 'play') { ph = 'kept'; standStill(); talk(L3_WORDS.kept, () => { ph = 'on'; play(); }); } }
+      if (ph === 'on' || ph === 'back') { limit = END_X; if (ph === 'on' && P.x > PH_STOP + 300) phl.to = 0; if (ph === 'back' && P.x >= BACK_X + 260 && !L.kept) { L.kept = 1; caption(L3_WORDS.keep); }
+        if (P.x >= END_X - .5 && G.state === 'play') finish(way === 'road' ? 'He kept to the road.' : 'He went back to the road.'); }
+    } else {
+      if (ph === 'track') { limit = DOOR_STOP;
+        heavyK = 1 - .45 * clamp((P.x - DROP_X) / (DOOR_STOP - DROP_X));
+        ash.k = Math.max(ash.k, .2 + .6 * clamp((P.x - DROP_X) / (DOOR_STOP - DROP_X)));
+        if (booms.length && P.x > booms[0]) { booms.shift(); boom(.7 + .3 * Math.random()); }
+        if (P.x >= HEAVY_X && !L.heavy) { L.heavy = 1; caption(L3_WORDS.heavy); }
+        if (P.x >= WRONG_X && !L.wrong) { L.wrong = 1; caption(L3_WORDS.wrong); }
+        if (P.x >= DOOR_STOP - .5 && G.state === 'play' && !G.capQ.length && G.cap <= 0) { ph = 'door'; standStill(); asked('ask3', ['Knock.', 'Wait.', 'Turn back.']); } }
+      if (ph !== 'drive' && ph !== 'arrive' && G.t % 540 === 270 && P.x > 3000) boom(.6);
+    }
+    const dir = want ? (P.face < 0 && ph === 'door' ? 0 : 1) : 0;
+    if (place === 'south' && (ph === 'drive' || ph === 'arrive')) { /* he is in the car */ }
+    else walk(dir, limit);
+    // the camera: follows him, or the car while he rides in it
+    const target = place === 'south' && (ph === 'drive' || ph === 'arrive') ? clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW) : camFor(P.x);
+    cam += (target - cam) * (ph === 'drive' || ph === 'arrive' ? .2 : .08);
+    // ash: a few pale flakes, more under the mountain
+    const want2 = Math.round((place === 'south' ? 70 : 24) * ash.k);
+    while (ash.flakes.length < want2) ash.flakes.push({ x: Math.random() * VW, y: Math.random() * GY, v: .25 + Math.random() * .35, s: .5 + Math.random() * 1.1, ph: Math.random() * 7 });
+    if (ash.flakes.length > want2) ash.flakes.length = want2;
+    for (const f of ash.flakes) { f.y += f.v; f.x += Math.sin(G.t / 70 + f.ph) * .25 - .12; if (f.y > GY + 40) { f.y = -5; f.x = Math.random() * VW; } }
+  }
+  function setPlaceKeep(x) { P.x = x; P.face = 1; P.stand = { t: QUIET[0], st: 0 }; P.vx = 0; P.sp = null; }
+  function draw() {
+    const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const b = bakePlace(place);
+    for (const part of ['far', 'mid', 'near']) { const im = b[part]; c.drawImage(im, -cam * DEPTH[part], 0, im.width / BAKE_K, im.height / BAKE_K); }
+    // the road: one narrow, straight, level band, pale with dust; under the mountain the track of loose ash, wider and paler
+    const south = place === 'south', RT = GY - 6, RB = GY + 12;
+    let g = c.createLinearGradient(0, RT - 14, 0, RT); g.addColorStop(0, 'rgba(94,71,77,0)'); g.addColorStop(1, south ? 'rgba(110,90,94,.9)' : 'rgba(94,71,77,.9)'); c.fillStyle = g; c.fillRect(0, RT - 14, VW, 14);
+    { const v = b.verge, off = (cam % 1920 + 1920) % 1920; c.drawImage(v, -off, RT - 28); c.drawImage(v, 1920 - off, RT - 28); }
+    g = c.createLinearGradient(0, RT, 0, RB); g.addColorStop(0, south ? '#a59190' : '#a08380'); g.addColorStop(1, south ? '#857172' : '#7c6264'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT);
+    g = c.createLinearGradient(0, RB, 0, VH); g.addColorStop(0, south ? '#4a3c42' : '#3a2c32'); g.addColorStop(1, '#1d161b'); c.fillStyle = g; c.fillRect(0, RB, VW, VH - RB);
+    if (!south) { g = c.createLinearGradient(VW * .4, 0, VW, 0); g.addColorStop(0, 'rgba(250,220,200,0)'); g.addColorStop(1, 'rgba(250,224,205,.22)'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT); }
+    if (south) drawDoor(c);
+    // people and the car, far to near: the car is beyond him on the road (he walks on its near side)
+    drawCar(c, car.x - cam);
+    drawStranger(c); drawPhillip(c);
+    if (!(south && (ph === 'drive' || ph === 'arrive' || ph === 'veil'))) drawChristian(P.x - cam, GY, P.face, 1);
+    // ash flakes
+    c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s);
+  }
+  function touch(sx, sy) {
+    if (ph === 'choose' && car.on) { const x = sx + cam; if (x > car.x - 20 && x < carFront() + 20 && sy > GY - 2.2 * M && sy < GY + 20) { clearHint('l3'); ph = 'getin'; getIn(); } }
+  }
+  const peek = () => ({ ph: place + ':' + ph });
+  const music = () => G.state === 'end' ? null : 'l3';
+  Object.assign(L, { go, start, update, draw, touch, pick, peek, music, next: null, words: L3_WORDS });
+  Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
+  return addLevel(L);
+})();
