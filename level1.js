@@ -957,12 +957,12 @@ function drawDrone(cam) {
 // whine stops dead, and it tumbles out of the sky under gravity, turning, its rotors still, and drops out of sight behind the heap (it is
 // drawn before the barricade, which hides it); the line goes slack and sinks away. No pieces, no fire (PG). The sentry does not fire. Then
 // the sentry speaks (the engine waits for G.wd.done). World x from the camera at the moment it starts, so it is the same wherever he stands.
-const WD_AT = GATE_STOP - 90, WD_V = 7,      /* build 262 (owner: "The drone flying is too fast to see what is it"): 7 (was 15), about two and a half seconds in the picture */ WD_HIT = GATE_STOP + 250;      // where he is when it starts (nearly at the barricade, the camera drawn back: it has two thirds of a second in the picture); its speed (units a tick); where it is hit (over the heap, short of the crest)
+const WD_AT = GATE_STOP - 90, WD_V = 7,      /* build 262 (owner: "The drone flying is too fast to see what is it"): 7 (was 15), about two and a half seconds in the picture */ WD_HIT = GATE_STOP + 60;      /* build 269 (owner: "maybe come past further"): hit at the heap's left end (was + 250), so it flies on further in first; knocked back by the hit, it drops behind the heap */      // where he is when it starts (nearly at the barricade, the camera drawn back: it has two thirds of a second in the picture); its speed (units a tick); where it is hit (over the heap, short of the crest)
 function wallDroneTick() {
   if (!G.wd) { if (G.state !== 'play' || P.x < WD_AT || P.overFence || P.climb) return; const x0 = G.cam + VW / (G.zoom || 1) + 380; G.wd = { ph: 'in', t: 0, x: x0, y: -440, x0, y0: -440, vx: -WD_V, vy: .8, rot: -.3, w: 0, done: false }; }      /* (it starts well off the picture, so its whine is heard coming for a third of a second first) */
   const D = G.wd; if (D.ph === 'gone') return; D.t++;
-  if (D.ph === 'in') { D.x += D.vx; D.y += D.vy; droneSound(.07 * smooth(1500, 300, Math.abs(D.x - P.x)), 1.45);
-    if (D.x <= WD_HIT) { D.ph = 'fall'; D.t = 0; D.vx = -2; D.vy = -1.2; D.w = .11;      /* stopped in the air: it comes down nearly where it was hit, behind the heap */ D.hx = D.x; D.hy = D.y; droneSound(0); if (DRONE_SND && AC) { const g = DRONE_SND.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(0, AC.currentTime); } farCrack(); } }
+  if (D.ph === 'in') { D.x += D.vx; D.y += D.vy; droneSound(.26 * smooth(2400, 200, Math.abs(D.x - P.x)), 1.45);      /* build 269 (owner: "make drone much louder"): .26 (was .07), heard from further off */
+    if (D.x <= WD_HIT) { D.ph = 'fall'; D.t = 0; D.vx = 2.2; D.vy = -1.2; D.w = -.11;      /* stopped in the air: it comes down nearly where it was hit, behind the heap */ D.hx = D.x; D.hy = D.y; droneSound(0); if (DRONE_SND && AC) { const g = DRONE_SND.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(0, AC.currentTime); } farCrack(); } }
   else if (D.ph === 'fall') { D.vy += .34; D.vx *= .992; D.x += D.vx; D.y += D.vy; D.rot += D.w;
     if (D.y > -40 && !D.thud) { D.thud = true; farCrack(true); }      // down behind the heap: a soft far thud
     if (D.t > 150) { D.ph = 'gone'; D.done = true; }
@@ -1272,8 +1272,8 @@ function tankChalk(T, cx, cy, K) {
   // there, dark and faded (old chalk gone grey with grime); a touch lights it: it turns pale gold and a soft warm glow comes up
   // round it and settles
   const u = T.chalk != null ? smooth(0, 60, G.t - T.chalk) : 0, r = 38 * K, c = ctx;
-  if (u > 0) { const gl = u * (.5 + .5 * (1 - smooth(60, 200, G.t - T.chalk))), R = r * 3.2, g = c.createRadialGradient(cx, cy, 0, cx, cy, R);
-    g.addColorStop(0, `rgba(255,214,150,${(.32 * gl).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.save(); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill(); c.restore(); }      /* a round fill, laid on normally (a square fill in 'screen' showed its box) */
+  if (u > 0) { const gl = u * (.5 + .5 * (1 - smooth(60, 200, G.t - T.chalk))), R = r * 2.6,      /* build 269 (owner: "slightly less glow"): .18 (was .32), a little smaller (2.6 r, was 3.2) */  g = c.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, `rgba(255,214,150,${(.18 * gl).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.save(); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill(); c.restore(); }      /* a round fill, laid on normally (a square fill in 'screen' showed its box) */
   const col = [lerp(34, 252, u), lerp(36, 232, u), lerp(42, 188, u)], a = lerp(.4, .7, u);
   c.save(); c.strokeStyle = `rgba(${col.map(Math.round).join(',')},${a.toFixed(3)})`; c.lineCap = 'round'; c.lineWidth = Math.max(.8, 5 * K);
   c.beginPath(); for (let i = 0; i <= 26; i++) { const t = i / 26 * 6.5, rr = r * (1 + .07 * Math.sin(t * 3 + 1) + .04 * Math.sin(t * 7)); i ? c.lineTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t) * .96) : c.moveTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t)); } c.stroke();      // the ring, drawn round once and a little past where it began
