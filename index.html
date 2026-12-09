@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 292 · Dec 9 2026</div>
+  <div id="build">build 293 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3343,7 +3343,9 @@ function wakeEyes(then) {
   // (video s VW0..VW1), so the darkest part of the blast is not shown; then white, then black  build 52 (owner: "Fade to white before secondary rings show"): white from 4.1 s, whole by 4.8, so the later ring over the cap (about 4.8 s) is never seen
   // build 53 (owner: "slow down video just a bit and don't fade quite so much ... keep as much as you can while clipping out secondary rings"):
   // the second ring is painted out of the video itself (sources/dream/no-ring.py), so it plays nearly to its end, at RATE of its speed
-  const LID = 650, VH = 5000, VW0 = 6.4, VW1 = 7.6, RATE = .85, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + LID : FL + 6700;      /* build 266 (owner: "can you make transition between bomb and face more quick and smooth - like he's waking from dream"): LID 650 (was 850), his sleeping face comes up THROUGH the dimming glow (D.black -350, no dark between), and his clip starts 1 s in (EYE0) so his eyes open about 1.7 s sooner */      /* build 193 (owner: "can we do fade to face a little faster"): LID, the white turning to the glow through shut eyelids, was 1300 */
+  // build 293 (owner: "i think we start with black and typing should be slower (at least half as fast) and then about halfway thru typing verse the scene starts to reveal and by the time it's finished fading in the verse is done. then two beats and 'boom!'"): the dream begins BLACK with the cursor; the verse types at TYPE ms a letter (76, was 38) from TYPE0; the city fades in from the middle of the typing (REVEAL0) to its last letter (TYPE1); two heartbeats later (BEAT each) the flash. VH, the calm's length, follows from that.
+  const TYPE = 76, TYPE0 = 800, TYPE1 = TYPE0 + VERSE[0].length * TYPE, REVEAL0 = (TYPE0 + TYPE1) / 2, BEAT = 1070;
+  const LID = 650, RATE0 = .85, VH = Math.round(TYPE1 + 2 * BEAT - 1080 / RATE0), VW0 = 6.4, VW1 = 7.6, RATE = RATE0, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + LID : FL + 6700;      /* build 266 (owner: "can you make transition between bomb and face more quick and smooth - like he's waking from dream"): LID 650 (was 850), his sleeping face comes up THROUGH the dimming glow (D.black -350, no dark between), and his clip starts 1 s in (EYE0) so his eyes open about 1.7 s sooner */      /* build 193 (owner: "can we do fade to face a little faster"): LID, the white turning to the glow through shut eyelids, was 1300 */
   if (dv) { try { dv.pause(); dv.currentTime = 0; } catch (e) {} } let dvOn = false;
   // build 254 (owner: "too many wrinkles - too old looking"): the weathered face (sources/eyes/weathered.mp4, cut-weathered.py): 9.25 s, asleep to 2.2 s, the brows drawing together, the eyes open 2.8 to 3.2 s, ONE quick blink 5.58 to 5.92 s, the stare to the end
   // build 147: the street-lamp face (sources/eyes/street.mp4, cut-street.py): 9 s, asleep to 2.8 s with the brows drawing together, the eyes open by 3.3 s, a blink 6.4 to 7.25 s
@@ -3377,17 +3379,17 @@ function wakeEyes(then) {
   // just opening with hebrews 11:13"): the book's cello plays on into the dream (G.bookHold) and at 2.6 s of the dream sinks and darkens over
   // 3.5 s (bookFade) while the drone, in the same key, rises over 4.5 s; the first heartbeat at 2.8 s; the sound starts when the dream's own
   // clock does (once its video is ready: SND was made at the touch, so a late video put the flash's silence and the blast out of step)
-  G.dreaming = true; G.bookHold = true; G.bookFading = false; let SND = null, faded = false, nb = 2800, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
+  G.dreaming = true; G.bookHold = true; G.bookFading = false; let SND = null, faded = false, nb = TYPE1 + 100 - 2 * BEAT, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const bookFade = () => { const v = musV.book; G.bookFading = true;
     if (AC && v && v.g) { const n = AC.currentTime; v.g.gain.cancelScheduledValues(n); v.g.gain.setValueAtTime(v.g.gain.value, n); v.g.gain.linearRampToValueAtTime(0, n + 3.5);
       if (v.lp) { v.lp.frequency.cancelScheduledValues(n); v.lp.frequency.setValueAtTime(v.lp.frequency.value, n); v.lp.frequency.exponentialRampToValueAtTime(400, n + 3.5); } }
     setTimeout(() => { G.bookHold = false; G.bookFading = false; if (AC && v && v.lp) v.lp.frequency.setValueAtTime(20000, AC.currentTime + .2); }, 3700); };
-  if (decided) SND = dreadSound(4.5);      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
+  if (decided) SND = dreadSound(VH / 1000 - .5);      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const frame = now => {
     if (run !== runN) { if (+ec.dataset.run === run) ec.style.display = 'none'; if (SND) SND.stop(); return; }      // build 116: a stale run never hides a newer run's picture (a link naming a level started it twice: the dream and the face were drawn hidden)
     let verseA = 0, verseK = 0, t = now - t0; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
-    if (!decided && (t > 10000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + LID; } else DR = 0; T = mkT(); t0 = now; t = 0; SND = dreadSound(4.5); }      /* build 248: it waits in the dark up to 10 s for the dream video (was 1 s), and if it never comes the dream is left out: the old code-drawn dream is never shown */
-    if (decided && !faded && t > 2600) { faded = true; bookFade(); }      // build 255: the cello hands over to the drone
+    if (!decided && (t > 10000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + LID; } else DR = 0; T = mkT(); t0 = now; t = 0; SND = dreadSound(VH / 1000 - .5); }      /* build 248: it waits in the dark up to 10 s for the dream video (was 1 s), and if it never comes the dream is left out: the old code-drawn dream is never shown */
+    if (decided && !faded && t > VH - 2400) { faded = true; bookFade(); }      // build 255: the cello hands over to the drone
     if (ec.width !== W || ec.height !== H) { ec.width = W; ec.height = H; }
     // build 31 (owner: "black frame on eyes make look like movie and not cohesive with rest"): the dream and the eyes are shown in the
     // game's own picture (the box of #cv), on the page's own dark round it, so the street later comes up in the very same place
@@ -3405,16 +3407,16 @@ function wakeEyes(then) {
         const z = 1 + ZM * (t < fl ? 1 : 1 - ease(cl((t - fl) / 2600)));      // build 169 (owner: "can you not do the zoom in just the zoom out after explosion"): held close from the start, no push in; from the flash it eases out
         const ax = X0 + (BW - vw * sc1) / 2 + ZA[0] * sc1, ay = Y0 + (BH - vh * sc1) / 2 + ZA[1] * sc1, sc = sc1 * z;
         c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc);
-        if (t < fl + 400) dreamLife(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350));
+        if (t < fl + 400) dreamLife(c, dv, Math.max(0, t - REVEAL0 + 600), ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350));
         { const fs = ferryAt(dvOn ? dv.currentTime : (t - VH) / 1000 * RATE); if (fs) dreamFerry(c, dv, t, ax - ZA[0] * sc, ay - ZA[1] * sc, sc, fs); } }      // build 219: the ferry, on past the flash; build 222: on the video's own clock once it plays (a phone can start it a beat late, and the ferry went before the dust came)
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
       // build 255 (owner: "how about just opening with hebrews 11:13"): the verse, low in a thin strip as the city comes up, in the book's own
       // type, over the cello; gone a second before the flash. No year, no game title: the dream opens on the verse.
-      verseA = cl((t - 300) / 300) * (1 - ease(cl((t - 4300) / 800))); verseK = (t - 400) / 38;      /* build 262 (owner: "Can you have opening verse type out like text from bible on top"): typed out a letter at a time (38 ms each, about 2.6 s), at the top in the calm sky */      // drawn after the picture's clip (below it on an upright phone)
+      verseA = cl((t - 200) / 300) * (1 - ease(cl((t - (VH + 1080 / RATE - 500)) / 400))); verseK = (t - TYPE0) / TYPE;      /* build 262 (owner: "Can you have opening verse type out like text from bible on top"): typed out a letter at a time (38 ms each, about 2.6 s), at the top in the calm sky */      // drawn after the picture's clip (below it on an upright phone)
       const vt = (t - VH) / 1000 * RATE, white = vt < VW0 ? 0 : vt < VW1 ? ease((vt - VW0) / (VW1 - VW0)) : 1;
       if (white > 0) { c.fillStyle = `rgba(255,250,240,${white})`; c.fillRect(X0, Y0, BW, BH); }
-      const black = t < 1200 ? 1 - t / 1200 : 0;
+      const black = 1 - ease(cl((t - REVEAL0) / (TYPE1 - REVEAL0)));
       if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(X0, Y0, BW, BH); }
       // build 116 (owner: "The waking face doesn't transition very well"): the white no longer sags to grey and black; it turns to a warm
       // glow, like light through shut eyelids, and dims to a warm dark, out of which his sleeping face comes up
@@ -3475,9 +3477,9 @@ function wakeEyes(then) {
       const wide = Math.max(...lines.map(l => l.length));      /* a terminal's lines all start at one left edge */
       lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - cw * wide / 2, yy = y1 + i * lh, n1 = Math.min(ln.length, Math.ceil(k));
         if (n1 > 0) { c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.fillText(ln.slice(0, n1), x0, yy); if (k < ln.length) { c.fillStyle = `rgba(255,255,255,${.5 * verseA})`; c.fillText(ln[n1 - 1], x0 + cw * (n1 - 1), yy); } }
-        if (k >= 0) cur = [x0 + cw * n1, yy];
+        if (k >= 0 || i === 0) cur = [x0 + cw * Math.max(0, n1), yy];      /* before the first letter the cursor waits at the line's start */
         k -= ln.length + 1; });
-      if (cur && (k < 0 || performance.now() % 900 < 520)) { c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .56, cw * .84, fs * .62); }
+      if (cur && ((k < 0 && verseK >= 0) || performance.now() % 900 < 520)) { c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .56, cw * .84, fs * .62); }
       const ra = cl(k / 8); if (ra > 0) { c.textAlign = 'center'; c.fillStyle = `rgba(${R},${Gn},${B},${.6 * verseA * ra})`; c.font = VERSE_FONT(fs * .78); c.fillText(VERSE[1], X0 + BW / 2, y1 + (lines.length - 1) * lh + fs * 1.05); }
       c.restore(); }
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
