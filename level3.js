@@ -56,7 +56,7 @@ const L3 = (() => {
   // ---------- pictures ----------
   const img = src => { const i = new Image(); i.src = src + '?v=' + PACK_V; return i; };
   let PIC = null;
-  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), stranger: img('assets/l3-stranger.webp'), bicycle: img('assets/l3-bicycle.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp') }; return PIC; }
+  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), stranger: img('assets/l3-stranger.webp'), bicycle: img('assets/l3-bicycle.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp'), trunks: img('assets/l3-trunks.webp') }; return PIC; }
   const TRUCK = { w: 900, foot: 346, wheels: [[200, 262], [751, 262]], r: 86, len: 5.2 * M }, STR_META = { ax: 80, ground: 516 }, STR_K = 1.86 * M / 520;
   // ---------- the scenery: the look still (sources/level3/look.html), painted once into three sliding layers per place ----------
   function rngL(seed) { return rng(seed); }
@@ -288,6 +288,16 @@ const L3 = (() => {
   // foothill ridges fall away one behind another into the haze, and the far light comes up over them near the end. Near: Paradise's
   // high meadows grey with ash, then the burned forest thickening as he drops lower. (paint() and the other places are the Level 3
   // chat's; this is the ride's own, handed off from bakePlace.)
+  // the eighteen painted burned trunks (sources/level3/trunks/: one 4K painting, cut-trunks.py): [x, y, w, h, foot x, body width] in the atlas
+  const TRUNKS = [[0, 104, 123, 839, 74.3, 46], [125, 51, 97, 892, 47.5, 40], [224, 0, 105, 943, 52.7, 49], [331, 54, 100, 889, 51.3, 44], [433, 132, 98, 811, 48.2, 44], [533, 428, 94, 515, 48.3, 41], [629, 126, 96, 817, 48.0, 46], [727, 55, 92, 888, 46.2, 41], [821, 37, 95, 906, 48.0, 46], [918, 98, 99, 845, 48.7, 49], [1019, 184, 94, 759, 46.0, 42], [1115, 10, 96, 933, 47.0, 40], [1213, 58, 104, 885, 53.0, 45], [1319, 265, 98, 678, 49.5, 44], [1419, 39, 102, 904, 50.5, 45], [1523, 245, 100, 698, 50.8, 45], [1625, 63, 101, 880, 50.5, 43], [1728, 44, 124, 899, 51.3, 48]];
+  let DOWN_TRUNKED = false;      // the hillside was baked with the painted trunks (if the atlas came late, it is baked again once it is in)
+  function stampTrunk(c, x, ry, w, h, k, mirror, col, fade) {      // one painted trunk, its body w wide, h tall, its foot at (x, ry), toned for its depth
+    const [bx, by, bw, bh, fx, body] = TRUNKS[k], sx = w / body, sy = Math.max(sx, h / bh), dw = bw * sx, dh = bh * sy;
+    const S = BAKE_K, o = document.createElement('canvas'); o.width = Math.max(1, Math.ceil(dw * S)); o.height = Math.max(1, Math.ceil(dh * S)); const q = o.getContext('2d');
+    q.save(); if (mirror) { q.translate(o.width, 0); q.scale(-1, 1); } q.drawImage(pics().trunks, bx, by, bw, bh, 0, 0, o.width, o.height); q.restore();
+    q.globalCompositeOperation = 'source-atop'; q.fillStyle = col; q.globalAlpha = fade; q.fillRect(0, 0, o.width, o.height);
+    const fxs = (mirror ? bw - fx : fx) * sx; c.drawImage(o, x - fxs, ry - dh + 3 * sx, dw, dh);
+  }
   function paintDown(part, W) {
     const H = VH, cv = document.createElement('canvas'); cv.width = Math.ceil(W * BAKE_K); cv.height = Math.ceil(H * BAKE_K);
     const c = cv.getContext('2d'); c.scale(BAKE_K, BAKE_K); const HOR = H * .70;
@@ -405,6 +415,12 @@ const L3 = (() => {
       trunks.sort((a, b) => a[1] - b[1]);
       const items = [...trunks, ...logs].sort((a, b) => a[1] - b[1]);
       for (const it of items) {
+        if (it[2] === -1 && pics().trunks.complete && pics().trunks.naturalWidth) { const [x, y, , dx, dy, lw, t] = it;      // a painted trunk's middle, laid on its side
+          const [bx, by, bw, bh, fx, body] = TRUNKS[Math.floor((x * .37 + y) % TRUNKS.length)], len = Math.hypot(dx, dy) * 2, k = lw / body, seg = Math.min(bh * .5, len / k);
+          const S = BAKE_K, o = document.createElement('canvas'); o.width = Math.max(1, Math.ceil(len * S)); o.height = Math.max(1, Math.ceil(bw * k * S)); const q = o.getContext('2d');
+          q.translate(0, o.height / 2); q.rotate(-Math.PI / 2); q.drawImage(pics().trunks, bx, by + bh * .35, bw, seg, -o.height / 2, 0, o.height, o.width);
+          q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .82 - .72 * t; q.fillStyle = `rgb(${Math.round(150 - t * 98)},${Math.round(128 - t * 90)},${Math.round(134 - t * 90)})`; q.fillRect(0, 0, o.width, o.height);
+          c.save(); c.translate(x, y); c.rotate(Math.atan2(dy, dx)); c.drawImage(o, -len / 2, -o.height / S / 2, len, o.height / S); c.restore(); continue; }
         if (it[2] === -1) { const [x, y, , dx, dy, lw, t] = it; c.strokeStyle = `rgb(${Math.round(150 - t * 98)},${Math.round(128 - t * 90)},${Math.round(134 - t * 90)})`; c.lineCap = 'round'; c.lineWidth = lw;
           c.beginPath(); c.moveTo(x - dx, y - dy); c.lineTo(x + dx, y + dy); c.stroke();
           c.strokeStyle = 'rgba(170,150,152,.22)'; c.lineWidth = Math.max(.5, lw * .25); c.beginPath(); c.moveTo(x - dx, y - dy - lw * .3); c.lineTo(x + dx, y + dy - lw * .3); c.stroke(); continue; }      // its upper side catches a little light
@@ -413,6 +429,9 @@ const L3 = (() => {
         const t = clamp(ry / LOW), p = Math.pow(t, 2.4), col = `rgb(${Math.round(158 - t * 104)},${Math.round(136 - t * 96)},${Math.round(142 - t * 96)})`, w = .5 + p * 13 * (.7 + a1 * .6), lean = (a2 - .5) * .06;
         // each tree its true height for its distance: the far foothills show between the bare trunks, as through a burned forest
         const snapped = a3 < .2, h = Math.min(snapped ? (50 + a4 * 160) * (1 + p * 2) : (40 + 1150 * p) * (.75 + a4 * .5), ry + 80), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
+        const TA = pics().trunks;
+        if (TA.complete && TA.naturalWidth) { DOWN_TRUNKED = true;      // the painted trunks: their own bark, breaks and stubs; toned flatter and paler the further up the slope
+          stampTrunk(c, x, ry, w * 1.15, h, Math.floor(((a1 * 7 + a4 * 13) % 1) * TRUNKS.length), a2 < .5, col, .82 - .72 * t); continue; }
         const topW = w * (.22 + p * .5);      // a near trunk tapers little before it leaves the picture
         c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
         c.beginPath(); c.moveTo(x - w / 2 - p * 2, ry + 2); c.lineTo(x - w / 2, ry - 4 * p); c.lineTo(tx - topW / 2, ty); c.lineTo(tx + topW / 2, ty); c.lineTo(x + w / 2, ry - 4 * p); c.lineTo(x + w / 2 + p * 2, ry + 2); c.closePath(); c.fill();
@@ -420,7 +439,7 @@ const L3 = (() => {
       }
       // low on the slope, the open burned ground just above the road: stumps, a few fallen trunks lying across it, stones
       { const q = rngL(952); for (let i = 0; i < 90 * W / 2600; i++) { const x = q() * W; if (T(x) > GY - 160) continue; const y = GY - 40 - q() * 70, k = q();
-          if (k < .55) { c.fillStyle = '#3e3137'; const w = 3 + q() * 3, h = 4 + q() * 8; c.fillRect(x, y - h, w, h); }
+          if (k < .55) { q(); q(); if (!(pics().trunks.complete && pics().trunks.naturalWidth)) { c.fillStyle = '#3e3137'; c.fillRect(x, y - 8, 4, 8); } }      // stumps only without the painted trunks (the boxes looked crude beside them)
           else if (k < .8) { c.strokeStyle = 'rgba(58,45,51,.85)'; c.lineWidth = 2 + q() * 2; const len = 18 + q() * 34, d = q() < .5 ? 1 : -1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * len, y + len * (.12 + q() * .2)); c.stroke(); }
           else { c.fillStyle = 'rgba(66,52,58,.8)'; c.beginPath(); c.ellipse(x, y, 4 + q() * 6, 2 + q() * 3, 0, Math.PI, 0); c.fill(); } } }
       // haze up the slope: the further up, the paler, so he reads dark against it
@@ -520,6 +539,7 @@ const L3 = (() => {
     if (near <= 30 && R.v < .5 && R.mode === 'ride') { R.v = 0; R.mode = 'brake'; G.state = 'wait'; fadeFrom(); clipTo('mount', 95, 24, () => { fadeFrom(); R.clip = null; R.mode = 'push'; R.pf = 0; play(); hint('l3', 'The last rise. Hold to walk the bicycle up.'); }); }
   }
   function rideUpdate(want) {
+    if (!DOWN_TRUNKED && bakes.down && pics().trunks.complete && pics().trunks.naturalWidth) delete bakes.down;      // the painted trunks came in late: bake again once
     if (R.fade && ++R.fade.t >= R.fade.n) R.fade = null;
     for (const p of R.puffs) { p.x += p.vx; p.y += p.vy; p.r += .25; p.t++; p.a = .5 * Math.max(0, 1 - p.t / 110); } R.puffs = R.puffs.filter(p => p.a > .01);
     if (!bikesIn()) return;
