@@ -274,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 309 · Dec 9 2026</div>
+  <div id="build">build 310 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -318,7 +318,8 @@ const BMT = [], BMT_META = {"ax": 144, "ground": 337, "frames": 61}, YMT = [], Y
 // (sources/talk2/, recipes bigman-talk2 and youngman-talk2); picture 0 of each pack is his rest pose, seg: [first picture, how many] of
 // each gesture, each from rest and back at 12 a second. Big man: 0 an arm held out toward him, 1 a flat palm pressed down, 2 a reach
 // forward then a scoop back toward the city. Ply: 0 an open hand offered, 1 both palms out, 2 a hand to his chest then turned out.
-const BMG = [], BMG_META = {"ax": 194, "ground": 337, "frames": 72, "seg": [[1, 23], [24, 23], [47, 25]]}, YMG = [], YMG_META = {"ax": 184, "ground": 337, "frames": 87, "seg": [[1, 28], [29, 28], [57, 30]]};
+// build 310 (owner: "the transitions look jumpy"): each gesture now runs on through his whole settle (the first cut stopped before he was back at rest); seg: [first picture, how many, the picture where the gesture itself is over and only the settle is left: another may start from there]
+const BMG = [], BMG_META = {"ax": 194, "ground": 337, "frames": 99, "seg": [[1, 31, 22], [32, 31, 22], [63, 36, 22]]}, YMG = [], YMG_META = {"ax": 184, "ground": 337, "frames": 107, "seg": [[1, 32, 27], [33, 34, 25], [67, 40, 23]]};
 // which gesture starts when in a line ([seconds into the line, gesture]): set so its PEAK lands on the word (each peaks about .8 s in; the
 // scoop's sweep back and Ply's turned-out hand about 1.3 s in). A line listed here uses only its gestures, standing between them; any
 // other line keeps the old talking loop. Clips are never slowed or sped up to fit.
@@ -328,23 +329,26 @@ const GEST = {
   "It's war out there. The drones would get you before you reached the wall.": [[0, 1], [2.5, 0]],      // "war" ... "wall"
   "Don't be like that.": [[0, 1]], "...Come with you? Where?": [[.3, 2]],
   "He's not even listening.": [[0, 0]], "Come back with us. Let's have some fun before the night's over.": [[0, 2]],
-  "The city will be fine. Our troops are about to take the citadel. Forget all this. Come back to the pub with us.": [[.3, 1], [3.1, 0], [4.7, 2]],      // "fine" ... "Forget" ... "Come back"
+  "The city will be fine. Our troops are about to take the citadel. Forget all this. Come back to the pub with us.": [[.3, 1], [4.4, 2]],      // "fine" ... "Come back" (build 310: nothing on "Forget": three in one line crowded each other)
   "Don't listen to him, Ply.": [[.2, 0]], "Hey. I'm talking to you.": [[0, 0]] };
-// returns [picture, its META, how solid over his standing picture] or null (his standing picture alone)
+// returns the pictures to lay over his standing picture, each [picture, its META, how solid], or null (his standing picture alone)
+// build 310: a gesture comes up over the standing picture in its first three pictures; when it ends, or another takes over during its settle,
+// its last picture is HELD and dissolves away over about .4 s (it popped back in a fifth of a second)
 function talkPic(w, pack, meta, who, gp, gm) {
   if (!pack.ready) return null;
   const k = w.tk || (w.tk = { f: 0, t: G.t }), step = Math.max(0, Math.min(6, G.t - k.t)) * .2; k.t = G.t;
   const on = SPK && SPK.who === who && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2, N = meta.frames;
   if (gp && gp.ready) {
     if (on && k.spk !== SPK) { k.spk = SPK; k.cues = GEST[SPK.txt] || null; k.ci = 0; if (k.cues) k.f = 0; }
-    if (on && k.cues) { const c = k.cues[k.ci]; if (c && AC.currentTime - SPK.t0 >= c[0] && (!k.g || k.g.f > k.g.n * .7)) { const sg = gm.seg[c[1]]; k.g = { s: sg[0], n: sg[1], f: 0 }; k.ci++; } }
-    if (k.g) { k.g.f += step; if (k.g.f >= k.g.n) k.g = null; }
-    if (k.g) return [gp[k.g.s + Math.floor(k.g.f)], gm, Math.min(1, (k.g.f + .5) / 2.5, (k.g.n - k.g.f) / 2.5)];      /* its first and last pictures come up over his standing picture (the video's rest is a hair off the standing pose) */
+    if (on && k.cues) { const c = k.cues[k.ci]; if (c && AC.currentTime - SPK.t0 >= c[0] && (!k.g || k.g.f >= k.g.tl)) { if (k.g) k.old = { i: k.g.s + Math.floor(k.g.f), a: 1 }; const sg = gm.seg[c[1]]; k.g = { s: sg[0], n: sg[1], tl: sg[2], f: 0 }; k.ci++; } }
+    if (k.g) { k.g.f += step; if (k.g.f >= k.g.n) { k.old = { i: k.g.s + k.g.n - 1, a: 1 }; k.g = null; } }
+    if (k.old) { k.old.a -= step / 5; if (k.old.a <= 0) k.old = null; }
+    if (k.g || k.old) { const L = []; if (k.old) L.push([gp[k.old.i], gm, k.old.a * k.old.a * (3 - 2 * k.old.a)]); if (k.g) L.push([gp[k.g.s + Math.floor(k.g.f)], gm, Math.min(1, (k.g.f + .5) / 3)]); return L; }
     if (on && k.cues) return null;
   }
   if (on) { k.f += step; if (k.f >= N) k.f -= N; k.back = k.f < N * .4; }
   else if (k.f > 0) { if (k.back) k.f = Math.max(0, k.f - step); else { k.f += step; if (k.f >= N - 1) k.f = 0; } }
-  return k.f > 0 ? [pack[Math.min(N - 1, Math.floor(k.f))], meta, 1] : null;
+  return k.f > 0 ? [[pack[Math.min(N - 1, Math.floor(k.f))], meta, 1]] : null;
 }
 const obsSet = () => BMW.ready ? [BMW, BMW_META, BMS[0] || BMW[22], BMS[0] ? BMS_META : BMW_META] : [OBS, OBS_META, OBS_ST, OBS_ST_META];
 const pliSet = () => YMW.ready && !SL.on ? [YMW, YMW_META, YMS[0] || YMW[0], YMS[0] ? YMS_META : YMW_META] : [PLI, PLI_META, PLI_ST, PLI_ST_META];
@@ -1648,7 +1652,8 @@ const phGone = () => { G.evanGone = 1; G.phGo = true; G.state = 'wait'; later(11
 // build 194: after "I have seen the light and I cannot stop.", a beat; the big man walks back toward town and shoves him on his way past (people());
 // once he is past, "Come on, Ply, let's leave this fool." and the young man goes with him; the traveler is alone (Level 2 opens alone)
 const friendsGo = () => { G.state = 'wait'; later(50, () => { G.obst.mode = 'home';
-  const go = () => G.obst.passed ? talk(FRIENDS_GO, () => { G.nchose = true; G.alone = true; try { localStorage.setItem('pp-alone', '1'); } catch (e) {} if (G.pli) G.pli.mode = 'home'; G.state = 'play'; G.idle = 0; }) : later(15, go); later(30, go); }); };
+  const go = () => G.obst.passed ? (G.plyGoAt = G.t + PLY_BEAT, talk(FRIENDS_GO, () => { G.plyGoAt = 0; G.nchose = true; G.alone = true; try { localStorage.setItem('pp-alone', '1'); } catch (e) {} if (G.pli) G.pli.mode = 'home'; G.state = 'play'; G.idle = 0; })) : later(15, go); later(30, go); }); };
+const PLY_BEAT = 78;      // build 310 (owner: "a beat after he says 'come on ply' ply should start walking - this will speed up ending of conversation"): "Come on, Ply." takes about .9 s of the line; a beat (.4 s) later Ply sets off, while "Leave the fool." is still being said
 const nameChoice = () => offer('name', 'And who are you?', 'Thank you.', '(say nothing)');
 function pick(home) {
   if (G.state !== 'choice') return;
@@ -1773,7 +1778,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 80;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 81;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2273,6 +2278,7 @@ function people() {
   if (o) o.st = clamp((o.st || 0) + ((o.mode === 'talk' || o.mode === 'block' || o.pz > 0 || o.push != null) && (rest(o, obsSet()[1]) || o.pz > 0 || o.push != null) && obsSet()[2] ? .035 : -.06));
   if (o && o.wait && !G.capQ.length && (G.t > (G.capEnd || 0) + 20 || G.cap <= 0)) { o.wait = false; o.mode = 'home'; }      // his last line said: now he turns for home
   if (o && o.mode === 'home') { o.face = -1; if (!(o.pz > 0) && o.push == null && o.st <= 0 && o.x > G.cam - 200) o.x = Math.max(o.stopping ? o.stopping.to : -1e9, o.x - obsSet()[1].vpx * CHR_K * .4); }      // his video's own walking pace (back to town)
+  if (p && G.plyGoAt && G.t >= G.plyGoAt) { G.plyGoAt = 0; p.mode = 'home'; }      /* build 310: Ply sets off a beat after "Come on, Ply." */
   if (p && p.mode === 'home' && !p.luck && p.x < P.x - 60) { p.luck = true; caption(PLY_LUCK); }      // build 271: "...Good luck, friend." just after he has passed the traveler
   if (p && p.mode === 'home') { p.face = -1; if (p.st <= 0 && p.x > G.cam - 200) p.x -= pliSet()[1].vpx * CHR_K * .4; else if (p.x <= G.cam - 200) p.mode = 'gone'; }      // build 64: he stays behind with the big man
   if (p && p.mode === 'follow') p.face = 1;
@@ -2792,7 +2798,7 @@ function drawWorld() {
     else if (pa > .01 && (EVS.ready || EVA.ready)) { if (!G.evan.pt && EVS.ready) drawFrame(EVS[Math.floor(G.evan.st) % EVS_META.frames], EVS_META, G.evan.x - cam, GY, 1, pa); else drawFrame(EVA[atTime(EVA_META, t)], EVA_META, G.evan.x - cam, GY, 1, pa); } }
   // a walker: his walking frame, with his standing pose dissolving over it when he has stopped (first the standing pose
   // comes in on top, then the walking one goes: the background never shows through him)
-  const walker = (w, fr, meta, stIm, stMeta, face, a, tk) => { const st = w.st || 0; if (st < 1) drawFrame(fr, meta, w.x - cam, GY, face, a * (st < .5 ? 1 : 2 * (1 - st))); if (st > 0) { const tf = tk && st > .99 ? talkPic(w, tk[0], tk[1], tk[2], tk[3], tk[4]) : null, as = a * (st < .5 ? 2 * st : 1); if (!tf || tf[2] < 1) drawFrame(stIm, stMeta, w.x - cam, GY, w.face || 1, as); if (tf && tf[0]) drawFrame(tf[0], tf[1], w.x - cam, GY, w.face || 1, as * tf[2]); } };      // build 263: a standing man who is speaking shows his talking move (tk: [pack, meta, his speaker's name])      // build 64: a standing man may face either way
+  const walker = (w, fr, meta, stIm, stMeta, face, a, tk) => { const st = w.st || 0; if (st < 1) drawFrame(fr, meta, w.x - cam, GY, face, a * (st < .5 ? 1 : 2 * (1 - st))); if (st > 0) { const tf = tk && st > .99 ? talkPic(w, tk[0], tk[1], tk[2], tk[3], tk[4]) : null, as = a * (st < .5 ? 2 * st : 1); if (!tf || tf[tf.length - 1][2] < 1) drawFrame(stIm, stMeta, w.x - cam, GY, w.face || 1, as); if (tf) for (const l of tf) if (l[0]) drawFrame(l[0], l[1], w.x - cam, GY, w.face || 1, as * l[2]); } };      // build 263: a standing man who is speaking shows his talking move (tk: [pack, meta, his speaker's name])      // build 64: a standing man may face either way
   TALKM = talkMove(O);
   const shove = G.obst && G.obst.push != null;      // build 133: both men in the shove video
   if (shove) drawFrame(BMP[Math.min(BMP_META.frames - 1, Math.floor(G.obst.push / 5))], BMP_META, P.x + BMP_PG - cam, GY - 1, 1, G.obst.al ?? 1, CHR_K * BMP_K);

@@ -333,6 +333,33 @@ const L3 = (() => {
           q.fillStyle = `rgba(${196 + t * 8},${178 + t * 6},${180 + t * 4},${(.14 - t * .1) * (.6 + r() * .8)})`; q.beginPath(); q.ellipse(x + (r() - .5) * rad, y + (r() - .5) * rad * .5, rad * 1.2, rad * .8, 0, 0, 7); q.fill(); } }, 5);
       return cv;
     }
+    if (part === 'mid' && typeof window !== 'undefined' && window.L3_SKETCH) {      // SKETCH (not live): the far side as spur ridges coming down to the river
+      const K = window.L3_SKETCH, base = H * .695, open = x => sstep(260, 760, x) * (1 - .55 * sstep(W - 420, W - 60, x));
+      const wallTop = K === 'A' ? .23 : .31;
+      const WALL = x => base + (H * wallTop + (nD(x * .003 + 41) - .5) * 30 + (nE(x * .02) - .5) * 5 - (K === 'B' ? Math.max(0, 60 * (1 - Math.abs(x - 930) / 55)) : 0) - base) * open(x);
+      g = c.createLinearGradient(0, H * .2, 0, base); g.addColorStop(0, '#9c8189'); g.addColorStop(1, '#836a72'); fill(WALL, g);
+      snags(x => WALL(x) + 1, 3000 * W / 1500, 4, .55, 'rgba(104,85,94,.5)', 620, () => .6);
+      const r = rngL(K === 'A' ? 801 : 802);
+      const rows = K === 'A' ? [[.29, .06, 240, '#937880', 1.0], [.40, .06, 300, '#846a73', 1.15], [.52, .05, 360, '#735c65', 1.3]]
+                             : [[.38, .05, 260, '#8f747d', .7], [.47, .05, 330, '#7f666e', .8], [.56, .04, 380, '#6f5961', .9]];
+      rows.forEach(([top, jit, step, col, steep], ri) => {
+        mist(H * (top + .05), H * .04, .18);
+        for (let px = -100 + r() * step; px < W + 200; px += step * (.75 + r() * .5)) {
+          const t = H * (top + (r() - .5) * jit * 2), tt = base + (t - base) * open(px), wl = 90 + r() * 120, wr = 220 + r() * 220;
+          const yAt = x => { if (x > px + wr || x < px - wl) return base + 2;
+            if (x < px) { const d = (px - x) / wl; return tt + (base - tt) * (d < .2 ? d * d * 2.5 * .2 : .1 + (d - .2) / .8 * .9) + (nF(x * .05 + px) - .5) * 3; }      // the steep flank down into the creek's notch, its top rounded
+            const d = (x - px) / wr; return tt + (base - tt) * (1 - Math.pow(1 - d, 1.6 * steep)) * .55 + (base - tt) * d * .45 + (nF(x * .05 + px) - .5) * 4; };      // the long spine falling to the river
+          c.fillStyle = col; c.beginPath(); c.moveTo(px - wl, base + 4); for (let x = px - wl; x <= px + wr; x += 3) c.lineTo(x, yAt(x)); c.lineTo(px + wr, base + 4); c.closePath(); c.fill();
+          c.save(); c.beginPath(); c.moveTo(px - wl, base + 4); for (let x = px - wl; x <= px + 6; x += 2) c.lineTo(x, yAt(x)); c.lineTo(px + 6, base + 4); c.closePath();      // the flank away from the light, in shade
+          const gs = c.createLinearGradient(px - wl, 0, px + 6, 0); gs.addColorStop(0, 'rgba(50,38,46,.22)'); gs.addColorStop(1, 'rgba(50,38,46,0)'); c.fillStyle = gs; c.fill(); c.restore();
+          snags(x => yAt(x) + 1, (wl + wr) * 1.4, 4 + ri, .6, 'rgba(70,56,62,.45)', 700 + Math.round(px), x => x > px - wl && x < px + wr ? .7 : 0);
+        }
+      });
+      mist(H * .66, H * .05, .45);
+      soft(q => { for (let x = 0; x <= W; x += 3) { const seen = nE(x * .006 + 11); if (seen < .45) continue; const a = Math.min(1, (seen - .45) * 4) * .5, y = H * .695 + (nD(x * .008 + 5) - .5) * 10;
+        q.fillStyle = `rgba(214,198,196,${a})`; q.fillRect(x, y, 3.2, 1.6 + nF(x * .05) * 1.4); } }, 1.5);
+      return cv;
+    }
     if (part === 'mid') {      // across the valley (the owner's topographic map: the Nisqually's channel, the Tatoosh peaks over it): a steep wall
       // of burned forest close behind the road, jagged peaks on its crest; open at the valley's head so the mountain shows; the river at its foot
       const open = x => sstep(260, 760, x), jag = x => Math.pow(Math.abs(nF(x * .05 + 3) - .5) * 2, 1.4) * 26 + (nE(x * .2) - .5) * 4;
