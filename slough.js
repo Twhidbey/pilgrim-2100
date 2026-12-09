@@ -263,13 +263,25 @@ const SL = (() => {
   // what a valley farm flood really carries off, all floating low: two round hay bales (about 1.5 m across, their round face toward
   // us, a little more than half under) and a plastic feed drum lying on its side, riding low, no steel hoops. The upright steel
   // oil drums of build 60 are gone: do not bring back. [x, parallax, kind ('b' bale, 'f' feed drum), tilt, how far sunk, seed]
-  const OILD = [[-760, .66, 'b', .05, 84, 1], [-400, .75, 'f', -.05, 24, 2], [-318, .73, 'b', -.07, 92, 3]];
+  const OILD = [[-760, .66, 'b', .05, 84, 1], [-560, .7, 'g', -.1, 92, 4], [-400, .75, 'f', -.05, 24, 2], [-318, .73, 'b', -.07, 92, 3]];
+  // build 290 (owner: "Yes", to putting the painted props in): the bales are the painted round bale and a farm gate drifts among them,
+  // tilted, one end deeper (sources/props: one 4K sheet in the figures' watercolour, cut free); each picture is toned once to its
+  // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
+  const PROPS = {}, PROPT = new Map();
+  ['bale', 'gate'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; im.src = 'assets/prop-' + n + '.webp?v=1'; });
+  const PROP_W = { bale: 147, gate: 343 };      // its width in the flotsam's own units (about 98 to the metre)
+  function propToned(n, col) { const key = n + col.join(','); let c = PROPT.get(key); if (c) return c; const im = PROPS[n]; c = mk(im.width, im.height); const k = c.getContext('2d');
+    k.drawImage(im, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(mix(col, LIGHT, .25)); k.fillRect(0, 0, c.width, c.height);
+    k.globalCompositeOperation = 'destination-in'; k.drawImage(im, 0, 0); PROPT.set(key, c); return c; }
   // AN EASTER EGG (build 284, owner: "Easter egg -When you click on bobbing things they sink"): a touch on a bale or the drum sends it
   // down: it tips a little and sinks under gravity (slow at first, faster as it fills), with a soft plop, rings spreading on the water
   // and a few bubbles coming up after it; it stays down. SUNK: the touch's time for each piece; FLOT_HIT: where each is on the screen.
   let SUNK = {}, FLOT_HIT = [];
   // one piece in its own units (about 98 to the metre), standing on 0, drawn in its tone col
   function flotsam(c, kind, seed, col) {
+    const pn = kind === 'b' ? 'bale' : kind === 'g' ? 'gate' : null;
+    if (pn && PROPS[pn]) { const t = propToned(pn, col), w = PROP_W[pn], h = w * t.height / t.width; c.drawImage(t, -w / 2, -h, w, h); return; }
+    if (kind === 'g') return;
     const dk = css(mix(col, [10, 12, 16], .35)), lt = mix(col, LIGHT, .3);
     c.fillStyle = css(col);
     if (kind === 'b') {      // a round bale, its face: a slightly ragged circle, the rolled layers as faint rings, a pale catch of light on its top
@@ -1535,13 +1547,13 @@ const SL = (() => {
     // band of water lies along its waterline so it sits in the flood and never floats on top of it. (Build 60's steel drums are gone.)
     FLOT_HIT = [];
     { const aD = inV(.7, 1); if (aD > .01) OILD.forEach((d, i) => {
-        const [x0d, p, kind, tilt, sink, sd] = d, x = x0d - drift * (kind === 'b' ? .75 : 1.05), q = (p - .3) / .7, s = z * p * .72, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * q;
+        const [x0d, p, kind, tilt, sink, sd] = d, x = x0d - drift * (kind === 'b' ? .75 : kind === 'g' ? .9 : 1.05), q = (p - .3) / .7, s = z * p * .72, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * q;
         if (gx < -100 || gx > VW + 100) return;
-        const col = tone(.7 - .4 * p), wat = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), w = kind === 'b' ? 76 : 50, h = kind === 'b' ? 144 : 58;
+        const col = tone(.7 - .4 * p), wat = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), w = kind === 'b' ? 76 : kind === 'g' ? 150 : 50, h = kind === 'b' ? 144 : kind === 'g' ? 150 : 58, cw = kind === 'g' ? 230 : 110;
         const st = SUNK[i] != null ? G.t - SUNK[i] : -1, down = st < 0 ? 0 : Math.min(h + 10, .5 * .011 * st * st + .12 * st), gone = down >= h + 10;      // its own units: under gravity, slowly at first
         if (st < 0) FLOT_HIT.push({ i, x: gx, y: gy - .3 * (h - sink) * s, r: Math.max(24, w * s * 1.2) });
         if (!gone) {
-          ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-110 * s, -160 * s, 220 * s, 160 * s); ctx.clip();
+          ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-cw * s, -200 * s, 2 * cw * s, 200 * s); ctx.clip();
           const bob = drift > 0 && st < 0 ? Math.sin(G.t * .012 + x0d) : 0, tip = st < 0 ? 0 : (kind === 'b' ? .25 : -.35) * smooth(0, 90, st);
           ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob + down); ctx.rotate(tilt + tip + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0)); flotsam(ctx, kind, sd, col); ctx.restore(); ctx.restore();
           ctx.save(); ctx.globalAlpha = aD * (1 - smooth(h * .6, h + 10, down)); ctx.fillStyle = css(wat); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, w * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
