@@ -106,7 +106,7 @@ const SL = (() => {
   const hum = x => x > BANK0 ? smooth(BANK0 + 230, BANK0 + 480, x) * (4 + 16 * bankN(x * .0045, 9)) : smooth(HOME0 - 160, HOME0 - 380, x) * (3 + 12 * bankN(x * .0045, 3));
   const START = -4700, FALL_X = -760, PLI_FALL = -840, END_X = 470 + WIDEN;      // build 368 (owner: "you can shorten walking path too"): START was -2750, END_X 660
   // the plain's light follows how far he has come (gold at the start, mist by the bog); shared by the walk and the skip link
-  const PLAIN_GOLD = x => 1 - smooth(-1640, -1100, x), PLAIN_MIST = x => smooth(-1560, -1000, x);      // build 396: the plain a third shorter (START was -2100)
+  const PLAIN_GOLD = x => 1 - smooth(-2050, -1050, x), PLAIN_MIST = x => smooth(-1950, -950, x);      // build 279 (owner: "the transition to barn part is quite abrupt"): the gold and the mist turn over twice the walk (were -1640..-1100, -1560..-1000)      // build 396: the plain a third shorter (START was -2100)
   const ROAD_STOP = HOME0 - 20;      // build 98: where he stops at the water's edge (scene 2)
   const WADE0 = FALL_X + 70;      // build 119: falling, Christian pitches on this much further, so the two are not on top of each other in the mire
   // Help kneels at the edge of the far bank; Christian must come to where his hand meets Help's (measured in slough-lab.html)
@@ -1286,7 +1286,8 @@ const SL = (() => {
     for (const c of churns) c.a -= .0045; churns = churns.filter(c => c.a > 0); if (churns.length > 40) churns.splice(0, churns.length - 40);
     // --- the camera draws back in the mire, and the look follows the story: gold on the plain, mist and grey in the bog ---
     let t, p = clamp((C2.x - FALL_X) / (STUCK_X - FALL_X));
-    if (ph === 'plain') { const f = smooth(-1350, FALL_X, C2.x); t = { cx: lerp(C2.x + 150, -470, f), z: lerp(1, .8, f), wl: lerp(440, 392, f) }; }
+    if (ph === 'plain') { const f = smooth(-1650, FALL_X, C2.x);      // build 279: the camera's swing ahead of him begins earlier and goes slower (was -1350)
+      t = { cx: lerp(C2.x + 150, -470, f), z: lerp(1, .8, f), wl: lerp(440, 392, f) }; }
     // build 202 (owner: the mire "just doesn't look right ... think very carefully about composition"): the struggle was a
     // twentieth of the picture's height, jammed in the bottom-left corner on the words, the right two-thirds empty sky. Now
     // the camera pushes in slowly as they fall (the plain's .8 eases to 1.05), the two men about a fifth of the picture's
@@ -1344,6 +1345,12 @@ const SL = (() => {
     RECS = {}; chrLate = 0; haulLate = -1; SH0 = SHN; SHN = [];
     const { z, cx, wl } = cam, hor = wl - 140 * z, S = DPR;
     const X = x => (x - cx) * z + VW / 2, Y = y => wl + y * z;
+    // build 279 (owner: "the transition to barn part is quite abrupt - it seems lighting changes dramatically in a couple spots and style
+    // of land does too here ... introduce new pieces somewhat slowly"): the fields hand over to the flooded valley along a long walk
+    // (VALE 0..1 from -2300 to -1150), each piece in its own turn: the far ridges, the firs, shed and bridge, the barn, the poles, the
+    // drowned trees and little trees, the drums; the machines and the plain's tree fade as they come. It was all keyed on the camera
+    // between -1300 and -1000, which it crosses in a few seconds as it swings ahead of him.
+    const VALE = ph === 'plain' ? smooth(-2300, -1150, C2.x) : 1, inV = (a, b) => smooth(a, b, VALE);
     // (build 662, art direction: the level's last picture was a wide gold burst with rays, too near the Cross's sunrise)
     // as he walks on into the mist the gold cools toward silver-cream, and the shafts are fewer and fainter
     const ahead0 = ph === 'on' ? smooth(-120 + WIDEN, 360 + WIDEN, C2.x) : 0;
@@ -1395,12 +1402,12 @@ const SL = (() => {
         for (const [x, w] of f.pts) { const q = clamp(q0 + f.amp * w + f.tilt * (x - f.pts[0][0]), .01, 1); pts.push([(x - cx * p) * z + VW / 2, hor + (wl - hor) * q, x]); }
         const b = Math.round(q0 * 4) / 4; P.push({ pts, w: (.3 + .7 * b) * z, base: css(tone(lerp(.6, .34, b)), .14 + .3 * b), g: .35 + .65 * q0, sd: f.sd }); }
       fibres(ctx, P, discX, lightCol, disc, cx); }
-    { const aF = 1 - smooth(-1300, -1000, cx); if (aF > .01) for (const m of MECHS) { const s = z * m.p * .9 * m.s, gx = (m.x - cx * m.p) * z + VW / 2, gy = hor + (wl - hor) * m.p * .55;
+    { const aF = 1 - inV(.3, .8); if (aF > .01) for (const m of MECHS) { const s = z * m.p * .9 * m.s, gx = (m.x - cx * m.p) * z + VW / 2, gy = hor + (wl - hor) * m.p * .55;
         ctx.globalAlpha = aF; putTree(ctx, m.b, gx, gy, s); drapeLines(ctx, m.b, m.x & 255, gx, gy, s, m.tn, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } }
     for (const g of GHOSTS) {
       const s = z * g.p * .9, gx = (g.x - cx * g.p) * z + VW / 2, gy = hor + (wl - hor) * g.p * .55;
       if (gx < -260 || gx > VW + 260) continue;
-      const dk = 1 - smooth(-1300, -1000, cx);
+      const dk = g.pl ? 1 - inV(.35, .8) : 1 - inV(.45, .9);
       if (g.pl) { if (dk > .01) { ctx.globalAlpha = dk; putTree(ctx, g.d, gx, gy, s); drapeLines(ctx, g.d, 7, gx, gy, s, .74 - g.p * .42, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } continue; }
       if (dk > .99) continue;
       ctx.globalAlpha = 1 - dk; putTree(ctx, g.b, gx, gy, s); drapeLines(ctx, g.b, (g.x & 255) + 3, gx, gy, s, g.tn, discX, lightCol, disc, cx); ctx.globalAlpha = .3 * (1 - dk); putTree(ctx, g.b, gx, gy, s, -s * .7); ctx.globalAlpha = 1;
@@ -1410,16 +1417,16 @@ const SL = (() => {
     // ghost trees, coming in with the mire, mirrored faintly by the water: the valley's wooded ridges in the mist behind everything; a
     // barn and firs (build 275, after the owner's photographs); a run of power poles leaning, one-sided brackets only (never a crossarm),
     // the wire sagging into the flood; a far truss bridge; a road sign and drift. One or two in the picture at a time, all far behind him.
-    { const aV = smooth(-1300, -1000, cx); if (aV > .01) {
+    { const aV = inV(0, .4); if (aV > .01) {
       // the ridges: a long low wooded line just above the horizon, its top a soft edge of conifer points, very pale in the mist
       { const p = .05, base = hor + 2 * z; ctx.save(); ctx.globalAlpha = aV * (.6 + .2 * look.mist); ctx.fillStyle = css(tone(.8)); ctx.beginPath(); ctx.moveTo(0, base);
         for (let sx = 0; sx <= VW + 4; sx += 3) { const wx = cx * p + (sx - VW / 2) / z, h = (16 + 34 * bankN(wx * .004, 61) + 14 * bankN(wx * .017, 62)) * z, t = (wx * .9 % 7 + 7) % 7 < 3.5 ? 2.2 * z * bankN(wx * .5, 63) : 0;
           ctx.lineTo(sx, base - h - t); }
         ctx.lineTo(VW, base); ctx.closePath(); ctx.fill(); ctx.restore(); }
-      const put = (wx, p, draw, tn) => { const s = z * p * .9, gx = (wx - cx * p) * z + VW / 2, gy = hor + (wl - hor) * p * .55; if (gx < -400 * s - 40 || gx > VW + 400 * s + 40) return;
+      const put = (wx, p, draw, tn, a = 1) => { if (a < .01) return; const s = z * p * .9, gx = (wx - cx * p) * z + VW / 2, gy = hor + (wl - hor) * p * .55; if (gx < -400 * s - 40 || gx > VW + 400 * s + 40) return;
         const col = css(tone(tn));
-        ctx.save(); ctx.globalAlpha = aV; ctx.translate(gx, gy); ctx.scale(s, s); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore();
-        ctx.save(); ctx.globalAlpha = aV * .22; ctx.translate(gx, gy + 1); ctx.scale(s, -s * .55); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore(); };      // its faint reflection
+        ctx.save(); ctx.globalAlpha = aV * a; ctx.translate(gx, gy); ctx.scale(s, s); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore();
+        ctx.save(); ctx.globalAlpha = aV * a * .22; ctx.translate(gx, gy + 1); ctx.scale(s, -s * .55); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore(); };      // its faint reflection
       // build 275, after the owner's photographs of the Carnation flood (news pictures, a guide only): a red barn's end with its round
       // (Gothic-arch) roof, a hay hood over the loft door, a cupola on the ridge, a lean-to wing, the big doors' tops just out of the
       // water; tall firs behind it; a small shed further off; far off, a long steel truss bridge over the river (Pratt panels: the
@@ -1427,14 +1434,14 @@ const SL = (() => {
       const fir = (c, x, h, w) => { const N = 13, R = []; for (let i = 1; i <= N; i++) R.push(w * (.12 + .88 * Math.pow(i / N, .8)) * (.7 + .3 * Math.abs(Math.sin(x * .7 + i * 2.3))));
         c.beginPath(); c.moveTo(x, -h); for (let i = 1; i <= N; i++) { const y = -h + h * .9 * i / N, r = R[i - 1]; c.lineTo(x + r * .3, y - h * .045); c.lineTo(x + r, y + h * .012); c.lineTo(x + r * .2, y); }
         c.lineTo(x + w * .06, 0); c.lineTo(x - w * .06, 0); for (let i = N; i >= 1; i--) { const y = -h + h * .9 * i / N, r = R[(i + 4) % N]; c.lineTo(x - r * .2, y); c.lineTo(x - r, y + h * .012); c.lineTo(x - r * .3, y - h * .045); } c.closePath(); c.fill(); };
-      put(380, .3, c => { fir(c, 0, 1600, 170); fir(c, 210, 1250, 140); fir(c, -230, 1050, 130); }, .8);
+      put(380, .3, c => { fir(c, 0, 1600, 170); fir(c, 210, 1250, 140); fir(c, -230, 1050, 130); }, .8, inV(.15, .5));
       put(130, .32, c => { c.beginPath(); c.moveTo(-1150, 0); c.lineTo(-1150, -150); c.lineTo(-500, -300); c.lineTo(-585, -285); c.lineTo(-545, -330);
         c.bezierCurveTo(-525, -610, -255, -790, 0, -880); c.bezierCurveTo(255, -790, 525, -610, 545, -330); c.lineTo(585, -285); c.lineTo(500, -295); c.lineTo(500, 0); c.closePath(); c.fill();
         c.fillRect(-48, -935, 96, 90); c.beginPath(); c.moveTo(-72, -932); c.lineTo(0, -995); c.lineTo(72, -932); c.closePath(); c.fill();      // the cupola
         c.beginPath(); c.moveTo(-95, -790); c.lineTo(0, -900); c.lineTo(95, -790); c.closePath(); c.fill();      // the hay hood
         c.save(); c.fillStyle = css(tone(.55)); c.globalAlpha *= .55; c.fillRect(-62, -735, 124, 175);      // the loft door
-        c.fillRect(-400, -105, 250, 105); c.fillRect(150, -105, 250, 105); c.fillRect(-900, -95, 110, 60); c.restore(); }, .7);      // the big doors' tops, a lean-to window
-      put(-330, .22, c => { c.beginPath(); c.moveTo(-260, 0); c.lineTo(-260, -150); c.lineTo(0, -300); c.lineTo(260, -150); c.lineTo(260, 0); c.closePath(); c.fill(); }, .8);      // a small shed
+        c.fillRect(-400, -105, 250, 105); c.fillRect(150, -105, 250, 105); c.fillRect(-900, -95, 110, 60); c.restore(); }, .7, inV(.35, .75));      // the big doors' tops, a lean-to window
+      put(-330, .22, c => { c.beginPath(); c.moveTo(-260, 0); c.lineTo(-260, -150); c.lineTo(0, -300); c.lineTo(260, -150); c.lineTo(260, 0); c.closePath(); c.fill(); }, .8, inV(.2, .55));      // a small shed
       put(-500, .13, c => { const L = 1900, x0 = 0, top = x => -150 - 210 * Math.sin(Math.PI * (x - x0) / L), N = 8, d = L / N;
         c.fillRect(-1700, -150, 1700 + L + 900, 34);      // the deck, its approaches running on to the banks
         for (let x = -1700; x <= 0; x += 340) c.fillRect(x - 14, -150, 28, 150);
@@ -1443,15 +1450,15 @@ const SL = (() => {
         for (let i = 0; i <= N; i++) c.lineTo(x0 + i * d, top(x0 + i * d)); c.lineTo(x0 + L, -150);      // the top chord, a low camel's back
         for (let i = 1; i < N; i++) { const x = x0 + i * d; c.moveTo(x, -150); c.lineTo(x, top(x)); }      // the verticals
         for (let i = 0; i < N; i++) { const xa = x0 + i * d, xb = xa + d, inL = i < N / 2; if (inL) { c.moveTo(xa, top(xa)); c.lineTo(xb, -150); } else { c.moveTo(xb, top(xb)); c.lineTo(xa, -150); } }
-        c.stroke(); c.fillRect(x0 - 40, -150, 80, 150); c.fillRect(x0 + L - 40, -150, 80, 150); }, .7);
-      put(-420, .62, c => { c.rotate(.2); c.fillRect(-4, -100, 8, 120); c.beginPath(); c.moveTo(0, -185); c.lineTo(48, -137); c.lineTo(0, -89); c.lineTo(-48, -137); c.closePath(); c.fill(); }, .6);      // a road sign, its face plain
+        c.stroke(); c.fillRect(x0 - 40, -150, 80, 150); c.fillRect(x0 + L - 40, -150, 80, 150); }, .7, inV(.1, .45));
+      put(-420, .62, c => { c.rotate(.2); c.fillRect(-4, -100, 8, 120); c.beginPath(); c.moveTo(0, -185); c.lineTo(48, -137); c.lineTo(0, -89); c.lineTo(-48, -137); c.closePath(); c.fill(); }, .6, inV(.7, 1));      // a road sign, its face plain
       put(110, .62, c => { c.scale(.55, .55); c.beginPath(); c.moveTo(-230, 0); c.quadraticCurveTo(-200, -60, -110, -78); c.quadraticCurveTo(0, -100, 120, -72); c.quadraticCurveTo(210, -50, 240, 0); c.closePath(); c.fill();
-        c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (const [x0, y0, x1, y1] of [[-250, -20, -60, -120], [-120, -70, 90, -150], [40, -60, 260, -110], [-180, -90, 20, -40], [60, -140, 200, -30], [-40, -130, -200, -170]]) { c.moveTo(x0, y0); c.lineTo(x1, y1); } c.stroke(); }, .62);      // drift: branches and brush, matted
+        c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (const [x0, y0, x1, y1] of [[-250, -20, -60, -120], [-120, -70, 90, -150], [40, -60, 260, -110], [-180, -90, 20, -40], [60, -140, 200, -30], [-40, -130, -200, -170]]) { c.moveTo(x0, y0); c.lineTo(x1, y1); } c.stroke(); }, .62, inV(.7, 1));      // drift: branches and brush, matted
       // the power line: poles leaning more and more toward the water's flow, the wire from top to top, the last span down into the flood
       const POLES = [[-860, .26, -.02], [-640, .26, .05], [-420, .26, .11], [-215, .26, .2]];
-      for (const [wx, p, lean] of POLES) put(wx, p, c => { c.rotate(lean); c.fillRect(-13, -720, 26, 720); c.fillRect(13, -650, 60, 10); c.beginPath(); c.arc(70, -656, 11, 0, 7); c.fill(); }, .72);
+      const aP = inV(.5, .9); for (const [wx, p, lean] of POLES) put(wx, p, c => { c.rotate(lean); c.fillRect(-13, -720, 26, 720); c.fillRect(13, -650, 60, 10); c.beginPath(); c.arc(70, -656, 11, 0, 7); c.fill(); }, .72, aP);
       { const p = .26, s = z * p * .9, gy = hor + (wl - hor) * p * .55, tops = POLES.map(([wx, , lean]) => [(wx - cx * p) * z + VW / 2 + Math.sin(lean) * 720 * s + 70 * s, gy - Math.cos(lean) * 656 * s]);
-        ctx.save(); ctx.globalAlpha = aV * .85; ctx.strokeStyle = css(tone(.72)); ctx.lineWidth = Math.max(.6, 7 * s); ctx.beginPath();
+        ctx.save(); ctx.globalAlpha = aV * aP * .85; ctx.strokeStyle = css(tone(.72)); ctx.lineWidth = Math.max(.6, 7 * s); ctx.beginPath();
         for (let i = 0; i < tops.length - 1; i++) { const [x0, y0] = tops[i], [x1, y1] = tops[i + 1]; ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 70 * s, x1, y1); }
         const [xl, yl] = tops[tops.length - 1]; ctx.moveTo(xl, yl); ctx.quadraticCurveTo(xl + 120 * s, yl + 260 * s, xl + 260 * s, gy);      // the last span down into the water
         ctx.stroke(); ctx.restore(); }
@@ -1469,7 +1476,7 @@ const SL = (() => {
     // build 60 (owner: "Can we put some old oil drums in slough poking out"): old steel drums half sunk in the mire, far off
     // behind him, one tone each by depth (nearer darker), drawn in code; they come in with the mire's ghost trees, as the camera
     // reaches the mire. No reflection (the rows are mud, not water) and no pale ring (it read as a drawn line).
-    { const aD = smooth(-1300, -1000, cx); if (aD > .01) for (const d of OILD) {
+    { const aD = inV(.7, 1); if (aD > .01) for (const d of OILD) {
         // each stands IN the mire's rows at its own depth (the rows' rule: parallax p = .3 + .7 q, q down from the horizon)
         const [x0d, p, kind, tilt, sink, dent] = d, x = x0d - drift * (.6 + .5 * (kind === 'l')), q = (p - .3) / .7, s = z * p * .72, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * q;
         if (gx < -80 || gx > VW + 80) continue;
@@ -1482,7 +1489,7 @@ const SL = (() => {
       } }
     // the shrubs in the swamp and the fibre caught on them (SHRUBS, see build()); they come in with the mire's things, each
     // standing in the mire's rows at its own depth as the drums do, its foot sunk a little
-    { const dk = smooth(-1300, -1000, cx); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
+    { const dk = inV(.55, .95); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
         SHRUBS.forEach((h, i) => { const s = z * h.p * .72 * h.sc * (h.b.n || 1), gx = (h.x - cx * h.p) * z + VW / 2, gy = hor + (wl - hor) * (h.p - .3) / .7 + 2 * s;
           if (gx < -260 || gx > VW + 260) return;
           putTree(ctx, h.b, gx, gy, s); drapeLines(ctx, h.b, 300 + i, gx, gy, s, h.tn, discX, lightCol, disc, cx, P); });
@@ -1714,7 +1721,10 @@ const SL = (() => {
       ctx.globalAlpha = 1;
     }
     // over the plain the near ground is land, not water: it ends in a soft edge where the bog begins
-    if (wx0 > 0) { const g = ctx.createLinearGradient(wx0 - 10, 0, wx0 + 140 * z, 0); g.addColorStop(0, css(land)); g.addColorStop(1, css(land, 0)); ctx.fillStyle = g; ctx.fillRect(0, wl - 1, Math.min(VW, wx0 + 140 * z), VH - wl + 1); }
+    // build 279: as the valley comes in it greys toward the flood's own tone and melts into it over a long soft edge (it was near
+    // black, faded over 140, and stood as a dark block against the pale water)
+    if (wx0 > 0) { const fg = mix(land, tone(lerp(.4, .5, look.mist)), .6 * VALE), e = lerp(140, 420, VALE) * z, g = ctx.createLinearGradient(wx0 - 10, 0, wx0 + e, 0);
+      g.addColorStop(0, css(fg)); g.addColorStop(.5, css(fg, .45)); g.addColorStop(1, css(fg, 0)); ctx.fillStyle = g; ctx.fillRect(0, wl - 1, Math.min(VW, wx0 + e), VH - wl + 1); }
     // WET SHADOWS AND SHORE MIST (build 257, owner: "all grey underneath them - maybe we should put in some shadows ... the
     // dark shore on two sides is too thin and high contrast - maybe make it reflect or shadow down and maybe some mist to
     // blend in"). Under everyone standing in the mud, and under the home bank (which stands on mud, so has no mirror), wet
