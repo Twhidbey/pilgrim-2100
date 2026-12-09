@@ -189,10 +189,10 @@ const FACE = [[PG, 'Open the gate.'], [SN, 'You deaf? Nobody goes out. Turn arou
 // over 199), so he still sits astride exactly on the top rail, with less of a hop to get there
 const FENCE_A = GATE - 730, FENCE_B = FENCE_A + 300, FENCE_C = FENCE_A + 150, FENCE_H = 210;
 const CLB_DROP = [];      // build 169: the new climb carries its own lift in CLB_META.off (sources/fence/cut-nofence.py)
-const FENCE_SAY = [[SN, 'He\'s a dead man.']], FENCE_SAY2 = [[SN, '...We all are.']];      /* build 330 (owner: "'He's a dead man,' and then maybe a pause. We're all dead men ... something like that"; chose "...We all are."): quietly, to himself, after a pause */      // owner, Dec 8 2026: "He's a dead man ... would that be better line?" (was "He's going to die anyway.", builds 122 to 258): a verdict, said low as the rifle comes down
+const FENCE_SAY = [[SN, 'He\'s a dead man.']], FENCE_SAY2 = [[SN, '...We all are.']], PRAYER = [[PG, 'I don\'t know what to do, but my eyes are on you.']];      /* build 334 (owner: "I like the Jehoshaphat line ... Can you make that singular though? Like, I don't know what to do, but my eyes are on you."; 2 Chronicles 20:12): whispered on top of the heap as he looks up */      /* build 330 (owner: "'He's a dead man,' and then maybe a pause. We're all dead men ... something like that"; chose "...We all are."): quietly, to himself, after a pause */      // owner, Dec 8 2026: "He's a dead man ... would that be better line?" (was "He's going to die anyway.", builds 122 to 258): a verdict, said low as the rifle comes down
 const TANK_WAIT = [[PG, 'Wait.']], TANK_NOW = [[PG, 'Now.']];
 const TRAIN_SEE = [[PG, 'A train. It\'s going out.']], TRAIN_RUN = [[YM, 'It\'s moving!'], [PG, 'Run.']], TRAIN_RUN1 = [[PG, 'Run.']];
-const GATE_ALL = [...FACE, ...FENCE_SAY, ...FENCE_SAY2, ...SENTRY_STOP, ...SN_OUT, ...SN_LIGHT, ...SN_STAY, ...SN_HOME, ...SN_DOWN, ...SN_DOWN2, ...GUARD_ASK, ...GUARD_ASK1, ...GUARD_YES, ...GUARD_NO, ...TANK_WAIT, ...TANK_NOW, ...TRAIN_SEE, ...TRAIN_RUN];
+const GATE_ALL = [...FACE, ...FENCE_SAY, ...FENCE_SAY2, ...PRAYER, ...SENTRY_STOP, ...SN_OUT, ...SN_LIGHT, ...SN_STAY, ...SN_HOME, ...SN_DOWN, ...SN_DOWN2, ...GUARD_ASK, ...GUARD_ASK1, ...GUARD_YES, ...GUARD_NO, ...TANK_WAIT, ...TANK_NOW, ...TRAIN_SEE, ...TRAIN_RUN];
 // BUILD 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle when guy at gate threatens - that simplifies
 // level two significantly"): as the sentry says "That's far enough" he raises his rifle at them (SNA); the young man turns and goes back toward
 // the town (his walk, mode 'home') and is gone; the sentry lowers the rifle (the raise played back, then his standing loop); the traveler
@@ -243,7 +243,8 @@ function climbTick() {
   /* the order (owner, Dec 8 2026: "the last lines aren't timed right. he starts to go over wall. then guard tells him to stop, then guard raising rifle ... then pilgrim ignores and goes over, then 'he's a dead man'"): he is a second into the climb when the sentry says "Get down."; only then the rifle comes up (it takes about four seconds to level); "...Get down." with the rifle on him as he gains the top; he stands, looks up, climbs down the far side; and once he is GONE, a beat, "He's a dead man.", and the rifle comes down */
   if (!C.dn1 && C.i > 12) { C.dn1 = true; caption(SN_DOWN); }
   if (!C.aim && C.i > 30) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }
-  if (!C.dn2 && C.i > 86) { C.dn2 = true; caption(SN_DOWN2); }      /* he does not fire */      // he raises his rifle and keeps it on him as he climbs
+  if (!C.dn2 && C.i > 86) { C.dn2 = true; caption(SN_DOWN2); }
+  if (!C.pr && C.i > 102) { C.pr = true; caption(PRAYER); }      /* build 334: his whispered prayer (3.9 s), once "...Get down." has been said, while he stands on the crest looking up (pictures about 100 to 158) */      /* he does not fire */      // he raises his rifle and keeps it on him as he climbs
   /* ("He's a dead man." is said once he is gone: below, where the climb ends) */      // down on the far side: he lowers it
   // build 168 (owner: "when he gets off make that transition smooth please"): the climb's last pictures (from 184) lose the top of his head
   // in the video's frame, and it ended facing us with a jump into the walk: now it ends at CLB_END (he has just stood up, facing us) and
