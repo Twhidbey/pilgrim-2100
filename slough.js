@@ -1146,7 +1146,7 @@ const SL = (() => {
       let v = want ? MAXV : 0;
       const fLock = ph === 'plain' && fieldsTick(want); if (fLock) v = 0;
       // build 283 (owner: "Ok he should be running"): in the drone fields he RUNS while the child holds (the run pack); let go and he stands
-      { const inF = ph === 'plain' && FLD && FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 600 && C2.x < FD_END && !C2.run;
+      { const inF = ph === 'plain' && FLD && FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 600 && C2.x < ROAD_STOP - 60 && !C2.run;      // build 324 (owner: "he should be able to run to slough"): he runs on past the drone fields to the water's edge
         if (inF && want && !fLock) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
         else if (C2.frun) { C2.frun = false; C2.sd = 0; C2.sp = null; C2.stand = 1; } }
       if (ph === 'plain' && C2.frun) v = PR_META.vpx * CHR_K * .4;
@@ -1972,7 +1972,7 @@ const SL = (() => {
       m.fillStyle = M; m.fillRect(0, wl - 30 * z, VW, MH);
       m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'destination-in';
       { const hx = X(HOME0 + 50), bx = X(BANK0 - 4), g = m.createLinearGradient(0, 0, VW, 0), st = (sx, a) => { const u = sx / VW; if (u > 0 && u < 1) g.addColorStop(u, 'rgba(0,0,0,' + a + ')'); };
-        const f = sx => Math.max(1 - smooth(hx - 90 * z, hx + 30 * z, sx), smooth(bx - 30 * z, bx + 120 * z, sx));
+        const f = sx => Math.max(smooth(hx - 420 * z, hx - 160 * z, sx) * (1 - smooth(hx - 90 * z, hx + 30 * z, sx)), smooth(bx - 30 * z, bx + 120 * z, sx));      // build 324 (owner: "white mist as bottom needs to go"): on the home side only along the shore itself, not all over the fields
         g.addColorStop(0, 'rgba(0,0,0,' + f(0) + ')'); for (let k = 1; k < 24; k++) st(k * VW / 24, f(k * VW / 24)); g.addColorStop(1, 'rgba(0,0,0,' + f(VW) + ')');
         m.fillStyle = g; m.fillRect(0, 0, VW, MH); }
       m.globalCompositeOperation = 'source-over';
