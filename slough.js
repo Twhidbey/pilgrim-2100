@@ -936,7 +936,7 @@ const SL = (() => {
   // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
   // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
   { const im = new Image(); im.onload = () => {      // build 299: the harvester painting (sources/harvester/, assets/mech-near.webp); build 305: dark and soft (darkPic); build 306: full size, loaded with the level's script so it is ready long before it is seen
-        const c = darkPic(im), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; }; im.src = 'assets/mech-near.webp?v=2'; }
+        const c = darkPic(im, .36), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; }; im.src = 'assets/mech-near.webp?v=3'; }      // build 313 (owner: "need higher resolutions parts of mech"): painted again sharp (sources/harvester/harvester-sharp.png, gen-sharp.py), its flat dark lighter (.36) so the detail reads
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const d = darkPic(im), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
       k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css(tone(.2), .95);
       for (const [x, y, w, h] of SHED_HOLES) { const sx = d.width / 2752, r = [x * sx, y * sx, w * sx, h * sx]; k.fillRect(...r); ki.fillRect(...r); }
@@ -946,10 +946,10 @@ const SL = (() => {
   const SHED_HOLES = [[462, 662, 176, 556], [1452, 728, 196, 180]], SHED_W = 7 * 136 * .5;      // half its build 305 size: true scale against him would be about a third; at half his head shows in the window
   // a painting made dark and soft (build 305, owner: "harvester details are too blotchy ... can also tint pretty dark (like before) so details
   // don't distract, but are subtle"): drawn at half size and up again (softer), multiplied dark, then two thirds laid over with one flat dark
-  function darkPic(im) { const w = im.width, h = im.height, c = mk(w, h), k = c.getContext('2d'); k.imageSmoothingEnabled = true; k.drawImage(im, 0, 0, w, h);
+  function darkPic(im, flat = .5) { const w = im.width, h = im.height, c = mk(w, h), k = c.getContext('2d'); k.imageSmoothingEnabled = true; k.drawImage(im, 0, 0, w, h);
     k.globalCompositeOperation = 'multiply'; k.fillStyle = css(tone(.3)); k.fillRect(0, 0, w, h);
     k.globalCompositeOperation = 'destination-in'; k.drawImage(im, 0, 0, w, h);
-    k.globalCompositeOperation = 'source-atop'; k.globalAlpha = .5; k.fillStyle = css(tone(.1)); k.fillRect(0, 0, w, h); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; return c; }
+    k.globalCompositeOperation = 'source-atop'; k.globalAlpha = flat; k.fillStyle = css(tone(.1)); k.fillRect(0, 0, w, h); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; return c; }
   const MECH_S = 1.3 * 1.5;      // build 299 (owner: "harvester needs to be about 50% bigger")      // build 278 (owner: "the scale of the mech in the foreground is way off - it should be almost 3 times that big"): was .45; he walks under its belly between its legs
   const covered = x => COVERS.some(c => HIDES(c) && Math.abs(x - c.x) < c.w / 2);
   const ease = t => t * t * (3 - 2 * t);
@@ -1019,9 +1019,9 @@ const SL = (() => {
     // LET GO TO LIE FLAT (build 299, owner: "dodging on iphone was a little tricky - it sometimes didn't swipe down - is there a more obvious way"):
     // while a drone is near, letting go of the screen throws him flat in the ground fog; holding again, he gets up and runs on
     { const near = Pz && (Pz.ph === 'lock' || Pz.ph === 'dive' || Math.abs(Pz.x - C2.x) < 700), inF = C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done && !F.lock && !F.rs;
-      if (inF && near && !want && !F.pose && !F.hitUp) { F.duckTo = 1; F.relDown = 1; }
+      if (inF && near && !want && !F.pose && !F.hitUp && !covered(C2.x)) { F.duckTo = 1; F.relDown = 1; }      // build 313 (owner: "if he's behind something he doesn't duck"): behind the shed or the harvester he stands, hidden
       if (F.relDown && (want || !Pz || Pz.ph === 'leave') && !(Pz && Pz.ph === 'dive') && want) { F.duckTo = 0; F.relDown = 0; } }
-    if (F.tapped) { if (!F.pose && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done) { F.duckTo = 1; F.tapUp = G.t + 40; } F.tapped = false; clearHint('dive'); }
+    if (F.tapped) { if (!F.pose && !covered(C2.x) && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done) { F.duckTo = 1; F.tapUp = G.t + 40; } F.tapped = false; clearHint('dive'); }
     if (F.duckTo && F.tapUp && G.t > F.tapUp && !(F.pass && F.pass.ph === 'dive')) { F.duckTo = 0; F.tapUp = 0; }
     if (F.duckTo && F.hitUp && G.t > F.hitUp && !F.rs) { F.duckTo = 0; F.hitUp = 0; }
     if (F.lost) { F.lost.t++; if (F.lost.t > 45) F.lost = null; }
