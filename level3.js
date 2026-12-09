@@ -323,31 +323,36 @@ const L3 = (() => {
       soft(q => { const r = rngL(5), CX = MX + 12 * KX, CY = Y0 + 14 * KY;      // the steam off the broken top, bending away left with the wind
         for (let i = 0; i < 140; i++) { const t = Math.pow(r(), .8), x = CX - Math.pow(Math.max(0, t - .3), 1.6) * 700 + (r() - .5) * 14 * t, y = CY - Math.min(t, .5) * 120 - Math.max(0, t - .5) * 20, rad = (12 + t * 70) * (.6 + r() * .7);
           q.fillStyle = `rgba(${196 + t * 8},${178 + t * 6},${180 + t * 4},${(.14 - t * .1) * (.6 + r() * .8)})`; q.beginPath(); q.ellipse(x + (r() - .5) * rad, y + (r() - .5) * rad * .5, rad * 1.2, rad * .8, 0, 0, 7); q.fill(); } }, 5);
-      // the foothills ahead: long ridges falling away to the right, each lower and paler (the valley he rides toward lies under them)
-      mist(H * .52, H * .06, .35);
-      fill(x => H * .50 + x / W * H * .07 + (nD(x * .004 + 3) - .5) * 26 + (nE(x * .02) - .5) * 5 + 90 * Math.pow(1 - clamp(x / (W * .55)), 2), '#b0919a');      // it rises out of the mountain's lower flank, not cut off
-      mist(H * .58, H * .05, .4);
-      fill(x => H * .57 + x / W * H * .05 + (nE(x * .005 + 9) - .5) * 22 + (nF(x * .03) - .5) * 4, '#a48690');
       return cv;
     }
-    if (part === 'mid') {      // the nearer foothills: burned forest on long ridges stepping down to the right, mist in the valleys
-      mist(H * .60, H * .06, .45);
-      const F1 = x => H * .60 + x / W * H * .04 + (nD(x * .003 + 17) - .5) * 30 + (nE(x * .03) - .5) * 4;
-      fill(F1, '#957a82'); snags(F1, 2600 * W / 960, 3, .5, '#7f6870', 611, () => .8);
-      mist(H * .655, H * .05, .45);
-      const F2 = x => H * .655 + x / W * H * .03 + (nE(x * .004 + 29) - .5) * 26 + (nF(x * .04) - .5) * 4;
-      fill(F2, '#866d74'); snags(F2, 2200 * W / 960, 6, .6, '#5f4c53', 612, () => .85);
-      mist(H * .72, H * .04, .3);
+    if (part === 'mid') {      // across the valley (the owner's topographic map: the Nisqually's channel, the Tatoosh peaks over it): a steep wall
+      // of burned forest close behind the road, jagged peaks on its crest; open at the valley's head so the mountain shows; the river at its foot
+      const open = x => sstep(260, 760, x), jag = x => Math.pow(Math.abs(nF(x * .05 + 3) - .5) * 2, 1.4) * 26 + (nE(x * .2) - .5) * 4;
+      const peaks = x => { let h = 0; for (const [px, ph, pw] of [[880, 70, 70], [1010, 52, 46], [1210, 40, 60], [1390, 58, 50]]) h = Math.max(h, ph * Math.max(0, 1 - Math.abs(x - px) / pw) * (.8 + .2 * nF(x * .3))); return h; };
+      const C1 = x => H * .62 + (H * .33 + (nD(x * .003 + 41) - .5) * 40 - jag(x) - peaks(x) + H * .16 * sstep(W - 420, W - 60, x) - H * .62) * open(x);      // lower again where the valley opens toward Longmire      // the far side's crest (the Tatoosh side)
+      const C2 = x => H * .64 + (H * .47 + (nE(x * .004 + 7) - .5) * 34 - jag(x + 300) * .5 - H * .64) * sstep(180, 600, x);      // a nearer spur, lower and darker
+      mist(H * .56, H * .07, .3);
+      g = c.createLinearGradient(0, H * .2, 0, H * .7); g.addColorStop(0, '#9a7e88'); g.addColorStop(.5, '#8c7179'); g.addColorStop(1, '#7c646c'); fill(C1, g);
+      c.save(); c.globalAlpha = .5; fill(x => C1(x) + 28 + (nE(x * .006 + 3) - .5) * 40, 'rgba(112,90,100,.5)'); c.restore();      // a lower shoulder of the same wall, a shade darker
+      { const r = rngL(613); c.fillStyle = 'rgba(96,78,86,.28)';      // the burned forest on its face: fine standing trunks, thicker lower down
+        for (let i = 0; i < 4000 * W / 1500; i++) { const x = r() * W, top = C1(x), y = top + 4 + Math.pow(r(), .7) * (H * .69 - top); if (y > H * .69 || r() > .35 + .65 * (y - top) / (H * .69 - top + 1)) continue; c.fillRect(x, y - 2 - r() * 3, .7, 2 + r() * 3); } }
+      mist(H * .52, H * .05, .25);
+      fill(C2, '#80676f');
+      { const r = rngL(614); c.fillStyle = 'rgba(78,62,70,.4)'; for (let i = 0; i < 2600 * W / 1500; i++) { const x = r() * W, top = C2(x), y = top + 3 + r() * (H * .7 - top); if (y > H * .7) continue; c.fillRect(x, y - 3 - r() * 4, .8, 3 + r() * 4); } }
+      mist(H * .66, H * .05, .45);
+      // the river far down at the wall's foot: a pale grey braid catching the last light
+      soft(q => { for (let x = 0; x <= W; x += 3) { const seen = nE(x * .006 + 11); if (seen < .45) continue; const a = Math.min(1, (seen - .45) * 4) * .5, y = H * .695 + (nD(x * .008 + 5) - .5) * 10;
+        q.fillStyle = `rgba(214,198,196,${a})`; q.fillRect(x, y, 3.2, 1.6 + nF(x * .05) * 1.4); } }, 1.5);      // seen in pieces between the trees, softly
       return cv;
     }
-    // near: the slope he rides down, falling to the right; Paradise's ash-grey meadow at the start, the burned forest thicker lower down
-    const F3 = x => H * .66 + Math.min(1, x / W * 1.6) * H * .06 - 18 * nE(x * .003 + 5) - 5 * nF(x * .02);
-    const forest = x => clamp((x / W - .12) / .35);
-    g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#9a8588'); g.addColorStop(.25, '#7b6669'); g.addColorStop(.6, '#6a565b'); g.addColorStop(1, '#64515a');
-    fill(F3, g);
-    { const r = rngL(631); c.fillStyle = 'rgba(214,200,200,.16)'; for (let i = 0; i < 60 * W / 960; i++) { const x = r() * W * .45; c.beginPath(); c.ellipse(x, F3(x) + 8 + r() * 30, 20 + r() * 50, 1.5 + r() * 2, 0, 0, 7); c.fill(); } }      // drifts of ash on the high meadow
-    snags(x => F3(x) + 4, 700 * W / 960, 30, 1.6, '#3e3036', 641, x => .04 + .96 * forest(x));
-    snags(x => F3(x) + 2, 260 * W / 960, 52, 2.4, '#33282d', 642, x => .02 + .7 * forest(x));
+    // near: our side of the valley falling away below the road; the tops of burned trees rise from below it; at the start Paradise's
+    // high meadow, grey with ash and nearly bare
+    const F3 = x => H * .715 + (1 - sstep(0, W * .2, x)) * -H * .05 - 10 * nE(x * .003 + 5) - 4 * nF(x * .02);
+    const forest = x => sstep(W * .08, W * .3, x);
+    g = c.createLinearGradient(0, H * .65, 0, H); g.addColorStop(0, '#6f5b61'); g.addColorStop(1, '#4a3c42'); fill(F3, g);
+    g = c.createLinearGradient(0, 0, W * .25, 0); g.addColorStop(0, 'rgba(160,144,146,.55)'); g.addColorStop(1, 'rgba(160,144,146,0)'); c.fillStyle = g; c.fillRect(0, H * .6, W * .25, H * .4);      // the meadow's ash
+    snags(x => F3(x) + 30, 650 * W / 960, 60, 1.8, '#3a2d33', 641, x => .03 + .9 * forest(x) * Math.pow(nD(x * .012 + 2), 2.2) * 1.6);      // clumps and gaps, not a comb
+    snags(x => F3(x) + 50, 260 * W / 960, 90, 2.6, '#30252a', 642, x => .02 + .6 * forest(x) * nE(x * .008 + 4));
     mist(GY - 26, 34, .32);
     return cv;
   }
