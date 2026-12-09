@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 271 · Dec 9 2026</div>
+  <div id="build">build 272 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1592,7 +1592,7 @@ async function say(who, txt) {
 }
 // fetch every line's recording quietly, in story order, while the child is already playing
 async function fetchVoices() {
-  const all = [...INTRO, ...WALLED, ...TV_NEWS, ...TV_UP, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN2_NO, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...CALL_A, ...CALL_B, ...CALL_C, ...CALL_END, ...PACK_ASK, ...PACK_A, ...PACK_B, ...PACK_C, ...PACK_END, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...FR_OPEN, ...FR1_A, ...FR1_B, ...FR1_C, ...FR_WAR, ...FR2_A, ...FR2_B, ...FR2_B2, ...FR2_C, ...FR_FINE, ...FR3_A, ...FR3_B, ...FR3_C, ...FRIENDS_SHOVE, ...FRIENDS_GO, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
+  const all = [...INTRO, ...WALLED, ...TV_NEWS, ...TV_UP, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN2_NO, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...CALL_A, ...CALL_B, ...CALL_C, ...CALL_END, ...PACK_ASK, ...PACK_A, ...PACK_B, ...PACK_C, ...PACK_END, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...FR_OPEN, ...FR1_A, ...FR1_B, ...FR1_C, ...FR_WAR, ...FR2_A, ...FR2_B, ...FR2_B2, ...FR2_C, ...FR_FINE, ...FR3_A, ...FR3_B, ...FR3_C, ...FRIENDS_SHOVE, ...FRIENDS_GO, ...PLY_LUCK, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
   for (const [who, txt] of all) { if (who === TIP) continue; const v = vox(who, txt); await v.raw; await voxBuf(v); }
 }
 function caption(arr) { for (const l of arr) G.capQ.push(l); }
@@ -2243,6 +2243,7 @@ function people() {
   if (o) o.st = clamp((o.st || 0) + ((o.mode === 'talk' || o.mode === 'block' || o.pz > 0 || o.push != null) && (rest(o, obsSet()[1]) || o.pz > 0 || o.push != null) && obsSet()[2] ? .035 : -.06));
   if (o && o.wait && !G.capQ.length && (G.t > (G.capEnd || 0) + 20 || G.cap <= 0)) { o.wait = false; o.mode = 'home'; }      // his last line said: now he turns for home
   if (o && o.mode === 'home') { o.face = -1; if (!(o.pz > 0) && o.push == null && o.st <= 0 && o.x > G.cam - 200) o.x = Math.max(o.stopping ? o.stopping.to : -1e9, o.x - obsSet()[1].vpx * CHR_K * .4); }      // his video's own walking pace (back to town)
+  if (p && p.mode === 'home' && !p.luck && p.x < P.x - 60) { p.luck = true; caption(PLY_LUCK); }      // build 271: "...Good luck, friend." just after he has passed the traveler
   if (p && p.mode === 'home') { p.face = -1; if (p.st <= 0 && p.x > G.cam - 200) p.x -= pliSet()[1].vpx * CHR_K * .4; else if (p.x <= G.cam - 200) p.mode = 'gone'; }      // build 64: he stays behind with the big man
   if (p && p.mode === 'follow') p.face = 1;
   if (G.leaving && (!p || p.mode !== 'follow')) { G.leaving = false; finish(); }      // build 64: through the gate alone
@@ -3833,7 +3834,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=19"></script>
+<script src="level1.js?v=20"></script>
 <script src="slough.js?v=88"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>

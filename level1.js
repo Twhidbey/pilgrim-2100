@@ -116,7 +116,7 @@ const FR_FINE = [[BM, 'The city will be fine. Our troops are about to take the c
 const FR3_A = [[PG, 'I\'ve seen the light. I can\'t stop now.']], FR3_B = [[PG, 'Come with me.'], [YM, '...Come with you? Where?'], [BM, 'Don\'t listen to him, Ply.']], FR3_C = [[BM, 'Hey. I\'m talking to you.']];
 const FRIENDS = FR_OPEN;      // (moments.js: "The two men in the port")
 const FRIENDS_SHOVE = [[BM, 'You think you know better than us? Go on, then. See how far you get.']];      /* build 265 (owner: "'I won't cry if you get crushed' is strange wording"; chose "See how far you get") */      // said with his hand on the traveler's chest
-const FRIENDS_GO = [[BM, 'Come on, Ply. Leave the fool.'], [YM, '...Good luck, friend.']];      /* build 265 (owner: "Ply should say something as he leaves"; chose "...Good luck, friend."): quietly, as they go */      // as the two turn back to the town
+const FRIENDS_GO = [[BM, 'Come on, Ply. Leave the fool.']], PLY_LUCK = [[YM, '...Good luck, friend.']];      /* build 271 (owner: "ply should say his last line right after he passes pilgrim not before"): Ply's line is said as a caption once he has walked past the traveler (index.html, his walk home) */      /* build 265 (owner: "Ply should say something as he leaves"; chose "...Good luck, friend."): quietly, as they go */      // as the two turn back to the town
 const NEIGH = [
   [C, 'That cannot be. Come with me instead, good neighbors.'],
   [O, 'What! And leave our friends and our comforts behind us?'],      // {20}; then the child chooses (the choice is ours, not the book's)
