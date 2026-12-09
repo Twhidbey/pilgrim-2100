@@ -975,6 +975,31 @@ function farCrack(thud) {      // a rifle crack from beyond the wall (a short ha
     shot(t, .09, 5200, 1800, .55, 'bandpass'); shot(t + .012, .5, 1400, 300, .3, 'lowpass'); shot(t + .34, .9, 700, 180, .1, 'lowpass');      // the crack, its body, its echo rolling back
   } catch (e) {}
 }
+// A REAL FIBRE-OPTIC FPV DRONE, side on (build 278, owner, with a photograph of one: "think about how drone flys while unspooling cable -
+// ... it's not suspending in air but getting laid out by drone's spool - also drone should look more realistic (goes for level 1 too)"):
+// an X-frame racing quad: thin arms (the far pair paler), four motors with their props a soft blur (a thin bar when stopped), the stack
+// and camera pod on top, the battery strapped over it, and the fibre spool, a fat canister slung under the frame, the line paying out of
+// its rear cap. Drawn in its own units (about 50 across), nose toward dir. Returns the screen point the line leaves the spool.
+function fpvDrone(c, x, y, k, rot, dir, col, o = {}) {
+  const mot = (mx, my) => { c.fillRect(mx - 1.8, my - 4.2, 3.6, 4.2);
+    if (o.still) c.fillRect(mx - 8, my - 5.4, 16, 1.2); else { const a = c.globalAlpha; c.globalAlpha = a * (.35 + .15 * Math.sin(G.t * 1.7 + mx)); c.beginPath(); c.ellipse(mx, my - 5, 11, 1.4, 0, 0, 7); c.fill(); c.globalAlpha = a; } };
+  const rr = (x0, y0, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x0, y0, w, h, r); else c.rect(x0, y0, w, h); c.fill(); };
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(k * dir, k); c.fillStyle = col; const a0 = c.globalAlpha;
+  c.globalAlpha = a0 * .55; c.fillRect(-19, -2.4, 38, 1.5); mot(-19, -2); mot(19, -2); c.globalAlpha = a0;      // the far arms and motors
+  c.fillRect(-25, -.8, 50, 2.2); mot(-25, -.6); mot(25, -.6);      // the near arms and motors
+  rr(-9, -2.8, 18, 3.6, 1); rr(-6, -10, 11, 7.6, 1.5); rr(4, -11.5, 7.5, 7, 2); rr(-5.5, -14.5, 10, 4.2, 1.5);      // frame plate, stack, camera pod forward, battery on top
+  c.fillRect(-2, .5, 3, 4); rr(-14, 3.8, 18, 7, 3.4); c.fillRect(-15.5, 3.4, 2.6, 7.8);      // the spool canister under it and its rear cap
+  if (o.light) { c.fillStyle = 'rgba(255,70,50,.95)'; c.beginPath(); c.arc(-4, 1.6, .9, 0, 7); c.fill(); c.fillStyle = 'rgba(255,70,50,.2)'; c.beginPath(); c.arc(-4, 1.6, 2.2, 0, 7); c.fill(); }
+  c.restore();
+  const lx = -15.5 * dir * k, ly = 7.3 * k, cs = Math.cos(rot), sn = Math.sin(rot); return [x + lx * cs - ly * sn, y + lx * sn + ly * cs];
+}
+// its line, laid out by the spool as it flies: from the rear cap it curves back and down to the ground behind it, and lies there along
+// the way it came (gy: the ground's screen height; back: -1 to the left, 1 to the right; a: its strength)
+function fibreLaid(c, ex, ey, gy, back, col, a, w = 1) {
+  const drop = Math.max(0, gy - ey), lx = ex + back * Math.max(30, drop * .85);
+  c.save(); c.globalAlpha *= a; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(ex, ey); c.bezierCurveTo(ex + back * drop * .12, ey + drop * .55, lx - back * drop * .25, gy, lx, gy);
+  for (let i = 1; i <= 12; i++) c.lineTo(lx + back * i * 260, gy + 1.2 * Math.sin(i * 2.3 + ex * .001)); c.stroke(); c.restore();
+}
 function drawWallDrone(cam) {
   const D = G.wd; if (!D || D.ph === 'gone') return;
   // build 265 (owner, asked "faint streaks?": "Yes, faint streaks"): so it reads as SHOT down, four faint streaks of light rise from
@@ -986,16 +1011,9 @@ function drawWallDrone(cam) {
       const [x1, y1] = P(u), [x0, y0] = P(Math.max(0, u - .16)), a = .5 * (u > 1 ? 1.6 - u : 1) / .6 * .6;
       ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(255,232,196,${Math.max(0, Math.min(.5, a)).toFixed(3)})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore(); } }
   const c = ctx, x = D.x - cam, y = GY + D.y, col = css(mix(layerCol(.92)[0], layerCol(.92)[1], warm(clamp(x / VW)))), fall = D.ph === 'fall', u = fall ? clamp(D.t / 110) : 0;
-  // the fibre: from its tail back to where it came from, sagging; once hit it is still tied to it, slack, sinking and thinning away
-  const ax = x + 12 * Math.cos(D.rot), ay = y + 2 + 12 * Math.sin(D.rot), bx = D.x0 - cam + 500, by = GY + D.y0 - 20 + u * 160, sag = 26 + u * 190;
-  c.save(); c.globalAlpha = .6 * (1 - u * u); c.strokeStyle = col; c.lineWidth = 1.1; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + sag, bx, by); c.stroke(); c.restore();
   if (x < -80 || x > VW + 200 || y > GY + 40) return;
-  c.save(); c.translate(x, y); c.rotate(D.rot); c.fillStyle = col;
-  c.beginPath(); if (c.roundRect) c.roundRect(-13, -4, 26, 8, 3); else c.rect(-13, -4, 26, 8); c.fill(); c.fillRect(-25, -2, 50, 2.4);
-  for (const k of [-25, 25]) { c.fillRect(k - 1.2, -6, 2.4, 5); if (fall) c.fillRect(k - 9, -7, 18, 1.4); else { c.globalAlpha = .35 + .15 * Math.sin(G.t * 1.7 + k); c.beginPath(); c.ellipse(k, -6.5, 13, 1.6, 0, 0, 7); c.fill(); c.globalAlpha = 1; } }
-  c.beginPath(); c.arc(-7, 6, 3.4, 0, 7); c.fill(); c.fillRect(8, -1, 9, 5);      // its camera forward (it flies left), the fibre's spool at its tail
-  if (!fall && Math.sin(G.t * .35) > .2) { c.fillStyle = 'rgba(255,70,50,.95)'; c.beginPath(); c.arc(0, 4.5, 1.7, 0, 7); c.fill(); c.fillStyle = 'rgba(255,70,50,.25)'; c.beginPath(); c.arc(0, 4.5, 5, 0, 7); c.fill(); }      // build 262: a small red light blinking under it, so it reads as a machine; it goes out when hit
-  c.restore();
+  { const [ex, ey] = fpvDrone(c, x, y, 1, D.rot, -1, col, { still: fall, light: !fall && Math.sin(G.t * .35) > .2 });      // build 278: a real fibre-optic FPV drone, its line laid out behind it by its spool down to the ground beyond the heap (the heap, drawn after, hides where it lies)
+    fibreLaid(c, ex, ey, GY - 10, 1, col, .6 * (1 - u * u), 1.1); }
   if (fall) { const k = clamp(D.t / 60), px = D.hx - cam, py = GY + D.hy;      // build 262: where it was hit, a soft grey puff that spreads and fades (no fire, no pieces; build 266: no smoke line, it read as a wire)
     c.save(); const rgb = col.match(/\d+(\.\d+)?/g).slice(0, 3).join(','); for (const [ox, oy, r0] of [[0, 0, 9], [-7, -3, 7], [6, -5, 8], [2, 5, 6], [-3, -9, 6]]) { const qx = px + ox * (1 + 2 * k), qy = py + oy * (1 + 2 * k) - 10 * k, rr = r0 * (1 + 2.5 * k), g = c.createRadialGradient(qx, qy, 0, qx, qy, rr); g.addColorStop(0, `rgba(${rgb},${(.32 * (1 - k)).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(qx - rr, qy - rr, 2 * rr, 2 * rr); }
     c.restore(); }      // build 266 (owner: "when drone falls there seems to be a wire going from it's shot location down ... this should be removed"): build 262's thin smoke line from the hit down to the falling drone read as a wire: gone (do not bring back); the puff stays
