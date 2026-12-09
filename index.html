@@ -271,7 +271,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 286 · Dec 9 2026</div>
+  <div id="build">build 287 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3470,9 +3470,9 @@ function wakeEyes(then) {
       c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; let k = verseK, cur = null;
       lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - c.measureText(ln).width / 2, yy = y1 + i * lh;
         for (let n = 0; n < ln.length; n++) { const a = cl(k - n); if (a <= 0) break; c.fillStyle = `rgba(236,228,212,${.78 * verseA * a})`; c.fillText(ln[n], x0 + c.measureText(ln.slice(0, n)).width, yy); }
-        if (k >= 0) cur = [x0 + c.measureText(ln.slice(0, Math.min(ln.length, Math.ceil(k)))).width, yy];      /* build 286: where the next letter goes */
+        if (k >= 0) cur = [x0 + c.measureText(ln.slice(0, Math.min(ln.length, Math.ceil(k)))).width, yy];      /* build 287: where the next letter goes */
         k -= ln.length + 1; });
-      if (cur && (k < 0 || performance.now() % 900 < 520)) { c.fillStyle = `rgba(236,228,212,${.7 * verseA})`; c.fillRect(cur[0] + fs * .1, cur[1] - fs * .74, Math.max(1.5 * d, fs * .07), fs * .92); }      /* build 286 (owner: "should verse it be typed with little cursor like in movies"): a slim cursor leads the letters, steady while it types, blinking once the verse is whole, gone with it */
+      if (cur && (k < 0 || performance.now() % 900 < 520)) { c.fillStyle = `rgba(236,228,212,${.7 * verseA})`; c.fillRect(cur[0] + fs * .1, cur[1] - fs * .74, Math.max(1.5 * d, fs * .07), fs * .92); }      /* build 287 (owner: "should verse it be typed with little cursor like in movies"): a slim cursor leads the letters, steady while it types, blinking once the verse is whole, gone with it */
       const ra = cl(k / 8); if (ra > 0) { c.textAlign = 'center'; c.fillStyle = `rgba(220,210,192,${.6 * verseA * ra})`; c.font = `${fs * .72}px 'IM Fell English SC', 'IM Fell English', Georgia, serif`; c.fillText(VERSE[1], X0 + BW / 2, y1 + (lines.length - 1) * lh + fs * 1.35); }
       c.restore(); }
     if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
