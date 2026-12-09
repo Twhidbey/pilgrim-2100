@@ -294,10 +294,18 @@ const L3 = (() => {
     function soft(fn, k) { const o = document.createElement('canvas'); o.width = Math.ceil(W / k); o.height = Math.ceil(H / k); const q = o.getContext('2d'); q.scale(1 / k, 1 / k); fn(q); c.save(); c.imageSmoothingQuality = 'high'; c.drawImage(o, 0, 0, W, H); c.restore(); }
     const fill = (fy, col, x0 = -4, x1 = W + 4) => { c.fillStyle = col; c.beginPath(); c.moveTo(x0, H); for (let x = x0; x <= x1; x += 2) c.lineTo(x, fy(x)); c.lineTo(x1, H); c.closePath(); c.fill(); };
     const mist = (y, h, a) => { const g = c.createLinearGradient(0, y - h, 0, y + h); g.addColorStop(0, 'rgba(216,172,154,0)'); g.addColorStop(.55, `rgba(216,172,154,${a})`); g.addColorStop(1, 'rgba(216,172,154,0)'); c.fillStyle = g; c.fillRect(0, y - h, W, h * 2); };
-    function snags(fy, n, h, w, col, seed, dens) {      // standing burned trunks along a ridge, thicker where dens(x) is high
-      const r = rngL(seed); c.fillStyle = col;
-      for (let i = 0; i < n; i++) { const x = r() * W; if (r() > dens(x)) continue; const y = fy(x) + r() * h * .5 + 1, hh = h * (.4 + r() * .9) * (r() < .15 ? .4 : 1), ww = w * (.6 + r() * .8), lean = (r() - .5) * .14;
-        c.beginPath(); c.moveTo(x - ww / 2, y); c.lineTo(x + lean * hh - ww * .12, y - hh); c.lineTo(x + lean * hh + ww * .12, y - hh); c.lineTo(x + ww / 2, y); c.closePath(); c.fill(); }
+    function snags(fy, n, h, w, col, seed, dens) {      // standing burned trunks, each its own kind: a bare spike, one snapped off, one with stubs of branches, a forked top
+      const r = rngL(seed); c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
+      for (let i = 0; i < n; i++) { const x = r() * W; if (r() > dens(x)) continue; const y = fy(x) + r() * h * .5 + 1, kind = r(), hh = h * (.4 + r() * .9) * (kind > .5 && kind < .75 ? .55 : 1), ww = w * (.6 + r() * .9), lean = (r() - .5) * (r() < .15 ? .5 : .14);
+        const tx = x + lean * hh, ty = y - hh;
+        if (kind > .5 && kind < .75) {      // snapped off: a ragged top, one side higher
+          const d = hh * (.08 + r() * .15), tw = ww * (.45 + r() * .2); c.beginPath(); c.moveTo(x - ww / 2, y); c.lineTo(tx - tw / 2, ty + d); c.lineTo(tx - tw * .1, ty + d * .4); c.lineTo(tx + tw * .05, ty); c.lineTo(tx + tw / 2, ty + d * 1.2); c.lineTo(x + ww / 2, y); c.closePath(); c.fill(); continue; }
+        c.beginPath(); c.moveTo(x - ww / 2, y); c.lineTo(tx - ww * .1, ty); c.lineTo(tx + ww * .1, ty); c.lineTo(x + ww / 2, y); c.closePath(); c.fill();
+        if (kind >= .75 && kind < .93) { c.lineWidth = Math.max(.5, ww * .3); const nb = 2 + Math.floor(r() * 3);      // stubs of branches, drooping
+          for (let k = 0; k < nb; k++) { const f = .35 + r() * .55, bx = x + (tx - x) * f, by = y - hh * f, side = r() < .5 ? -1 : 1, len = hh * (.06 + r() * .1) * (1.2 - f * .6); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + side * len, by + len * (.1 + r() * .5)); c.stroke(); } }
+        if (kind >= .93) { c.lineWidth = Math.max(.5, ww * .35); const f = .7 + r() * .15, bx = x + (tx - x) * f, by = y - hh * f;      // a forked top
+          c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + hh * .1 * (r() < .5 ? -1 : 1), by - hh * (.2 + r() * .12)); c.stroke(); }
+      }
     }
     let g;
     if (part === 'far') {
@@ -328,12 +336,16 @@ const L3 = (() => {
     if (part === 'mid') {      // across the valley (the owner's topographic map: the Nisqually's channel, the Tatoosh peaks over it): a steep wall
       // of burned forest close behind the road, jagged peaks on its crest; open at the valley's head so the mountain shows; the river at its foot
       const open = x => sstep(260, 760, x), jag = x => Math.pow(Math.abs(nF(x * .05 + 3) - .5) * 2, 1.4) * 26 + (nE(x * .2) - .5) * 4;
-      const peaks = x => { let h = 0; for (const [px, ph, pw] of [[880, 70, 70], [1010, 52, 46], [1210, 40, 60], [1390, 58, 50]]) h = Math.max(h, ph * Math.max(0, 1 - Math.abs(x - px) / pw) * (.8 + .2 * nF(x * .3))); return h; };
-      const C1 = x => H * .62 + (H * .33 + (nD(x * .003 + 41) - .5) * 40 - jag(x) - peaks(x) + H * .16 * sstep(W - 420, W - 60, x) - H * .62) * open(x);      // lower again where the valley opens toward Longmire      // the far side's crest (the Tatoosh side)
+      const peaks = x => { let h = 0; for (const [px, ph, pw] of [[900, 48, 55], [1330, 52, 50]]) h = Math.max(h, ph * Math.max(0, 1 - Math.abs(x - px) / pw) * (.8 + .2 * nF(x * .3))); return h; };
+      const C1 = x => H * .62 + (H * .35 + (nD(x * .003 + 41) - .5) * 40 - jag(x) - peaks(x) + H * .16 * sstep(W - 420, W - 60, x) - H * .62) * open(x);      // lower again where the valley opens toward Longmire      // the far side's crest (the Tatoosh side)
       const C2 = x => H * .64 + (H * .47 + (nE(x * .004 + 7) - .5) * 34 - jag(x + 300) * .5 - H * .64) * sstep(180, 600, x);      // a nearer spur, lower and darker
       mist(H * .56, H * .07, .3);
-      g = c.createLinearGradient(0, H * .2, 0, H * .7); g.addColorStop(0, '#9a7e88'); g.addColorStop(.5, '#8c7179'); g.addColorStop(1, '#7c646c'); fill(C1, g);
-      c.save(); c.globalAlpha = .5; fill(x => C1(x) + 28 + (nE(x * .006 + 3) - .5) * 40, 'rgba(112,90,100,.5)'); c.restore();      // a lower shoulder of the same wall, a shade darker
+      g = c.createLinearGradient(0, H * .15, 0, H * .5); g.addColorStop(0, '#9b8189'); g.addColorStop(1, '#8f767e'); fill(C1, g);      // far off, in the haze
+      // the rolling burnt hills in front of it: they hide the far peaks most of the way; one shows through now and then, over a saddle
+      const RH = x => H * .62 + (H * .315 + (nD(x * .0025 + 71) - .5) * 80 + (nE(x * .009 + 13) - .5) * 14 + H * .16 * sstep(W - 420, W - 60, x) - H * .62) * open(x);
+      mist(H * .40, H * .06, .3);
+      g = c.createLinearGradient(0, H * .25, 0, H * .7); g.addColorStop(0, '#8f747d'); g.addColorStop(1, '#7a626a'); fill(RH, g);
+      snags(x => RH(x) + 1, 5200 * W / 1500, 4, .55, 'rgba(92,74,82,.75)', 615, () => .9);      // the burned forest's fine edge along their crest
       { const r = rngL(613); c.fillStyle = 'rgba(96,78,86,.28)';      // the burned forest on its face: fine standing trunks, thicker lower down
         for (let i = 0; i < 4000 * W / 1500; i++) { const x = r() * W, top = C1(x), y = top + 4 + Math.pow(r(), .7) * (H * .69 - top); if (y > H * .69 || r() > .35 + .65 * (y - top) / (H * .69 - top + 1)) continue; c.fillRect(x, y - 2 - r() * 3, .7, 2 + r() * 3); } }
       mist(H * .52, H * .05, .25);
