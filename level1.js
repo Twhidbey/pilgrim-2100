@@ -108,7 +108,7 @@ const YOUNG_LIGHT = [[PG, 'Do you see that light?']], YOUNG_AWAY = [[PG, 'Away f
 // (build 133's video) on his last words, and the two go back to the town together: the traveler always goes on alone
 // build 194 (owner: "can you get some choices in there"; then "Go ahead", the map at claude.ai/artifact/VoYzvfdn8Y2bn9BGRLRmvr): three choices,
 // each branch rejoining the talk, the lines a little shorter for young listeners
-const FR_OPEN = [[YM, 'Where are you going, friend? They\'ve shut the city. Nobody gets in or out.'], [BM, 'Didn\'t you hear the sirens?']];
+const FR_OPEN = [[YM, 'Where are you going, friend? They\'ve shut the city. Nobody gets in or out.']];      /* build 303 (owner: "i think we should remove didn't you hear sirens line"): the big man's "Didn't you hear the sirens?" is out */
 const FR1_A = [[PG, 'I\'m leaving.'], [YM, 'No you\'re not.']], FR1_B = [[PG, 'Out. Past the wall.'], [YM, 'Past the wall? You\'re out of your mind.']], FR1_C = [[BM, 'He\'s not even listening.'], [YM, 'Friend. Listen to me.']];
 const FR_WAR = [[YM, 'It\'s war out there. The drones would get you before you reached the wall.'], [BM, 'Come back with us. Let\'s have some fun before the night\'s over.']];
 const FR2_A = [[PG, 'I can\'t. This city will perish.']], FR2_B = [[PG, '...Just for tonight?']], FR2_B2 = [[PG, 'No. I can\'t. This city will perish.']], FR2_C = [[YM, 'Don\'t be like that.']];
