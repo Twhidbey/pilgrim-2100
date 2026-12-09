@@ -38,7 +38,7 @@ const L3 = (() => {
     keep: [[PG, 'Keep to the road.']],
     kept: [[PH, 'You kept to the road.'], [PG, 'A man said there was an easier way.'], [PH, 'There always is. It never takes the pack off.'], [PH, 'Go on. You\'re nearly at the gate.']],
   };
-  const TURN_ROAD = /[?&]turn\b/.test(location.search);      // build 331: the turn road and the shelter's light at Paradise, shown to the owner first (?turn); not yet approved
+  const TURN_ROAD = !/[?&]turn=0\b/.test(location.search);      // build 331: the turn road and the shelter's light at Paradise; build 333: on (owner: "Turn road looks great"); ?turn=0 shows them as before
   const M = 80;      // world units to a metre (the traveler, 1.8 m, is about 145 tall)
   // ---------- the two places, each its own road ----------
   // road: the road east (Scenes 1, 2, 7, and the end after the ride); south: off the road under the mountain (3, 4, 5)
@@ -112,7 +112,7 @@ const L3 = (() => {
       c.restore();
       // the shelter's one light (build 331, owner: the shelter is at Paradise, high on the mountain's south side): a dim yellow pinpoint up on
       // the right flank, above the foothills, seen from the road east; not drawn close under the mountain (the door is there)
-      if (!close && TURN_ROAD) { const SX = TX(575), SY = TY(122);
+      if (!close && TURN_ROAD) { const SX = TX(592), SY = TY(138);      // build 332 (owner: "lower it a little bit ... Paradise is a little more on the flanks"): lower and further out on the flank, about a quarter of the way up the mountain
         g = c.createRadialGradient(SX, SY, 0, SX, SY, 10); g.addColorStop(0, 'rgba(255,214,140,.4)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(SX - 11, SY - 11, 22, 22);
         g = c.createRadialGradient(SX, SY, 0, SX, SY, 2.2); g.addColorStop(0, 'rgba(255,226,160,.95)'); g.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = g; c.fillRect(SX - 2, SY - 2, 4, 4); }
       // the summit's steam, bending away with the wind (left, over the plain)
