@@ -146,7 +146,7 @@ const SL = (() => {
   // build 325 (owner: "boatman needs to sit lower in boat and go back to engine before he drives to shore"): seated he sits SEAT_DY lower,
   // easing to his true height as he stands (RISE frames 25 to 45); after the haul, before the boat moves, he walks back to the stern on his
   // own clip's walking frames (40 to 75) mirrored about BACK_W, turns and sits again on its standing-up frames played back (40 to 12)
-  const SEAT_DY = 14, seatDy = f => SEAT_DY * (1 - smooth(25, 45, f)), BACK_W = -60.5 + (196 - 737.4) * CHR_K, BACK_WALK = 175, BACK_SIT = 140;
+  const SEAT_DY = 32, seatDy = f => SEAT_DY * (1 - smooth(25, 45, f)), BACK_W = -60.5 + (196 - 737.4) * CHR_K, BACK_WALK = 175, BACK_SIT = 140;
   const backFrame = t => t < BACK_WALK ? 40 + 35 * t / BACK_WALK : 40 - 28 * clamp((t - BACK_WALK) / BACK_SIT);
   const DROP_META = { ax: 306, ground: 317, frames: 21 }, UP_META = { ax: 247, ground: 317, frames: 44 }, UP_DX = 179, UP_END_DX = 84;      // build 276: throwing himself flat and getting up (sources/figures/recipes/pilgrim-drop.json, pilgrim-getup.json); the getting up drawn UP_DX pack px right so its lying picture lies where the drop's ends; standing again he is UP_END_DX further on
   const NEWR = () => SWIM.ready && REACHN.ready && KNEEL.ready && HAUL.ready;
@@ -193,6 +193,12 @@ const SL = (() => {
     n.beginPath(); n.moveTo(ox, oy - 10); n.lineTo(ox + 104 * kx, oy - 10);
     for (const [px, py] of GUN) n.lineTo(ox + px * kx, oy + py * ky); n.lineTo(ox + W + 4, oy + 72 * ky); n.lineTo(ox + W + 4, oy + H + 4); n.lineTo(ox, oy + H + 4); n.closePath(); n.clip();
     n.drawImage(BOATT, ox, oy, W, H); n.restore();
+    // THE TILLER (build 327, owner: "his hand should be able to be on the little lever that holds the motor"): the painting's own handle lies
+    // above the near gunwale and is cut away with the rest; it is drawn here from the motor's pivot down to where his hand rests seated
+    { const px = ox + 112 * kx, py = (78 - 228) * ky, hx = -369.6, hy = -75.4 + SEAT_DY, dx = hx - px, dy = hy - py, L2 = Math.hypot(dx, dy);
+      n.save(); n.globalAlpha = a; n.translate(x, 0); n.scale(-MIR, 1); n.lineCap = 'round'; n.strokeStyle = css(mix(col, tone(.5), .55));
+      n.lineWidth = 4.2; n.beginPath(); n.moveTo(px, py); n.lineTo(px + dx * .72, py + dy * .72); n.stroke();      // the arm
+      n.lineWidth = 6.5; n.strokeStyle = css(mix(col, tone(.3), .5)); n.beginPath(); n.moveTo(px + dx * .72, py + dy * .72); n.lineTo(hx + dx / L2 * 4, hy + dy / L2 * 4); n.stroke(); n.restore(); }      // the rubber grip under his hand
   }
   function boatShape(n, x, a, col) {
     // build 78 (owner, of the boat beside their photo: "make changes please and yes Dark silhouette"): closer to the photo's jon boat: the

@@ -273,7 +273,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 326 · Dec 9 2026</div>
+  <div id="build">build 327 · Dec 9 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -367,6 +367,7 @@ function fit() {
   if (sh > h) { sh = h; sw = h * VW / VH; }
   stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
   DPR = Math.min(DPR_CAP, (window.devicePixelRatio || 1) * sw / VW);
+  DPR = Math.max(1, Math.round(DPR * 60)) / 60;      // build 327 (owner: "at the very bottom of the screen, there seems to be a little whiteness"): a scale in 60ths, so the picture (960 by 540) fills whole pixels both ways; at .8125 its last row was three quarters painted and showed a pale line
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   // BUILD 144: the title and end cards are sized by the picture, not the screen, so they never spill out of it
   // (portrait iPhone: the picture is only about 240 tall). A phone held upright gets them a little larger.
