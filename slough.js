@@ -207,6 +207,10 @@ const SL = (() => {
       if (d > 0 && !o.stub) { const ew = w * (1 - taper); grow(x, y, a - rr(.3, .7), len * .42, ew * .85, d - 1, { w0: ew }); grow(x, y, a + rr(.3, .7), len * .36, ew * .75, d - 1, { w0: ew }); }
       return [x, y, a];
     }
+    if (hero === 'bush') {      // a low bare shrub: many thin stems from one root, fanning out, twiggy at the ends
+      const n = 6 + Math.floor(R() * 5); for (let i = 0; i < n; i++) { const a = lerp(-1.25, 1.25, (i + R()) / n); grow(rr(-10, 10), 0, a, rr(45, 105) * (1 - .35 * Math.abs(a)), rr(2.6, 4.2), 2, { wander: .45, taper: .75 }); }
+      return out;
+    }
     if (!hero) {
       const [x, y] = grow(0, 0, rr(-.15, .15), 80, 20, 0, { taper: .3, wander: .12, elbow: 0 });
       for (const a of [-1.1, -.45, .2, .9]) grow(x, y, a + rr(-.2, .2), rr(150, 230), rr(9, 13), depth);
@@ -250,7 +254,7 @@ const SL = (() => {
   // build 9: flat SILHOUETTES (one tone, no inner detail), two poses (mech.webp header down, mech2.webp header lifted)
   function loadMech() { MECHS = []; [['mech', -217, .13, 1.71, .72, 1], ['mech2', 175, .085, 1.61, .81, 1]].forEach(m => { const im = new Image(); im.onload = () => { const c = mk(im.width, im.height), k = c.getContext('2d');
       k.drawImage(im, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = css(tone(m[4])); k.fillRect(0, 0, c.width, c.height);
-      MECHS.push({ x: m[1], p: m[2], s: m[3], b: { c, k: im.height / 560, x0: -530, y0: -556 } }); MECHS.sort((u, v) => u.p - v.p); }; im.src = 'assets/' + m[0] + '.webp?v=11'; }); }
+      MECHS.push({ x: m[1], p: m[2], s: m[3], tn: m[4], b: { c, k: im.height / 560, x0: -530, y0: -556 } }); MECHS.sort((u, v) => u.p - v.p); }; im.src = 'assets/' + m[0] + '.webp?v=11'; }); }
   // build 9: a diffuse mist of its own (soft blobs, wrapping sideways), laid over the feet of the far things
   let FARMIST = null;
   // build 60: old oil drums in the mire: [x, parallax, kind ('u' upright, 'l' lying on its side), tilt, how far sunk, dented]
@@ -278,6 +282,24 @@ const SL = (() => {
     // tinted to the level's light once
     k.globalCompositeOperation = 'source-in'; k.fillStyle = css(LIGHT); k.fillRect(0, 0, 512, 96); return FARMIST = c; }
   const putTree = (c, b, x, y, s, sy = s) => c.drawImage(b.c, x + b.x0 * s, y + b.y0 * sy, b.c.width / b.k * s, b.c.height / b.k * sy);
+  // FIBRE CAUGHT ON A FAR THING (a machine or a tree; b its bake): its top outline is read once from the bake, then a few
+  // lines are laid over it from high point to high point, sagging between, and a few more run from a high point down to the
+  // fields either side, as lines from spent drones lie over whatever stood in their way (owner's photographs)
+  function drapes(b, seed, nO = 5, nG = 9) { if (b.fib) return b.fib; const c = b.c, w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, T = [];
+    for (let i = 1; i < 40; i++) { const col = Math.floor(w * i / 40); for (let row = 0; row < h; row++) if (d[(row * w + col) * 4 + 3] > 140) { T.push([b.x0 + col / b.k, b.y0 + row / b.k]); break; } }
+    const r = rngS(seed), F = [], ext = (b.c.width / b.k) * .5; if (T.length < 3) return b.fib = F;
+    T.sort((u, v) => u[0] - v[0]);
+    const hi = T.filter(t => t[1] < b.y0 * .35 + (b.y0 + b.c.height / b.k) * .65);      // the upper part of the thing
+    const P = hi.length > 2 ? hi : T;
+    for (let k = 0; k < nO; k++) { const i = Math.floor(r() * (P.length - 2)), j = Math.min(P.length - 1, i + 2 + Math.floor(r() * 6)); F.push({ a: P[i], b: P[j], sag: 8 + 30 * r() }); }
+    for (let k = 0; k < nG; k++) { const A = P[Math.floor(r() * P.length)], sd = r() < .5 ? -1 : 1; F.push({ a: A, b: [A[0] + sd * ext * (1.3 + 2.6 * r()), 2 + 22 * r()], gr: 1.6 + 1.6 * r() }); }      // long and low, far out over the fields (short steep ones read as tent ropes)
+    return b.fib = F; }
+  function drapeLines(c, b, seed, gx, gy, s, tn, sunX, col, disc, cx, into) { const P = into || [], z = cam.z;
+    for (const f of (seed >= 300 ? drapes(b, seed, 2, 5) : drapes(b, seed))) {      // a bush (seed 300 on) carries fewer
+      const pts = [], N = s < .5 ? 6 : 12; for (let i = 0; i <= N; i++) { const t = i / N, ux = lerp(f.a[0], f.b[0], t), uy = f.gr ? lerp(f.a[1], f.b[1], 1 - Math.pow(1 - t, f.gr)) : lerp(f.a[1], f.b[1], t) + f.sag * 4 * t * (1 - t);      // gr: down from the thing, then lying along the ground
+        pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
+      P.push({ pts, w: Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
+    if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -286,7 +308,7 @@ const SL = (() => {
   const BAKED = {}, MUD_BAKE_V = 1, REBAKE = /[?&]rebake/.test(location.search);
   if (!REBAKE) for (const k of ['mudmap', 'muddk', 'mudlt']) { const im = new Image(); im.onload = () => { BAKED[k] = im; }; im.src = 'assets/l2-' + k + '.webp?v=' + MUD_BAKE_V; }
   const baked = k => { const im = BAKED[k]; return im && im.width === MUD_W * (k === 'mudmap' ? 1 : MUDK) && im.height === MUD_H * (k === 'mudmap' ? 1 : MUDK) ? im : null; };
-  let SHORE = null, OAK = null, GHOSTS = null, skyMist = null, skyClear = null, paper = null, threads = null, puff = null, fogBank = null, mudMap = null, built = false;
+  let FIBRE = null, SHRUBS = [], SHORE = null, OAK = null, GHOSTS = null, skyMist = null, skyClear = null, paper = null, threads = null, puff = null, fogBank = null, mudMap = null, built = false;
   function build() {
     if (built) return; built = true;
     OAK = bakeTree(oak(18), tone(.02), 1.3);
@@ -296,7 +318,15 @@ const SL = (() => {
     SHORE = true;
     // build 10: a 5th entry marks a tree of the PLAIN's composition (one, framing the left; it never crosses a machine); the others belong to the mire and come in as the machines go
     GHOSTS = [[-760, .5, 3, .8], [-1500, .36, 5, .88], [560, .46, 8, .84], [-230, .3, 9, .9], [-2300, .42, 12, .86], [-3100, .4, 14, .85], [-1950, .52, 15, .83], [-1075, .5, 21, .8, 1]]
-      .map(g => { const t = oak(g[2], false, 3); return { x: g[0], p: g[1], pl: !!g[4], b: bakeTree(t, tone(g[3]), .7), d: bakeTree(t, tone(.74 - g[1] * .42), .7) }; });   // d (build 7): a darker copy for the plain, where the trees stand in front of the far machines
+      .map(g => { const t = oak(g[2], false, 3); return { x: g[0], p: g[1], pl: !!g[4], tn: g[3], b: bakeTree(t, tone(g[3]), .7), d: bakeTree(t, tone(.74 - g[1] * .42), .7) }; });   // d (build 7): a darker copy for the plain, where the trees stand in front of the far machines
+    // SHRUBS IN THE SWAMP (owner: "we need more shrubbery to highlight cables", then "too much, the opening scene looked
+    // great without more schrubbery... just when we entered swamp area there wasn't any"): none on the plain; low bare
+    // bushes stand in the far mire at many depths, coming in as the mire's ghost trees do, one tone each by depth (nearer
+    // darker), with fibre caught over them (drapes), running down and away along the mud (lines strung from bush to bush
+    // read as a fence: not drawn)
+    { const r = rngS(77); SHRUBS = [];
+      for (let k = 0; k < 30; k++) { const p = .36 + .4 * r(), t = oak(500 + k, 'bush'), sc = .8 + .7 * r(), tn = .74 - p * .42; SHRUBS.push({ x: -1300 + 3200 * r(), p, sc, tn, b: bakeTree(t, tone(tn), .7) }); }
+      SHRUBS.sort((u, v) => u.p - v.p); }
     // 2100: two farm machines far off over the fields (build 5), see loadMech
     loadMech();
     // two skies baked once (misty and clear) and mixed by the mist; the far light is drawn over them live
@@ -365,6 +395,19 @@ const SL = (() => {
         dl.data[o] = cl[0]; dl.data[o + 1] = cl[1]; dl.data[o + 2] = cl[2]; dl.data[o + 3] = 255 * lt * a;
       }
       mudDk.getContext('2d').putImageData(dd, 0, 0); mudLt.getContext('2d').putImageData(dl, 0, 0); } }
+    // FIBRE-OPTIC LINES LYING OVER THE LAND (owner, with three photographs of drone country: "add fibre optic cable laying
+    // over landscape ... how sun interacts with cable lying on ground and bushes and fields"): the hair-thin lines that
+    // spent drones leave behind, hundreds of them, lying in long loose strands roughly across the view, crossing and
+    // wandering, sagging over the stubble. Mostly unseen; where the low light catches them they shine in short broken
+    // glints, brightest toward the far light (photo 1). FIBRE: the far fields (depth q, as the mud rows), each strand a list of
+    // points made once. Owner: "it's need to be in the distance strung over mech and trees": none on the near ground; the
+    // far machines and trees each carry lines caught over them and running down to the fields (drapes(), drawn with them).
+    { const r = rngS(2100), mkS = (n, x0, x1, f, Lk, st) => { const out = []; for (let k = 0; k < n; k++) { const L = Lk * (.25 + r()), xa = x0 + (x1 - x0 + L) * r() - L, o = f(r);
+          const a1 = .5 + r(), a2 = .5 + r(), ph1 = 9 * r(), ph2 = 9 * r(), ph3 = 9 * r(), pts = [];
+          for (let x = xa; x <= xa + L; x += st) { const u = x - xa; pts.push([x, Math.sin(u * .006 * a1 + ph1) + .5 * Math.sin(u * .021 * a2 + ph2) + .7 * Math.max(0, Math.sin(u * .035 + ph3)) - .35]); }      // the last term lifts a strand over a bush here and there
+          out.push({ ...o, pts, sd: 40 * r() }); } return out; };
+      FIBRE = mkS(120, WATER_L - 2200, BANK0 + 1400, r => { const q = .04 + .96 * Math.pow(r(), .7); return { q, amp: (.008 + .025 * r()) * (.4 + q), tilt: (r() - .5) * .00012 }; }, 1300, 20);
+    }
     fogBank = mk(360, 96); { const c = fogBank.getContext('2d'), d = c.createImageData(360, 96), col = tone(.93);
       for (let j = 0; j < 96; j++) for (let i = 0; i < 360; i++) {
         const u = i / 359, up = 1 - j / 95;
@@ -1215,15 +1258,22 @@ const SL = (() => {
       for (const m of row.ps) { const sx = (m.x - cx * p) * z + VW / 2, w = m.L * z; if (sx > VW + 20 || sx + w < -20) continue; wavy(ctx, sx, gy, w, m.h * hz, m.h * .35 * hz, m.s); }
       ctx.fill();
     }
+    // the fibre-optic lines over the far fields (FIBRE, see build()): each at its depth q, sliding with the rows there
+    { const P = [];
+      for (const f of FIBRE) { const q0 = f.q, p = .3 + .7 * q0, sx0 = (f.pts[0][0] - cx * p) * z + VW / 2, sx1 = (f.pts[f.pts.length - 1][0] - cx * p) * z + VW / 2;
+        if (sx1 < -10 || sx0 > VW + 10) continue; const pts = [];
+        for (const [x, w] of f.pts) { const q = clamp(q0 + f.amp * w + f.tilt * (x - f.pts[0][0]), .01, 1); pts.push([(x - cx * p) * z + VW / 2, hor + (wl - hor) * q, x]); }
+        const b = Math.round(q0 * 4) / 4; P.push({ pts, w: (.3 + .7 * b) * z, base: css(tone(lerp(.6, .34, b)), .14 + .3 * b), g: .35 + .65 * q0, sd: f.sd }); }
+      fibres(ctx, P, discX, lightCol, disc, cx); }
     { const aF = 1 - smooth(-1300, -1000, cx); if (aF > .01) for (const m of MECHS) { const s = z * m.p * .9 * m.s, gx = (m.x - cx * m.p) * z + VW / 2, gy = hor + (wl - hor) * m.p * .55;
-        ctx.globalAlpha = aF; putTree(ctx, m.b, gx, gy, s); ctx.globalAlpha = 1; } }
+        ctx.globalAlpha = aF; putTree(ctx, m.b, gx, gy, s); drapeLines(ctx, m.b, m.x & 255, gx, gy, s, m.tn, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } }
     for (const g of GHOSTS) {
       const s = z * g.p * .9, gx = (g.x - cx * g.p) * z + VW / 2, gy = hor + (wl - hor) * g.p * .55;
       if (gx < -260 || gx > VW + 260) continue;
       const dk = 1 - smooth(-1300, -1000, cx);
-      if (g.pl) { if (dk > .01) { ctx.globalAlpha = dk; putTree(ctx, g.d, gx, gy, s); ctx.globalAlpha = 1; } continue; }
+      if (g.pl) { if (dk > .01) { ctx.globalAlpha = dk; putTree(ctx, g.d, gx, gy, s); drapeLines(ctx, g.d, 7, gx, gy, s, .74 - g.p * .42, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } continue; }
       if (dk > .99) continue;
-      ctx.globalAlpha = 1 - dk; putTree(ctx, g.b, gx, gy, s); ctx.globalAlpha = .3 * (1 - dk); putTree(ctx, g.b, gx, gy, s, -s * .7); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1 - dk; putTree(ctx, g.b, gx, gy, s); drapeLines(ctx, g.b, (g.x & 255) + 3, gx, gy, s, g.tn, discX, lightCol, disc, cx); ctx.globalAlpha = .3 * (1 - dk); putTree(ctx, g.b, gx, gy, s, -s * .7); ctx.globalAlpha = 1;
     }
     // build 9: the diffuse mist over the far things' feet: two layers drifting against each other
     { const M = farMist(), w = VW * 1.5, h = 120 * z, y = hor - 62 * z; ctx.globalAlpha = .55 + .3 * look.mist;
@@ -1248,6 +1298,13 @@ const SL = (() => {
         // the mud heaped a little round its foot, in the mud's own tone, so it sits in the mire and never floats
         ctx.save(); ctx.globalAlpha = aD; ctx.fillStyle = css(mud); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, (kind === 'l' ? 58 : 42) * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
       } }
+    // the shrubs in the swamp and the fibre caught on them (SHRUBS, see build()); they come in with the mire's things, each
+    // standing in the mire's rows at its own depth as the drums do, its foot sunk a little
+    { const dk = smooth(-1300, -1000, cx); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
+        SHRUBS.forEach((h, i) => { const s = z * h.p * .72 * h.sc, gx = (h.x - cx * h.p) * z + VW / 2, gy = hor + (wl - hor) * (h.p - .3) / .7 + 2 * s;
+          if (gx < -260 || gx > VW + 260) return;
+          putTree(ctx, h.b, gx, gy, s); drapeLines(ctx, h.b, 300 + i, gx, gy, s, h.tn, discX, lightCol, disc, cx, P); });
+        fibres(ctx, P, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } }
     // --- everything near, painted apart so the water can mirror it: banks, oak, people, steps, lights ---
     const n = nearC.getContext('2d'); n.setTransform(1, 0, 0, 1, 0, 0); n.clearRect(0, 0, nearC.width, nearC.height);
     n.setTransform(S * z, 0, 0, S * z, S * (VW / 2 - cx * z), S * wl);
@@ -1813,6 +1870,20 @@ const SL = (() => {
     return clamp(up * down * helpK * (1 + beat));
   }
 
+  // fibre-optic strands (see build()): a faint base line each, then glints in three strengths where the light catches
+  // them: strongest in a broad band below the far light (the low sun's track), broken along each line by noise that
+  // shifts a little as the camera moves, so the glints run along the lines as he walks (as on a real field)
+  function fibres(c, P, sunX, col, disc, cx) {
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const G0 = new Map(); for (const s of P) { const key = s.base + '|' + s.w; let g = G0.get(key); if (!g) G0.set(key, g = []); g.push(s); }      // one stroke for each tone and width
+    for (const L of G0.values()) { c.strokeStyle = L[0].base; c.lineWidth = L[0].w; c.beginPath(); for (const s of L) s.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }
+    const k = .3 + .7 * disc, gc = mix(col, LIGHT, .55), B = [[], [], []];
+    for (const s of P) for (let i = 1; i < s.pts.length; i++) { const [x0, y0, wx] = s.pts[i - 1], [x1, y1] = s.pts[i], d = (x0 - sunX) / (VW * .3);
+      const sp = smooth(.55, .75, cloudN(wx * .045 + s.sd + cx * .004, s.sd * 3)), a = sp * (.2 + .8 * Math.exp(-d * d)) * s.g;
+      if (a > .1) B[a > .55 ? 2 : a > .28 ? 1 : 0].push([x0, y0, x1, y1, s.w]); }
+    B.forEach((L, j) => { if (!L.length) return; c.strokeStyle = css(gc, [.3, .55, .9][j] * k); c.beginPath(); let w = 0;
+      for (const [x0, y0, x1, y1, sw] of L) { c.moveTo(x0, y0); c.lineTo(x1, y1); w += sw; } c.lineWidth = w / L.length * (1 + .2 * j); c.stroke(); });
+  }
   function glow(c, x, y, r, col, a) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(col, a)); g.addColorStop(.35, css(col, a * .45)); g.addColorStop(1, css(col, 0)); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
   function mote(c, x, y, r, a) { glow(c, x, y, r * 7, GOLD, a * .6); c.fillStyle = css(mix(GOLD, LIGHT, .5), a); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   // Christian: walking (cut at the water line while he is in it), reaching up to Help, or standing on sound ground
