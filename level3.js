@@ -382,16 +382,20 @@ const L3 = (() => {
       const start = sstep(330, 620, 0), T = x => { const crest = -70 + 95 * Math.pow(nD(x * .0022 + 17), 2); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / w, e = u >= 1 ? 0 : (1 + Math.cos(u * Math.PI)) / 2; y = Math.max(y, crest + (lo - crest) * e); }
         const meadow = 1 - sstep(260, 520, x); y = y + (H * .66 - y) * meadow; return y + (nE(x * .02 + 3) - .5) * 10 * (y > 0 ? 1 : 0); };
       g = c.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, '#8e767c'); g.addColorStop(.55, '#75606a'); g.addColorStop(1, '#5c4950'); fill(T, g);      // burned earth, darker low down
-      const r = rngL(951), trunks = [];
-      for (let i = 0; i < 760 * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const ry = Math.max(top + 8, -10) + r() * (GY - 115 - Math.max(top + 8, -10)); if (ry > GY - 115 || r() > .25 + .75 * sstep(-20, GY - 120, ry)) continue; trunks.push([x, ry, r(), r(), r(), r()]); }
+      const r = rngL(951), trunks = [], LOW = GY - 72;      // trunks stand from high up the slope down to just above the road
+      for (let i = 0; i < 1100 * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10), ry = y0 + Math.pow(r(), .8) * (LOW - y0);
+        const t = clamp(ry / LOW); if (r() > 1.15 - t * t * 1.05) continue;      // fewer the nearer, as their size grows (perspective)
+        trunks.push([x, ry, r(), r(), r(), r()]); }
       trunks.sort((a, b) => a[1] - b[1]);
       for (const [x, ry, a1, a2, a3, a4] of trunks) {
-        const t = clamp(ry / (GY - 115)), col = `rgb(${Math.round(156 - t * 84)},${Math.round(134 - t * 76)},${Math.round(140 - t * 76)})`, w = .6 + t * 2.6 + a1 * t * 1.6, lean = (a2 - .5) * .06;
+        // perspective: thin and pale far up the slope, thick and dark near the road (owner: "trunks should start thick and then thin as ground goes up")
+        const t = clamp(ry / LOW), p = Math.pow(t, 2.4), col = `rgb(${Math.round(158 - t * 104)},${Math.round(136 - t * 96)},${Math.round(142 - t * 96)})`, w = .5 + p * 13 * (.7 + a1 * .6), lean = (a2 - .5) * .06;
         const ridge = T(x), roof = ridge > 0 ? ridge - 10 - a4 * 50 : -80;      // in a dip a tree only stands a little above the ridge, so the view shows
-        const snapped = a3 < .22, h = Math.min(snapped ? 50 + a4 * 160 : ry + 80, ry - roof), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
+        const snapped = a3 < .2, h = Math.min(snapped ? (50 + a4 * 160) * (1 + p * 2) : ry + 80, ry - roof), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
+        const topW = w * (.22 + p * .5);      // a near trunk tapers little before it leaves the picture
         c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(x - w / 2, ry + 2); c.lineTo(tx - w * .25, ty); c.lineTo(tx + w * .25, ty); c.lineTo(x + w / 2, ry + 2); c.closePath(); c.fill();
-        if (a4 > .55) { c.lineWidth = Math.max(.4, w * .25); const nb = 2 + Math.floor(a1 * 4); for (let k = 0; k < nb; k++) { const f = .45 + ((k * .37 + a2) % 1) * .5, bx = x + (tx - x) * f, by = ry - h * f, side = (k + Math.floor(a3 * 10)) % 2 ? 1 : -1, len = 4 + w * 2.5 * ((a1 + k * .3) % 1); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + side * len, by + len * .35); c.stroke(); } }
+        c.beginPath(); c.moveTo(x - w / 2 - p * 2, ry + 2); c.lineTo(x - w / 2, ry - 4 * p); c.lineTo(tx - topW / 2, ty); c.lineTo(tx + topW / 2, ty); c.lineTo(x + w / 2, ry - 4 * p); c.lineTo(x + w / 2 + p * 2, ry + 2); c.closePath(); c.fill();
+        if (a4 > .5) { c.lineWidth = Math.max(.4, w * .18); const nb = 2 + Math.floor(a1 * 4); for (let k = 0; k < nb; k++) { const f = .35 + ((k * .37 + a2) % 1) * .6, bx = x + (tx - x) * f, by = ry - h * f, side = (k + Math.floor(a3 * 10)) % 2 ? 1 : -1, len = 4 + w * 2.2 * ((a1 + k * .3) % 1); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + side * len, by + len * .35); c.stroke(); } }
       }
       // low on the slope, the open burned ground just above the road: stumps, a few fallen trunks lying across it, stones
       { const q = rngL(952); for (let i = 0; i < 90 * W / 2600; i++) { const x = q() * W; if (T(x) > GY - 160) continue; const y = GY - 40 - q() * 70, k = q();
