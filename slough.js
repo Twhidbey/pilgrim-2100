@@ -1037,7 +1037,8 @@ const SL = (() => {
     // the first drone (build 306, owner: "when drone first shows up can it dive, pilgrim lays down (very quickly) and it blow up in front of him
     // (not get caught in branches)"): it comes up behind him, dives; he throws himself flat at once (his drop at 2.5 times its pace) and it
     // strikes the field a few steps ahead of him and bursts. (The snag in the tree, builds 276 to 305, is out: do not bring back.)
-    if (!F.atk && C2.x >= FD_ATK && ph === 'plain' && G.state === 'play') { F.atk = { t: 0, x: C2.x + 1300, y: -400, vx: 0, vy: 0 };      /* build 343 (owner: "can we make all drones come from the right now - since that's 'enemy territory'"): from ahead of him */ F.lock = true; G.state = 'auto'; clearHint('walk'); }
+    if (!F.atk && C2.x >= FD_ATK && ph === 'plain' && G.state === 'play') { F.atk = { t: 0, x: C2.x + 1300, y: -400, vx: 0, vy: 0 }; if (typeof WD_BOOM === 'object' && !WD_BOOM.im && !WD_BOOM.asked) { WD_BOOM.asked = true; const im = new Image(); im.onload = () => { WD_BOOM.im = im; }; im.src = 'assets/l1-boom.webp?v=' + PACK_V; }      /* build 396: Level 1's fireball pictures fetched as the first drone comes */
+      /* build 343 (owner: "can we make all drones come from the right now - since that's 'enemy territory'"): from ahead of him */ F.lock = true; G.state = 'auto'; clearHint('walk'); }
     const A = F.atk;
     if (A && !A.done) { A.t++; const t = A.t, hx = C2.x;
       // build 341 (owner: "the ducking not being initiated by me feels strange"; "tap the ground to drop and we highlight ground first time drone
@@ -1100,7 +1101,7 @@ const SL = (() => {
     if (F.tapped) { if ((!F.pose || F.pose.k === 'up') && !covered(C2.x) && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done && !F.rs) { F.duckTo = 1; F.tapDown = 1; } F.tapped = false; clearHint('dive'); }
     if (F.duckTo && F.hitUp && G.t > F.hitUp && !F.rs) { F.duckTo = 0; F.hitUp = 0; }
     if (F.lost) { F.lost.t++; if (F.lost.t > 45) F.lost = null; }
-    for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 300);
+    for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 360);
     // three lights out: the picture darkens, and he stands again at the last cover he reached
     if (F.rs) { F.rs.t++; if (F.rs.t === 70) { C2.x = F.lastCover || COVERS[0].x; C2.y = bankY(C2.x) + 4; F.pose = null; F.duckTo = 0; F.hitUp = 0; C2.sd = 0; C2.sp = null; C2.stand = 1; F.lives = LIVES; F.restarts++; F.pass = null; F.quiet = 0; cam.cx = C2.x + 150; }
       if (F.rs.t > 140) { F.rs = null; F.glowT = G.t; hint('cover', 'Try again from here. Tap the ground as it dives.'); } }
@@ -1113,6 +1114,7 @@ const SL = (() => {
     return F.lock || !!F.pose || !!F.rs;
   }
   // a drone bursting on the ground: soft earth and smoke, a crack and a thud (build 281)
+  const BOOM_K = 1.15;      // build 396: the fireball's size against Level 1's (330 x 309 units there)
   function blast(x, miss) { FLD.blasts.push({ x, t: 0, miss }); if (typeof farCrack === 'function') { farCrack(); setTimeout(() => farCrack(true), 60); } }
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
   function drawFieldsFront(n, x0, x1) { if (!FLD) return;
@@ -1172,11 +1174,15 @@ const SL = (() => {
       for (let i = 0; i < 44; i++) { const ang = (R(i) - .5) * 1.4, sp = (6 + 8 * R(i + 9)) * (1 - .35 * Math.abs(ang)), vx = Math.sin(ang) * sp, vy = -Math.cos(ang) * sp, g = .25, tt = t;      // the spray of earth
         const px = bx + vx * tt * z, py = by + (vy * tt + .5 * g * tt * tt) * z; if (py > by + 2 || tt > 120) continue;
         const r = (3 + 4 * R(i + 3)) * z * (1 + tt * .01), a = .9 * (1 - smooth(50, 110, tt));
-        blob(px, py, r * (3 + tt * .04), earth, a * .55); }      // soft puffs of earth only (PG: nothing that reads as pieces flying)
+        blob(px, py, r * (3 + tt * .04), earth, a * (WD_BOOM.im ? .25 : .55)); }      // soft puffs of earth only (PG: nothing that reads as pieces flying)
       for (let i = 0; i < 16; i++) { const born = 2 + i * 3, tt = t - born; if (tt <= 0) continue;      // the smoke: a broad uneven cloud, rising, spreading, drifting on the wind
         const rise = 220 * (1 - Math.exp(-tt / 70)) * (.25 + .9 * R(i + 40)), px = bx + ((R(i + 20) - .5) * 150 + tt * (.3 + .45 * R(i + 50))) * z, py = by - (20 + rise) * z;
         const r = (30 + tt * .85 + 14 * R(i + 60)) * z, a = .45 * smooth(0, 10, tt) * (1 - smooth(110, 280, tt)), col = mix(tone(.42 + .2 * look.mist), earth, .3 * (1 - smooth(0, 80, tt)));
-        blob(px, py, r, col, a); } }
+        blob(px, py, r, col, a); }
+      /* build 396 (owner: "Can we use explosion from level 1 for when the drone hits the ground?"): Level 1's painted fireball (WD_BOOM), laid on by adding light, each picture dissolving into the next */
+      if (typeof WD_BOOM === 'object' && WD_BOOM.im) { const M = WD_BOOM, ff = t / 60 * M.fps, f0 = Math.floor(ff), fr = ff - f0, k = BOOM_K * z, w = M.w * k, h = M.h * k;
+        const put = (f, al) => { if (f < 0 || f >= M.n || al <= .01) return; ctx.globalAlpha = al; ctx.drawImage(M.im, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th, M.tw, M.th, bx - M.ox * w, by + 6 * z - M.oy * h, w, h); };
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(f0, 1 - fr); put(f0 + 1, fr); ctx.globalAlpha = 1; ctx.restore(); } }
     // his three lights, steady at the top of the picture while the drones are about; one flies up and goes out at each blast beside him
     const show = FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 400 && C2.x < FD_END + 150;
     if (show || FLD.rs) { const sx = i => VW / 2 + (i - 1) * 24, sy = 24;
