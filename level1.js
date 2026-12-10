@@ -1052,12 +1052,13 @@ function wallDroneTick() {
 // the siren: an air-raid wail from beyond the wall, made in code; it winds up before the drone is seen and winds down when it is hit
 let WD_SIR = null;
 function wdSiren(on) {
-  if (!on) { if (WD_SIR && AC) { const t = AC.currentTime, S = WD_SIR; WD_SIR = null; try { for (const o of S.os) { o.frequency.cancelScheduledValues(t); o.frequency.setTargetAtTime(150, t, 1.1); o.stop(t + 4.2); } S.g.gain.cancelScheduledValues(t); S.g.gain.setTargetAtTime(0, t, 1); } catch (e) {} } return; }
+  if (!on) { if (WD_SIR && AC) { const t = AC.currentTime, S = WD_SIR; WD_SIR = null; try { for (const o of S.os) { o.frequency.cancelScheduledValues(t); o.frequency.setTargetAtTime(S.os.indexOf(o) === 2 ? 400 : 200, t, 1.1); o.stop(t + 4.2); } S.g.gain.cancelScheduledValues(t); S.g.gain.setTargetAtTime(0, t, 1); } catch (e) {} } return; }
   if (!audio() || WD_SIR || !SFXG) return; try {
-    const t = AC.currentTime, g = AC.createGain(), lp = AC.createBiquadFilter(), os = [0, 1].map(i => { const o = AC.createOscillator(); o.type = 'sawtooth'; const f = o.frequency, d = i ? 1.012 : 1;
-      f.setValueAtTime(190 * d, t); f.exponentialRampToValueAtTime(520 * d, t + 2.6); for (let k = 0; k < 14; k++) { f.exponentialRampToValueAtTime(455 * d, t + 4.1 + k * 3); f.exponentialRampToValueAtTime(520 * d, t + 5.6 + k * 3); }
-      o.connect(lp); o.start(t); o.stop(t + 55); return o; });
-    lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = .7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.075, t + 1.6); lp.connect(g); g.connect(SFXG); WD_SIR = { g, os };
+    // build 404 (owner: "I didn't hear it on my phone"): a phone's small speaker carries little below about 400 Hz, and the old wail (190 to 520 Hz, cut above 1100) sat mostly under that. Now it winds up from 280 to 640 Hz and wails between 560 and 640, with a third voice an octave above, the cut-off opened to 2600 Hz, and nearly twice as loud
+    const t = AC.currentTime, g = AC.createGain(), lp = AC.createBiquadFilter(), os = [1, 1.012, 2.004].map((d, i) => { const o = AC.createOscillator(), og = AC.createGain(); o.type = i < 2 ? 'sawtooth' : 'triangle'; og.gain.value = i < 2 ? 1 : .6; const f = o.frequency;
+      f.setValueAtTime(280 * d, t); f.exponentialRampToValueAtTime(640 * d, t + 2.6); for (let k = 0; k < 14; k++) { f.exponentialRampToValueAtTime(560 * d, t + 4.1 + k * 3); f.exponentialRampToValueAtTime(640 * d, t + 5.6 + k * 3); }
+      o.connect(og); og.connect(lp); o.start(t); o.stop(t + 55); return o; });
+    lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = .7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.13, t + 1.6); lp.connect(g); g.connect(SFXG); WD_SIR = { g, os };
   } catch (e) {}
 }
 // the hit and the fall, heard from where he stands (build 350, owner: "The sound when it gets hit needs to be better - not sure we'd hear it from where we are"): it is small, far and high, so no rifle crack: a third of a second after we see it, a small dull pop with a thin flutter of its rotors dying; when it comes down behind the heap, a soft low thump a moment late
@@ -1072,12 +1073,16 @@ function wdHit(down) {
 }
 // the guns beyond the wall: quick dull thumps, a little uneven, far off
 // build 374 (owner: "maybe only two tracer runs and we need the sounds of the rat-ta-tat-tat"): TWO guns, each firing in bursts (about three quarters of a second of fire at ten rounds a second, a third of a second's pause, the two out of step); every round is one tracer and one crack
-function wdShots(D, aim) { WD_GUNS.forEach(([gx, gy], i) => { if ((D.T + i * 29) % 64 >= 44 || (D.T + i * 3) % 6) return; const [ax, ay] = aim(gx, gy, i), m = Math.hypot(ax - gx, ay - gy) || 1; D.tz.push([gx, gy, (ax - gx) / m * 24, (ay - gy) / m * 24, 0]); wdGun(i); }); }
-// one round heard from beyond the wall: a short hard crack and a small thump under it, each gun at its own pitch, a little uneven
+function wdShots(D, aim) { WD_GUNS.forEach(([gx, gy], i) => { if ((D.T + i * 29) % 64 >= 44 || (D.T + i * 3) % 7) return;      /* (build 404: about eight and a half rounds a second, a heavy gun's rate; was ten) */  const [ax, ay] = aim(gx, gy, i), m = Math.hypot(ax - gx, ay - gy) || 1; D.tz.push([gx, gy, (ax - gx) / m * 24, (ay - gy) / m * 24, 0]); wdGun(i); }); }
+// one round heard from beyond the wall (build 404, owner: "Doesn't sound like real guns. It sounds kind of like fake guns ... I don't know what guns sound like at a distance"): heard from a few hundred metres, behind a wall, a heavy gun has NO sharp crack (the air and the wall take the high sounds away): each round is a dull, flat THUMP with a short hollow knock in it, and the street throws it back, so a burst runs together into a rolling thud-thud-thud with a tail. So: a low knock (a tone falling from about 240 to 110 Hz, with its octave so a phone carries it), a soft burst of noise cut off above 900 Hz, every round a little different in loudness and time, and ALL the rounds go through three echoes with feedback (the gun bus), which gives the tail
+let WD_GBUS = null;
+function wdGunBus() { if (WD_GBUS) return WD_GBUS; const inp = AC.createGain(), dry = AC.createGain(), lp = AC.createBiquadFilter(), wet = AC.createGain(); dry.gain.value = 1; wet.gain.value = .5; lp.type = 'lowpass'; lp.frequency.value = 1100; inp.connect(dry); dry.connect(SFXG);
+  for (const [dt, fb] of [[.093, .34], [.157, .3], [.241, .24]]) { const d = AC.createDelay(.5), f = AC.createGain(); d.delayTime.value = dt; f.gain.value = fb; inp.connect(d); d.connect(f); f.connect(d); d.connect(lp); } lp.connect(wet); wet.connect(SFXG); return WD_GBUS = inp; }
 function wdGun(i) {
   if (!AC || muted || !NOISE || !SFXG) return; try {
-    const t = AC.currentTime + Math.random() * .008, sh = (dur, type, f0, f1, v, q) => { const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = type; if (q) fl.Q.value = q; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .002); g.gain.exponentialRampToValueAtTime(.0008, t + dur); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(t, Math.random()); r.stop(t + dur + .03); };
-    sh(.045, 'bandpass', (i ? 2100 : 1650) * (.94 + .12 * Math.random()), 900, .3, 1.2); sh(.08, 'lowpass', i ? 520 : 400, 110, .2);
+    const bus = wdGunBus(), t = AC.currentTime + Math.random() * .014, v = .75 + .4 * Math.random(), k = (i ? 1.18 : 1) * (.96 + .08 * Math.random());
+    for (const [f0, f1, gv] of [[240 * k, 110 * k, .34], [480 * k, 230 * k, .16]]) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + .07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gv * v, t + .004); g.gain.exponentialRampToValueAtTime(.0006, t + .11); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .13); }
+    const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = 'lowpass'; fl.frequency.setValueAtTime(900 * k, t); fl.frequency.exponentialRampToValueAtTime(260, t + .08); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3 * v, t + .003); g.gain.exponentialRampToValueAtTime(.0008, t + .1); r.connect(fl); fl.connect(g); g.connect(bus); r.start(t, Math.random()); r.stop(t + .13);
   } catch (e) {}
 }
 // the scene's music, made in code in the city music's key: a low tremolo of C and G that swells and brightens, and low drum strokes
