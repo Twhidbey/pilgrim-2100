@@ -1037,7 +1037,7 @@ const SL = (() => {
     // the first drone (build 306, owner: "when drone first shows up can it dive, pilgrim lays down (very quickly) and it blow up in front of him
     // (not get caught in branches)"): it comes up behind him, dives; he throws himself flat at once (his drop at 2.5 times its pace) and it
     // strikes the field a few steps ahead of him and bursts. (The snag in the tree, builds 276 to 305, is out: do not bring back.)
-    if (!F.atk && C2.x >= FD_ATK && ph === 'plain' && G.state === 'play') { F.atk = { t: 0, x: C2.x + 1300, y: -400, vx: 0, vy: 0 }; if (typeof WD_BOOM === 'object' && !WD_BOOM.im && !WD_BOOM.asked) { WD_BOOM.asked = true; const im = new Image(); im.onload = () => { WD_BOOM.im = im; }; im.src = 'assets/l1-boom.webp?v=' + PACK_V; }      /* build 396: Level 1's fireball pictures fetched as the first drone comes */
+    if (!F.atk && C2.x >= FD_ATK && ph === 'plain' && G.state === 'play') { F.atk = { t: 0, x: C2.x + 1300, y: -400, vx: 0, vy: 0 }; burstLoad();      /* build 405: the four filmed ground bursts fetched as the first drone comes */
       /* build 343 (owner: "can we make all drones come from the right now - since that's 'enemy territory'"): from ahead of him */ F.lock = true; G.state = 'auto'; clearHint('walk'); }
     const A = F.atk;
     if (A && !A.done) { A.t++; const t = A.t, hx = C2.x;
@@ -1051,7 +1051,7 @@ const SL = (() => {
         else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -500, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
         else quadFly(A, hx + A.far, 10, { vmax: 17, kp: .12, kv: .2, amax: .9, down: 12, lean: 1.15, lift: .09 });
         { const [sx, sy] = spoolAt(A, ldir(A)); if (!A.tr) A.tr = trailNew(sx, sy, -8, 1, 6); if (A.over && !A.go) trailTick(A.tr); else trailTick(A.tr, sx, sy, .8); }      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
-        if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
+        if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true, 2); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { trailTick(o.tr); o.a -= .012; } F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
@@ -1101,7 +1101,7 @@ const SL = (() => {
     if (F.tapped) { if ((!F.pose || F.pose.k === 'up') && !covered(C2.x) && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done && !F.rs) { F.duckTo = 1; F.tapDown = 1; } F.tapped = false; clearHint('dive'); }
     if (F.duckTo && F.hitUp && G.t > F.hitUp && !F.rs) { F.duckTo = 0; F.hitUp = 0; }
     if (F.lost) { F.lost.t++; if (F.lost.t > 45) F.lost = null; }
-    for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 440);
+    for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 600);
     // three lights out: the picture darkens, and he stands again at the last cover he reached
     if (F.rs) { F.rs.t++; if (F.rs.t === 70) { C2.x = F.lastCover || COVERS[0].x; C2.y = bankY(C2.x) + 4; F.pose = null; F.duckTo = 0; F.hitUp = 0; C2.sd = 0; C2.sp = null; C2.stand = 1; F.lives = LIVES; F.restarts++; F.pass = null; F.quiet = 0; cam.cx = C2.x + 150; }
       if (F.rs.t > 140) { F.rs = null; F.glowT = G.t; hint('cover', 'Try again from here. Tap the ground as it dives.'); } }
@@ -1114,8 +1114,12 @@ const SL = (() => {
     return F.lock || !!F.pose || !!F.rs;
   }
   // a drone bursting on the ground: soft earth and smoke, a crack and a thud (build 281)
-  const BOOM_K = 1.15;      // build 396: the fireball's size against Level 1's (330 x 309 units there)
-  function blast(x, miss) { FLD.blasts.push({ x, t: 0, miss }); if (typeof farCrack === 'function') { farCrack(); setTimeout(() => farCrack(true), 60); } }
+  // THE FILMED GROUND BURSTS (build 405, owner: "something new", "starting with a point of light because the drone's small"): four drone strikes
+  // filmed in ONE paid clip on a flat backdrop in this level's tones and cut out by their difference from it (sources/drone-burst/), one sheet each,
+  // 8 pictures a second; each ends (fades) where it would have run into its neighbour in the clip, and the code smoke takes over from there.
+  const BURST = { n: [65, 39, 26, 23], fps: 8, tw: 208, th: 304, cols: 11, ox: 104, oy: 290, k: 3, im: [] };      // k: world units a sheet pixel (the big one about 1.8 of his height across)
+  function burstLoad() { if (BURST.asked) return; BURST.asked = true; for (let q = 0; q < 4; q++) { const im = new Image(); im.onload = () => { BURST.im[q] = im; }; im.src = 'assets/l2-burst-' + q + '.webp?v=' + PACK_V; } }
+  function blast(x, miss, q) { burstLoad(); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); if (typeof farCrack === 'function') { farCrack(); setTimeout(() => farCrack(true), 60); } }
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
   function drawFieldsFront(n, x0, x1) { if (!FLD) return;
     for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? NMECH.c.width / NMECH.k * MECH_S * .6 + 300 : 700; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
@@ -1167,31 +1171,30 @@ const SL = (() => {
       const blob = (x, y, r, col, a) => { if (a <= .005 || r <= .5) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(col, a)); g.addColorStop(.55, css(col, a * .55)); g.addColorStop(1, css(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); };
       blob(bx, by + 2 * z, (70 + 40 * smooth(0, 20, t)) * z, tone(.05), .55 * (1 - smooth(200, 300, t)));      // the scorched patch (flattened by its own small height)
       if (t < 5) { ctx.fillStyle = css(LIGHT, .22 * (1 - t / 5)); ctx.fillRect(0, 0, VW, VH); }
-      if (t < 12) blob(bx, by - 20 * z, (60 + 160 * (t / 12)) * z, LIGHT, .9 * (1 - t / 12));
-      { const rr = 300 * (1 - Math.exp(-t / 16)) * z, a = .55 * smooth(0, 4, t) * (1 - smooth(40, 150, t));      // the dust ring along the ground
-        if (a > .01) { ctx.save(); ctx.translate(bx, by - 8 * z); ctx.scale(1, .16); blob(0, 0, rr + 20 * z, mix(tone(.45), [110, 95, 75], .25), a); ctx.restore(); } }
-      blob(bx, by - 18 * z, (40 + 1.3 * Math.min(t, 80)) * z, earth, .65 * smooth(0, 3, t) * (1 - smooth(20, 130, t)));      // the dark burst of earth low at the ground
-      if (!WD_BOOM.im) for (let i = 0; i < 44; i++) { const ang = (R(i) - .5) * 1.4, sp = (6 + 8 * R(i + 9)) * (1 - .35 * Math.abs(ang)), vx = Math.sin(ang) * sp, vy = -Math.cos(ang) * sp, g = .25, tt = t;      // the spray of earth
-        const px = bx + vx * tt * z, py = by + (vy * tt + .5 * g * tt * tt) * z; if (py > by + 2 || tt > 120) continue;
-        const r = (3 + 4 * R(i + 3)) * z * (1 + tt * .01), a = .9 * (1 - smooth(50, 110, tt));
-        blob(px, py, r * (3 + tt * .04), earth, a * .55); }      // soft puffs of earth only (PG: nothing that reads as pieces flying)
-      for (let i = 0; i < 16; i++) { const born = WD_BOOM.im ? 70 + i * 4 : 2 + i * 3, tt = t - born;      /* build 399: with the fireball, no flying earth, and the smoke column starts as the fire cools */
-        if (tt <= 0) continue;      // the smoke: a broad uneven cloud, rising, spreading, drifting on the wind
-        const rise = 220 * (1 - Math.exp(-tt / 70)) * (.25 + .9 * R(i + 40)), px = bx + ((R(i + 20) - .5) * 150 + tt * (.3 + .45 * R(i + 50))) * z, py = by - (20 + rise) * z;
-        const r = (30 + tt * .85 + 14 * R(i + 60)) * z, a = .45 * smooth(0, 10, tt) * (1 - smooth(110, 280, tt)), col = mix(tone(.42 + .2 * look.mist), earth, .3 * (1 - smooth(0, 80, tt)));
+      const BI = BURST.im[b.q], H = BI ? BURST.n[b.q] / BURST.fps * 60 - 45 : 0, hand = BI && BURST.n[b.q] < 60;      /* build 405: the filmed burst, and where the code smoke takes over from it */
+      if (!BI) { if (t < 12) blob(bx, by - 20 * z, (60 + 160 * (t / 12)) * z, LIGHT, .9 * (1 - t / 12));
+        { const rr = 300 * (1 - Math.exp(-t / 16)) * z, a = .55 * smooth(0, 4, t) * (1 - smooth(40, 150, t));
+          if (a > .01) { ctx.save(); ctx.translate(bx, by - 8 * z); ctx.scale(1, .16); blob(0, 0, rr + 20 * z, mix(tone(.45), [110, 95, 75], .25), a); ctx.restore(); } }
+        blob(bx, by - 18 * z, (40 + 1.3 * Math.min(t, 80)) * z, earth, .65 * smooth(0, 3, t) * (1 - smooth(20, 130, t)));
+        for (let i = 0; i < 44; i++) { const ang = (R(i) - .5) * 1.4, sp = (6 + 8 * R(i + 9)) * (1 - .35 * Math.abs(ang)), vx = Math.sin(ang) * sp, vy = -Math.cos(ang) * sp, g = .25, tt = t;
+          const px = bx + vx * tt * z, py = by + (vy * tt + .5 * g * tt * tt) * z; if (py > by + 2 || tt > 120) continue;
+          const r = (3 + 4 * R(i + 3)) * z * (1 + tt * .01), a = .9 * (1 - smooth(50, 110, tt));
+          blob(px, py, r * (3 + tt * .04), earth, a * .55); } }      /* (until its pictures are in: the old burst drawn in code) */
+      if (!BI || hand) for (let i = 0; i < 16; i++) { const born = BI ? H - 20 + i * 4 : 2 + i * 3, tt = t - born;
+        if (tt <= 0) continue;      /* the smoke column: rising, spreading, drifting on the wind */
+        const rise = 220 * (1 - Math.exp(-tt / 70)) * (.25 + .9 * R(i + 40)) + (BI ? 120 : 0), px = bx + ((R(i + 20) - .5) * 150 + tt * (.3 + .45 * R(i + 50))) * z, py = by - (20 + rise) * z;
+        const r = (30 + tt * .85 + 14 * R(i + 60) + (BI ? 50 : 0)) * z, a = .45 * smooth(0, 30, tt) * (1 - smooth(110, 280, tt)), col = mix(tone(.42 + .2 * look.mist), earth, .3 * (1 - smooth(0, 80, tt)));
         blob(px, py, r, col, a); }
-      /* build 397 (owner: "Could put some smoke around it too. Computer drawn, of course."): billows of dark smoke wrapping the fireball, thrown out with it, rolling slowly outward and up, drifting downwind, thinning as the fire burns down; drawn first, so the fire glows over them */
-      if (t > 50 && t < 440) { const u = 1 - Math.exp(-t / 22), cy = by - (30 + 120 * u + .12 * Math.max(0, t - 60)) * z, smk = mix(tone(.22 + .12 * look.mist), earth, .45);
-        for (let i = 0; i < 26; i++) { const an = Math.PI * (.95 + 1.1 * R(i + 70)), sp = .3 + .75 * Math.sqrt(R(i + 80)), lag = 50 + 45 * R(i + 90), tt = t - lag;      /* build 399 (owner: "Smoke shouldn't be there right away"): it comes as the fire starts to cool, from about 0.8 s */
-          if (tt <= 0) continue;      /* scattered through the cloud, not on a ring */
-          const uu = 1 - Math.exp(-tt / 26), rx = (40 + 120 * uu * sp + .14 * tt) * z, ry = (40 + 95 * uu * sp + .08 * tt) * z, up = .2 * Math.max(0, tt - 40) * z * (.6 + .8 * R(i + 120));
+      if (BI && hand && t > H - 40) { const smk = mix(tone(.34 + .12 * look.mist), earth, .3), cy = by - (150 + .12 * Math.max(0, t - 60)) * z;      /* build 398's billows, now from where the filmed burst fades: no smoke at first, then the code carries it on */
+        for (let i = 0; i < 26; i++) { const an = Math.PI * (.95 + 1.1 * R(i + 70)), sp = .3 + .75 * Math.sqrt(R(i + 80)), tt = t - (H - 40 + 30 * R(i + 90)); if (tt <= 0) continue;
+          const uu = .8 + .2 * (1 - Math.exp(-tt / 40)), rx = (40 + 120 * uu * sp + .14 * tt) * z, ry = (40 + 95 * uu * sp + .08 * tt) * z, up = .2 * tt * z * (.6 + .8 * R(i + 120));
           const px = bx + Math.cos(an) * rx + tt * (.12 + .2 * R(i + 100)) * z, py = Math.min(by - 10 * z, cy + Math.sin(an) * ry - up);
-          const r = (34 + 30 * R(i + 110)) * z * (.5 + .7 * uu) * (1 + tt / 260), a = .4 * smooth(0, 45, tt) * (1 - smooth(140, 300, tt));
+          const r = (34 + 30 * R(i + 110)) * z * (1 + tt / 260), a = .26 * smooth(0, 45, tt) * (1 - smooth(120, 280, tt));
           blob(px, py, r, smk, a); blob(px + r * .45, py - r * .3, r * .7, smk, a * .7); blob(px - r * .4, py - r * .15, r * .6, smk, a * .6); } }
-      /* build 396 (owner: "Can we use explosion from level 1 for when the drone hits the ground?"): Level 1's painted fireball (WD_BOOM), laid on by adding light, each picture dissolving into the next */
-      if (typeof WD_BOOM === 'object' && WD_BOOM.im) { const M = WD_BOOM, ff = t / 60 * M.fps, f0 = Math.floor(ff), fr = ff - f0, k = BOOM_K * z, w = M.w * k, h = M.h * k;
-        const put = (f, al) => { if (f < 0 || f >= M.n || al <= .01) return; ctx.globalAlpha = al; ctx.drawImage(M.im, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th, M.tw, M.th, bx - M.ox * w, by + 6 * z - M.oy * h, w, h); };
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(f0, 1 - fr); put(f0 + 1, fr); ctx.globalAlpha = 1; ctx.restore(); } }
+      if (BI) { const M = BURST, N = M.n[b.q], ff = t / 60 * M.fps, f0 = Math.floor(ff), fr = ff - f0, w = M.tw * M.k * z, h = M.th * M.k * z;      /* the filmed burst, each picture dissolving into the next */
+        const gy = Math.ceil(N / M.cols) * M.th, put = (f, al, g) => { if (f < 0 || f >= N || al <= .01) return; ctx.globalAlpha = al; ctx.drawImage(BI, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th + (g ? gy : 0), M.tw, M.th, bx - M.ox * M.k * z, by + 6 * z - M.oy * M.k * z, w, h); };
+        put(f0, 1); put(f0 + 1, fr);      /* the smoke and earth, laid over */
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(f0, 1 - fr, 1); put(f0 + 1, fr, 1); ctx.restore(); ctx.globalAlpha = 1; } }      /* the fire and the flash: light, ADDED (its half of the sheet is light on black) */
     // his three lights, steady at the top of the picture while the drones are about; one flies up and goes out at each blast beside him
     const show = FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 400 && C2.x < FD_END + 150;
     if (show || FLD.rs) { const sx = i => VW / 2 + (i - 1) * 24, sy = 24;
