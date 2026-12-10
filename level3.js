@@ -920,8 +920,52 @@ const L3 = (() => {
     let lo = 1e9, hi = -1e9; for (const x of top) { lo = Math.min(lo, RT(x)); hi = Math.max(hi, RB(x)); }
     let g = c.createLinearGradient(0, lo, 0, hi); g.addColorStop(0, PD().road[0]); g.addColorStop(1, PD().road[1]); c.fillStyle = g;
     c.beginPath(); for (const x of top) c.lineTo(x, RT(x)); for (let i = top.length - 1; i >= 0; i--) c.lineTo(top[i], RB(top[i])); c.closePath(); c.fill();
+    if (RIDING()) { drawBelow(c); return; }
     g = c.createLinearGradient(0, hi - 18, 0, VH); g.addColorStop(0, PD().below); g.addColorStop(1, '#1d161b'); c.fillStyle = g;
     c.beginPath(); for (const x of top) c.lineTo(x, RB(x)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
+  }
+  // BELOW THE ROAD (build 409, owner: "the part below ... it's not clear what that is"; "We need to make that stuff below slope down. And we
+  // could put some stumps down there ... Or, just kind of a burned out land below that"): the hillside falls away from the road's lower
+  // edge toward the river: a steep bank of ash and burned soil, burned stumps standing on it, and below it the land dropping into the
+  // haze, the tops of burned trunks rising out of it, paler and hazier the further down they are (and slower, being further off).
+  // belowY(x): the road's lower edge at world x on the screen; bankY(x): the foot of the steep bank under it (for the lahar's spill).
+  const belowY = x => sy(x) + 12, bankY = x => belowY(x) + 44 + 26 * nD(x * .006 + 3) + 8 * nF(x * .04);
+  const BH = [150, 138, 136];      // the haze down in the valley
+  const stumpCache = {};
+  function trunkBit(k, kind, w, tone) {      // a trunk's top (kind 'top') or its foot cut off ragged (kind 'stump'), toned toward the haze; made once each
+    const key = k + kind + w + '|' + tone; if (stumpCache[key]) return stumpCache[key]; const T = pics().trunks; if (!T.complete || !T.naturalWidth) return null;
+    const [bx, by, bw, bh, , body] = TRUNKS[k], sc = w / body, dw = Math.ceil(bw * sc), part = kind === 'top' ? .55 : .1, src = bh * part, dh = Math.ceil(src * sc);
+    const o = document.createElement('canvas'); o.width = dw * 2; o.height = dh * 2; const q = o.getContext('2d'); q.scale(2, 2);
+    q.drawImage(T, bx, kind === 'top' ? by : by + bh - src, bw, src, 0, 0, dw, dh);
+    q.globalCompositeOperation = 'source-atop'; const dk = kind === 'top' ? .25 + .6 * tone : .35;
+    q.fillStyle = `rgba(${Math.round(40 + (BH[0] - 40) * tone)},${Math.round(32 + (BH[1] - 32) * tone)},${Math.round(32 + (BH[2] - 32) * tone)},${dk})`; q.fillRect(0, 0, dw, dh);
+    if (kind === 'stump') { q.globalCompositeOperation = 'destination-out'; const r = rngOuter(k * 31 + w); q.beginPath(); q.moveTo(-1, -1); q.lineTo(dw + 1, -1);      // broken off: a ragged top
+      for (let x = dw + 1; x >= -1; x -= Math.max(2, dw / 6)) q.lineTo(x, dh * (.12 + r() * .3)); q.closePath(); q.fill(); }
+    return (stumpCache[key] = { cv: o, w: dw, h: dh });
+  }
+  function drawBelow(c) {
+    const st = 8, xs = []; for (let x = -st; x <= VW + st; x += st) xs.push(x);
+    let g = c.createLinearGradient(0, GY - 40, 0, VH);      // the land falling away: darker just under the bank, paler into the haze below
+    g.addColorStop(0, '#5a4c47'); g.addColorStop(.35, `rgb(${BH[0] - 28},${BH[1] - 30},${BH[2] - 30})`); g.addColorStop(1, `rgb(${BH})`); c.fillStyle = g;
+    c.beginPath(); for (const x of xs) c.lineTo(x, belowY(x + cam)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
+    for (const [p, step, tone, seed] of [[.55, 90, .78, 7], [.72, 70, .55, 11], [.86, 60, .32, 17]]) {      // tops of burned trunks rising from below, far to near
+      const u = cam * p; for (let i = Math.floor((u - 60) / step); i <= Math.floor((u + VW + 60) / step); i++) {
+        const h = hsh(i * 3.1 + seed); if (h < .35) continue; const sx = i * step + hsh(i + seed) * step * .8 - u, wx = sx + cam;
+        const w = Math.round((6 + 10 * (1 - tone)) * (.7 + .6 * hsh(i * 7 + seed))), b = trunkBit(Math.floor(hsh(i + seed * 3) * TRUNKS.length), 'top', w, tone); if (!b) continue;
+        const ty = belowY(wx) + 18 + tone * 70 + hsh(i * 5 + seed) * 40;      // further off, the top sits lower
+        c.drawImage(b.cv, sx - b.w / 2, ty, b.w, b.h); } }
+    g = c.createLinearGradient(0, GY - 20, 0, VH); g.addColorStop(0, `rgba(${BH},0)`); g.addColorStop(1, `rgba(${BH},.55)`); c.fillStyle = g;      // haze over the far-down land
+    c.beginPath(); for (const x of xs) c.lineTo(x, bankY(x + cam)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
+    g = c.createLinearGradient(0, GY, 0, GY + 90); g.addColorStop(0, '#3e322e'); g.addColorStop(.6, '#5a4b45'); g.addColorStop(1, '#6e605a'); c.fillStyle = g;      // the steep bank of ash and burned soil
+    c.beginPath(); for (const x of xs) c.lineTo(x, belowY(x + cam) - 1); for (let j = xs.length - 1; j >= 0; j--) c.lineTo(xs[j], bankY(xs[j] + cam)); c.closePath(); c.fill();
+    for (const [d0, d1, al] of [[0, 7, .55], [7, 14, .32], [14, 22, .14]]) { c.fillStyle = `rgba(104,90,84,${al})`;      // its foot fades into the land below, in bands that follow it
+      c.beginPath(); for (const x of xs) c.lineTo(x, bankY(x + cam) + d0); for (let j = xs.length - 1; j >= 0; j--) c.lineTo(xs[j], bankY(xs[j] + cam) + d1); c.closePath(); c.fill(); }
+    for (const [p, step, tone, lo, hi, ws, seed] of [[.8, 85, .5, 30, 90, 9, 3], [1, 120, .15, 0, 0, 16, 5]]) {      // burned stumps: small ones down the slope below the bank, bigger ones on the bank itself
+      const u = cam * p; for (let i = Math.floor((u - 60) / step); i <= Math.floor((u + VW + 60) / step); i++) {
+        if (hsh(i * 2.3 + seed) < .45) continue; const sx = i * step + hsh(i + 23 + seed) * step * .7 - u, wx = sx + cam, w = Math.round(ws * (.7 + .7 * hsh(i * 9 + seed)));
+        const b = trunkBit(Math.floor(hsh(i + 61 + seed) * TRUNKS.length), 'stump', w, tone); if (!b) continue;
+        const fy = hi ? bankY(wx) + lo + hsh(i * 4 + seed) * (hi - lo) : belowY(wx) + 14 + hsh(i * 4 + 2) * (bankY(wx) - belowY(wx) - 14);
+        c.drawImage(b.cv, sx - b.w / 2, fy - b.h + 2, b.w, b.h); } }
   }
   const liftOf = part => { const y = R.camY + (R.lb || 0), s2 = 900 * (1 - Math.exp(-Math.max(0, y) / 900)); return s2 * (part === 'far' ? .05 : part === 'mid' ? .1 : 0); };      // the far land rises a little as he drops, to a limit (the long ride drops far); carried across the join (R.lb)      // as he drops, the far land rises a little against him
   function rideTouch(sx, sy) {
