@@ -274,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 352 · Dec 10 2026</div>
+  <div id="build">build 353 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3510,7 +3510,7 @@ function wakeEyes(then) {
           const PS = wakeEyes.ps || (wakeEyes.ps = document.createElement('canvas')); PS.width = PS.height = 10; const qs = PS.getContext('2d'); qs.clearRect(0, 0, 10, 10); qs.drawImage(EYEBOMB, 0, 0, 10, 10);
           const hot = 1 - ease(cl((vtm - 3.6) / 1.2)), z2 = z * (1 + .45 * hot); c.globalAlpha = bk * (.55 + .3 * hot); c.globalCompositeOperation = 'lighter'; c.drawImage(PS, cx - z2 / 2, cy - z2 / 2, z2, z2);      /* build 341 (art review: about 5 px on a phone, unseen): half as big again and brighter for the first second as the eyes open, settling back to the faint trace */
         }
-        { const wc = .3 * (1 - ease(cl((vtm - 3.3) / 1.5))); if (wc > .005) { c.globalAlpha = fadeIn * wc * 1.6; c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(255,196,150)'; c.fillRect(X0, Y0, BW, BH); c.globalCompositeOperation = 'source-over'; } }      /* build 341 (art review: "carry the fire into the face"): multiplied, so the dark stays his room's navy and only the lit skin warms: the dream's warmth still on him as his face comes up, cooling to nothing about 1.5 s after the eyes open */
+        { const wc = .17 * (1 - ease(cl((vtm - 3.3) / 2.6))); if (wc > .005) { c.globalAlpha = fadeIn * wc * 1.6; c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(255,196,150)'; c.fillRect(X0, Y0, BW, BH); c.globalCompositeOperation = 'source-over'; } }      /* build 341 (art review: "carry the fire into the face"): multiplied, so the dark stays his room's navy and only the lit skin warms: the dream's warmth still on him as his face comes up, cooling to nothing about 1.5 s after the eyes open */      /* build 353 (owner: "tone down the warm cast just a bit so there's not as much transition in few seconds"): a little over half as strong (.17, was .3) and cooling over 2.6 s (was 1.5) */
         for (const [ex, ey] of REFL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = REFL_S * k * sc;
           c.globalAlpha = ra * .6 * (1 - .85 * bk); c.globalCompositeOperation = 'screen';      // build 207: the window comes as the bomb goes
