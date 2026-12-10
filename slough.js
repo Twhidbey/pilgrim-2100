@@ -1067,7 +1067,7 @@ const SL = (() => {
     if (G.hint === 'cover') { F.hintT = F.hintT || G.t; if (G.t - F.hintT > 420) { clearHint('cover'); F.hintT = 0; } } else F.hintT = 0;
     // its whine: the one drone sound, by how near the nearest drone is
     if (typeof droneSound === 'function' && !drone) { const D = A && !A.done ? A : Pz; const near = D ? 1 - smooth(120, 1300, Math.hypot(D.x - C2.x, D.y + 100)) : 0;
-      droneSound(D && !(A && D === A && (A.fall || A.swing)) ? .02 + .13 * near + (D.ph === 'lock' || D.ph === 'dive' ? .08 : 0) : A && A.swing ? .03 : 0, D === A && A && A.swing ? .7 : D && D.ph === 'dive' ? 1.45 : D && D.ph === 'lock' ? 1.2 + .15 * clamp(D.t / 80) : 1 + (D && D.y > -120 ? .15 : 0)); }
+      droneSound(.5 * (D && !(A && D === A && (A.fall || A.swing)) ? .02 + .13 * near + (D.ph === 'lock' || D.ph === 'dive' ? .08 : 0) : A && A.swing ? .03 : 0),      /* build 335: half as loud (it was about 9 dB over Level 1's drone) */ D === A && A && A.swing ? .7 : D && D.ph === 'dive' ? 1.45 : D && D.ph === 'lock' ? 1.2 + .15 * clamp(D.t / 80) : 1 + (D && D.y > -120 ? .15 : 0)); }
     return F.lock || !!F.pose || !!F.rs;
   }
   // a drone bursting on the ground: soft earth and smoke, a crack and a thud (build 281)
@@ -1397,7 +1397,7 @@ const SL = (() => {
       else quadFly(D, tx, ty, { vmax: 7, kp: .045 });
       { const [sx, sy] = spoolAt(D, quadDir(D)); if (!D.tr) D.tr = trailNew(sx, sy, -8, -1, 6); trailTick(D.tr, sx, sy); }
       if (D.ph === 'leave' && D.t > 320) drone = null;
-      if (typeof droneSound === 'function') { const near = drone ? 1 - smooth(150, 1100, Math.abs(drone.x - C2.x)) : 0; droneSound(drone ? .025 + .11 * near : 0, 1 + Math.min(.25, Math.abs(D.vx || 0) * .03)); } }
+      if (typeof droneSound === 'function') { const near = drone ? 1 - smooth(150, 1100, Math.abs(drone.x - C2.x)) : 0; droneSound(.5 * (drone ? .025 + .11 * near : 0), 1 + Math.min(.25, Math.abs(D.vx || 0) * .03)); } }
     // --- Pliable ---
     if (pli) {
       if (pli.mode === 'follow') {
@@ -1520,11 +1520,12 @@ const SL = (() => {
     // --- sound: no rain here; a dark hum in the mist, a warm one in the gold, the burden's creak while he strains ---
     if (AC && G.t % 8 === 0) {
       const now = AC.currentTime;
-      rainG.gain.setTargetAtTime(0, now, .8); padG.gain.setTargetAtTime(.04, now, .8);
-      warmG.gain.setTargetAtTime(.05 * look.gold, now, .8); gloomG.gain.setTargetAtTime(.05 * look.mist + .04 * gloom, now, .8);
+      const hum = musOn() ? 0 : 1;      // build 335: the hum steps aside while the fields music plays, as in Level 1 (it was as loud as the music and two of its notes clashed with its D minor)
+      rainG.gain.setTargetAtTime(0, now, .8); padG.gain.setTargetAtTime(.04 * hum, now, .8);
+      warmG.gain.setTargetAtTime(.05 * look.gold * hum, now, .8); gloomG.gain.setTargetAtTime((.05 * look.mist + .04 * gloom) * hum, now, .8);
       MUFF.frequency.setTargetAtTime(20000, now, .3);
       creakG.gain.setTargetAtTime(ph === 'stuck' && want ? .03 : 0, now, .08); creakO.frequency.setTargetAtTime(48 + 14 * Math.sin(G.t / 13), now, .1);
-      if (look.gold > .6 && Math.random() < .03) sfx.chirp();
+      // build 335: no bird chirps (owner: no birds anywhere)
       if (typeof sfxLoop === 'function') sfxLoop('bog-bubbles', ['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help', 'drawn', 'ferry', 'hist'].includes(ph) ? .09 * (1 - .5 * (lift ? clamp(lift.t / 236) : 0)) : 0);      // build 491: slow bubbles under the mire
     }
   }
