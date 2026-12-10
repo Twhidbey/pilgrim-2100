@@ -1051,7 +1051,7 @@ const SL = (() => {
         else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -500, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
         else quadFly(A, hx + A.far, 10, { vmax: 17, kp: .12, kv: .2, amax: .9, down: 12, lean: 1.15, lift: .09 });
         { const [sx, sy] = spoolAt(A, ldir(A)); if (!A.tr) A.tr = trailNew(sx, sy, -8, 1, 6); if (A.over && !A.go) trailTick(A.tr); else trailTick(A.tr, sx, sy, .8); }      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
-        if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true, 2); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
+        if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true, 0); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { trailTick(o.tr); o.a -= .012; } F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
@@ -1117,7 +1117,7 @@ const SL = (() => {
   // THE FILMED GROUND BURSTS (build 405, owner: "something new", "starting with a point of light because the drone's small"): four drone strikes
   // filmed in ONE paid clip on a flat backdrop in this level's tones and cut out by their difference from it (sources/drone-burst/), one sheet each,
   // 8 pictures a second; each ends (fades) where it would have run into its neighbour in the clip, and the code smoke takes over from there.
-  const BURST = { n: [65, 39, 26, 23], fps: 8, tw: 208, th: 304, cols: 11, ox: 104, oy: 290, k: 3, im: [] };      // k: world units a sheet pixel (the big one about 1.8 of his height across)
+  const BURST = { n: [58, 58, 58, 58], fps: 8, tw: 189, th: 364, cols: 11, ox: 94.8, oy: 348, k: 3, im: [] };      /* build 408: the second clip (owner: "making sure that there's space between all of them ... the fourth and the second as inspiration"): four smaller strikes kept apart, each plays its whole length (cut-burst2.py) */      // k: world units a sheet pixel (the big one about 1.8 of his height across)
   function burstLoad() { if (BURST.asked) return; BURST.asked = true; for (let q = 0; q < 4; q++) { const im = new Image(); im.onload = () => { BURST.im[q] = im; }; im.src = 'assets/l2-burst-' + q + '.webp?v=' + PACK_V; } }
   function blast(x, miss, q) { burstLoad(); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); if (typeof farCrack === 'function') { farCrack(); setTimeout(() => farCrack(true), 60); } }
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
@@ -1171,7 +1171,7 @@ const SL = (() => {
       const blob = (x, y, r, col, a) => { if (a <= .005 || r <= .5) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(col, a)); g.addColorStop(.55, css(col, a * .55)); g.addColorStop(1, css(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); };
       blob(bx, by + 2 * z, (70 + 40 * smooth(0, 20, t)) * z, tone(.05), .55 * (1 - smooth(200, 300, t)));      // the scorched patch (flattened by its own small height)
       if (t < 5) { ctx.fillStyle = css(LIGHT, .22 * (1 - t / 5)); ctx.fillRect(0, 0, VW, VH); }
-      const BI = BURST.im[b.q], H = BI ? BURST.n[b.q] / BURST.fps * 60 - 45 : 0, hand = BI && BURST.n[b.q] < 60;      /* build 405: the filmed burst, and where the code smoke takes over from it */
+      const BI = BURST.im[b.q], H = BI ? BURST.n[b.q] / BURST.fps * 60 - 45 : 0, hand = BI && BURST.n[b.q] < 40;      /* build 405: the filmed burst, and where the code smoke takes over from it */
       if (!BI) { if (t < 12) blob(bx, by - 20 * z, (60 + 160 * (t / 12)) * z, LIGHT, .9 * (1 - t / 12));
         { const rr = 300 * (1 - Math.exp(-t / 16)) * z, a = .55 * smooth(0, 4, t) * (1 - smooth(40, 150, t));
           if (a > .01) { ctx.save(); ctx.translate(bx, by - 8 * z); ctx.scale(1, .16); blob(0, 0, rr + 20 * z, mix(tone(.45), [110, 95, 75], .25), a); ctx.restore(); } }
