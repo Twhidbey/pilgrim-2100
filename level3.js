@@ -681,9 +681,12 @@ const L3 = (() => {
     clipTo('mount', 0, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; play(); hint('l3', 'Hold to ride. Let go to slow down.'); });
   }
   function puff(x, y, n, big) { for (let i = 0; i < n; i++) R.puffs.push({ x: x + (Math.random() - .5) * 40 * big, y: y - Math.random() * 10, r: (8 + Math.random() * 14) * big, vx: (Math.random() - .3) * .6, vy: -.15 - Math.random() * .3, a: .5, t: 0 }); }
+  // build 376 (owner: "i think we should remove spills and have some other element here"): no falls. In the loose ash his front wheel
+  // sinks and he stalls: a boot down, he gets off and walks the bicycle back to the stones (time only); the spill clip is not used
   function spill(i) {
-    R.spilled[i] = 1; R.mode = 'spill'; G.state = 'wait'; clearHint('l3');
-    clipTo('spill', 0, 95, () => { fadeFrom(); R.clip = null; R.mode = 'back'; R.pf = 52; R.backTo = P.x - 120; });
+    R.spilled[i] = 1; R.mode = 'brake'; G.state = 'wait'; clearHint('l3'); R.v = 0; fadeFrom();
+    puff(P.x + 40, sy(P.x + 40) + R.lineY, 6, .9); hiss(420, .7, .05, .8, 'lowpass');
+    clipTo('mount', 95, 64, () => wait(25, () => { fadeFrom(); clipTo('mount', 64, 24, () => { fadeFrom(); R.clip = null; R.mode = 'back'; R.pf = 52; R.backTo = P.x - 120; }); }));
   }
   const NEXT_STRETCH = { d1: 'd2', d2: 'down' }, RIDING = () => place === 'down' || place === 'd1' || place === 'd2';
   function hairpin(nx) {
@@ -714,14 +717,15 @@ const L3 = (() => {
         q.y = q.u <= 1 ? road - 175 * (1 - u) * (1 - u * .15) - hop : road + (q.u - 1) * 120; q.k = .35 + .65 * u; q.a += .05 + .2 * u;
         if (q.u >= 1 && !q.bounced) { q.bounced = 1; puff(q.x, road + 2, 4, .7); sweep(70, 34, .45, .06, false); }
         if (q.u >= 1.35) q.st = 'done';
-        if (q.u > .9 && q.u < 1.15 && Math.abs(P.x + 10 - q.x) < 46 && R.mode === 'ride') rockHit(q); }
+        if (!q.hit && q.u > .85 && q.u < 1.2 && q.x - P.x > -10 && q.x - P.x < 150 && R.mode === 'ride') rockHit(q); }
     }
   }
-  function rockHit(q) {
-    q.st = 'done'; RK.lives--; RK.lost = { t: 0 }; R.mode = 'spill'; G.state = 'wait'; clearHint('l3'); R.v *= .5;
-    clipTo('spill', 0, 95, () => { fadeFrom(); R.clip = null;
+  function rockHit(q) {      // build 376: no fall: a near miss: he brakes hard and stops with a boot down as the stone rolls across just ahead; a light goes out
+    q.hit = 1; RK.lives--; RK.lost = { t: 0 }; R.mode = 'brake'; G.state = 'wait'; clearHint('l3'); R.v = 0; fadeFrom();
+    hiss(2600, .9, .05, .45); hiss(700, .6, .04, .5, 'lowpass');      // the tyres skid on grit
+    clipTo('mount', 95, 64, () => wait(30, () => {
       if (RK.lives <= 0) { R.mode = 'out'; veil(() => restartAtMile(), 900, 500); return; }
-      R.mode = 'brake'; clipTo('mount', 24, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; R.v = 0; play(); }); });
+      clipTo('mount', 64, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; R.v = 0; play(); }); }));
   }
   // a jump from the menu straight onto the ride (owner, Dec 10: "can we make links for bike ride in jump to menu"): on the bicycle at a
   // stretch's milepost, as if he had come back to it, the car way remembered as taken
