@@ -928,6 +928,7 @@ function laneFence(cam) {      // build 160: the fence along the lane, its own f
             for (let bx = xa + 9 + j * 5; bx < xe2 - 6; bx += 19) { const by = ya + 1.4 * (1 - Math.pow(2 * (bx - xa) / (xe2 - xa) - 1, 2)); c.moveTo(bx, by); c.lineTo(bx + 1.2, by - 1.8); }      /* each barb one small slanted tick standing off the strand, never through it (little X's read as crosses: owner's rule) */ } }
         c.stroke();
       }
+      { const px = x0 + CHAIN.post * 150 * k; if (px > -40 && px < VW + 40) drawChain(c, px + 6 * k, base - h + 8 * k, k, col.map(v => v * .55)); else CHAINR = null; }      /* build 399: the loose chain (drawChain) */
     } }
 }
 // THE DRONE (build 51; owner: "they pass a quadcopter scout drone humming"): a small quadcopter hanging in the air over the road past the
@@ -1663,7 +1664,7 @@ function drawRow(cam) {
     const B = rowPic(it.key), M = rowMeta(it.key), x = it.x - cam * p, w = M.w * k, h = M.h * k, y = L.base + 3 - h; if (!B || x > VW + 20 || x + w < -20) continue;
     const wm = warm((x + w / 2) / VW), dark = css(mix(layerCol(.9)[0], layerCol(.9)[1], wm));
     c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
-    M.wins.forEach((v, i) => { const wx = v[0] * k - 2, wy = y + v[1] * k - 2, ww = v[2] * k + 4, wh = v[3] * k + 4; if (it.lit[i]) room(c, wx, wy, ww, wh, lerp(.8, .45, wm), dark, it.x * .37 + i * 5, it.tv === i ? 11 : v[1] > M.h - 200 ? 7 + (it.st + i) % 3 : it.st, i && M.wins[i][1] === M.wins[0][1] ? 1 : 0);      /* build 31: a window on the shop floor shows a shop */ else { c.fillStyle = dark; c.fillRect(wx, wy, ww, wh); } });
+    M.wins.forEach((v, i) => { const wx = v[0] * k - 2, wy = y + v[1] * k - 2, ww = v[2] * k + 4, wh = v[3] * k + 4; if (it.lit[i]) { room(c, wx, wy, ww, wh, lerp(.8, .45, wm), dark, it.x * .37 + i * 5, it.tv === i ? 11 : v[1] > M.h - 200 ? 7 + (it.st + i) % 3 : it.st, i && M.wins[i][1] === M.wins[0][1] ? 1 : 0); if (it.cur && it.cur[i] != null) curtain(c, wx, wy, ww, wh, G.t - it.cur[i], wm); }      /* build 31: a window on the shop floor shows a shop */ else { c.fillStyle = dark; c.fillRect(wx, wy, ww, wh); } });
     c.drawImage(B.cool, 0, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, 0, y, w, h); c.globalAlpha = 1; }
     const o = it.open || 0, e = o * o * (3 - 2 * o);
     if (e > 0) {                             // the door stands open: lamplight where the painted door was
@@ -1723,6 +1724,47 @@ function drawWatchers(cam) {
 // 2 a half-curtain across the lower part, 3 small diamond leaded panes, 4 wooden shutters half closed, 5 a short
 // frilled cloth across the top and a jug on the sill, 6 plain cross bars and a candle on the sill.
 const WIN_STYLES = 7;
+// TOUCHABLES (owner, build 399: "more low token usage items ... things that are touchable in the different levels ... lights, or
+// maybe things you can pick up, or little reactions"; chose a curtain drawn in a lit upstairs window and a loose chain on the port fence).
+// A lit upstairs window, touched: someone unseen draws the curtains. Two panels close from the sides over about a second, lamplight
+// glowing through the cloth, a thin bright line left where they meet; the room behind goes dim. It stays drawn.
+function curtain(c, x, y, w, h, t, wm) {
+  const u = Math.min(1, t / 55), e = u * u * (3 - 2 * u), half = w / 2 * e, warmC = mix(PAL.win, [60, 34, 16], .45);
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.fillStyle = `rgba(10,8,6,${.35 * e})`; c.fillRect(x, y, w, h);      // the room dims as the cloth comes across
+  for (const side of [0, 1]) {
+    const x0 = side ? x + w - half : x; if (half < .5) continue;
+    c.fillStyle = css(warmC, .88); c.fillRect(x0, y, half, h);
+    const g = c.createLinearGradient(x0, 0, x0 + half, 0), n = 9;      // soft, uneven folds: a shade that rises and falls across the cloth
+    for (let j = 0; j <= n; j++) { const f = j / n, sh = .5 + .5 * Math.sin(f * (5.2 + side) * Math.PI + side * 1.7 + Math.sin(f * 7.1) * .8); g.addColorStop(f, `rgba(28,14,4,${.04 + .17 * sh * sh})`); }
+    c.fillStyle = g; c.fillRect(x0, y, half, h);
+  }
+  { const gl = c.createRadialGradient(x + w / 2, y + h * .45, 0, x + w / 2, y + h * .45, Math.max(w, h) * .6); gl.addColorStop(0, css(PAL.light, .22 * e)); gl.addColorStop(1, css(PAL.light, 0)); c.fillStyle = gl; c.fillRect(x, y, w, h); }      // the lamp behind, glowing through
+  if (e > .9) { c.fillStyle = css(PAL.light, .35 * (e - .9) * 10); c.fillRect(x + w / 2 - .6, y, 1.2, h); }      // the gap where they meet
+  c.restore();
+}
+function curtainSound() { hiss(1600, .8, .011, .9, 'bandpass'); for (let i = 0; i < 4; i++) sweep(3400 + i * 140, 3300 + i * 140, .05, .0025, true, .05 + i * .14); }
+// A loose length of chain hangs from a post of the port's lane fence. Touched, it swings (a damped pendulum, never scripted) and clinks
+// against the post each time it comes back to it, softer each time, and settles in a few seconds.
+const CHAIN = { th: .03, w: 0, lt: -1, post: 7 }; let CHAINR = null;
+function chainClink(v) { const f = 2700 + Math.random() * 700; sweep(f, f * .997, .3, .009 * v, true); sweep(f * 2.21, f * 2.2, .12, .004 * v, true, .004); hiss(6500, 2, .005 * v, .03); }
+function chainTick() {
+  if (CHAIN.lt === G.t) return; const n = CHAIN.lt < 0 ? 1 : Math.max(0, Math.min(4, G.t - CHAIN.lt)); CHAIN.lt = G.t;
+  for (let s = 0; s < n; s++) { const prev = CHAIN.th; CHAIN.w += -.008 * Math.sin(CHAIN.th) - .009 * CHAIN.w; CHAIN.th += CHAIN.w;
+    if (prev > 0 && CHAIN.th <= 0 && CHAIN.w < -.004) chainClink(Math.min(1, -CHAIN.w * 14)); }
+}
+function drawChain(c, hx, hy, k, col) {
+  chainTick(); const L = 36 * k, N = 10, bend = -CHAIN.w * 7; let px = hx, py = hy;
+  c.save(); c.strokeStyle = css(col, .9); c.lineWidth = Math.max(.9, 1.1 * k);
+  for (let j = 0; j < N; j++) { const f = (j + .5) / N, a = CHAIN.th + bend * f, qx = hx + Math.sin(a) * L * f, qy = hy + Math.cos(a) * L * f;
+    c.beginPath(); if (j % 2) { c.moveTo(qx - Math.sin(a) * 2.6 * k, qy - Math.cos(a) * 2.6 * k); c.lineTo(qx + Math.sin(a) * 2.6 * k, qy + Math.cos(a) * 2.6 * k); }
+    else c.ellipse(qx, qy, 1.9 * k, 3.2 * k, -a, 0, Math.PI * 2); c.stroke(); px = qx; py = qy; }
+  c.restore(); CHAINR = { x: hx, y: hy, h: L };
+}
+function chainTouch(sx, sy) {
+  if (!CHAINR || Math.abs(sx - CHAINR.x) > 28 || sy < CHAINR.y - 14 || sy > CHAINR.y + CHAINR.h + 18) return false;
+  CHAIN.w += sx < CHAINR.x ? .055 : -.055; return true;
+}
 function room(c, x, y, w, h, a, dark, v, st = 0, side = 0) {
   const r = n => { const t = Math.sin(v * 127.1 + n * 311.7) * 43758.5453; return t - Math.floor(t); };
   const fx = x + w * (.3 + .4 * r(1)), fy = y + h * (.5 + .3 * r(2)), br = a * (.75 + .25 * r(3)), g = c.createRadialGradient(fx, fy, 0, fx, fy, Math.max(w, h) * (.9 + .3 * r(4)));

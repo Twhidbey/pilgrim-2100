@@ -278,7 +278,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 398 · Dec 10 2026</div>
+  <div id="build">build 399 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2040,7 +2040,8 @@ function pulseLight() { if (G.flare < .35) { G.flare = Math.max(G.flare, .7); li
 let TVR = null;      // where the shop window's TV was last drawn (screen units), for a touch
 function touchAt(sx, sy) {
   const cam = G.cam, wx = sx + cam, lp = lightPos();
-  if (TVR && sx > TVR.x - 12 && sx < TVR.x + TVR.w + 12 && sy > TVR.y - 12 && sy < TVR.y + TVR.h + 12) { tvNews(); touched(); return true; }      // build 46: the news on the TV
+  if (TVR && sx > TVR.x - 12 && sx < TVR.x + TVR.w + 12 && sy > TVR.y - 12 && sy < TVR.y + TVR.h + 12) { tvNews(); touched(); return true; }
+  if (typeof chainTouch === 'function' && chainTouch(sx, sy)) { touched(); return true; }      // build 399: the loose chain on the port fence      // build 46: the news on the TV
   if (Math.hypot(sx - lp.x, sy - lp.y) < 80) { pulseLight(); return true; }      // build 92: a wider target for a finger (was 58)
   for (const l of LAMPS) if (!l.lit && wx > l.x - 30 && wx < l.x + 100 && sy > GY - 400 && sy < GY + 14) { lightLamp(l); return true; }
   for (const fl of FLOCKS) if (!fl.away && Math.abs(sx - (fl.x - cam * fl.par)) < 52 && Math.abs(sy - fl.y + 6) < 46) { scatter(fl); touched(); return true; }
@@ -2064,7 +2065,10 @@ function touchExtra(sx, sy, wx) {
   for (const it of ROW) {
     const M = rowMeta(it.key), w = M.w * k, x = it.x - G.cam * p, y = L.base + 3 - M.h * k; if (x > sx || x + w < sx) continue;
     for (let i = 0; i < M.wins.length; i++) {
-      if (it.lit[i]) continue; const v = M.wins[i], wx0 = it.flip ? x + w - (v[0] + v[2]) * k : x + v[0] * k, wy0 = y + v[1] * k;
+      const v = M.wins[i], wx0 = it.flip ? x + w - (v[0] + v[2]) * k : x + v[0] * k, wy0 = y + v[1] * k;
+      if (it.lit[i]) {      // build 399: a lit upstairs window (not a shop's, not the TV's) has its curtains drawn by someone unseen
+        if (typeof curtain === 'function' && it.tv !== i && v[1] < M.h - 200 && !(it.cur && it.cur[i] != null) && sx > wx0 - 10 && sx < wx0 + v[2] * k + 10 && sy > wy0 - 10 && sy < wy0 + v[3] * k + 10) { (it.cur = it.cur || {})[i] = G.t; curtainSound(); touched(); return true; }
+        continue; }
       if (sx > wx0 - 10 && sx < wx0 + v[2] * k + 10 && sy > wy0 - 10 && sy < wy0 + v[3] * k + 10) { it.lit[i] = 1; sfx.window(); free(wx0 + v[2] * k / 2 + G.cam, wy0 + 10); touched(); return true; }
     }
   }
@@ -4002,7 +4006,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=46"></script>
+<script src="level1.js?v=47"></script>
 <script src="slough.js?v=115"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
