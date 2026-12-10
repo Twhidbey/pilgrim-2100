@@ -1266,7 +1266,10 @@ const SL = (() => {
     if ((ph === 'fall' || ph === 'pli') && C2.fallT < 340) {
       C2.fallT++; const top = smooth(0, 40, C2.fallT), topP = smooth(4, 44, C2.fallT);
       C2.sink = C_SINK * sunk(C2.fallT); C2.y = lerp(C2.fy ?? bankY(FALL_X) + 4, C2.sink, top);
-      C2.x = lerp(FALL_X, WADE0, smooth(6, 210, C2.fallT));
+      // build 347 (owner: "his descent/fall into water can be made smooth as it's essentially an animation from run to when he starts swimming"):
+      // he carries his running speed into the water and it dies away there (was: a dead stop, then a slow glide), his run going on, slowing
+      // with him, until the swim takes over under the splash
+      { const D = WADE0 - FALL_X, v0 = PR_META.vpx * CHR_K * .4 * 1.4, nx = FALL_X + D * (1 - Math.exp(-C2.fallT * v0 / D)); if (C2.fallT < 46) C2.ra = (C2.ra || 0) + Math.max(0, nx - C2.x) / (PR_META.vpx * CHR_K) * 1.6; C2.x = Math.max(C2.x, nx); }
       if (pli && (pli.mode !== 'climb' || pli.wal)) { pli.sink = PLI_SINK * sunk(C2.fallT - 4); pli.sy = lerp(pli.fy ?? bankY(pli.wx ?? pli.x) + 4, pli.sink, topP); if (pli.mode !== 'climb') pli.y = pli.sy; }
       // THEY WALLOW (build 119; the book, {29}: "they wallowed for a time"; owner: "can we [have] some flailing from both?
       // the in water action seems a little stale"): from the fall on, Christian heaves in his wading loop and Pliable in
@@ -2419,7 +2422,7 @@ const SL = (() => {
     const inWater = C2.y > 2 && ph !== 'look' && ph !== 'onway' && ph !== 'on' && ph !== 'drawn' && ph !== 'ferry' && ph !== 'hist';
     const WS = wkSet(); let walkIm = WS[((Math.floor(C2.anim) % WS.length) + WS.length) % WS.length], walkM = wkMeta();
     if (NEWP() && C2.sp != null) { walkIm = PST[Math.min(PST_END, Math.floor(C2.sp))]; walkM = PST_META; }
-    if ((C2.run || C2.frun) && PR.ready && ph === 'plain') { walkIm = PR[Math.floor(C2.ra || 0) % PR.length]; walkM = PR_META; }      // build 276: running from the last drone
+    if (PR.ready && (((C2.run || C2.frun) && ph === 'plain') || (ph === 'fall' && C2.fallT < 46))) { walkIm = PR[Math.floor(C2.ra || 0) % PR.length]; walkM = PR_META; }      // build 347: still running as he plunges in      // build 276: running from the last drone
     if (ph === 'plain' && FLD && FLD.pose && DROPP.ready && UPP.ready) { const P0 = FLD.pose;      // build 276: flat on the ground under a drone, and up again
       if (P0.k === 'up') figure(n, 'chr0', UPP[Math.min(UPP.length - 1, Math.floor(P0.t / 5))], UP_META, C2.x + UP_DX * CHR_K, C2.y, 1, fig, false, alpha * C2.alpha);
       else { const k = P0.k === 'down' ? 1 : smooth(0, (DROP_META.frames - 1) * 5, P0.t);
@@ -2434,8 +2437,10 @@ const SL = (() => {
     const wk = ph === 'fall' ? smooth(36, 46, C2.fallT) : smooth(36, 40, C2.y); let wa = 1;      // build 119: he flounders from the fall on
     // build 76: in the water he is the 2100 pilgrim swimming (SWIM), or lifting his arm to Help (REACHN), cut at the water line;
     // drawn about his own middle, so he faces either way without jumping
-    if (NEWR() && inWater && wk > 0 && ['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) {
-      if (wk < .5) { figure(n, 'chr0', walkIm, walkM, C2.x, C2.y, C2.face, fig, true, alpha * C2.alpha); return; }
+    if (NEWR() && inWater && (wk > 0 || (ph === 'fall' && PR.ready)) && ['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) {      // build 347: the whole fall drawn here, cut at the water
+      if (wk < .5) { const lean = ph === 'fall' ? .95 * smooth(12, 44, C2.fallT) : 0;      // build 347: he pitches forward into the water as he sinks, so the swim takes over from a dive, not from standing
+        if (lean > .001) { n.save(); n.beginPath(); n.rect(-1e5, -1e5, 2e5, 1e5); { const bh = 55 * smooth(.4, .8, lean / .95); if (bh > .5) n.rect(C2.x - C2.face * 20 - (C2.face > 0 ? 200 : 0), -bh, 200, bh); } n.clip('evenodd'); n.translate(C2.x, 0); n.rotate(lean * C2.face); n.translate(-C2.x, 0);      /* about the water line where he is; his kicking boot, just over the water behind him, is under the splash */ figure(n, 'chr0', walkIm, walkM, C2.x, C2.y, C2.face, fig, false, alpha * C2.alpha); n.restore(); }
+        else figure(n, 'chr0', walkIm, walkM, C2.x, C2.y, C2.face, fig, true, alpha * C2.alpha); return; }
       let im = SWIM[C2.tr ? Math.round(C2.trF) : ((Math.floor(C2.sw || 0) % SWIM.length) + SWIM.length) % SWIM.length], fc = C2.face;
       if (ph === 'help' && C2.rf != null) { im = REACHN[Math.min(REACHN.length - 1, Math.floor(C2.rf))]; fc = MIR; }
       FIG_DIP = 0; FIG_S = 1 / RG; figure(n, 'swim', im, META.res, C2.x - fc * PIL_DX, 1, fc, fig, true, alpha * C2.alpha); FIG_S = 1; return;
