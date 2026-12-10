@@ -170,7 +170,7 @@ const outX = () => DOOR1 + 90;      // where they go out through the gateway
 // sentry's hip, never fired; and once he is over, "He's going to die anyway." Recorded together (sources/voice/takes-scene6.json).
 const SN_OUT = [[PG, 'I need to get out.'], [SN, 'Nobody gets out. There\'s nothing out there but mud and drones.']];
 const SN_LIGHT = [[PG, 'There\'s a light out there.'], [SN, 'There\'s no light. Go home.']], SN_STAY = [[PG, 'I can\'t stay here.'], [SN, 'Everybody stays. Go home.']], SN_HOME = [[SN, 'Go home.']];
-const SN_DOWN = [[SN, 'Get down.']], SN_DOWN2 = [[SN, '...Get down.']];
+const SN_DOWN = [[SN, 'Stop.']], SN_DOWN2 = [[SN, 'Stop, or I\'ll shoot.']];      /* build 402 (owner: "the way he said it isn't quite right ... He's going to say, stop. And he's going to keep going and he's going to say, stop or I'll shoot."): were "Get down." and "...Get down." (kept in sources/voice/sentry-get-down*.mp3) */
 const SENTRY_STOP = [[SN, 'Third attack tonight.'], [SN, 'That\'s far enough.']];      /* build 351 (owner: "maybe third attack tonight would be appropriate"; "needs to be follow by three beat pause"): was "Third one tonight."; said alone, then three beats, then the rest (sentryStop) */      // build 172 (owner: "how about no gate too just more heaped garbage"): "The gate's shut." cut from the take (assets/voice/3be1c29a.mp3, the first 1.15 s of 37c84a2e.mp3)
 const GUARD_ASK = [[PG, 'Let us through. Please.']], GUARD_ASK1 = [[PG, 'Let me through. Please.']];
 const GUARD_YES = [[YM, 'It\'s me. Open up.'], [SN, '...You? Out here?'], [YM, 'We\'re leaving.'], [SN, 'Go on, then. I never saw you.']];
@@ -248,9 +248,9 @@ function climbTick() {
     if (C.ft >= FALL[2]) { C.i = FALL[1]; C.dy = 0; }
   } else { C.dy = 0; C.i = Math.min(N - 1, C.i + .2); }      // at the videos' own pace (12 pictures a second)
   /* the order (owner, Dec 8 2026: "the last lines aren't timed right. he starts to go over wall. then guard tells him to stop, then guard raising rifle ... then pilgrim ignores and goes over, then 'he's a dead man'"): he is a second into the climb when the sentry says "Get down."; only then the rifle comes up (it takes about four seconds to level); "...Get down." with the rifle on him as he gains the top; he stands, looks up, climbs down the far side; and once he is GONE, a beat, "He's a dead man.", and the rifle comes down */
-  if (!C.dn1 && C.i > 12) { C.dn1 = true; caption(SN_DOWN); }
-  if (!C.aim && C.i > 30) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }
-  if (!C.dn2 && C.i > 86) { C.dn2 = true; caption(SN_DOWN2); }
+  if (!C.dn1 && C.i > 2) { C.dn1 = true; caption(SN_DOWN); }      /* build 402 (owner: "move the first stop to right as he starts to climb"): "Stop." as his first step goes up (was a second in); the carbine starts up just after it (picture 16, was 30); "Stop, or I'll shoot." (1.8 s) from picture 70, about 5.8 s in, so it is said before he gains the top at about picture 100 and before his prayer (102) */
+  if (!C.aim && C.i > 16) { C.aim = true; G.sentryAim = { t: 0, face: -1 }; }
+  if (!C.dn2 && C.i > 70) { C.dn2 = true; caption(SN_DOWN2); }
   if (!C.pr && C.i > 102) { C.pr = true; caption(PRAYER); }      /* build 334: his whispered prayer (3.9 s), once "...Get down." has been said, while he stands on the crest looking up (pictures about 100 to 158) */      /* he does not fire */      // he raises his rifle and keeps it on him as he climbs
   /* ("He's a dead man." is said once he is gone: below, where the climb ends) */      // down on the far side: he lowers it
   // build 168 (owner: "when he gets off make that transition smooth please"): the climb's last pictures (from 184) lose the top of his head
