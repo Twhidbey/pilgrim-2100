@@ -57,7 +57,7 @@ const L3 = (() => {
   // ---------- pictures ----------
   const img = src => { const i = new Image(); i.src = src + '?v=' + PACK_V; return i; };
   let PIC = null;
-  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), stranger: img('assets/l3-stranger.webp'), bicycle: img('assets/l3-bicycle.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp'), trunks: img('assets/l3-trunks.webp') }; return PIC; }
+  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), truckBody: img('assets/l3-truck-body.webp'), truckWheel: img('assets/l3-truck-wheel.webp'), stranger: img('assets/l3-stranger.webp'), bicycle: img('assets/l3-bicycle.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp'), trunks: img('assets/l3-trunks.webp') }; return PIC; }
   const TRUCK = { w: 900, foot: 346, wheels: [[200, 262], [751, 262]], r: 86, len: 5.2 * M }, STR_META = { ax: 80, ground: 516 }, STR_K = 1.86 * M / 520;
   // ---------- the scenery: the look still (sources/level3/look.html), painted once into three sliding layers per place ----------
   function rngL(seed) { return rng(seed); }
@@ -209,8 +209,36 @@ const L3 = (() => {
     q.fillStyle = gg; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0);
     return TC = o;
   }
+  // the car's springs and its wheels (owner, Dec 10: "What about an animation of car driving?", "maybe get animation for wheels?"): the body
+  // (assets/l3-truck-body.webp, the painting with each wheel taken out below its arch, sources/level3/car/cut-wheels.py) rides on springs
+  // over the two wheels: it squats as it pulls away, dips its nose as it brakes and settles with a small bounce, and rocks over the track
+  // (rougher on the ash track to Paradise); ONE painted wheel (l3-truck-wheel.webp) turns under each arch by the distance it rolls, so the
+  // arch and the wheel well stay still. Ash puffs off the back tyre while it moves. Until the two pictures are in, the old whole picture.
+  const TP = {};
+  function tintPart(key, y0) {
+    const im = pics()[key]; if (!im || !im.complete || !im.naturalWidth) return null; if (TP[key]) return TP[key];
+    const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d'), H0 = 347;
+    q.drawImage(im, 0, 0); q.globalCompositeOperation = 'multiply';
+    const gg = q.createLinearGradient(0, -y0, 0, H0 - y0); gg.addColorStop(0, '#c2abb0'); gg.addColorStop(.35, '#a28c92'); gg.addColorStop(.7, '#86727a'); gg.addColorStop(1, '#5e4f55');
+    q.fillStyle = gg; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0);
+    return TP[key] = o;
+  }
+  const SUS = { y: 0, vy: 0, p: 0, vp: 0, lv: 0 }, carPuffs = [];
+  const roadBump = x => Math.sin(x * .021) * .6 + Math.sin(x * .053 + 1.3) * .35 + Math.sin(x * .117 + .4) * .2;
+  function carSprings() {
+    const rough = place === 'south' ? 1.6 : .35, M0 = TRUCK.len / TRUCK.w, rx = car.x + TRUCK.wheels[0][0] * M0, fx = car.x + TRUCK.wheels[1][0] * M0;
+    const yr = roadBump(rx) * rough, yf = roadBump(fx) * rough, acc = car.v - SUS.lv; SUS.lv = car.v;
+    const pt = clamp(-acc * .45, -.028, .028) + (yf - yr) / ((fx - rx) || 1) * .8;      // + : nose down (face right); pulling away lifts it, braking dips it
+    SUS.vp += (pt - SUS.p) * .12; SUS.vp *= .8; SUS.p += SUS.vp;
+    SUS.vy += ((yr + yf) / 2 - SUS.y) * .15; SUS.vy *= .78; SUS.y += SUS.vy;
+    if (car.v > .5 && car.on && !car.sink && Math.random() < (place === 'south' ? .55 : .18)) { const bx = car.face > 0 ? rx - 30 : car.x + TRUCK.len - TRUCK.wheels[0][0] * M0 + 30, big = place === 'south' ? 1 : .6;
+      carPuffs.push({ x: bx, y: -4 - Math.random() * 6, r: (6 + Math.random() * 8) * big, vx: -car.face * (.3 + Math.random() * .4), vy: -.12 - Math.random() * .25, a: (place === 'south' ? .42 : .2), t: 0 }); }
+    for (const q of carPuffs) { q.x += q.vx; q.y += q.vy; q.r += .3; q.t++; } while (carPuffs.length && (carPuffs[0].t > 100 || carPuffs.length > 40)) carPuffs.shift();
+  }
   function drawCar(c, sx) {
+    for (const q of carPuffs) { const a = q.a * Math.max(0, 1 - q.t / 100), px = q.x - cam, py = GY + q.y, g = c.createRadialGradient(px, py, 0, px, py, q.r); g.addColorStop(0, `rgba(176,160,160,${a})`); g.addColorStop(1, 'rgba(176,160,160,0)'); c.fillStyle = g; c.fillRect(px - q.r, py - q.r, q.r * 2, q.r * 2); }
     const o = truckCanvas(); if (!o || !car.on || car.a <= 0) return;
+    const bodyP = tintPart('truckBody', 0), wheelP = tintPart('truckWheel', TRUCK.wheels[0][1] - 84);
     const k = TRUCK.len / TRUCK.w, w = o.width * k, h = o.height * k, y = GY + 4 - TRUCK.foot * k;
     if (sx + w < -40 || sx > VW + 40) return;
     c.save(); c.globalAlpha = car.a;
@@ -219,6 +247,12 @@ const L3 = (() => {
     c.fillStyle = `rgba(20,14,18,${.5 * (1 - sk)})`; c.beginPath(); c.ellipse(sx + w * .5, GY + 4, w * .52, 3.5, 0, 0, 7); c.fill();
     if (sk > 0) { const px = sx + (car.face > 0 ? TRUCK.wheels[0][0] * k : w - TRUCK.wheels[0][0] * k), py = GY + 4; c.translate(px, py + sk * h * 1.15); c.rotate(car.face * .11 * (1 - Math.pow(1 - Math.min(1, sk * 1.6), 2))); c.translate(-px, -py); }
     c.translate(sx + w / 2, 0); c.scale(car.face, 1); c.translate(-w / 2, y);
+    if (bodyP && wheelP) {
+      const WR = 84;
+      for (const [wx, wy] of TRUCK.wheels) { c.save(); c.translate(wx * k, wy * k); c.rotate(car.spin * car.face); c.drawImage(wheelP, -WR * k, -WR * k, WR * 2 * k, WR * 2 * k); c.restore(); }
+      c.save(); c.translate(w / 2, TRUCK.wheels[0][1] * k); c.rotate(SUS.p); c.translate(-w / 2, -TRUCK.wheels[0][1] * k + SUS.y); c.drawImage(bodyP, 0, 0, w, h); c.restore();
+      c.restore(); return;
+    }
     c.drawImage(o, 0, 0, w, h);
     for (const [wx, wy] of TRUCK.wheels) {      // the wheels: the same picture turned about each hub, inside the tyre's circle
       c.save(); c.beginPath(); c.arc(wx * k, wy * k, (TRUCK.r + 2) * k, 0, 7); c.clip();
@@ -810,7 +844,7 @@ const L3 = (() => {
         if (car.sink >= 1) { car.on = false; car.leave = null; car.far = { s: 0, a: 0, wait: FAR_WAIT }; } }      // build 342: out again on the far road 30 s later
       if (ph === 'drive' || ph === 'arrive') { const left = DROP_X - car.x; if (left > 300) car.v = Math.min(car.v + .03, 3.6); else car.v = Math.max(0, Math.min(car.v, Math.sqrt(Math.max(0, left)) * .2)); if (left < 1) { car.x = DROP_X; car.v = 0;
           if (ph === 'arrive') { ph = 'drop'; setPlaceKeep(car.x - 50); P.face = 1; wait(30, () => talk(L3_WORDS.drop, () => { ph = 'leave'; G.state = 'wait'; car.v = .4; car.goAway = true; wait(80, () => { ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }); })); } } }
-      car.x += car.v; car.spin += car.v / (TRUCK.r * TRUCK.len / TRUCK.w);
+      car.x += car.v; car.spin += car.v / (TRUCK.r * TRUCK.len / TRUCK.w); carSprings();
     }
     if (car.far) { const F = car.far;      // build 336, 342: the car small and far off, up the valley
       if (F.wait > 0) F.wait = P.x > PH_ROAD - 820 ? 0 : F.wait - 1; else {      /* 30 s, or sooner once he nears Phillip, so it is out before Phillip is */ const p = farAt(F.s); F.s += .13 * (1 - .5 * F.s / FAR_TOT) * (.4 + .6 * Math.min(1, p.bend * .15)); F.a = Math.min(1, F.a + .02);
