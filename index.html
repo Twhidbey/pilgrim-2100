@@ -274,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 366 · Dec 10 2026</div>
+  <div id="build">build 367 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3216,7 +3216,7 @@ function drawDream(c, u, fire) {
 // the cloud rising, the camera tilting up after it (sources/dream/blast.mp4, 10 s). Silent. The code-drawn dream stays as the fallback.
 const EYEBOMB = new Image(); EYEBOMB.src = 'assets/eye-bomb.webp?v=207';      // build 207: the bomb reflected in his eyes (wakeEyes)
 const DREAMVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/dream.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=362';      /* build 362 (owner: "i'd like a tad more brightness around the mushroom", "put it in game"; the art director: the brownest sky was the far corners): the cooling now grows with distance from the cloud (STRENGTH .36 by it, FAR .65 at the corners, which come out a neutral dark grey) and the sky and dust round the cloud are lifted up to 18% (GLOW .18); build 358 (owner, of the art review's point 7: "maybe do something in between these two"): once the fireball rises the sky goes half way from brown-orange to a dark cool grey, the fire keeping its colour (sources/dream/cool-sky.py, STRENGTH=.36 ONLY_SKY=1); the fireball's detail and the leaning towers untouched (owner: "leave 2 and 3 alone") */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
-const EYEVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=340';      /* build 340: the art director's waking face, cut by sources/eyes/cut-fable.py */      /* build 231: the creases between his brows steadied (sources/eyes/cut-street.py) */      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
+const EYEVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=366';      /* build 340: the art director's waking face, cut by sources/eyes/cut-fable.py */      /* build 231: the creases between his brows steadied (sources/eyes/cut-street.py) */      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
 // Build 37 (owner: "animation of eyes opening didn't work", on the iPhone): Safari may not load or play a video that is not in the
 // page, and plays one only after a touch. So both videos are put in the page (hidden, 1 px), and started and stopped once from the
 // touch that begins Level 1 (primeVids, called by start()); if the eyes still do not play, two stills cross-fade instead (EYESTILL:
@@ -3380,6 +3380,13 @@ const VERSE_BAKE = { key: '', m: null };
 // darkened as a curved tube's are, a faint sheen on the glass, a slow soft bright band rolling down it and a breath of flicker. The fixed
 // part is baked ONCE for the picture's size (CRT_BAKE) and laid with one call a frame; the band and flicker are two cheap fills.
 const CRT_BAKE = { key: '', m: null };
+// build 367: the return key of an old keyboard, made in code: a short low knock and a little click on the effects rule
+function keyReturn() {
+  if (!AC || muted || !NOISE || !SFXG) return; try {
+    const t = AC.currentTime + .01, hit = (at, dur, f, q, v) => { const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .002); g.gain.exponentialRampToValueAtTime(.0005, at + dur); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(at, Math.random()); r.stop(at + dur + .02); };
+    hit(t, .09, 380, 1.2, .5); hit(t, .03, 2600, 2, .22); hit(t + .075, .05, 520, 1.4, .18);      // the key going down (a low knock and its click), then coming back up
+  } catch (e) {}
+}
 function crtScreen(c, X0, Y0, BW, BH, t, a) {
   const key = Math.round(BW) + 'x' + Math.round(BH);
   if (CRT_BAKE.key !== key) { const m = mk(Math.round(BW), Math.round(BH)), g = m.getContext('2d'), w = m.width, h = m.height, st = Math.max(2, Math.round(h / 240));
@@ -3423,7 +3430,7 @@ function wakeEyes(then) {
   // build 53 (owner: "slow down video just a bit and don't fade quite so much ... keep as much as you can while clipping out secondary rings"):
   // the second ring is painted out of the video itself (sources/dream/no-ring.py), so it plays nearly to its end, at RATE of its speed
   // build 293 (owner: "i think we start with black and typing should be slower (at least half as fast) and then about halfway thru typing verse the scene starts to reveal and by the time it's finished fading in the verse is done. then two beats and 'boom!'"): the dream begins BLACK with the cursor; the verse types at TYPE ms a letter (76, was 38) from TYPE0; the city fades in from the middle of the typing (REVEAL0) to its last letter (TYPE1); two heartbeats later (BEAT each) the flash. VH, the calm's length, follows from that.
-  const TYPE = 76, TYPE0 = 800, TYPE1 = TYPE0 + (VERSE[0].length + 1 + VERSE[1].length) * TYPE,      /* build 294: the reference is typed too, as the last line */ REVEAL0 = (TYPE0 + TYPE1) / 2, BEAT = 1070;
+  const TYPE = 76, TYPE0 = 800, TYPE1 = TYPE0 + (VERSE[0].length + 1 + VERSE[1].length) * TYPE, RET = TYPE1 + 1000, CLR = RET + 260,      /* build 367 (owner: "the verse is typed out, then click return, like running a command line. verse disappears and then boom"): a second after the last letter the return key is struck (RET): the cursor drops to a new line; a moment later the screen clears (CLR) and the cursor blinks alone at the top until the flash */      /* build 294: the reference is typed too, as the last line */ REVEAL0 = (TYPE0 + TYPE1) / 2, BEAT = 1070;
   const LID = 650, RATE0 = .85, VH = Math.round(TYPE1 + 2 * BEAT - 1080 / RATE0), VW0 = 6.4, VW1 = 7.6, RATE = RATE0, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + LID : FL + 6700;      /* build 266 (owner: "can you make transition between bomb and face more quick and smooth - like he's waking from dream"): LID 650 (was 850), his sleeping face comes up THROUGH the dimming glow (D.black -350, no dark between), and his clip starts 1 s in (EYE0) so his eyes open about 1.7 s sooner */      /* build 193 (owner: "can we do fade to face a little faster"): LID, the white turning to the glow through shut eyelids, was 1300 */
   if (dv) { try { dv.pause(); dv.currentTime = 0; } catch (e) {} } let dvOn = false;
   // build 254 (owner: "too many wrinkles - too old looking"): the weathered face (sources/eyes/weathered.mp4, cut-weathered.py): 9.25 s, asleep to 2.2 s, the brows drawing together, the eyes open 2.8 to 3.2 s, ONE quick blink 5.58 to 5.92 s, the stare to the end
@@ -3431,7 +3438,7 @@ function wakeEyes(then) {
   // build 21: his eyes are a real video (assets/eyes-open.mp4, 7.5 s: asleep in bed to 2 s, waking 2.5 to 4.5 s, a blink near 6 s, awake); D.inn..D.hold span it
   // build 51 (owner: "open eyes a little quicker but then stare a little longer"): the clip (sources/eyes/eyes-cut-b51.txt) is 2 s asleep, the eyes
   // opening in 1 s (that part 1.5 times its own speed), then the stare, its last 2.4 s played back and forth; the stare now holds about 5 s
-  const EYE0 = 1, D = { black: -350, inn: 900, shut: 800,      /* build 193: black was 400, inn (his face coming up) 1200 */ open: 1000, hold: 4200 - EYE0 * 1000, out: 2000 };      /* build 340: hold 4200 (was 5100): the new clip is 8 s, so the dissolve ends on its last frame; his stare rests about 1.25 s after the blink */      /* build 158 (owner: "a slight pause before fade to opening scene"); build 159: hold 5100 with the shorter clip: his stare rests about 1.5 s after the blink before the dissolve */      // build 116: out 2000, a dissolve into the street      // build 61: the push into the window (build 57) is gone: out 1500 again
+  const EYE0 = 1, D = { black: -350, inn: 900, shut: 800,      /* build 193: black was 400, inn (his face coming up) 1200 */ open: 1000, hold: 9600 - EYE0 * 1000, out: 2000 };      /* build 367 (owner: "a slightly longer view of face"): hold 9600 (was 4200): his face stays until both lines are said and a breath after; the clip's stare runs on to 13.4 s (sources/eyes/cut-fable.py) */      /* build 340: hold 4200 (was 5100): the new clip is 8 s, so the dissolve ends on its last frame; his stare rests about 1.25 s after the blink */      /* build 158 (owner: "a slight pause before fade to opening scene"); build 159: hold 5100 with the shorter clip: his stare rests about 1.5 s after the blink before the dissolve */      // build 116: out 2000, a dissolve into the street      // build 61: the push into the window (build 57) is gone: out 1500 again
   // build 57: where the window's reflection sits in each iris (the existing catchlight, up and left of the pupil; in the 960 x 540 clip the
   // pupils hold at (247, 383) and (675, 383) once open), its size, and how far the push goes in (the window then fills the picture)
   // build 98 (the night look, sources/eyes/look-night.py): the pupils hold at (265, 358) and (688, 357); the painted catchlights just up and left
@@ -3459,7 +3466,7 @@ function wakeEyes(then) {
   // 3.5 s (bookFade) while the drone, in the same key, rises over 4.5 s; the first heartbeat at 2.8 s; the sound starts when the dream's own
   // clock does (once its video is ready: SND was made at the touch, so a late video put the flash's silence and the blast out of step)
   document.body.classList.add('dreaming');      /* build 341 */
-  G.dreaming = true; G.bookHold = true; G.bookFading = false; let BX = 0, BY = 0, SND = null, faded = false, nb = TYPE1 + 100 - 2 * BEAT, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
+  G.dreaming = true; G.bookHold = true; G.bookFading = false; let BX = 0, BY = 0, retDone = false, woke2 = false, SND = null, faded = false, nb = TYPE1 + 100 - 2 * BEAT, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const bookFade = () => { const v = musV.book; G.bookFading = true;
     if (AC && v && v.g) { const n = AC.currentTime; v.g.gain.cancelScheduledValues(n); v.g.gain.setValueAtTime(v.g.gain.value, n); v.g.gain.linearRampToValueAtTime(0, n + 3.5);
       if (v.lp) { v.lp.frequency.cancelScheduledValues(n); v.lp.frequency.setValueAtTime(v.lp.frequency.value, n); v.lp.frequency.exponentialRampToValueAtTime(400, n + 3.5); } }
@@ -3516,7 +3523,9 @@ function wakeEyes(then) {
       const black = t < 1200 ? 1 - t / 1200 : k > 6100 ? cl((k - 6100) / 600) : 0;
       if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(X0, Y0, BW, BH); }
     }
-    if (!woke && t > T[1] + 3200 - EYE0 * 1000) { woke = true; say(...WAKE); }      // build 156 (owner: "'Again' should be slightly earlier, maybe a second more of pause then 'the same dream'"): half a second sooner, as his eyes finish opening; the recording's pause made a second longer      // build 58 (owner: "should be played as he stares with open eyes (starts right after eyes are open)")
+    if (dv && !retDone && t > RET) { retDone = true; keyReturn(); }      // build 367: the return key's sound
+    if (!woke && t > T[1] + 3200 - EYE0 * 1000) { woke = true; say(...WAKE); }
+    if (!woke2 && t > T[1] + 6950 - EYE0 * 1000) { woke2 = true; say(...WAKE2); }      /* build 367 (owner: "his opening words while we see his face", chose "Move first two over face"): "I've wasted enough time. What should I do?" over his stare, after "...Again. The same dream."; "Who should I go to?" is left for the street */      // build 156 (owner: "'Again' should be slightly earlier, maybe a second more of pause then 'the same dream'"): half a second sooner, as his eyes finish opening; the recording's pause made a second longer      // build 58 (owner: "should be played as he stares with open eyes (starts right after eyes are open)")
     if (t > T[1] && vid) {
       if (!vidOn) { vidOn = true; vid.dataset.live = 1; try { if (vid.currentTime < EYE0 - .1) vid.currentTime = EYE0; } catch (e) {} const pr = vid.play(); if (pr && pr.catch) pr.catch(() => { still = true; }); }
       if (!still && t > T[1] + 900 && (vid.readyState < 2 || vid.currentTime < EYE0 + .05)) still = true;      // build 37: it will not play here: the stills instead
@@ -3565,12 +3574,13 @@ function wakeEyes(then) {
       const bm = VERSE_BAKE.m, fl2 = .94 + .06 * Math.sin(performance.now() / 23) * Math.sin(performance.now() / 310); let k = verseK, cur = null;
       c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - cw * wide / 2, yy = y1 + i * lh, n1 = Math.min(ln.length, Math.ceil(k));
-        if (n1 > 0) { const sw = Math.min(bm.width, pad + n1 * cw + (n1 === ln.length ? pad : 0)), sy = Math.floor(pad + i * lh), sh = Math.ceil(fs * 1.1);      /* a line's own band of the bake: from just above its tall letters to under its tails (lines are 1.12 fs apart, so bands never share a row) */
+        if (n1 > 0 && t < CLR) { const sw = Math.min(bm.width, pad + n1 * cw + (n1 === ln.length ? pad : 0)), sy = Math.floor(pad + i * lh), sh = Math.ceil(fs * 1.1);      /* a line's own band of the bake: from just above its tall letters to under its tails (lines are 1.12 fs apart, so bands never share a row) */
           for (const [blur, al] of [[fs * .9, .5], [fs * .22, .95]]) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = blur; c.globalAlpha = al * verseA * fl2 * (i === lines.length - 1 ? .7 : 1); c.drawImage(bm, 0, sy, sw, sh, x0 - pad, yy - fs * .8 + (sy - pad - i * lh), sw, sh); }
           c.shadowBlur = 0; c.globalAlpha = 1; if (k < ln.length) { c.fillStyle = `rgba(255,255,255,${.45 * verseA})`; c.fillText(ln[n1 - 1], x0 + cw * (n1 - 1), yy); } }
         if (k >= 0 || i === 0) cur = [x0 + cw * Math.max(0, n1), yy];      /* before the first letter the cursor waits at the line's start */
         k -= ln.length + 1; });
-      if (cur && ((k < 0 && verseK >= 0) || performance.now() % 900 < 520)) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = fs * .5; c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA * fl2})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .74, cw * .84, fs * .86); }
+      { const xs = X0 + BW / 2 - cw * wide / 2; if (t >= CLR) cur = [xs, y1]; else if (t >= RET) cur = [xs, y1 + lines.length * lh]; }      // build 367: after the return, on the new line; once the screen has cleared, at the top
+      if (cur && ((t < RET && k < 0 && verseK >= 0) || performance.now() % 900 < 520)) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = fs * .5; c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA * fl2})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .74, cw * .84, fs * .86); }
       c.restore(); }
     if (t > T[5]) { const a = ease(cl((t - T[5]) / 700)); if (a > 0) { const ex = X0 + BW * .5, ey = Y0 + BH * .47, g = c.createRadialGradient(ex, ey, 0, ex, ey, Math.max(BW, BH) * .6); g.addColorStop(0, `rgba(24,30,43,${a * a})`); g.addColorStop(.35, `rgba(24,30,43,${Math.min(1, a * 1.4)})`); g.addColorStop(1, `rgba(24,30,43,${Math.min(1, a * 1.6)})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
       ec.style.opacity = 1 - ease(cl((t - T[5] - 700) / (D.out - 700))); }      /* build 341 (art review: "giant eyes hang over the shopfronts"): the face sinks into its own navy over .7 s, the eyes last, then the street comes up out of that dark over the rest (was a plain 2 s crossfade) */
@@ -3943,7 +3953,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=43"></script>
+<script src="level1.js?v=44"></script>
 <script src="slough.js?v=110"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
