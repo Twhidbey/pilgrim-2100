@@ -42,7 +42,7 @@ const L3 = (() => {
   const M = 80;      // world units to a metre (the traveler, 1.8 m, is about 145 tall)
   // ---------- the two places, each its own road ----------
   // road: the road east (Scenes 1, 2, 7, and the end after the ride); south: off the road under the mountain (3, 4, 5)
-  const PLACE = { road: { len: 4600 }, south: { len: 4400 }, down: { len: 6400 } };      // down (build 292): the ride down the mountain's flank, painted as south
+  const PLACE = { road: { len: 4600 }, south: { len: 4400 }, down: { len: 6400 }, d1: { len: 8000 }, d2: { len: 8000 } };      // d1, d2 (Dec 10): the switchbacks above, before the old ride's last stretch      // down (build 292): the ride down the mountain's flank, painted as south
   const CAR_STOP = 1180, MEET = 985, ST_X = 1095, KEEP_X = 2050, PH_ROAD = 3250, PH_STOP = 3110, END_X = 4380;      // on the road east
   const DRIVE_FROM = 150, DROP_X = 1420, HEAVY_X = 2000, WRONG_X = 2800, WALL_X = 3700, DOOR_X = 3800, DOOR_STOP = 3620, PH_SOUTH = 3470, BACK_X = 2700;      // south
   const L = { n: 3, key: 'l3', name: 'The mountain', on: false };
@@ -188,15 +188,17 @@ const L3 = (() => {
     mistBand(GY - 26, 34, .34);
     return cv;
   }
+  const PRE = {};      // a stretch's layers baked ahead, one a frame, before he reaches it
+  function warmPlace(p) { const b = PRE[p] || (PRE[p] = {}); for (const part of ['far', 'mid', 'near']) if (!b[part]) { b[part] = paintDown(part, VW + (PLACE[p].len - VW) * depthOf(p, part) + 4, p); return; } }
   function bakePlace(p) {
     if (bakes[p]) return bakes[p];
     const len = PLACE[p].len, close = p !== 'road', b = {};
-    for (const part of ['far', 'mid', 'near']) b[part] = p === 'road' ? paint(part, VW + (len - VW) * depthOf(p, part) + 4, close) : paintDown(part, VW + (len - VW) * depthOf(p, part) + 4, p);      // down: the ride's own (build 293); south: the same burned hillside, walked UP to Paradise (phase 2)
+    for (const part of ['far', 'mid', 'near']) b[part] = (PRE[p] && PRE[p][part]) || (p === 'road' ? paint(part, VW + (len - VW) * depthOf(p, part) + 4, close) : paintDown(part, VW + (len - VW) * depthOf(p, part) + 4, p));      // down: the ride's own (build 293); south: the same burned hillside, walked UP to Paradise (phase 2)
     // the road's verge: tufts of dry grass along its far edge, one strip that repeats
     const tv = document.createElement('canvas'); tv.width = 1920; tv.height = 30; const q = tv.getContext('2d'), r = rngL(31);
     for (let i = 0; i < 300; i++) { const x = r() * 1920, h = 3 + r() * 9; q.strokeStyle = close ? `rgba(70,56,60,${.3 + r() * .4})` : `rgba(52,38,44,${.4 + r() * .4})`; q.lineWidth = 1.2; q.beginPath(); q.moveTo(x, 29); q.lineTo(x + (r() - .5) * 3, 29 - h); q.stroke(); }
     b.verge = tv;
-    return bakes[p] = b;
+    delete PRE[p]; return bakes[p] = b;
   }
   // ---------- the off-roader: tinted to the dusk once, its two wheels turned by the distance it rolls ----------
   let TC = null;
@@ -435,8 +437,15 @@ const L3 = (() => {
   const PD = () => PAL_B;
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const ramp = (hs, t) => { const k = clamp(t) * (hs.length - 1), i = Math.min(hs.length - 2, Math.floor(k)), f = k - i, a = hexRgb(hs[i]), b = hexRgb(hs[i + 1]); return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',')})`; };
+  // THE RIDE'S STRETCHES (owner, Dec 10: "bike ride needs to be about 10 times longer - can use repeatability game setup", the escape
+  // from a glacier outburst down Paradise road, then "sounds great, let's go"): the ride runs through several places, one leg of the
+  // switchbacks each, joined at a hairpin by a short dissolve. Each is painted by paintDown with its own look: whether the mountain
+  // stands behind (only on the first: after that it is behind the hillside, its plume still rising over everything), whether the far
+  // light shows ahead (only on the last), whether Paradise's meadow begins it (only the first), and its own seed so no two look alike.
+  const LOOK = { d1: { mt: 1, light: 0, meadow: 1, seed: 0 }, d2: { mt: 0, light: 0, meadow: 0, seed: 401 }, down: { mt: 0, light: 1, meadow: 0, seed: 0 }, south: {} };
+  const rngOuter = rngL;
   function paintDown(part, W, mode = 'down') {
-    const up = mode === 'south';      // the walk UP to Paradise: the mountain ahead on the right, close and high; the meadow and the shelter at the END
+    const up = mode === 'south', S = LOOK[mode] || {}, rngL = sd => rngOuter(sd + (S.seed || 0));      // the walk UP to Paradise: the mountain ahead on the right, close and high; the meadow and the shelter at the END
     const H = VH, cv = document.createElement('canvas'); cv.width = Math.ceil(W * BAKE_K); cv.height = Math.ceil(H * BAKE_K);
     const c = cv.getContext('2d'); c.scale(BAKE_K, BAKE_K); const HOR = H * .70;
     function soft(fn, k) { const o = document.createElement('canvas'); o.width = Math.ceil(W / k); o.height = Math.ceil(H / k); const q = o.getContext('2d'); q.scale(1 / k, 1 / k); fn(q); c.save(); c.imageSmoothingQuality = 'high'; c.drawImage(o, 0, 0, W, H); c.restore(); }
@@ -459,12 +468,13 @@ const L3 = (() => {
     if (part === 'far') {
       g = c.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, '#2f2733'); g.addColorStop(.3, '#5a4552'); g.addColorStop(.62, '#a07479'); g.addColorStop(.86, '#cf9b88'); g.addColorStop(1, '#dcae93');
       c.fillStyle = g; c.fillRect(0, 0, W, H);
-      const LX = up ? -9999 : W - 150, LY = H * .30;      // walking up toward the mountain the far light is hidden behind it      // the far light, low over the foothills ahead: off the screen at the start, in view near the end
+      const LX = up || S.light === 0 ? -9999 : W - 150, LY = H * .30;      // walking up toward the mountain the far light is hidden behind it      // the far light, low over the foothills ahead: off the screen at the start, in view near the end
       g = c.createRadialGradient(LX, LY, 0, LX, LY, 300); g.addColorStop(0, 'rgba(255,246,232,.8)'); g.addColorStop(.12, 'rgba(250,228,205,.38)'); g.addColorStop(.45, 'rgba(235,190,160,.13)'); g.addColorStop(1, 'rgba(235,190,160,0)'); c.fillStyle = g; c.fillRect(0, 0, W, HOR + 2);
       soft(q => { const r = rngL(13);
         for (let i = 0; i < 16 * W / 960; i++) { const x = r() * W * 1.2 - 60, y = 20 + r() * 90, rx = 110 + r() * 180, ry = 10 + r() * 14; q.fillStyle = `rgba(52,40,50,${.12 + r() * .16})`; q.beginPath(); q.ellipse(x, y, rx, ry, 0, 0, 7); q.fill(); }
         for (let i = 0; i < 10 * W / 960; i++) { const x = r() * W, y = 150 + r() * 70, rx = 80 + r() * 120, ry = 5 + r() * 6; q.fillStyle = `rgba(214,160,140,${.10 + r() * .12})`; q.beginPath(); q.ellipse(x, y, rx, ry, 0, 0, 7); q.fill(); } }, 6);
       // the mountain, seen from below its south side: the same traced outline as the road east's, much larger, its summit high at the left
+      if (S.mt !== 0) {
       const PTS = [[-60, 125], [200, 118], [290, 95], [330, 82], [372, 66], [395, 46], [420, 34], [445, 25], [455, 22], [470, 24], [500, 40], [530, 55], [560, 74], [590, 87], [620, 92], [640, 92], [660, 100], [700, 105], [740, 108], [830, 114], [1000, 122]];
       const MX = up ? W - 230 : 300, KX = up ? 3.3 : 2.3, Y0 = up ? H * .03 : H * .12, KY = up ? 3.1 : 2.25;      // up: at Paradise it towers over the shelter      // broad and massive, as Rainier is: its height not stretched
       const mt = x => { const px = (x - MX) / KX + 455; let i = 0; while (i < PTS.length - 2 && PTS[i + 1][0] < px) i++; const [xa, ya] = PTS[i], [xb, yb] = PTS[i + 1], t = clamp((px - xa) / (xb - xa)), u = (1 - Math.cos(t * Math.PI)) / 2;
@@ -479,12 +489,13 @@ const L3 = (() => {
       soft(q => { const r = rngL(5), CX = MX + 12 * KX, CY = Y0 + 14 * KY;      // the steam off the broken top, bending away left with the wind
         for (let i = 0; i < 140; i++) { const t = Math.pow(r(), .8), x = CX - Math.pow(Math.max(0, t - .3), 1.6) * 700 + (r() - .5) * 14 * t, y = CY - Math.min(t, .5) * 120 - Math.max(0, t - .5) * 20, rad = (12 + t * 70) * (.6 + r() * .7);
           q.fillStyle = `rgba(${196 + t * 8},${178 + t * 6},${180 + t * 4},${(.14 - t * .1) * (.6 + r() * .8)})`; q.beginPath(); q.ellipse(x + (r() - .5) * rad, y + (r() - .5) * rad * .5, rad * 1.2, rad * .8, 0, 0, 7); q.fill(); } }, 5);
+      }
       if (PD().sky) { c.save(); c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${PD().sky})`; c.fillRect(0, 0, W, H); c.restore(); }      // B: the rose taken out of the sky
       return cv;
     }
     if (part === 'mid') {      // across the valley (the owner's topographic map: the Nisqually's channel, the Tatoosh peaks over it): a steep wall
       // of burned forest close behind the road, jagged peaks on its crest; open at the valley's head so the mountain shows; the river at its foot
-      const open = x => sstep(260, 760, x), jag = x => Math.pow(Math.abs(nF(x * .05 + 3) - .5) * 2, 1.4) * 26 + (nE(x * .2) - .5) * 4;
+      const open = S.mt === 0 ? () => 1 : x => sstep(260, 760, x), jag = x => Math.pow(Math.abs(nF(x * .05 + 3) - .5) * 2, 1.4) * 26 + (nE(x * .2) - .5) * 4;
       const peaks = x => { let h = 0; for (const [px, ph, pw] of [[900, 48, 55], [1330, 52, 50]]) h = Math.max(h, ph * Math.max(0, 1 - Math.abs(x - px) / pw) * (.8 + .2 * nF(x * .3))); return h; };
       const C1 = x => H * .62 + (H * .35 + (nD(x * .003 + 41) - .5) * 40 - jag(x) - peaks(x) + H * .16 * sstep(W - 420, W - 60, x) - H * .62) * open(x);      // lower again where the valley opens toward Longmire      // the far side's crest (the Tatoosh side)
       const C2 = x => H * .64 + (H * .47 + (nE(x * .004 + 7) - .5) * 34 - jag(x + 300) * .5 - H * .64) * sstep(180, 600, x);      // a nearer spur, lower and darker
@@ -525,10 +536,10 @@ const L3 = (() => {
     // near: our side of the valley falling away below the road; the tops of burned trees rise from below it; at the start Paradise's
     // high meadow, grey with ash and nearly bare
     const F3 = x => H * .715 + (1 - sstep(0, W * .2, x)) * -H * .05 - 10 * nE(x * .003 + 5) - 4 * nF(x * .02);
-    const forest = x => up ? 1 - sstep(W * .7, W * .9, x) : sstep(W * .08, W * .3, x);
+    const forest = x => up ? 1 - sstep(W * .7, W * .9, x) : S.meadow === 0 ? 1 : sstep(W * .08, W * .3, x);
     g = c.createLinearGradient(0, H * .65, 0, H); g.addColorStop(0, '#6f5b61'); g.addColorStop(1, '#4a3c42'); fill(F3, g);
     if (up) { g = c.createLinearGradient(W * .75, 0, W, 0); g.addColorStop(0, 'rgba(160,144,146,0)'); g.addColorStop(1, 'rgba(160,144,146,.55)'); c.fillStyle = g; c.fillRect(W * .75, H * .6, W * .25, H * .4); }
-    else { g = c.createLinearGradient(0, 0, W * .25, 0); g.addColorStop(0, 'rgba(160,144,146,.55)'); g.addColorStop(1, 'rgba(160,144,146,0)'); c.fillStyle = g; c.fillRect(0, H * .6, W * .25, H * .4); }      // the meadow's ash
+    else if (S.meadow !== 0) { g = c.createLinearGradient(0, 0, W * .25, 0); g.addColorStop(0, 'rgba(160,144,146,.55)'); g.addColorStop(1, 'rgba(160,144,146,0)'); c.fillStyle = g; c.fillRect(0, H * .6, W * .25, H * .4); }      // the meadow's ash
     snags(x => F3(x) + 30, 650 * W / 960, 60, 1.8, '#3a2d33', 641, x => .03 + .9 * forest(x) * Math.pow(nD(x * .012 + 2), 2.2) * 1.6);      // clumps and gaps, not a comb
     snags(x => F3(x) + 50, 260 * W / 960, 90, 2.6, '#30252a', 642, x => .02 + .6 * forest(x) * nE(x * .008 + 4));
     // THE HILLSIDE ABOVE THE ROAD (owner, Dec 9, with a photograph of a burned slope above a road: "we are mostly seeing burnt out trees
@@ -537,10 +548,10 @@ const L3 = (() => {
     // of the top of the picture, open and stumped low down, tall bare trunks higher up, hazier the further up the slope; a few dips in
     // it show the valley, the mountain and, near the end, the far light. At the start (Paradise's meadow) it is not there yet.
     {
-      const DIPS = up ? [[520, H * .2, 400], [1120, H * .22, 380]] : [[720, H * .22, 460], [1520, H * .2, 420], [2440, H * .3, 480]];      // each a saddle: round-bottomed, closing again soon      // [x on this layer, lowest point, half width]
+      const DIPS = up ? [[520, H * .2, 400], [1120, H * .22, 380]] : mode === 'down' ? [[720, H * .22, 460], [1520, H * .2, 420], [2440, H * .3, 480]] : (() => { const q = rngL(77), o = []; for (let x = 500 + q() * 300; x < W - 300; x += 650 + q() * 650) o.push([x, H * (.19 + q() * .1), 380 + q() * 120]); return o; })();      // each a saddle: round-bottomed, closing again soon      // [x on this layer, lowest point, half width]
       // the ridge stays calm, just above the top of the picture; each gap is broad, level along its floor, with gentle shoulders
       const start = sstep(330, 620, 0), T = x => { const crest = -50 + 12 * nD(x * .0018 + 17); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / w, e = u >= 1 ? 0 : (1 + Math.cos(u * Math.PI)) / 2; y = Math.max(y, crest + (lo - crest) * e); }
-        const meadow = up ? sstep(W - 1150, W - 520, x) : 1 - sstep(260, 520, x); y = y + (H * .66 - y) * meadow; return y + (nE(x * .02 + 3) - .5) * 10 * (y > 0 ? 1 : 0); };
+        const meadow = up ? sstep(W - 1150, W - 520, x) : S.meadow === 0 ? 0 : 1 - sstep(260, 520, x); y = y + (H * .66 - y) * meadow; return y + (nE(x * .02 + 3) - .5) * 10 * (y > 0 ? 1 : 0); };
       g = c.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, PD().ground[0]); g.addColorStop(.55, PD().ground[1]); g.addColorStop(1, PD().ground[2]); fill(T, g);      // pale warm ash, lightest high up toward the ridge's glow
       const r = rngL(951), trunks = [], LOW = GY - 72;      // trunks stand from high up the slope down to just above the road
       for (let i = 0; i < 1100 * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10), ry = y0 + Math.pow(r(), .8) * (LOW - y0);
@@ -615,7 +626,10 @@ const L3 = (() => {
   const FORKS = [{ x: 1700, len: 950, ash: 640 }, { x: 3700, len: 950, ash: 600, last: 1 }], PUSH_X = 5350, RIDE_END = 6150, RIDE_FROM = 260;
   const ROUGH = [[700, 1050], ...FORKS.map(F => [F.x, F.x + F.len]), [2950, 3250], [4700, 5000]];
   const STONES = (() => { const r = rngL(907), out = []; for (const [a, b] of ROUGH) for (let x = a + 10; x < b; x += 16 + r() * 30) out.push([x, 1.6 + r() * 3.2, 4 + r() * 6, r()]); return out; })();
-  const rough = x => ROUGH.some(([a, b]) => x > a && x < b);
+  // each stretch its own runs of the old road's stones
+  const ROUGH_OF = { down: ROUGH, d1: [[900, 1200], [2600, 2950], [4300, 4600], [6100, 6450]], d2: [[700, 1000], [2200, 2600], [3900, 4200], [5600, 5900], [7000, 7300]] };
+  const STONES_OF = { down: STONES }; for (const k of ['d1', 'd2']) { const r = rngL(k === 'd1' ? 911 : 913), out = []; for (const [a, b] of ROUGH_OF[k]) for (let x = a + 10; x < b; x += 16 + r() * 30) out.push([x, 1.6 + r() * 3.2, 4 + r() * 6, r()]); STONES_OF[k] = out; }
+  const rough = x => (ROUGH_OF[place] || []).some(([a, b]) => x > a && x < b);
   // the road falls (owner, Dec 9: "road should be slightly steeper ... imagine the road from paradise to longmire"): steep pitches
   // and gentler runs, a world drop of about 470 over the ride, then the last rise up to the road. GD[i]: the road's drop at x = i * 10.
   const SLOPES = [[0, .03], [600, .11], [1700, .07], [2650, .12], [3700, .07], [4650, .10], [5350, -.07]];
@@ -623,15 +637,17 @@ const L3 = (() => {
   // middle, and levels onto Paradise's meadow before the shelter (negative: the road rises ahead)
   const SLOPES_UP = [[0, 0], [DROP_X + 200, -.05], [2100, -.09], [2900, -.06], [3350, -.01], [3550, 0]];
   const slopeIn = (list, x) => { let v = list[0][1]; for (const [a, k] of list) if (x >= a) v = k; return v; };
-  const slopeAt = x => slopeIn(place === 'south' ? SLOPES_UP : SLOPES, x);
+  const SLOPES_D1 = [[0, .03], [500, .1], [1900, .07], [3100, .12], [4500, .08], [5900, .11], [7200, .06]], SLOPES_D2 = [[0, .06], [600, .12], [2000, .08], [3300, .11], [4700, .07], [6100, .12], [7300, .07]];
+  const SLOPES_OF = { down: SLOPES, south: SLOPES_UP, d1: SLOPES_D1, d2: SLOPES_D2 };
+  const slopeAt = x => slopeIn(SLOPES_OF[place] || SLOPES, x);
   function makeGD(list, len) { const a = new Float32Array(len / 10 + 2); let y = 0; for (let i = 1; i < a.length; i++) { const x = i * 10; y += 10 * (slopeIn(list, x - 10) + slopeIn(list, x)) / 2; a[i] = y; }
     for (let pass = 0; pass < 3; pass++) { const b = a.slice(), R0 = 16; for (let i = 0; i < a.length; i++) { let t = 0, n = 0; for (let j = i - R0; j <= i + R0; j++) { t += b[clamp(j, 0, a.length - 1)]; n++; } a[i] = t / n; } } return a; }      // smoothed over about 300, so each change of grade is a long curve
-  const GDS = { down: makeGD(SLOPES, PLACE.down.len), south: makeGD(SLOPES_UP, PLACE.south.len) };
+  const GDS = { down: makeGD(SLOPES, PLACE.down.len), south: makeGD(SLOPES_UP, PLACE.south.len), d1: makeGD(SLOPES_D1, PLACE.d1.len), d2: makeGD(SLOPES_D2, PLACE.d2.len) };
   const gAt = x => { const GD = GDS[place]; if (!GD) return 0; const f = clamp(x / 10, 0, GD.length - 1.001), i = Math.floor(f); return GD[i] + (GD[i + 1] - GD[i]) * (f - i); };
   const sy = x => GY + gAt(x) - R.camY;      // the road's height on the screen at world x (the road east is level: 0)
   const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const smoothY = (F, x) => -13 * sstep(F.x, F.x + 140, x) * (1 - sstep(F.x + F.len - 140, F.x + F.len, x));      // the smooth line rises a little behind the stones
-  function bump(x) { let h = 0; for (const [sx, hh, w] of STONES) { const d = Math.abs(x - sx); if (d < w) h = Math.max(h, hh * Math.cos(d / w * Math.PI / 2)); } return -h; }
+  function bump(x) { let h = 0; for (const [sx, hh, w] of STONES_OF[place] || []) { const d = Math.abs(x - sx); if (d < w) h = Math.max(h, hh * Math.cos(d / w * Math.PI / 2)); } return -h; }
   const R = { camY: 0, mode: '', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 0, tick: 0, backTo: 0 };
   function clipTo(k, f, to, then) { R.clip = { k, f, to, then }; }
   function fadeFrom() { const p = ridePose(); if (p) R.fade = { p, t: 0, n: 10 }; }
@@ -643,7 +659,7 @@ const L3 = (() => {
     return ['mount', 0];
   }
   function enterRide() {
-    loadBikes(); setPlace('down', RIDE_FROM); ph = 'ride'; G.state = 'wait';
+    loadBikes(); setPlace('d1', RIDE_FROM); ph = 'ride'; G.state = 'wait'; rocksReset(); Object.assign(RK, { lives: 2, lost: null, mile: { place: 'd1', x: RIDE_FROM } });
     Object.assign(R, { camY: gAt(RIDE_FROM), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 300, tick: 0 });
     ash.k = .55; heavyK = 1; FIG_TINT = hex(RIDE_TINT);
     clipTo('mount', 0, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; play(); hint('l3', 'Hold to ride. Let go to slow down.'); });
@@ -653,20 +669,85 @@ const L3 = (() => {
     R.spilled[i] = 1; R.mode = 'spill'; G.state = 'wait'; clearHint('l3');
     clipTo('spill', 0, 95, () => { fadeFrom(); R.clip = null; R.mode = 'back'; R.pf = 52; R.backTo = P.x - 120; });
   }
+  const NEXT_STRETCH = { d1: 'd2', d2: 'down' }, RIDING = () => place === 'down' || place === 'd1' || place === 'd2';
+  function hairpin(nx) {
+    const cv = ctx.canvas, o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; o.getContext('2d').drawImage(cv, 0, 0);
+    const old = place, nx0 = Math.max(RIDE_FROM, P.x - cam), keep = { v: R.v, rf: R.rf, mode: R.mode, clip: R.clip }; setPlace(nx, nx0); cam = 0; delete bakes[old];      // he keeps his place on the screen: only the land dissolves
+    RK.mile = { place: nx, x: nx0 };
+    Object.assign(R, { camY: gAt(nx0), v: keep.v, rf: keep.rf, mode: keep.mode, clip: keep.clip, line: 0, lineY: 0, dis: { cv: o, t: 0 } }); FIG_TINT = hex(RIDE_TINT);
+  }
+  // STONES FROM ABOVE (the escape, stretch 2): tremors shake stones loose from the slope over the road. A puff of dust high on the slope
+  // comes first; the stone lands on the road about when he would reach it if he rides on, so the answer is to let go and let it cross
+  // (a child who reads the dust is safe). Hit: he is knocked off (the spill clip), a light goes out; both out, the picture darkens and he
+  // starts again at the last milepost, never the start of the ride. Mileposts: old stone posts by the road.
+  const ROCKS_AT = { d1: [1500, 2900, 3900, 5300, 6800], d2: [1300, 2500, 3500, 4900, 6300, 7400] }, MILES_AT = { d1: [RIDE_FROM, 4200], d2: [300, 4200], down: [300] };
+  const RK = { rocks: {}, lives: 2, lost: null, mile: { place: 'd1', x: RIDE_FROM }, rs: null };
+  function rocksReset(from) { for (const k in ROCKS_AT) RK.rocks[k] = ROCKS_AT[k].map((x, i) => ({ x, st: 'wait', t: 0, y: 0, vy: 0, a: 0, sz: 15 + ((i * 7) % 6) })); }
+  rocksReset();
+  function rockTick() {
+    const list = RK.rocks[place] || [];
+    for (const k of MILES_AT[place] || []) if (P.x >= k && (RK.mile.place !== place || RK.mile.x < k)) RK.mile = { place, x: k };
+    for (const q of list) {
+      const road = sy(q.x) - 4;
+      if (q.st === 'wait' && q.x - P.x < 640 && q.x > P.x) { const eta = (q.x - P.x) / Math.max(R.v, 2.2); q.st = 'warn'; q.t = 0; q.warn = clamp(eta - 36, 30, 120);
+        puff(q.x + 8, road - 175, 6, .9); if (!RK.hinted) { RK.hinted = 1; hint('l3', 'Watch the slope. Dust means a stone is coming. Let go to slow down.'); } hiss(90, .5, .05, 1.3, 'lowpass'); hiss(700, .8, .012, .4); }
+      else if (q.st === 'warn' && ++q.t >= q.warn) { q.st = 'fall'; q.t = 0; q.y = road - 175; q.vy = .5; q.bounced = 0; }
+      else if (q.st === 'fall') { q.t++; q.vy += .32; q.y += q.vy; q.a += .12 + q.vy * .01;
+        if (q.y >= road && !q.bounced) { q.y = road; q.vy = -q.vy * .38; q.bounced = 1; puff(q.x, road + 2, 4, .7); sweep(70, 34, .45, .06, false); }
+        if (q.bounced && q.y > road + 40) q.st = 'done';
+        if (q.y > road - 18 && q.y < road + 14 && Math.abs(P.x + 10 - q.x) < 46 && R.mode === 'ride') rockHit(q); }
+    }
+  }
+  function rockHit(q) {
+    q.st = 'done'; RK.lives--; RK.lost = { t: 0 }; R.mode = 'spill'; G.state = 'wait'; clearHint('l3'); R.v *= .5;
+    clipTo('spill', 0, 95, () => { fadeFrom(); R.clip = null;
+      if (RK.lives <= 0) { R.mode = 'out'; veil(() => restartAtMile(), 900, 500); return; }
+      R.mode = 'brake'; clipTo('mount', 24, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; R.v = 0; play(); }); });
+  }
+  function restartAtMile() {
+    const m = RK.mile; for (const k in bakes) if (k !== m.place && k !== 'road') delete bakes[k];
+    setPlace(m.place, m.x); RK.lives = 2; RK.lost = null;
+    for (const q of RK.rocks[m.place] || []) if (q.x > m.x) Object.assign(q, { st: 'wait', t: 0 });
+    Object.assign(R, { camY: gAt(m.x), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, fade: null, dis: null, fork: place === 'down' ? -1 : R.fork, puffs: [] });
+    clipTo('mount', 24, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; play(); hint('l3', 'Watch the slope. Dust means a stone is coming.'); });
+  }
+  function drawRocks(c) {
+    for (const m of MILES_AT[place] || []) { const x = m - cam + 30; if (x < -20 || x > VW + 20) continue; const y = sy(m + 30) - 6;      // an old stone milepost on the road's far edge
+      c.fillStyle = '#4a3f42'; c.beginPath(); c.moveTo(x - 4, y); c.lineTo(x - 4, y - 13); c.quadraticCurveTo(x, y - 17, x + 4, y - 13); c.lineTo(x + 4, y); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(180,164,160,.35)'; c.fillRect(x - 3, y - 13, 2, 10); }
+    for (const q of RK.rocks[place] || []) { if (q.st !== 'warn' && !(q.st === 'fall' && q.t < 60)) continue; const x = q.x - cam; if (x < -80 || x > VW + 80) continue;      // the warning: a darker cloud of dust blooming high on the slope, pebbles trickling down from it
+      const road = sy(q.x) - 4, tt = q.st === 'warn' ? q.t : q.warn + q.t, k = Math.min(1, tt / 25), fade = q.st === 'fall' ? 1 - q.t / 60 : 1, cy = road - 175 + tt * .25;
+      for (let j = 0; j < 3; j++) { const rr = (20 + 44 * k) * (1 - j * .2), ox = (j - 1) * rr * .7, g = c.createRadialGradient(x + ox, cy - j * 6, 0, x + ox, cy - j * 6, rr); g.addColorStop(0, `rgba(84,70,70,${.72 * fade})`); g.addColorStop(.6, `rgba(96,82,82,${.3 * fade})`); g.addColorStop(1, 'rgba(96,82,82,0)'); c.fillStyle = g; c.fillRect(x + ox - rr, cy - j * 6 - rr, rr * 2, rr * 2); }
+      c.fillStyle = `rgba(58,48,50,${.85 * fade})`; for (let j = 0; j < 6; j++) { const ph = (tt * .9 + j * 17) % 60, px = x + ((j * 13) % 22) - 11, py = cy + ph * ph * .045; if (py < road) c.fillRect(px, py, 3, 3); } }
+    for (const q of RK.rocks[place] || []) { if (q.st !== 'fall') continue; const x = q.x - cam; if (x < -40 || x > VW + 40) continue;
+      c.save(); c.translate(x, q.y - q.sz * .7); c.rotate(q.a); c.fillStyle = '#3b3134'; c.beginPath();
+      for (let i = 0; i < 7; i++) { const an = i / 7 * Math.PI * 2, rr = q.sz * (.78 + .22 * Math.sin(i * 2.3 + q.sz)); c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr * .85); } c.closePath(); c.fill();
+      c.fillStyle = 'rgba(150,134,132,.35)'; c.beginPath(); c.ellipse(-q.sz * .25, -q.sz * .3, q.sz * .35, q.sz * .2, 0, 0, 7); c.fill(); c.restore(); }
+  }
+  function drawLights(c) {      // his two lights, as in the drone fields: one flies up and goes out when a stone knocks him off
+    if (!RK.rocks[place] && !RK.lost) return;
+    if (RK.lost && ++RK.lost.t > 50) RK.lost = null;
+    for (let i = 0; i < 2; i++) { const x = VW / 2 - 9 + i * 18, y = 22, on = i < RK.lives, fading = RK.lost && i === RK.lives;
+      const a = on ? .95 : fading ? .95 * (1 - RK.lost.t / 50) : 0;
+      if (a > 0) { const g = c.createRadialGradient(x, y, 0, x, y, 18); g.addColorStop(0, `rgba(255,205,120,${a * .5})`); g.addColorStop(1, 'rgba(255,205,120,0)'); c.fillStyle = g; c.fillRect(x - 18, y - 18, 36, 36);
+        c.fillStyle = `rgba(251,224,176,${a})`; c.beginPath(); c.arc(x, y - (fading ? RK.lost.t * .6 : 0), 3, 0, 7); c.fill(); }
+      if (!on && !fading) { c.strokeStyle = 'rgba(247,243,233,.35)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.stroke(); } }
+  }
   function rideTick(want) {
     const x = P.x; R.tick++;
     // the forks: the last one, "Keep to the road." to himself; then a touch picks the line (the stones unless the smooth line is touched)
-    FORKS.forEach((F, i) => {
+    if (place === 'down') FORKS.forEach((F, i) => {
       if (F.last && x > F.x - 760 && !L.kept) { L.kept = 1; caption(L3_WORDS.keep); }
       if (R.fork < i && x > F.x - 560) { R.fork = i; R.pick[i] = 0; hint('l3', 'The track forks. Touch the smooth line, or keep to the stones.'); }
       if (x >= F.x && x < F.x + F.len && R.line !== (R.pick[i] && !R.spilled[i] ? 1 : 0) && x < F.x + 40) R.line = R.pick[i] && !R.spilled[i] ? 1 : 0;
       if (x >= F.x + F.len && R.fork === i) R.line = 0;
       if (R.line === 1 && x >= F.x + F.ash && !R.spilled[i] && R.mode === 'ride') spill(i);
     });
+    rockTick();
     const F = FORKS[Math.max(0, R.fork)];
     R.lineY += ((R.line ? smoothY(F, x) : 0) - R.lineY) * .25;
     if (R.mode !== 'ride' && R.mode !== 'brake') return;
-    const onStones = !R.line && rough(x), near = PUSH_X - x;
+    const onStones = !R.line && rough(x), near = place === 'down' ? PUSH_X - x : 1e9;
     const sl = (gAt(x + 20) - gAt(x - 20)) / 40;
     let vmax = (R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 14; if (near < 420) vmax = Math.min(vmax, .4 + near / 420 * 3);
     if (want && R.mode === 'ride') R.v += R.v < vmax ? .045 : -.09; else R.v = Math.max(0, R.v - Math.max(.04, .07 - sl * .25));
@@ -685,7 +766,11 @@ const L3 = (() => {
     if (near <= 30 && R.v < .5 && R.mode === 'ride') { R.v = 0; R.mode = 'brake'; G.state = 'wait'; fadeFrom(); clipTo('mount', 95, 24, () => { fadeFrom(); R.clip = null; R.mode = 'push'; R.pf = 0; play(); hint('l3', 'The last rise. Hold to walk the bicycle up.'); }); }
   }
   function rideUpdate(want) {
-    if (!DOWN_TRUNKED && bakes.down && pics().trunks.complete && pics().trunks.naturalWidth) delete bakes.down;      // the painted trunks came in late: bake again once
+    if (!DOWN_TRUNKED && bakes[place] && pics().trunks.complete && pics().trunks.naturalWidth) { delete bakes[place]; for (const k in PRE) delete PRE[k]; }
+    if (R.dis && ++R.dis.t >= 36) R.dis = null;
+    const nx = NEXT_STRETCH[place];      // the hairpins: the next leg baked ahead, then a short dissolve onto it at the same speed
+    if (nx && P.x > PLACE[place].len - 3200 && !bakes[nx]) warmPlace(nx);
+    if (nx && P.x >= PLACE[place].len - 420) hairpin(nx);      // the painted trunks came in late: bake again once
     if (R.fade && ++R.fade.t >= R.fade.n) R.fade = null;
     for (const p of R.puffs) { p.x += p.vx; p.y += p.vy; p.r += .25; p.t++; p.a = .5 * Math.max(0, 1 - p.t / 110); } R.puffs = R.puffs.filter(p => p.a > .01);
     if (!bikesIn()) return;
@@ -727,8 +812,8 @@ const L3 = (() => {
     for (const p of R.puffs) { const g = c.createRadialGradient(p.x - cam, p.y, 0, p.x - cam, p.y, p.r); g.addColorStop(0, `rgba(176,160,160,${p.a})`); g.addColorStop(1, 'rgba(176,160,160,0)'); c.fillStyle = g; c.fillRect(p.x - cam - p.r, p.y - p.r, p.r * 2, p.r * 2); }
   }
   function drawTrack(c) {      // the stones of the old road, and at each fork the smooth pale line behind them
-    for (const [sx, hh, w, r] of STONES) { const x = sx - cam; if (x < -10 || x > VW + 10) continue; c.fillStyle = r < .5 ? 'rgba(58,46,52,.75)' : 'rgba(84,70,74,.7)'; c.beginPath(); c.ellipse(x, sy(sx) + 3 - hh * .4, w * .7, hh * .7 + 1, 0, Math.PI, 0); c.fill(); }
-    FORKS.forEach((F, i) => { const a = F.x - cam; if (a > VW + 40 || a + F.len < -40) return;
+    for (const [sx, hh, w, r] of STONES_OF[place] || []) { const x = sx - cam; if (x < -10 || x > VW + 10) continue; c.fillStyle = r < .5 ? 'rgba(58,46,52,.75)' : 'rgba(84,70,74,.7)'; c.beginPath(); c.ellipse(x, sy(sx) + 3 - hh * .4, w * .7, hh * .7 + 1, 0, Math.PI, 0); c.fill(); }
+    if (place === 'down') FORKS.forEach((F, i) => { const a = F.x - cam; if (a > VW + 40 || a + F.len < -40) return;
       const pickA = R.fork === i && P.x < F.x ? .5 + .5 * Math.abs(Math.sin(G.t / 30)) : 1;
       const al = .62 * (R.pick[i] ? 1 : pickA), gx = c.createLinearGradient(a, 0, a + F.len, 0), e = 110 / F.len;      // a soft pale band of ash, fading in and out at its ends
       gx.addColorStop(0, 'rgba(178,162,160,0)'); gx.addColorStop(e, `rgba(178,162,160,${al})`); gx.addColorStop(1 - e, `rgba(178,162,160,${al})`); gx.addColorStop(1, 'rgba(178,162,160,0)');
@@ -853,7 +938,7 @@ const L3 = (() => {
     const want = G.state === 'play' && (keys.r || held());
     if (want) clearHint('l3');
     let limit = PLACE[place].len - 40;
-    if (place === 'down') { rideUpdate(want); cam += (clamp(P.x + R.v * 22 - VW * .36, 0, PLACE.down.len - VW) - cam) * .08; R.camY += (gAt(P.x) - R.camY) * .1; return ashTick(); }
+    if (RIDING()) { rideUpdate(want); cam += (clamp(P.x + R.v * 22 - VW * .36, 0, PLACE[place].len - VW) - cam) * .08; R.camY += (gAt(P.x) - R.camY) * .1; return ashTick(); }
     if (place === 'road') {
       if (ph === 'walk' && P.x > 560 && !car.on) carCome();
       if (ph === 'carcome' || ph === 'stopped' || ph === 'meet') limit = MEET;
@@ -906,7 +991,8 @@ const L3 = (() => {
     const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
     const b = bakePlace(place);
     for (const part of ['far', 'mid', 'near']) { const im = b[part]; c.drawImage(im, -cam * depthOf(place, part), place !== 'road' ? -liftOf(part) : 0, im.width / BAKE_K, im.height / BAKE_K); }
-    if (place === 'down') { drawRoadDown(c); drawTrack(c); drawRide(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); return; }      // the ride (build 293)
+    if (RIDING()) { drawRoadDown(c); drawTrack(c); drawRocks(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s);
+      if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
       c.save(); c.translate(0, dy); drawDoor(c); c.restore();
@@ -933,12 +1019,12 @@ const L3 = (() => {
     c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s);
   }
   function touch(sx, sy) {
-    if (place === 'down') { rideTouch(sx, sy); return; }
+    if (RIDING()) { rideTouch(sx, sy); return; }
     if (ph === 'choose' && car.on) { const x = sx + cam; if (x > car.x - 20 && x < carFront() + 20 && sy > GY - 2.2 * M && sy < GY + 20) { clearHint('l3'); ph = 'getin'; getIn(); } }
   }
-  const peek = () => ({ ph: place + ':' + (place === 'down' ? R.mode : ph) });
+  const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, next: null, words: L3_WORDS, rideTest: { R, enterRide, FORKS, bikesIn } });      // rideTest: for the stills scripts
+  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60) } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();
