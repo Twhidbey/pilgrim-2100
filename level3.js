@@ -42,7 +42,12 @@ const L3 = (() => {
   const M = 80;      // world units to a metre (the traveler, 1.8 m, is about 145 tall)
   // ---------- the two places, each its own road ----------
   // road: the road east (Scenes 1, 2, 7, and the end after the ride); south: off the road under the mountain (3, 4, 5)
-  const PLACE = { road: { len: 4600 }, south: { len: 4400 }, down: { len: 6400 }, d1: { len: 8000 }, d2: { len: 8000 } };      // d1, d2 (Dec 10): the switchbacks above, before the old ride's last stretch      // down (build 292): the ride down the mountain's flank, painted as south
+  const PLACE = { road: { len: 4600 }, south: { len: 4400 }, down: { len: 6400 }, d1: { len: 8000 }, d2: { len: 8000 } };
+  // THE LONG RIDE (owner, Dec 10: "can he move twice as fast and cover like 6 times as much area", "yes build longer ride ... need more downhill
+  // sections"): twelve more legs of switchbacks after d1 and d2, each its own look (seed) and its own steep pitches, joined at the hairpins
+  // as before; the ride is about five and a half times the ground it was
+  const RIDE_LEGS = 14; for (let i = 3; i <= RIDE_LEGS; i++) PLACE['d' + i] = { len: 8000 };
+  const LEG = p => /^d\d+$/.test(p) ? +p.slice(1) : 0;      // d1, d2 (Dec 10): the switchbacks above, before the old ride's last stretch      // down (build 292): the ride down the mountain's flank, painted as south
   const CAR_STOP = 1180, MEET = 985, ST_X = 1095, KEEP_X = 2050, PH_ROAD = 3250, PH_STOP = 3110, END_X = 4380;      // on the road east
   const DRIVE_FROM = 150, DROP_X = 1420, HEAVY_X = 2000, WRONG_X = 2800, WALL_X = 3700, DOOR_X = 3800, DOOR_STOP = 3620, PH_SOUTH = 3470, BACK_X = 2700;      // south
   const L = { n: 3, key: 'l3', name: 'The mountain', on: false };
@@ -189,10 +194,13 @@ const L3 = (() => {
     return cv;
   }
   const PRE = {};      // a stretch's layers baked ahead, one a frame, before he reaches it
-  function warmPlace(p) { const b = PRE[p] || (PRE[p] = {}); for (const part of ['far', 'mid', 'near']) if (!b[part]) { b[part] = paintDown(part, VW + (PLACE[p].len - VW) * depthOf(p, part) + 4, p); return; } }
+  // the long ride's middle legs share two baked looks, kept while he rides (owner: "you can almost wrap landscape like cylinder so not much
+  // needs to change"): d3, d5, d7 ... the one, d4, d6 ... the other; each leg still has its own road (pitches, stones, mileposts)
+  const BK_OF = p => LEG(p) >= 3 ? (LEG(p) % 2 ? 'dA' : 'dB') : p, POOL = ['dA', 'dB'];
+  function warmPlace(p) { p = BK_OF(p); const b = PRE[p] || (PRE[p] = {}); for (const part of ['far', 'mid', 'near']) if (!b[part]) { b[part] = paintDown(part, VW + (8000 - VW) * depthOf(p, part) + 4, p); return; } }
   function bakePlace(p) {
-    if (bakes[p]) return bakes[p];
-    const len = PLACE[p].len, close = p !== 'road', b = {};
+    p = BK_OF(p); if (bakes[p]) return bakes[p];
+    const len = (PLACE[p] || PLACE.d1).len, close = p !== 'road', b = {};
     for (const part of ['far', 'mid', 'near']) b[part] = (PRE[p] && PRE[p][part]) || (p === 'road' ? paint(part, VW + (len - VW) * depthOf(p, part) + 4, close) : paintDown(part, VW + (len - VW) * depthOf(p, part) + 4, p));      // down: the ride's own (build 293); south: the same burned hillside, walked UP to Paradise (phase 2)
     // the road's verge: tufts of dry grass along its far edge, one strip that repeats
     const tv = document.createElement('canvas'); tv.width = 1920; tv.height = 30; const q = tv.getContext('2d'), r = rngL(31);
@@ -459,6 +467,7 @@ const L3 = (() => {
   // stands behind (only on the first: after that it is behind the hillside, its plume still rising over everything), whether the far
   // light shows ahead (only on the last), whether Paradise's meadow begins it (only the first), and its own seed so no two look alike.
   const LOOK = { d1: { mt: 1, light: 0, meadow: 1, seed: 0 }, d2: { mt: 0, light: 0, meadow: 0, seed: 401 }, down: { mt: 0, light: 1, meadow: 0, seed: 0 }, south: {} };
+  LOOK.dA = { mt: 0, light: 0, meadow: 0, seed: 937 }; LOOK.dB = { mt: 0, light: 0, meadow: 0, seed: 1291 };
   const rngOuter = rngL;
   function paintDown(part, W, mode = 'down') {
     const up = mode === 'south', S = LOOK[mode] || {}, rngL = sd => rngOuter(sd + (S.seed || 0));      // the walk UP to Paradise: the mountain ahead on the right, close and high; the meadow and the shelter at the END
@@ -644,7 +653,8 @@ const L3 = (() => {
   const STONES = (() => { const r = rngL(907), out = []; for (const [a, b] of ROUGH) for (let x = a + 10; x < b; x += 16 + r() * 30) out.push([x, 1.6 + r() * 3.2, 4 + r() * 6, r()]); return out; })();
   // each stretch its own runs of the old road's stones
   const ROUGH_OF = { down: ROUGH, d1: [[900, 1200], [2600, 2950], [4300, 4600], [6100, 6450]], d2: [[700, 1000], [2200, 2600], [3900, 4200], [5600, 5900], [7000, 7300]] };
-  const STONES_OF = { down: STONES }; for (const k of ['d1', 'd2']) { const r = rngL(k === 'd1' ? 911 : 913), out = []; for (const [a, b] of ROUGH_OF[k]) for (let x = a + 10; x < b; x += 16 + r() * 30) out.push([x, 1.6 + r() * 3.2, 4 + r() * 6, r()]); STONES_OF[k] = out; }
+  for (let i = 3; i <= RIDE_LEGS; i++) { const r = rngL(2000 + i), out = []; for (let x = 600 + r() * 600; x < 7300; x += 1300 + r() * 1100) out.push([Math.round(x), Math.round(x + 250 + r() * 200)]); ROUGH_OF['d' + i] = out; }
+  const STONES_OF = { down: STONES }; for (const k of Object.keys(ROUGH_OF).filter(LEG)) { const r = rngL(k === 'd1' ? 911 : k === 'd2' ? 913 : 900 + LEG(k) * 7), out = []; for (const [a, b] of ROUGH_OF[k]) for (let x = a + 10; x < b; x += 16 + r() * 30) out.push([x, 1.6 + r() * 3.2, 4 + r() * 6, r()]); STONES_OF[k] = out; }
   const rough = x => (ROUGH_OF[place] || []).some(([a, b]) => x > a && x < b);
   // the road falls (owner, Dec 9: "road should be slightly steeper ... imagine the road from paradise to longmire"): steep pitches
   // and gentler runs, a world drop of about 470 over the ride, then the last rise up to the road. GD[i]: the road's drop at x = i * 10.
@@ -655,10 +665,12 @@ const L3 = (() => {
   const slopeIn = (list, x) => { let v = list[0][1]; for (const [a, k] of list) if (x >= a) v = k; return v; };
   const SLOPES_D1 = [[0, .03], [500, .1], [1900, .07], [3100, .12], [4500, .08], [5900, .11], [7200, .06]], SLOPES_D2 = [[0, .06], [600, .12], [2000, .08], [3300, .11], [4700, .07], [6100, .12], [7300, .07]];
   const SLOPES_OF = { down: SLOPES, south: SLOPES_UP, d1: SLOPES_D1, d2: SLOPES_D2 };
+  // the new legs: long steep runs downhill (owner: "need more downhill sections"), a gentler bend between, the hairpin flatter
+  for (let i = 3; i <= RIDE_LEGS; i++) { const r = rngL(3000 + i), out = [[0, .05]]; let x = 300; while (x < 7400) { out.push([Math.round(x), .14 + r() * .06]); x += 1100 + r() * 900; if (x < 7400) { out.push([Math.round(x), .05 + r() * .03]); x += 400 + r() * 400; } } out.push([7500, .06]); SLOPES_OF['d' + i] = out; }
   const slopeAt = x => slopeIn(SLOPES_OF[place] || SLOPES, x);
   function makeGD(list, len) { const a = new Float32Array(len / 10 + 2); let y = 0; for (let i = 1; i < a.length; i++) { const x = i * 10; y += 10 * (slopeIn(list, x - 10) + slopeIn(list, x)) / 2; a[i] = y; }
     for (let pass = 0; pass < 3; pass++) { const b = a.slice(), R0 = 16; for (let i = 0; i < a.length; i++) { let t = 0, n = 0; for (let j = i - R0; j <= i + R0; j++) { t += b[clamp(j, 0, a.length - 1)]; n++; } a[i] = t / n; } } return a; }      // smoothed over about 300, so each change of grade is a long curve
-  const GDS = { down: makeGD(SLOPES, PLACE.down.len), south: makeGD(SLOPES_UP, PLACE.south.len), d1: makeGD(SLOPES_D1, PLACE.d1.len), d2: makeGD(SLOPES_D2, PLACE.d2.len) };
+  const GDS = { down: makeGD(SLOPES, PLACE.down.len), south: makeGD(SLOPES_UP, PLACE.south.len) }; for (const k in PLACE) if (LEG(k)) GDS[k] = makeGD(SLOPES_OF[k], PLACE[k].len);
   const gAt = x => { const GD = GDS[place]; if (!GD) return 0; const f = clamp(x / 10, 0, GD.length - 1.001), i = Math.floor(f); return GD[i] + (GD[i + 1] - GD[i]) * (f - i); };
   const sy = x => GY + gAt(x) - R.camY;      // the road's height on the screen at world x (the road east is level: 0)
   const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -694,10 +706,11 @@ const L3 = (() => {
     puff(P.x + 40, sy(P.x + 40) + R.lineY, 6, .9); hiss(420, .7, .05, .8, 'lowpass');
     clipTo('mount', SIT, DOWN, () => wait(25, () => { fadeFrom(); clipTo('mount', DOWN, 24, () => { fadeFrom(); R.clip = null; R.mode = 'back'; R.pf = 52; R.backTo = P.x - 120; }); }));
   }
-  const NEXT_STRETCH = { d1: 'd2', d2: 'down' }, RIDING = () => place === 'down' || place === 'd1' || place === 'd2';
+  const NEXT_STRETCH = {}; for (let i = 1; i <= RIDE_LEGS; i++) NEXT_STRETCH['d' + i] = i < RIDE_LEGS ? 'd' + (i + 1) : 'down';
+  const RIDING = () => place === 'down' || !!LEG(place);
   function hairpin(nx) {
     const cv = ctx.canvas, o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; o.getContext('2d').drawImage(cv, 0, 0);
-    const old = place, nx0 = Math.max(RIDE_FROM, P.x - cam), keep = { v: R.v, rf: R.rf, mode: R.mode, clip: R.clip }; setPlace(nx, nx0); cam = 0; delete bakes[old];      // he keeps his place on the screen: only the land dissolves
+    const old = place, nx0 = Math.max(RIDE_FROM, P.x - cam), keep = { v: R.v, rf: R.rf, mode: R.mode, clip: R.clip }; setPlace(nx, nx0); cam = 0; if (!POOL.includes(BK_OF(old))) delete bakes[BK_OF(old)];      // he keeps his place on the screen: only the land dissolves
     RK.mile = { place: nx, x: nx0 };
     Object.assign(R, { camY: gAt(nx0), v: keep.v, rf: keep.rf, mode: keep.mode, clip: keep.clip, line: 0, lineY: 0, dis: { cv: o, t: 0 } }); FIG_TINT = hex(RIDE_TINT);
   }
@@ -705,7 +718,7 @@ const L3 = (() => {
   // comes first; the stone lands on the road about when he would reach it if he rides on, so the answer is to let go and let it cross
   // (a child who reads the dust is safe). Hit: he is knocked off (the spill clip), a light goes out; both out, the picture darkens and he
   // starts again at the last milepost, never the start of the ride. Mileposts: old stone posts by the road.
-  const ROCKS_AT = { d1: [1500, 2900, 3900, 5300, 6800], d2: [1300, 2500, 3500, 4900, 6300, 7400] }, MILES_AT = { d1: [RIDE_FROM, 4200], d2: [300, 4200], down: [300] };
+  const ROCKS_AT = { d1: [1500, 2900, 3900, 5300, 6800], d2: [1300, 2500, 3500, 4900, 6300, 7400] }, MILES_AT = { d1: [RIDE_FROM, 4200], d2: [300, 4200], down: [300] }; for (let i = 3; i <= RIDE_LEGS; i++) MILES_AT['d' + i] = [300, 4200];
   const RK = { rocks: {}, lives: 2, lost: null, mile: { place: 'd1', x: RIDE_FROM }, rs: null };
   // OFF for the time being (owner, Dec 10: "can we remove rocks please (for time being)"): no stones and no lights; set true to bring them back
   const ROCKS_ON = false;
@@ -739,7 +752,7 @@ const L3 = (() => {
   // stretch's milepost, as if he had come back to it, the car way remembered as taken
   function jumpRide(p, x) { way = 'car'; enterRide(); clearHint('l3'); RK.mile = { place: p, x }; restartAtMile(); }
   function restartAtMile() {
-    const m = RK.mile; for (const k in bakes) if (k !== m.place && k !== 'road') delete bakes[k];
+    const m = RK.mile; for (const k in bakes) if (k !== BK_OF(m.place) && k !== 'road' && !POOL.includes(k)) delete bakes[k];
     setPlace(m.place, m.x); RK.lives = 2; RK.lost = null;
     for (const q of RK.rocks[m.place] || []) if (q.x > m.x) Object.assign(q, { st: 'wait', t: 0 });
     Object.assign(R, { camY: gAt(m.x), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, fade: null, dis: null, fork: place === 'down' ? -1 : R.fork, puffs: [] });
@@ -783,7 +796,7 @@ const L3 = (() => {
     if (R.mode !== 'ride' && R.mode !== 'brake') return;
     const onStones = !R.line && rough(x), near = place === 'down' ? PUSH_X - x : 1e9;
     const sl = (gAt(x + 20) - gAt(x - 20)) / 40;
-    let vmax = 2 * ((R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 14); if (near < 420) vmax = Math.min(vmax, .4 + near / 420 * 3);      // twice as fast (owner, Dec 10)
+    let vmax = 2 * ((R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 22);      /* the steep runs carry him faster (owner: "faster", "more downhill") */ if (near < 420) vmax = Math.min(vmax, .4 + near / 420 * 3);      // twice as fast (owner, Dec 10)
     if (R.pump > 0) R.pump--;
     if (want && R.mode === 'ride') R.v += R.v < vmax ? (R.pump > 0 ? .14 : .06) : -.12; else { R.pump = 0; R.v = Math.max(0, R.v - Math.max(.16, .22 - sl * .25)); }      // he brakes hard: about a second from full speed
     P.x += R.v; R.spin += R.v / (BIKE.tyre * BK);
@@ -801,10 +814,10 @@ const L3 = (() => {
     if (near <= 30 && R.v < .5 && R.mode === 'ride') { R.v = 0; R.mode = 'brake'; G.state = 'wait'; fadeFrom(); clipTo('mount', SIT, 24, () => { fadeFrom(); R.clip = null; R.mode = 'push'; R.pf = 0; play(); hint('l3', 'The last rise. Hold to walk the bicycle up.'); }); }
   }
   function rideUpdate(want) {
-    if (!DOWN_TRUNKED && bakes[place] && pics().trunks.complete && pics().trunks.naturalWidth) { delete bakes[place]; for (const k in PRE) delete PRE[k]; }
+    if (!DOWN_TRUNKED && bakes[BK_OF(place)] && pics().trunks.complete && pics().trunks.naturalWidth) { delete bakes[BK_OF(place)]; for (const k in PRE) delete PRE[k]; }
     if (R.dis && ++R.dis.t >= 36) R.dis = null;
     const nx = NEXT_STRETCH[place];      // the hairpins: the next leg baked ahead, then a short dissolve onto it at the same speed
-    if (nx && P.x > PLACE[place].len - 3200 && !bakes[nx]) warmPlace(nx);
+    if (nx && P.x > PLACE[place].len - 3200 && !bakes[BK_OF(nx)]) warmPlace(nx);
     if (nx && P.x >= PLACE[place].len - 420) hairpin(nx);      // the painted trunks came in late: bake again once
     if (R.fade && ++R.fade.t >= R.fade.n) R.fade = null;
     for (const p of R.puffs) { p.x += p.vx; p.y += p.vy; p.r += .25; p.t++; p.a = .5 * Math.max(0, 1 - p.t / 110); } R.puffs = R.puffs.filter(p => p.a > .01);
@@ -973,7 +986,7 @@ const L3 = (() => {
     const want = G.state === 'play' && (keys.r || held());
     if (want) clearHint('l3');
     let limit = PLACE[place].len - 40;
-    if (RIDING()) { rideUpdate(want); cam += (clamp(P.x + R.v * 22 - VW * .36, 0, PLACE[place].len - VW) - cam) * .08; R.camY += (gAt(P.x) - R.camY) * .1; return ashTick(); }
+    if (RIDING()) { rideUpdate(want); cam += (clamp(P.x + Math.min(R.v * 16, 170) - VW * .36, 0, PLACE[place].len - VW) - cam) * .08;      /* the camera looks ahead with speed, never so far he is lost at the left */ R.camY += (gAt(P.x) - R.camY) * .1; return ashTick(); }
     if (place === 'road') {
       if (ph === 'walk' && P.x > 560 && !car.on) carCome();
       if (ph === 'carcome' || ph === 'stopped' || ph === 'meet') limit = MEET;
