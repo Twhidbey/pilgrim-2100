@@ -61,7 +61,7 @@ const MO = (() => {
       const tStop = Date.now() + 90000; const run = () => { const tEnd = performance.now() + 250;      /* build 110: longer bursts (was 40 ms): the veil covers the picture, so a quicker jump */
         while (cond && !cond() && G.state !== 'end' && performance.now() < tEnd) { if (G.state === 'wait' && !G.waitFn) break; tick(); }      // build 110: a pause counted in game ticks (later(), G.waitFn) is ticked through, not waited out in real time
         if (cond && !cond() && G.state !== 'end' && Date.now() < tStop) return setTimeout(run, G.state === 'wait' && !G.waitFn ? 40 : 0);
-        settle(); cur = j; busyEl.style.transition = 'opacity .45s ease'; busyEl.style.opacity = 0; setTimeout(() => { if (!busy) busyEl.style.display = 'none'; }, 480); busy = false; setTimeout(() => quiet(false), 60); if (done) done(); };
+        settle(); cur = j; (typeof whenIdle === 'function' ? whenIdle() : Promise.resolve()).then(() => { busyEl.style.transition = 'opacity .45s ease'; busyEl.style.opacity = 0; setTimeout(() => { if (!busy) busyEl.style.display = 'none'; }, 480); });      /* build 406: the jump's dark lifts only once the place's pictures are in */ busy = false; setTimeout(() => quiet(false), 60); if (done) done(); };
       run(); }, 50);
     return true;
   }

@@ -360,7 +360,7 @@ const FENCE_DRAPES = [[120, 270, 2], [470, 620, 3], [900, 1040, 1]];      // (no
 function fenceGap() {
   const c = ctx, col = hGrad(c, ...layerCol(.8), 1, 1, G.cam);
   // build 185 (owner, of build 184's holds: "doesn't look natural, the items don't blend into wall like rest"): climbHolds() off, kept for now
-  if (BF_P && BB_P) return;      // build 210: the painted heaps have their own fences
+  return;      // build 210: the painted heaps have their own fences (build 406: and the old ones are never drawn while those load)
   for (const [a, b, sd] of FENCE_DRAPES) { const x0 = X_CL + a, x1 = X_CL + b; if (x1 < G.cam - 40 || x0 > G.cam + VW + 40 || (x0 < CW.x + CW.w && x1 > CW.x)) continue;
     const pts = []; for (let x = x0; x <= x1; x += 6) { const t = heapTop(x); if (t != null) pts.push([x, t]); } if (pts.length < 4) continue;
     const R = rng(1750 + sd), up = pts.map(([x, t], i) => [x, t - 10 - 5 * Math.sin(i * .5 + sd)]), lo = pts.map(([x, t], i) => [x, t + 22 + 8 * Math.sin(i * .37 + sd * 2) + 5 * R()]);
@@ -1117,6 +1117,7 @@ for (const kd of ['fly', 'still']) { const im = new Image(); im.onload = () => {
 let droneTint = null;
 function fpvDrone(c, x, y, k, rot, dir, col, o = {}) {
   const P = DRONE_PIC[o.still ? 'still' : 'fly'];
+  if (!P.im) { const lx = -15.5 * dir * k, ly = 7.3 * k, cs = Math.cos(rot), sn = Math.sin(rot); return [x + lx * cs - ly * sn, y + lx * sn + ly * cs]; }      /* build 406: until its painting is in a drone is not drawn (the old code-drawn drone below is no longer a stand-in) */
   if (P.im) { const s = DRONE_W / P.im.width, w = P.im.width, h = P.im.height;
     if (!droneTint) droneTint = mk(w, 160); const t = droneTint.getContext('2d'); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, droneTint.width, droneTint.height); t.drawImage(P.im, 0, 0);
     t.globalCompositeOperation = 'source-atop'; t.fillStyle = col; t.globalAlpha = .5; t.fillRect(0, 0, w, h); t.globalAlpha = 1;      // toned to the scene, its own painting showing through
@@ -1210,7 +1211,7 @@ function drawWallDrone(cam) {
     if (WD_BOOM.im) { const M = WD_BOOM, ff = t / 60 * M.fps, f0 = Math.floor(ff), fr = ff - f0, put = (f, al) => { if (f < 0 || f >= M.n || al <= .01) return; c.globalAlpha = al; c.drawImage(M.im, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th, M.tw, M.th, bx - M.ox * M.w, by - M.oy * M.h, M.w, M.h); };
       put(f0, 1 - fr); put(f0 + 1, fr); c.globalAlpha = 1;
       { const hz = smooth(0, 12, t) * (1 - smooth(120, 300, t)); if (hz > .01) blob(bx, by - 40 - t * .12, 100 + t * .25, '255,150,60', .2 * hz); } }      /* a wide soft warm haze round the fire, so its edge melts into the mist */      // the painted fireball, each picture dissolving into the next
-    else for (const [qx, qy, r, hot] of B) { if (hot < .02) continue; const cool = clamp((t - 8) / 70); blob(qx, qy, r, [255, 232 - 170 * cool, 160 - 150 * cool].map(v => v | 0).join(','), .7 * hot * hot); }      // (until its pictures are in: the blobs drawn in code)
+    /* (build 406: no code-drawn fireball as a stand-in while its pictures load) */      // (until its pictures are in: the blobs drawn in code)
     { const core = Math.max(0, 1 - t / 10); if (core > 0) blob(bx, by - 8, 24 + 5 * t, '255,250,236', core); } c.restore();      // the white heart of the first instant
     blob(bx, by - 2, 12, '255,150,70', (.3 + .12 * Math.sin(t * .37) * Math.sin(t * .11)) * smooth(420, 80, t) * smooth(20, 60, t)); }      // what still burns on the crane, small, flickering, dying down
   const inBeam2 = (px, py) => { if (!(D.beam2 > .01) || !D.b2) return 0; const lx = X(WD_LAMP2[0]), ly = Y(WD_LAMP2[1]), tx = X(D.b2[0]), ty = Y(D.b2[1]), d = Math.hypot(tx - lx, ty - ly) || 1, ux = (tx - lx) / d, uy = (ty - ly) / d, sA = (px - lx) * ux + (py - ly) * uy, w = 5 + sA * .04; return sA > 0 ? D.beam2 * smooth(w * 1.7, w * .6, Math.abs((py - ly) * ux - (px - lx) * uy)) : 0; };
@@ -2010,6 +2011,7 @@ const gateFit = () => { const k = (DOOR1 - DOOR0) / (GATE_META.hole[2] - GATE_ME
 const RAG = (() => { const R = rng(1601), e = (x0, dir, up) => { const pts = []; for (let y = GY - 330; y <= GY + 10; y += 7) { const top = Math.max(0, (GY - 120 - y) / 210); pts.push([x0 - dir * (R() * 5 + top * (6 + R() * 16)), y]); } return up ? pts.reverse() : pts; };
   return [e(FENCE_A + 2, 1, false), e(FENCE_B - 2, -1, true)]; })();
 function gatePainted() {
+  if (!(BF_P && BB_P)) { PIECES.length = 0; return; }      /* until the two paintings are in, no barricade at all is drawn (never the old one) */
   const c = ctx, f = gateFit(), cam = G.cam; PIECES.length = 0; const both = (B, x, y, w, h, flip) => {
     PIECES.push({ B, x, y, w, h, flip });      // build 175: where each piece is, so its top can be found (heapTop)
     // the golden copy goes on in thin strips, each as golden as the weather where it stands, so no seam shows between pieces
@@ -2032,7 +2034,7 @@ function gatePainted() {
   // piece further left than W0, and was only drawn while the gate was near the screen, so it came and went as the
   // camera moved. Now the wall is cut off cleanly at W0, and drawn whenever any of it is on the screen (see draw()).
   // build 175 (owner: "you patched over the fence instead of just removing it and making the whole barricade like what's on the left"): no gap: one heap from its slope at W0 on
-  const painted = BF_P && BB_P; if (painted) { c.save(); c.beginPath(); c.rect(0, 0, 0, 0); c.clip(); }      // build 210: the old code barricade no longer drawn (kept only while the paintings load)
+  const painted = true;      /* build 406: the old code barricade is NEVER drawn, not even while the paintings load (owner: "don't show something old"); until they are in there is no heap, and the veil waits for them */ if (painted) { c.save(); c.beginPath(); c.rect(0, 0, 0, 0); c.clip(); }      // build 210: the old code barricade no longer drawn (kept only while the paintings load)
   c.save(); c.beginPath(); c.moveTo(W0, GY + 10); c.quadraticCurveTo(W0 + 90, GY - 200, W0 + 260, GY - 420); c.lineTo(W0 + 260, -5000); c.lineTo(1e5, -5000); c.lineTo(1e5, 5000); c.lineTo(W0, 5000); c.closePath(); c.clip();      // build 164: the ends ragged (RAG)      // build 134: the fence stands in a gap in it      // build 15: the barricade begins in a slope of rubble, not a cut
   for (let x = f.x + 14 - ww; x + ww > W0; x -= ww - 1, n++) if (x < cam + VW + 40 && x + ww > cam - 40) both(WALL_P, x, GY + 2 - wh, ww, wh, n % 2);
   c.restore();
