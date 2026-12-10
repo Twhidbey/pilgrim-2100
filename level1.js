@@ -1058,9 +1058,9 @@ const FIB_VT = 2, FIB_STEP = 10;
 function trailNew(ex, ey, gy, back, v) { const T = { p: [], gy }, g = x => typeof gy === 'function' ? gy(x) : gy;
   for (let i = 90; i >= 1; i--) { const x = ex + back * i * 14, y = ey + FIB_VT * i * 14 / Math.max(1, v), gr = g(x); T.p.push(y >= gr ? [x, gr, 0, 1] : [x, y, FIB_VT, 0]); }
   return T; }
-function trailTick(T, ex, ey) { if (!T) return; const P = T.p, g = x => typeof T.gy === 'function' ? T.gy(x) : T.gy;
+function trailTick(T, ex, ey, slope) { if (!T) return; const P = T.p, g = x => typeof T.gy === 'function' ? T.gy(x) : T.gy;      // slope (build 343, Level 2): a hovering drone's line still slants back the way it came, never hangs straight down under it
   if (ex != null) { const L = P[P.length - 1]; if (!L || Math.hypot(ex - L[0], ey - L[1]) > FIB_STEP) P.push([ex, ey, 0, 0]); }
-  for (const q of P) { if (q[3]) continue; q[2] = Math.min(FIB_VT, q[2] + .15); q[1] += q[2]; const gr = g(q[0]); if (q[1] >= gr) { q[1] = gr + .8 * Math.sin(q[0] * .07); q[3] = 1; } }
+  for (const q of P) { if (q[3]) continue; q[2] = Math.min(FIB_VT, q[2] + .15); q[1] += q[2]; if (slope && ex != null && Math.abs(q[0] - ex) < 140) { const cap = ey + Math.abs(q[0] - ex) * slope; if (q[1] > cap) { q[1] = cap; q[2] = 0; } }      /* only the last stretch by the drone: further back the line sinks free (never strung through the air) */ const gr = g(q[0]); if (q[1] >= gr) { q[1] = gr + .8 * Math.sin(q[0] * .07); q[3] = 1; } }
   if (P.length > 420) P.splice(0, P.length - 420); }
 function trailPin(T, x, y) { if (T) T.p.push([x, y, 0, 2]); }      // caught on something (rest 2: it hangs there)
 function trailDraw(c, T, X, Y, ex, ey, col, a, w = 1) { if (!T || !T.p.length || a <= 0) return;
