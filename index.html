@@ -274,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 347 · Dec 10 2026</div>
+  <div id="build">build 348 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1402,7 +1402,7 @@ function musTick() {
   const speaking = SPK && (now - SPK.t0) * 20 < SPK.env.length + 6;
   const T = G.tank, tankOn = !!T && !T.ret && ((!T.go && T.pre != null) || (T.go && !T.gone && !(T.stopAt && G.t - T.stopAt > 240)));      // build 197: back 4 s after it stops      // build 163: the music sinks while the tank is heard and passes
   const talking = speaking || G.state === 'dialog';      // build 335 (owner: a sound director's look, "how do we make all those work together and not compete"): the music stays down for the whole conversation (it pumped back up in every gap between lines) and comes back slowly
-  musG.gain.setTargetAtTime((talking ? (musCur === 'choir' ? .16 : .42) : 1) * (tankOn ? .15 : 1), now, speaking ? .25 : talking ? .6 : tankOn ? 1.2 : 1.5);
+  musG.gain.setTargetAtTime((talking ? (musCur === 'choir' ? .16 : .42) : 1) * (tankOn ? .15 : G.wd && G.wd.cam ? .12 : 1), now, speaking ? .25 : talking ? .6 : tankOn ? 1.2 : 1.5);
   if (SFXG) SFXG.gain.setTargetAtTime(SFX_K * (speaking ? .35 : 1), now, speaking ? .15 : .8);      // build 335: the effects (the idling tank, gunfire, drones, steps) step down about 9 dB while a line is spoken (the tank covered the sentry)
   runDrive(now);
   for (const k in musV) {
@@ -2207,7 +2207,7 @@ function update() {
   const target = Math.max(0, Math.min(camMax(), P.x - VW * (G.evanDone ? .38 : .62) + G.lf * 40));      // room in front of him, whichever way he is going
   G.cam += (target - G.cam) * .05;
   if (G.gateOpen >= 1) G.sunUp = Math.min(1, (G.sunUp || 0) + .0012);      // the light climbs as they go through the gate (about 14 s)
-  G.zoom = (G.zoom || 1) + (zoomFor(P.x) - (G.zoom || 1)) * .02;      // the camera draws back near the gate, and is drawn back a little at the start (build 215)
+  G.zoom = (G.zoom || 1) + ((G.wd && G.wd.cam ? WD_Z : zoomFor(P.x)) - (G.zoom || 1)) * .02;      /* build 348: right back for the drone over the wall */       // the camera draws back near the gate, and is drawn back a little at the start (build 215)
 }
 // the story's triggers along the road
 function story() {
@@ -3906,7 +3906,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=33"></script>
+<script src="level1.js?v=34"></script>
 <script src="slough.js?v=109"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>

@@ -982,16 +982,74 @@ function drawDrone(cam) {
 // whine stops dead, and it tumbles out of the sky under gravity, turning, its rotors still, and drops out of sight behind the heap (it is
 // drawn before the barricade, which hides it); the line goes slack and sinks away. No pieces, no fire (PG). The sentry does not fire. Then
 // the sentry speaks (the engine waits for G.wd.done). World x from the camera at the moment it starts, so it is the same wherever he stands.
-const WD_AT = GATE_STOP - 90, WD_V = 7,      /* build 262 (owner: "The drone flying is too fast to see what is it"): 7 (was 15), about two and a half seconds in the picture */ WD_HIT = GATE_STOP + 60;      /* build 269 (owner: "maybe come past further"): hit at the heap's left end (was + 250), so it flies on further in first; knocked back by the hit, it drops behind the heap */      // where he is when it starts (nearly at the barricade, the camera drawn back: it has two thirds of a second in the picture); its speed (units a tick); where it is hit (over the heap, short of the crest)
+// build 348 (owner: "Drone that comes in on level one should be higher up. How about siren should sound right before and screen shift right
+// and out so we can see the drone in air (make it small and far away) then spotlight hits it and multiple lines of red tracers - wire sinks
+// to ground with drone - very tense music - lot of build up and drama to get viewer excited about drones"): THE SCENE AT THE WALL.
+// 'pre' (2.5 s): an air-raid siren winds up beyond the wall, the city music sinks, low drums begin, and the camera draws right back
+// (WD_Z) so the whole heap and a great height of sky are in the picture. 'in': the drone comes in from the right, SMALL, FAR and HIGH
+// (WD_K, WD_H), slowly, laying its line; a searchlight from behind the heap sweeps the sky, finds it and holds it; then three guns we
+// never see send up lines of red tracer, wide at first, closing in, as it weaves; the drums quicken. Over the heap's left end it is hit:
+// everything stops dead; it tumbles down with its line following it to the ground behind the heap; a far thud; the light goes out, the
+// siren winds down, the camera comes back in, and the sentry speaks (the engine waits for G.wd.done). No fire, no pieces (PG); the sentry
+// never fires. All drawn before the barricade, which hides the light's lamp and the guns' mouths.
+const WD_AT = GATE_STOP - 90, WD_HIT = GATE_STOP + 60, WD_Z = .46, WD_K = .5, WD_H = -720, WD_V = 2.6, WD_PRE = 150, WD_LAMP = [GATE_STOP + 770, -70], WD_GUNS = [GATE_STOP + 520, GATE_STOP + 700, GATE_STOP + 900];
+const wdSpool = D => { const [sx, sy] = spoolAt(D, -1); return [D.x + (sx - D.x) * WD_K, D.y + (sy - D.y) * WD_K]; };
 function wallDroneTick() {
-  if (!G.wd) { if (G.state !== 'play' || P.x < WD_AT || P.overFence || P.climb) return; const x0 = G.cam + VW / (G.zoom || 1) + 380; G.wd = { ph: 'in', t: 0, x: x0, y: -440, x0, y0: -440, vx: -WD_V, vy: .8, rot: -.3, w: 0, done: false }; }      /* (it starts well off the picture, so its whine is heard coming for a third of a second first) */
-  const D = G.wd; if (D.ph === 'gone') return; D.t++;
-  if (D.ph === 'in') { quadFly(D, D.x - 200, D.y0 + (D.x0 - D.x) * .8 / WD_V, { vx: -WD_V, vmax: 8, kp: .05 }); if (!D.tr) D.tr = trailNew(...spoolAt(D, -1), -10, 1, WD_V); trailTick(D.tr, ...spoolAt(D, -1)); droneSound(.26 * smooth(2400, 200, Math.abs(D.x - P.x)), 1.45);      /* build 269 (owner: "make drone much louder"): .26 (was .07), heard from further off */
-    if (D.x <= WD_HIT) { D.ph = 'fall'; D.t = 0; D.vx = 2.2; D.vy = -1.2; D.w = -.11;      /* stopped in the air: it comes down nearly where it was hit, behind the heap */ D.hx = D.x; D.hy = D.y; droneSound(0); if (DRONE_SND && AC) { const g = DRONE_SND.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(0, AC.currentTime); } farCrack(); } }
-  else if (D.ph === 'fall') { trailTick(D.tr); D.vy += .34;      /* the hit parts its line (build 268: no line below the falling drone): what it laid sinks and fades */ D.vx *= .992; D.x += D.vx; D.y += D.vy; D.rot += D.w;
-    if (D.y > -40 && !D.thud) { D.thud = true; farCrack(true); }      // down behind the heap: a soft far thud
-    if (D.t > 150) { D.ph = 'gone'; D.done = true; }
-    if (D.t > 75) D.done = true; }
+  if (!G.wd) { if (G.state !== 'play' || P.x < WD_AT || P.overFence || P.climb) return; G.wd = { ph: 'pre', t: 0, T: 0, cam: true, done: false, tz: [], lit: 0, beam: 0 }; wdSiren(true); }
+  const D = G.wd; if (D.ph === 'gone') return; D.t++; D.T++;
+  if (D.ph === 'pre' || D.ph === 'in') wdMusic(D);
+  if (D.ph === 'pre') { if (D.t >= WD_PRE) { const x0 = BAR_END + 70; Object.assign(D, { ph: 'in', t: 0, x: x0, y: WD_H, x0, vx: -WD_V, vy: 0, rot: -.25, w: 0 }); } return; }
+  // its tracers fly on whatever happens to it
+  for (const q of D.tz) { q[0] += q[2]; q[1] += q[3]; q[3] += .05; q[4]++; } D.tz = D.tz.filter(q => q[4] < 70 && q[1] > -1500);
+  if (D.ph === 'in') {
+    const lock = smooth(120, 175, D.t), fire = D.t > 195, weave = 26 + 44 * lock;      // found, it weaves harder
+    quadFly(D, D.x - 200, WD_H + weave * Math.sin(D.t * .06) + 18 * Math.sin(D.t * .147), { vx: -WD_V - (fire ? .5 : 0), vmax: 4, kp: .05 });
+    if (!D.tr) D.tr = trailNew(...wdSpool(D), -10, 1, WD_V); trailTick(D.tr, ...wdSpool(D));
+    droneSound(.11 * smooth(2600, 300, Math.abs(D.x - P.x)), 1.6);      // far and high: thin and quiet
+    D.beam = Math.min(1, D.beam + (D.t > 45 ? .04 : 0)); D.lit = lock;
+    // where the light points: a slow sweep of the sky that closes on the drone
+    const swx = WD_LAMP[0] - 260 + 420 * Math.sin(D.t * .034 + 1.2), swy = WD_H - 60 + 130 * Math.sin(D.t * .052); D.bx = swx + (D.x - swx) * lock; D.by = swy + (D.y - swy) * lock;
+    if (fire) { const left = clamp((D.x - WD_HIT) / (WD_V * 190)), sp = 24;      // the guns' aim closes in as it comes
+      WD_GUNS.forEach((gx, i) => { if ((D.t + i) % 3) return; const gy = -60, d = Math.hypot(D.x - gx, D.y - gy), tt = d / sp, ax = D.x + D.vx * tt + (rnd() - .5) * (24 + 150 * left) - (i - 1) * 110 * left, ay = D.y + D.vy * tt + (rnd() - .5) * (20 + 90 * left) - 120 * left, m = Math.hypot(ax - gx, ay - gy);
+        D.tz.push([gx, gy, (ax - gx) / m * sp, (ay - gy) / m * sp - .05 * tt / 2, 0]); });
+      if (D.t % 5 === 0) wdGun(.5 + .5 * (1 - left)); }
+    if (D.x <= WD_HIT) { D.ph = 'fall'; D.t = 0; D.vx = 1.6; D.vy = -.8; D.w = -.1; D.hx = D.x; D.hy = D.y; droneSound(0); if (DRONE_SND && AC) { const g = DRONE_SND.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(0, AC.currentTime); } wdMusic(D, true); wdSiren(false); farCrack(); }
+  } else if (D.ph === 'fall') { if (!D.thud) { D.vy += .2; D.vx *= .992; D.x += D.vx; D.y += D.vy; D.rot += D.w; }
+    if (!D.thud) trailTick(D.tr, ...wdSpool(D)); else trailTick(D.tr);      // its line comes down with it
+    D.bx = D.x; D.by = D.y; if (D.t > 50) D.beam = Math.max(0, D.beam - .03); D.lit = Math.max(0, D.lit - .012);
+    if (D.y > -40 && !D.thud) { D.thud = true; D.t2 = D.t; farCrack(true); D.cam = false; }      // down behind the heap: a soft far thud, and the camera comes back in
+    if (D.thud && D.t > D.t2 + 50) D.done = true;
+    if (D.thud && D.t > D.t2 + 260) D.ph = 'gone'; }
+}
+// the siren: an air-raid wail from beyond the wall, made in code; it winds up before the drone is seen and winds down when it is hit
+let WD_SIR = null;
+function wdSiren(on) {
+  if (!on) { if (WD_SIR && AC) { const t = AC.currentTime, S = WD_SIR; WD_SIR = null; try { for (const o of S.os) { o.frequency.cancelScheduledValues(t); o.frequency.setTargetAtTime(150, t, 1.1); o.stop(t + 4.2); } S.g.gain.cancelScheduledValues(t); S.g.gain.setTargetAtTime(0, t, 1); } catch (e) {} } return; }
+  if (!audio() || WD_SIR || !SFXG) return; try {
+    const t = AC.currentTime, g = AC.createGain(), lp = AC.createBiquadFilter(), os = [0, 1].map(i => { const o = AC.createOscillator(); o.type = 'sawtooth'; const f = o.frequency, d = i ? 1.012 : 1;
+      f.setValueAtTime(190 * d, t); f.exponentialRampToValueAtTime(520 * d, t + 2.6); for (let k = 0; k < 6; k++) { f.exponentialRampToValueAtTime(455 * d, t + 4.1 + k * 3); f.exponentialRampToValueAtTime(520 * d, t + 5.6 + k * 3); }
+      o.connect(lp); o.start(t); o.stop(t + 30); return o; });
+    lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = .7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.075, t + 1.6); lp.connect(g); g.connect(SFXG); WD_SIR = { g, os };
+  } catch (e) {}
+}
+// the guns beyond the wall: quick dull thumps, a little uneven, far off
+function wdGun(v) {
+  if (!AC || muted || !NOISE || !SFXG) return; try {
+    const t = AC.currentTime + Math.random() * .02, r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = 'lowpass'; fl.frequency.setValueAtTime(900 + 500 * Math.random(), t); fl.frequency.exponentialRampToValueAtTime(160, t + .09);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2 * v, t + .004); g.gain.exponentialRampToValueAtTime(.0008, t + .11); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(t, Math.random()); r.stop(t + .15);
+  } catch (e) {}
+}
+// the scene's music, made in code in the city music's key: a low tremolo of C and G that swells and brightens, and low drum strokes
+// that come quicker and louder as the drone comes in (from one every .62 s to one every .2 s); at the hit it all stops dead
+let WD_MUS = null;
+function wdMusic(D, stop) {
+  if (stop) { if (WD_MUS && AC) { const t = AC.currentTime, M = WD_MUS; WD_MUS = null; try { M.g.gain.cancelScheduledValues(t); M.g.gain.setTargetAtTime(0, t, .012); for (const o of M.os) o.stop(t + .3); if (M.lastG) M.lastG.gain.setTargetAtTime(0, t, .012); } catch (e) {} } return; }
+  if (!audio()) return; const t = AC.currentTime, u = clamp(D.T / 530);
+  if (!WD_MUS) { try { const g = AC.createGain(), lp = AC.createBiquadFilter(), tr = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain(), os = [65.4, 98, 130.8, 196.6].map((f, i) => { const o = AC.createOscillator(), og = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f * (1 + (i % 2 ? .003 : -.002)); og.gain.value = i < 2 ? .5 : .28; o.connect(og); og.connect(tr); o.start(t); o.stop(t + 40); return o; });
+      lfo.frequency.value = 8.5; lg.gain.value = .35; tr.gain.value = .65; lfo.connect(lg); lg.connect(tr.gain); lfo.start(t); lfo.stop(t + 40); os.push(lfo); lp.type = 'lowpass'; lp.frequency.value = 260; g.gain.value = 0; tr.connect(lp); lp.connect(g); g.connect(OUT); WD_MUS = { g, lp, os, next: t + .3 }; } catch (e) { return; } }
+  const M = WD_MUS; M.g.gain.setTargetAtTime(.05 + .2 * u * u, t, .3); M.lp.frequency.setTargetAtTime(260 + 1500 * u * u, t, .3);
+  if (t > M.next - .12 && SFXB['timp-c']) { const at = Math.max(t, M.next), b = AC.createBufferSource(), g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500 + 900 * u; M.n = (M.n || 0) + 1;
+    b.buffer = SFXB['timp-c']; b.playbackRate.value = M.n % 4 === 0 ? .75 : .5; g.gain.value = (.5 + .9 * u) * (M.n % 2 ? .7 : 1); b.connect(lp); lp.connect(g); g.connect(OUT); b.start(at); M.last = b; M.lastG = g; M.next = at + (.62 - .42 * u); }
 }
 function farCrack(thud) {      // a rifle crack from beyond the wall (a short hard burst of noise, then its roll off the heap), or the soft thud of the thing coming down; made in code
   if (!AC || muted || !NOISE) return; try {
@@ -1075,22 +1133,23 @@ function trailDraw(c, T, X, Y, ex, ey, col, a, w = 1) { if (!T || !T.p.length ||
   for (const q of T.p) { const x = X(q[0]), y = Y(q[1]); if (!on) { c.moveTo(x, y); on = true; } else c.lineTo(x, y); }
   if (ex != null) c.lineTo(ex, ey); c.stroke(); c.restore(); }
 function drawWallDrone(cam) {
-  const D = G.wd; if (!D || D.ph === 'gone') return;
-  // build 265 (owner, asked "faint streaks?": "Yes, faint streaks"): so it reads as SHOT down, four faint streaks of light rise from
-  // guns beyond the wall that we never see (their mouths are behind the heap, which is drawn after and hides them): three pass near it
-  // and go on up, the last meets it as it is hit. Thin, pale, far; no fire at the drone, no pieces.
-  { const tt = D.ph === 'in' ? (D.x - WD_HIT) / WD_V : -D.t, hy = D.ph === 'in' ? D.y + tt * D.vy : D.hy, hx = D.ph === 'in' ? WD_HIT : D.hx;
-    for (let i = 0; i < 4; i++) { const L = 24 + i * 8, u = (L - tt) / 24; if (u <= 0 || u > (i ? 1.6 : 1)) continue;      // streak i leaves L ticks before the hit and flies 24
-      const ox = WD_HIT + 420 + i * 70 - cam, oy = GY - 30, ax = hx - i * 9 * WD_V * .6 - cam, ay = hy + GY - i * 14, P = v => [ox + (ax - ox) * v, oy + (ay - oy) * v];
-      const [x1, y1] = P(u), [x0, y0] = P(Math.max(0, u - .16)), a = .5 * (u > 1 ? 1.6 - u : 1) / .6 * .6;
-      ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(255,232,196,${Math.max(0, Math.min(.5, a)).toFixed(3)})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore(); } }
-  const c = ctx, x = D.x - cam, y = GY + D.y, col = css(mix(layerCol(.92)[0], layerCol(.92)[1], warm(clamp(x / VW)))), fall = D.ph === 'fall', u = fall ? clamp(D.t / 110) : 0;
+  const D = G.wd; if (!D || D.ph === 'gone' || D.ph === 'pre') return;
+  const c = ctx, X = q => q - cam, Y = q => GY + q, x = X(D.x), y = Y(D.y), base = mix(layerCol(.92)[0], layerCol(.92)[1], warm(clamp(x / VW))), fall = D.ph === 'fall', lit = D.lit || 0;
+  // the searchlight: one soft pale beam from a lamp hidden behind the heap, widening up into the sky and fading out beyond what it points at
+  if (D.beam > .01 && D.bx != null) { const lx = X(WD_LAMP[0]), ly = Y(WD_LAMP[1]), tx = X(D.bx), ty = Y(D.by), d = Math.hypot(tx - lx, ty - ly) || 1, ux = (tx - lx) / d, uy = (ty - ly) / d, far = d + 520, ex = lx + ux * far, ey = ly + uy * far, w0 = 5, w1 = 5 + far * .04, g = c.createLinearGradient(lx, ly, ex, ey), a = .2 * D.beam;
+    g.addColorStop(0, `rgba(226,234,246,${(a * 1.2).toFixed(3)})`); g.addColorStop(d / far, `rgba(226,234,246,${(a * .7).toFixed(3)})`); g.addColorStop(1, 'rgba(226,234,246,0)');
+    c.save(); c.fillStyle = g; c.beginPath(); c.moveTo(lx - uy * w0, ly + ux * w0); c.lineTo(ex - uy * w1, ey + ux * w1); c.lineTo(ex + uy * w1, ey - ux * w1); c.lineTo(lx + uy * w0, ly - ux * w0); c.closePath(); c.fill(); c.restore(); }
+  // the tracers: short red strokes along their way, a faint wider glow under each
+  if (D.tz.length) { c.save(); c.lineCap = 'round'; for (const q of D.tz) { const m = Math.hypot(q[2], q[3]) || 1, x1 = X(q[0]), y1 = Y(q[1]), x0 = x1 - q[2] / m * 20, y0 = y1 - q[3] / m * 20, a = Math.min(1, q[4] / 3) * (1 - smooth(45, 70, q[4]));
+      c.strokeStyle = `rgba(255,70,48,${(.28 * a).toFixed(3)})`; c.lineWidth = 4.5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = `rgba(255,150,120,${(.95 * a).toFixed(3)})`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } c.restore(); }
   if (x < -80 || x > VW + 200 || y > GY + 40) return;
-  { const [ex, ey] = fpvDrone(c, x, y, 1, D.rot, -1, col, { still: fall, light: !fall && Math.sin(G.t * .35) > .2 });      // build 278: a real fibre-optic FPV drone, its line laid out behind it by its spool down to the ground beyond the heap (the heap, drawn after, hides where it lies)
-    trailDraw(c, D.tr, q => q - cam, q => GY + q, fall ? null : ex, fall ? null : ey, col, .6 * (1 - u * u), 1.1); }      // build 287: the line it really laid, sinking behind it
-  if (fall) { const k = clamp(D.t / 60), px = D.hx - cam, py = GY + D.hy;      // build 262: where it was hit, a soft grey puff that spreads and fades (no fire, no pieces; build 266: no smoke line, it read as a wire)
-    c.save(); const rgb = col.match(/\d+(\.\d+)?/g).slice(0, 3).join(','); for (const [ox, oy, r0] of [[0, 0, 9], [-7, -3, 7], [6, -5, 8], [2, 5, 6], [-3, -9, 6]]) { const qx = px + ox * (1 + 2 * k), qy = py + oy * (1 + 2 * k) - 10 * k, rr = r0 * (1 + 2.5 * k), g = c.createRadialGradient(qx, qy, 0, qx, qy, rr); g.addColorStop(0, `rgba(${rgb},${(.32 * (1 - k)).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(qx - rr, qy - rr, 2 * rr, 2 * rr); }
-    c.restore(); }      // build 266 (owner: "when drone falls there seems to be a wire going from it's shot location down ... this should be removed"): build 262's thin smoke line from the hit down to the falling drone read as a wire: gone (do not bring back); the puff stays
+  const u = fall ? clamp(D.t / 140) : 0, col = css(mix(base, [236, 240, 246], .75 * lit));      // caught in the light it shows pale against the sky
+  if (lit > .02) { const r = 34, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(232,238,248,${(.3 * lit).toFixed(3)})`); g.addColorStop(1, 'rgba(232,238,248,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  { const [ex, ey] = fpvDrone(c, x, y, WD_K, D.rot, -1, col, { still: fall, light: !fall && Math.sin(G.t * .35) > .2 }), [sx, sy] = wdSpool(D);      // a real fibre-optic FPV drone, small and far; its line laid out behind it by its spool, and coming down with it
+    trailDraw(c, D.tr, X, Y, D.thud ? null : X(sx), D.thud ? null : Y(sy), css(base), .6 * (1 - u * u * .5), 1); }
+  if (fall) { const k = clamp(D.t / 60), px = X(D.hx), py = Y(D.hy);      // where it was hit, a soft grey puff that spreads and fades (no fire, no pieces, no smoke line)
+    c.save(); const rgb = base.map(v => Math.round(v)).join(','); for (const [ox, oy, r0] of [[0, 0, 7], [-5, -2, 5], [5, -4, 6], [2, 4, 5], [-2, -7, 5]]) { const qx = px + ox * (1 + 2 * k), qy = py + oy * (1 + 2 * k) - 8 * k, rr = r0 * (1 + 2.5 * k), g = c.createRadialGradient(qx, qy, 0, qx, qy, rr); g.addColorStop(0, `rgba(${rgb},${(.34 * (1 - k)).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(qx - rr, qy - rr, 2 * rr, 2 * rr); }
+    c.restore(); }
 }
 // THE TANK (build 52; owner, with pictures of a modern main battle tank side on: "then a rumbling tank (see pics and scale)"). One painted
 // picture (sources/tank: gen-tank.py, cut-tank.py; assets/tank.webp), no markings, gun level, toned to its level like the port: on its own
