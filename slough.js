@@ -1044,12 +1044,12 @@ const SL = (() => {
       // shows up"): it comes up behind him and HANGS, aiming, the ground round him glowing, until the child taps the ground; then it dives and
       // bursts ahead of him as he throws himself flat (nothing throws him down that the child did not do)
       if (!A.go && (A.over || (A.over = t > 60 && A.x < hx - 180))) { F.lesson = true;      /* build 348 (owner: "the first drone should fly over high in the air and then hit ground on other side of him once he ducks"): it waits once it has crossed high over him */ if (!F.lessonHint) { F.lessonHint = 1; hint('dive', 'Tap the ground to drop flat.'); }
-        if (F.tapped) { F.tapped = false; F.lesson = false; A.go = t; A.far = A.x < hx ? 190 : -190;      /* it dives over him and strikes the ground on his far side */ if (A.tr && A.tr.p.length) { const [sx, sy] = spoolAt(A, quadDir(A)), L = A.tr.p[A.tr.p.length - 1], cx = (L[0] + sx) / 2, cy = Math.min(-8, Math.max(L[1], sy) + .35 * Math.abs(sx - L[0])); for (let i = 1; i < 24; i++) { const u = i / 24, v = 1 - u; A.tr.p.push([v * v * L[0] + 2 * v * u * cx + u * u * sx, v * v * L[1] + 2 * v * u * cy + u * u * sy, 0, 0]); } } F.duckTo = 1; F.tapDown = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; F.dropT = G.t; clearHint('dive'); diveCue(); } }
+        if (F.tapped) { F.tapped = false; F.lesson = false; A.go = t; A.far = A.x < hx ? 190 : -190;      /* it dives over him and strikes the ground on his far side */ if (A.tr && A.tr.p.length) { const [sx, sy] = spoolAt(A, ldir(A)), L = A.tr.p[A.tr.p.length - 1], cx = (L[0] + sx) / 2, cy = Math.min(-8, Math.max(L[1], sy) + .35 * Math.abs(sx - L[0])); for (let i = 1; i < 24; i++) { const u = i / 24, v = 1 - u; A.tr.p.push([v * v * L[0] + 2 * v * u * cx + u * u * sx, v * v * L[1] + 2 * v * u * cy + u * u * sy, 0, 0]); } } F.duckTo = 1; F.tapDown = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; F.dropT = G.t; clearHint('dive'); diveCue(); } }
       if (!A.boom) {
-        if (!A.over) quadFly(A, hx - 300, -430, { vmax: 9, kp: .03 });      // in from the right, high over his head
-        else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -400, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
+        if (!A.over) quadFly(A, hx - 300, -560, { vmax: 9, kp: .03 });      // in from the right, high over his head
+        else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -500, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
         else quadFly(A, hx + A.far, 10, { vmax: 17, kp: .12, kv: .2, amax: .9, down: 12, lean: 1.15, lift: .09 });
-        { const [sx, sy] = spoolAt(A, quadDir(A)); if (!A.tr) A.tr = trailNew(sx, sy, -8, 1, 6); if (A.over && !A.go) trailTick(A.tr); else trailTick(A.tr, sx, sy, .8); }      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
+        { const [sx, sy] = spoolAt(A, ldir(A)); if (!A.tr) A.tr = trailNew(sx, sy, -8, 1, 6); if (A.over && !A.go) trailTick(A.tr); else trailTick(A.tr, sx, sy, .8); }      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
         if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { trailTick(o.tr); o.a -= .012; } F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
@@ -1064,19 +1064,20 @@ const SL = (() => {
     // goes out. Three out: the picture goes dark and he stands again at the last cover he reached, with three lights. Walk back under cover
     // while it is aiming and it loses him. After restarts it aims longer and the tap window is wider. Nothing in the blast but soft earth
     // and smoke (PG: no fire, no pieces, never on him).
-    const LOCK = 80 + 25 * Math.min(2, F.restarts), PRE = 22 + 10 * Math.min(2, F.restarts), DIVE = 40;
+    const LOCK = 80 + 25 * Math.min(2, F.restarts), PRE = 22 + 10 * Math.min(2, F.restarts), DIVE = 40;      // build 390 (owner: "let's put drone higher always (until it dives)"): every drone keeps high, about twice his height up and more, until it dives
+   
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -330, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or tap the ground just as it dives.'); }      // the first: as he comes under the first tree
-      else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx + VW / 2 / cam.z + 700, y: -330, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
+      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or tap the ground just as it dives.'); }      // the first: as he comes under the first tree
+      else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx + VW / 2 / cam.z + 700, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
     const Pz = F.pass;
     if (Pz) { Pz.t++;
       // build 287: every pass flown by quadFly: it cruises leaning into its speed, brakes nose up to hang over him, dives nose down
-      if (Pz.ph === 'sweep') quadFly(Pz, 0, -330, { vx: -6, vmax: 7 });
-      else if (Pz.ph === 'lock') quadFly(Pz, C2.x + 40, -230, { vmax: 6, kp: .05, kv: .14, amax: .2 });
-      else if (Pz.ph === 'wait') quadFly(Pz, C2.x + 60, -250, { vmax: 5, kp: .04 });
+      if (Pz.ph === 'sweep') quadFly(Pz, 0, -470, { vx: -6, vmax: 7 });
+      else if (Pz.ph === 'lock') quadFly(Pz, C2.x + 40, -430, { vmax: 6, kp: .05, kv: .14, amax: .2 });
+      else if (Pz.ph === 'wait') quadFly(Pz, C2.x + 60, -440, { vmax: 5, kp: .04 });
       else if (Pz.ph === 'dive') quadFly(Pz, Pz.miss ? C2.x - 200 : C2.x - 75, -8, { vmax: 10, kp: .09, kv: .22, amax: .45, down: 6, lean: 1.15, lift: .09 });
-      { const [sx, sy] = spoolAt(Pz, quadDir(Pz)); if (!Pz.tr) Pz.tr = trailNew(sx, sy, -8, 1, 6); trailTick(Pz.tr, sx, sy, .8); }
+      { const [sx, sy] = spoolAt(Pz, ldir(Pz)); if (!Pz.tr) Pz.tr = trailNew(sx, sy, -8, 1, 6); trailTick(Pz.tr, sx, sy, .8); }
       if (Pz.ph === 'sweep') {
         if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap the ground as it dives.'); } }
         if (Pz.x < C2.x - 1300) { if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; } }
@@ -1085,7 +1086,7 @@ const SL = (() => {
         else if (Pz.t >= LOCK) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; } }      // build 337: lying flat early no longer loses it (build 299 let it fly on): it keeps its aim
       else if (Pz.ph === 'wait') { if (!F.pose) { Pz.ph = 'lock'; Pz.t = 0; } }
       else if (Pz.ph === 'dive') { const miss = Pz.miss;
-        if (Pz.y >= -24 || Pz.t >= DIVE + 30) { /* it reaches the ground (about DIVE ticks) */ blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
+        if (Pz.y >= -24 || Pz.t >= DIVE + 90) { /* it reaches the ground (about DIVE ticks) */ blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
           if (!miss) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1; F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
       if (Pz && Pz.ph === 'lock' && Pz.t === LOCK - PRE) diveCue();      // build 341: the window opens: one far drum stroke in the music's key, its light flickering
       if (Pz && Pz.ph === 'lock' && Pz.t >= LOCK - PRE && F.tapped) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; }
@@ -1134,6 +1135,9 @@ const SL = (() => {
   }
   // a small quadcopter side on, in its own units (as in Level 1); lying (down) it rests tipped on the ground, rotors still
   // build 278 (owner, with a photograph: "drone should look more realistic"): the real fibre-optic FPV drone (fpvDrone in level1.js); returns where its line leaves the spool
+  // build 390 (owner: "let's not have drone flip when it goes back but just rotate"): a drone over the fields keeps the way it first faced (toward him:
+  // they all come from the right) and moves either way by tilting, as a quad does; it never turns round and flips
+  const ldir = D => D.f0 || (D.f0 = (D.vx || 0) > 0 ? 1 : -1);
   const quad = (c, x, y, k, tilt, col, down, aim, dir = 1) => fpvDrone(c, x, y, k, tilt, dir, css(col), { still: down, light: !down && (aim || Math.sin(G.t / 9) > 0) });
   // the flying drones of the fields, over everything near (screen coordinates through X, Y)
   // build 277 (owner: "All drones should have cable"); build 278 (owner: "think about how drone flys while unspooling cable - ... it's not
@@ -1148,7 +1152,7 @@ const SL = (() => {
       if (caught) trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), .6, 1.1);
       if (x < -80 || x > VW + 80) { if (!caught) trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * z)); continue; }
       const tilt = D.swing ? D.swing.a * .6 : D.fall ? Math.min(1.2, (D.t || 0) * .01) : D.rot || 0;      // build 287: its lean is its flight (quadFly)
-      const [ex, ey] = quad(ctx, x, y, z, tilt, tone(.18 + .25 * look.mist), down, D.ph === 'lock' || D.ph === 'dive', caught ? 1 : quadDir(D));
+      const [ex, ey] = quad(ctx, x, y, z, tilt, tone(.18 + .25 * look.mist), down, D.ph === 'lock' || D.ph === 'dive', caught ? 1 : ldir(D));
       if (caught) { const P = SNAG_PT(), px = X(P.x), py = Y(P.y);      // caught: from the spool up over the fork (the rest of its line hangs from there and lies back along its way)
         ctx.save(); ctx.strokeStyle = lineCol(); ctx.globalAlpha = .6; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo((ex + px) / 2 + 6, Math.max(ey, py) + 10, px, py); ctx.stroke(); ctx.restore(); }
       else if (D === FLD.atk && D.over && !D.go && D.tr && D.tr.p.length) { trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * z)); const L = D.tr.p[D.tr.p.length - 1], lx = X(L[0]), ly = Y(L[1]), gy = Y(-8);      // build 389: hovering, the line hangs slack from the spool, lying low and rising to it
@@ -1215,7 +1219,7 @@ const SL = (() => {
       // comes in from the right low over him, and he runs straight into the flood; no stop at the edge
       if (ph === 'plain' && !nearSaid && FLD && FLD.atk && FLD.atk.done && C2.x >= FD_END && !(FLD.pass && (FLD.pass.ph === 'lock' || FLD.pass.ph === 'dive')) && !FLD.pose && !FLD.rs && G.state === 'play' && NEWR()) {      /* a drone still sweeping over flies on past (it no longer aims here) */
         nearSaid = true; G.state = 'auto'; road = 'hurry'; roadT = -1; C2.frun = false; C2.run = true; C2.ra = C2.ra || 3; C2.sd = null; C2.sp = null; v = 0;
-        if (FLD.pass) { drone = FLD.pass; drone.ph = 'chase'; drone.t = 0; FLD.pass = null; } else drone = { x: C2.x + 1100, y: -380, ph: 'chase', t: 0 };      /* one drone: one already over the fields turns on him */ clearHint('walk'); clearHint('cover'); clearHint('dive'); }
+        if (FLD.pass) { drone = FLD.pass; drone.ph = 'chase'; drone.t = 0; FLD.pass = null; } else drone = { x: C2.x + 1100, y: -520, ph: 'chase', t: 0 };      /* one drone: one already over the fields turns on him */ clearHint('walk'); clearHint('cover'); clearHint('dive'); }
       // build 283 (owner: "Ok he should be running"): in the drone fields he RUNS while the child holds (the run pack); let go and he stands
       { const inF = ph === 'plain' && FLD && FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 600 && C2.x < ROAD_STOP - 60 && !C2.run;      // build 324 (owner: "he should be able to run to slough"): he runs on past the drone fields to the water's edge
         if (inF && want && !fLock) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
@@ -1445,12 +1449,12 @@ const SL = (() => {
     if (ph !== 'plain' && ph !== 'on') drift += .07;      // the current: the old drums drift slowly by
     if (drone) { const D = drone; D.t++; let tx = D.x, ty = D.y;
       if (D.ph === 'over' && ph !== 'plain') { D.ph = 'leave'; D.t = 0; }
-      if (D.ph === 'come') { tx = C2.x + lerp(900, 560, smooth(0, 220, D.t)); ty = -360; }
-      else if (D.ph === 'chase') { if (ph !== 'plain') { D.ph = 'leave'; D.t = 0; } tx = C2.x + lerp(900, 120, smooth(0, 150, D.t)); ty = lerp(-340, -170, smooth(60, 150, D.t)); }      // build 143 (owner): higher (was -260, over the posts -205)
+      if (D.ph === 'come') { tx = C2.x + lerp(900, 560, smooth(0, 220, D.t)); ty = -520; }
+      else if (D.ph === 'chase') { if (ph !== 'plain') { D.ph = 'leave'; D.t = 0; } tx = C2.x + lerp(900, 120, smooth(0, 150, D.t)); ty = lerp(-520, -440, smooth(60, 150, D.t)); }      // build 143 (owner): higher (was -260, over the posts -205)
       else if (D.ph === 'over') { const u = smooth(HOME0 - 30, FALL_X, C2.x); tx = C2.x - lerp(-560, road === 'posts' ? 10 : -240, u); ty = lerp(-360, road === 'posts' ? -330 : -350, u); }
       if (D.ph === 'leave') { quadFly(D, 0, D.y - 60, { vx: 6, vmax: 7 }); }      // home, to the right      // build 287: flown by quadFly (level1.js)
       else quadFly(D, tx, ty, { vmax: 7, kp: .045 });
-      { const [sx, sy] = spoolAt(D, quadDir(D)); if (!D.tr) D.tr = trailNew(sx, sy, -8, 1, 6); trailTick(D.tr, sx, sy, .8); }
+      { const [sx, sy] = spoolAt(D, ldir(D)); if (!D.tr) D.tr = trailNew(sx, sy, -8, 1, 6); trailTick(D.tr, sx, sy, .8); }
       if (D.ph === 'leave' && D.t > 320) drone = null;
       if (typeof droneSound === 'function') { const near = drone ? 1 - smooth(150, 1100, Math.abs(drone.x - C2.x)) : 0; droneSound(.5 * (drone ? .025 + .11 * near : 0), 1 + Math.min(.25, Math.abs(D.vx || 0) * .03)); } }
     // --- Pliable ---
@@ -1958,7 +1962,7 @@ const SL = (() => {
     if (ph === 'plain') drawFieldDrones(ctx, X, Y, z);
     // BUILD 98: the drone over the fields (a small quadcopter side on, as in Level 1), in the dark tone of the near things
     if (drone) { const D = drone, x = X(D.x), y = Y(D.y), k = z, a = .6 * (D.ph === 'leave' ? 1 - smooth(200, 320, D.t) : 1);
-      if (x > -60 && x < VW + 60) { const [ex, ey] = fpvDrone(ctx, x, y, k, D.rot || 0, quadDir(D), css(tone(.18 + .25 * look.mist)), { light: Math.sin(G.t / 9) > 0 });      // build 287: its lean is its flight; its line the one it laid
+      if (x > -60 && x < VW + 60) { const [ex, ey] = fpvDrone(ctx, x, y, k, D.rot || 0, ldir(D), css(tone(.18 + .25 * look.mist)), { light: Math.sin(G.t / 9) > 0 });      // build 287: its lean is its flight; its line the one it laid
         trailDraw(ctx, D.tr, X, Y, ex, ey, lineCol(), a, Math.max(.8, 1.1 * k)); }
       else trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * k)); }
     // --- the mirror: the near picture upside down under the water line, in thin strips that wander more the nearer they are ---
