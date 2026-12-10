@@ -138,7 +138,11 @@ const SL = (() => {
   // pilgrim chest-deep), REACHN (he stops and lifts his arm to Help's hand), KNEEL (Help standing by the console, then down on one knee in
   // the bow, reaching), HAUL (Help hauls him up over the side; they stand). The videos' zooms are undone in the cut. RW: world units
   // per pixel of that space; the anchor (its x 640, the pilgrim's water line) is drawn at (HX, 0).
-  const SWIM = [], REACHN = [], KNEEL = [], HAUL = [], DROPP = [], UPP = [], RISE = [];
+  const SWIM = [], REACHN = [], KNEEL = [], HAUL = [], DROPP = [], UPP = [], RISE = [], BOARD = [];
+  // THE BOARDING (build 338, owner: "let's make a video for how to get him in boat - use green screen and what you learned from climbing mound"):
+  // one clip of both men filmed WITH the game's own boat in it, tinted peach on green (sources/boarding/): he gets a hand on the edge, swings a leg
+  // over and steps in behind the near side; cut to the two men only (what the hull hid is already gone), laid exactly where it was filmed
+  const BOARD_META = { ax: 229.3, ground: 369.8 }, BOARD_STEP = 84 / 96 / 5;      // lift.t runs 0..HAUL_END (84) at the clip's own pace: 96 pictures at 12 a second
   // build 306 (owner: "when boat comes up, we should have boatman sitting in back holding motor handle"): RISE (sources/help-seat/, assets/
   // help-rise.pack, 96 pictures at 12 a second, in game facing): seated at the stern, his hand on the painted tiller's grip, as the boat comes
   // in; it stops, he lets go, stands and walks forward to where the kneel begins (its last picture is KNEEL[0]). Drawn at (HX, the water).
@@ -570,7 +574,7 @@ const SL = (() => {
   // line, top = how high the bank stands in the video (pack pixels), end = where his feet are in the last frame. Without the pack
   // he wades to his own bank and rises out of the water as he walks into the mist.
   function preload() {
-    if (!loading) loading = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('help-rise', RISE).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
+    if (!loading) loading = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('help-rise', RISE).catch(() => {}), loadPack('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loading;
   }
   // the middle of Pliable in a frame of his climbing video (measured once per frame, on a small copy), to mirror him about himself
@@ -1355,7 +1359,7 @@ const SL = (() => {
       }
       if (helpSayT && G.t >= helpSayT) { helpSayT = 0; talk(HELP.slice(0, 1), () => {}); }      // build 380: a breath between "could not get out" and "Then a man came"
       if (help && help.w >= HSEQ.length - 1 && !help.said && !helpSayT && G.state === 'play') { help.said = true; talk([...HELP.slice(1), ...(road === 'hurry' ? HELP_HURRY : HELP_POSTS), ...GIVE_HAND], () => {}); }
-      if (lift && NEWR()) { lift.t = Math.min(HAUL_END, lift.t + .2); if (lift.t >= HAUL_END) { ph = 'drawn'; C2.done = 0; C2.x = HX + MIR * PIL_STAND_DX; C2.y = DECK; C2.D = 95; C2.face = MIR; C2.faceA = MIR; C2.stand = 1; C2.sd = 0; C2.rf = null; } }      // build 76: the haul, at its video's pace
+      if (lift && NEWR()) { lift.t = Math.min(HAUL_END, lift.t + (BOARD.ready ? BOARD_STEP : .2)); if (lift.t >= HAUL_END) { ph = 'drawn'; C2.done = 0; C2.x = HX + MIR * PIL_STAND_DX; C2.y = DECK; C2.D = 95; C2.face = MIR; C2.faceA = MIR; C2.stand = 1; C2.sd = 0; C2.rf = null; } }      // build 76: the haul, at its video's pace
       else if (lift) { lift.t = Math.min(236, lift.t + .4); if (lift.t >= 236) { ph = 'drawn'; C2.done = 0; C2.x = HX + (LIFT_CHR - META.lift.ax) * CHR_K; C2.y = DECK + 4; C2.D = (META.lift.ground - liftWet(LIFT.length - 1).r) * CHR_K; C2.face = 1; C2.faceA = 1; C2.stand = 1; C2.sd = QUIET[0]; } }
     } else if (ph === 'drawn') {
       // the lift's last picture dissolves into the two men standing apart, then he turns to look back
@@ -1820,7 +1824,8 @@ const SL = (() => {
       else if (help && mixIn < 1) figure(n, 'help', HELPF[at(HELP_SRC, vt)], META.help, HX, HY(), 1, fig, false, help.a * (1 - mixIn));
       TALKM = null;
       // build 76: the haul: Help's side (right of HAUL_SPLIT) here, behind the hull; the pilgrim's side later, in front of it (haulLate)
-      if (lift && NEWR()) { RCLIP = clipHelp(HX + MIR * HAUL_SPLIT); FIG_S = 1 / gHaul(Math.min(HAUL_END, Math.floor(lt))); figure(n, 'lift', HAUL[Math.min(HAUL_END, Math.floor(lt))], META.res, HX, 0, MIR, fig, false, mixIn); FIG_S = 1; RCLIP = null; haulLate = Math.min(HAUL_END, Math.floor(lt)); }
+      if (lift && NEWR() && BOARD.ready) haulLate = Math.min(HAUL_END, Math.floor(lt));      // build 338: the boarding clip is drawn whole, late (in front of the hull)
+      else if (lift && NEWR()) { RCLIP = clipHelp(HX + MIR * HAUL_SPLIT); FIG_S = 1 / gHaul(Math.min(HAUL_END, Math.floor(lt))); figure(n, 'lift', HAUL[Math.min(HAUL_END, Math.floor(lt))], META.res, HX, 0, MIR, fig, false, mixIn); FIG_S = 1; RCLIP = null; haulLate = Math.min(HAUL_END, Math.floor(lt)); }
       else if (lift) { const lf = at(LIFT_SRC, lt); MREC = 'L'; FIG_WET = liftWet(lf); figure(n, 'lift', LIFT[lf], META.lift, HX, HY(), 1, fig, true, mixIn); MREC = null; FIG_WET = null; }
       chrLate = 0;
       if (!lift || mixIn < 1) { if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) chrLate = 1 - mixIn; else { TALKM = C2.reach > 0 ? null : talkC; drawChr(n, fig, 1 - mixIn); TALKM = null; } }
@@ -2052,7 +2057,8 @@ const SL = (() => {
     if (FP > .01) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); const B = darkMist().band, bw = 1300 * z, bh = 120 * z, off = (((-cx * z * .9 - G.t * .25) % bw) + bw) % bw;      // build 381: a low band of dark mist lying flat across the mire behind him (drawn before the figures, so never over him)
       ctx.globalAlpha = Math.min(1, .85 * FP) * DARK_K; for (let x = off - bw; x < VW; x += bw) ctx.drawImage(B, x, wl - 190 * z, bw, bh); ctx.restore(); }
     if (pliIn) { TALKM = talkMove(YM); pliMire(ctx); TALKM = null; }
-    if (haulLate >= 0) { const f = haulLate, a = clamp(lift ? lift.t / 3.2 : 1), bk = 1 - smooth(31, 36, f); FIG_S = 1 / gHaul(f);
+    if (haulLate >= 0 && BOARD.ready && lift) { const bf = Math.min(BOARD.length - 1, Math.floor(lift.t / HAUL_END * (BOARD.length - 1))); figure(ctx, 'board', BOARD[bf], BOARD_META, HX, 0, 1, fig, false, clamp(lift.t / 3.2)); }      // build 338: both men, as filmed with the boat
+    else if (haulLate >= 0) { const f = haulLate, a = clamp(lift ? lift.t / 3.2 : 1), bk = 1 - smooth(31, 36, f); FIG_S = 1 / gHaul(f);
       // build 337 (owner: "when pilgrim climbs into boat he interacts with side in funny way and his feet are clipped off"): he is cut by the near
       // gunwale's own line (gunPath), not a level line rising over him: above it he is in front; below it, in front only while he is still out in
       // the water, fading quickly as he goes over (f 31 to 36), so his knee is not seen on the outside of the hull and his feet are never cut off

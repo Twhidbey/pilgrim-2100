@@ -217,7 +217,7 @@ const L3 = (() => {
     const sk = car.sink || 0;      // build 336: over the brow, nose down, sinking behind the road's edge (clipped at it)
     if (sk > 0) { c.beginPath(); c.rect(-50, -VH, VW + 100, VH + GY + 3); c.clip(); }
     c.fillStyle = `rgba(20,14,18,${.5 * (1 - sk)})`; c.beginPath(); c.ellipse(sx + w * .5, GY + 4, w * .52, 3.5, 0, 0, 7); c.fill();
-    if (sk > 0) { const px = sx + (car.face > 0 ? TRUCK.wheels[0][0] * k : w - TRUCK.wheels[0][0] * k), py = GY + 4; c.translate(px, py + sk * h * 1.15); c.rotate(car.face * .13 * Math.min(1, sk * 2.5)); c.translate(-px, -py); }
+    if (sk > 0) { const px = sx + (car.face > 0 ? TRUCK.wheels[0][0] * k : w - TRUCK.wheels[0][0] * k), py = GY + 4; c.translate(px, py + sk * h * 1.15); c.rotate(car.face * .11 * (1 - Math.pow(1 - Math.min(1, sk * 1.6), 2))); c.translate(-px, -py); }
     c.translate(sx + w / 2, 0); c.scale(car.face, 1); c.translate(-w / 2, y);
     c.drawImage(o, 0, 0, w, h);
     for (const [wx, wy] of TRUCK.wheels) {      // the wheels: the same picture turned about each hub, inside the tyre's circle
@@ -239,6 +239,39 @@ const L3 = (() => {
   function drawFarRoad(c) {
     const off = cam * FAR_D; c.strokeStyle = 'rgba(170,140,138,.28)'; c.lineWidth = .9; c.lineJoin = 'round'; c.beginPath();
     FAR_ROAD.forEach(([x, y], i) => i ? c.lineTo(x - off, y) : c.moveTo(x - off, y)); c.stroke();
+  }
+  // THE CAR FROM BEHIND ON THE WHITE ROAD (build 338, owner: "he should show up in white road immediately in foreground (facing away -
+  // need behind shot of car)"): once it has sunk over the brow it comes out at once on the near part of the turn road, seen from behind,
+  // driving away up it, smaller and slower as it goes (the road's own perspective, `TURN`), until the trees of the near hill hide it;
+  // then the far road. The picture of its back (assets/l3-truck-rear.webp) waits on a paid picture; until then a rear view drawn here in
+  // the truck's own dusk tones: the tail door with its covered spare wheel, the rear window, one thin light line, two big tyres.
+  const REAR_T0 = .08;
+  const rearAt = t => { const i = Math.min(TURN.length - 1, Math.round(t * (TURN.length - 1))), [u, y, w, e, d] = TURN[i]; return { x: u - cam * d, y, w }; };
+  const rearHidden = t => { const p = rearAt(t); return t >= 1 || p.y < F3ROAD(p.x + cam * DEPTH.near) + 6; };
+  let REAR = null, REAR_STAND = null;
+  function rearPic() {
+    if (REAR) return REAR; if (REAR_STAND) return REAR_STAND;
+    const im = new Image(); im.src = 'assets/l3-truck-rear.webp?v=' + PACK_V; im.onload = () => { const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d');
+      q.drawImage(im, 0, 0); q.globalCompositeOperation = 'multiply'; const g = q.createLinearGradient(0, 0, 0, o.height); g.addColorStop(0, '#c2abb0'); g.addColorStop(.4, '#a28c92'); g.addColorStop(1, '#5e4f55');
+      q.fillStyle = g; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); REAR = o; };
+    // the stand-in, drawn once: 200 wide, 190 tall, its tyres' foot at the bottom
+    const o = document.createElement('canvas'); o.width = 200; o.height = 190; const q = o.getContext('2d');
+    q.fillStyle = '#2f262b'; for (const x of [16, 146]) q.fillRect(x, 118, 38, 72);      // the tyres
+    let g = q.createLinearGradient(0, 18, 0, 150); g.addColorStop(0, '#7e6c72'); g.addColorStop(.45, '#5f5056'); g.addColorStop(1, '#43373c');
+    q.fillStyle = g; q.beginPath(); q.moveTo(30, 18); q.lineTo(170, 18); q.lineTo(184, 34); q.lineTo(188, 128); q.lineTo(176, 140); q.lineTo(24, 140); q.lineTo(12, 128); q.lineTo(16, 34); q.closePath(); q.fill();
+    q.fillStyle = '#3a3035'; q.fillRect(16, 112, 168, 30);      // the dark under-body over the arches
+    q.fillStyle = '#2a2226'; q.beginPath(); q.moveTo(38, 30); q.lineTo(162, 30); q.lineTo(156, 58); q.lineTo(44, 58); q.closePath(); q.fill();      // the rear window
+    q.fillStyle = 'rgba(214,190,180,.55)'; q.fillRect(22, 70, 156, 2);      // the thin light line across the tail
+    q.fillStyle = '#3c3237'; q.beginPath(); q.arc(100, 96, 27, 0, 7); q.fill(); q.fillStyle = '#4a3f44'; q.beginPath(); q.arc(100, 96, 20, 0, 7); q.fill();      // the covered spare wheel
+    q.fillStyle = 'rgba(160,140,146,.35)'; q.fillRect(30, 18, 140, 3);      // the roof's edge catching the sky
+    return REAR_STAND = o;
+  }
+  function drawRearCar(c) {
+    const R = car.rear; if (!R || R.a <= .01) return;
+    const p = rearAt(R.t), o = REAR || rearPic(), wd = Math.max(8, p.w * 2.2), ht = wd * o.height / o.width;
+    c.save(); c.globalAlpha = R.a;
+    c.fillStyle = 'rgba(20,14,18,.35)'; c.beginPath(); c.ellipse(p.x, p.y + 1, wd * .55, Math.max(1, wd * .06), 0, 0, 7); c.fill();
+    c.drawImage(o, p.x - wd / 2, p.y + 1 - ht, wd, ht); c.restore();
   }
   function drawFarCar(c) {
     const F = car.far, o = truckCanvas(); if (!F || !o || F.a <= .01) return;
@@ -707,7 +740,7 @@ const L3 = (() => {
     document.body.classList.add('playing'); document.body.classList.remove('slough'); G.opening = null; hush();
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
     downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = 0;
-    Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false, leave: null, sink: 0, far: null });
+    Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false, leave: null, sink: 0, far: null, rear: null });
     Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); strangerPacks(); Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
     Object.assign(ash, { k: .12 }); Object.assign(door, { lamp: 1, flick: 0 });
     FIG_TINT = hex('#6f5f68'); ph = 'walk'; setPlace('road', 170);
@@ -771,12 +804,14 @@ const L3 = (() => {
         else wait(40, () => { stg.to = 1; wait(55, meet); }); } }
       if (car.goAway) { car.v = Math.min(car.v + .06, 9); if (car.x - cam > VW + 200) { car.on = false; car.goAway = false; } }
       if (car.leave === 'straight') { car.v = Math.min(car.v + .05, 3.4); if (car.x + TRUCK.len * .62 > TURN_J) car.leave = 'brow'; }
-      else if (car.leave === 'brow') { car.v = Math.max(1.6, car.v - .02); car.sink = Math.min(1, (car.sink || 0) + .012);
-        if (car.sink >= 1) { car.on = false; car.leave = null; car.far = { s: 0, a: 0, wait: 70 }; } }
+      else if (car.leave === 'brow') { car.v = Math.max(1.2, car.v - .015); car.sink = Math.min(1, (car.sink || 0) + .0055);      /* build 338: gentler (owner: "Descent can be more gradual"), about 3 s */
+        if (car.sink >= 1) { car.on = false; car.leave = null; car.rear = { t: REAR_T0, a: 0 }; } }
       if (ph === 'drive' || ph === 'arrive') { const left = DROP_X - car.x; if (left > 300) car.v = Math.min(car.v + .03, 3.6); else car.v = Math.max(0, Math.min(car.v, Math.sqrt(Math.max(0, left)) * .2)); if (left < 1) { car.x = DROP_X; car.v = 0;
           if (ph === 'arrive') { ph = 'drop'; setPlaceKeep(car.x - 50); P.face = 1; wait(30, () => talk(L3_WORDS.drop, () => { ph = 'leave'; G.state = 'wait'; car.v = .4; car.goAway = true; wait(80, () => { ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }); })); } } }
       car.x += car.v; car.spin += car.v / (TRUCK.r * TRUCK.len / TRUCK.w);
     }
+    if (car.rear) { const R = car.rear; R.t += .0011 + .0012 * R.t; R.a = Math.min(1, R.a + .08);      // build 338: away up the white road, slower as it goes
+      if (rearHidden(R.t)) { car.rear = null; car.far = { s: 0, a: 0, wait: 120 }; } }
     if (car.far) { const F = car.far, Ltot = farLen[farLen.length - 1];      // build 336: the car small and far off, up the valley
       if (F.wait > 0) F.wait--; else { const p = farAt(F.s); F.s += .16 * (1 - .45 * F.s / Ltot) * (.45 + .55 * Math.min(1, p.bend * .12)); F.a = Math.min(1, F.a + .03);
         if (F.s > Ltot * .82) F.a = Math.max(0, 1 - (F.s - Ltot * .82) / (Ltot * .18)); if (F.s >= Ltot) car.far = null; } }
@@ -808,7 +843,7 @@ const L3 = (() => {
     else walk(dir, limit);
     // the camera: follows him, or the car while he rides in it
     let target = place === 'south' && (ph === 'drive' || ph === 'arrive') ? clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW) : camFor(P.x);
-    if (place === 'road' && car.leave) target = Math.max(target, Math.min(P.x - 70, car.x + TRUCK.len * .5 - VW * .62));      // build 336: the camera watches the car go, keeping him in the picture
+    if (place === 'road' && (car.leave || car.rear)) target = Math.max(target, Math.min(P.x - 70, (car.rear ? TURN_J + 120 : car.x + TRUCK.len * .5) - VW * .62));      // build 336: the camera watches the car go, keeping him in the picture
     cam += (target - cam) * (ph === 'drive' || ph === 'arrive' ? .2 : .08);
     if (place === 'south') R.camY += (gAt(ph === 'drive' || ph === 'arrive' ? car.x + TRUCK.len / 2 : P.x) - R.camY) * .1;      // the view climbs with him
     ashTick();
@@ -850,7 +885,7 @@ const L3 = (() => {
     const south = place !== 'road', RT = GY - 6, RB = GY + 12;
     let g = c.createLinearGradient(0, RT - 14, 0, RT); g.addColorStop(0, 'rgba(94,71,77,0)'); g.addColorStop(1, south ? 'rgba(110,90,94,.9)' : 'rgba(94,71,77,.9)'); c.fillStyle = g; c.fillRect(0, RT - 14, VW, 14);
     { const v = b.verge, off = (cam % 1920 + 1920) % 1920; c.drawImage(v, -off, RT - 28); c.drawImage(v, 1920 - off, RT - 28); }
-    if (place === 'road' && TURN_ROAD) { drawFarRoad(c); drawFarCar(c); drawTurn(c); }      // build 331; build 336: the far road and the car on it
+    if (place === 'road' && TURN_ROAD) { drawFarRoad(c); drawFarCar(c); drawTurn(c); drawRearCar(c); }      // build 331; build 336: the far road and the car on it
     g = c.createLinearGradient(0, RT, 0, RB); g.addColorStop(0, south ? '#a59190' : '#a08380'); g.addColorStop(1, south ? '#857172' : '#7c6264'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT);
     g = c.createLinearGradient(0, RB, 0, VH); g.addColorStop(0, south ? '#4a3c42' : '#3a2c32'); g.addColorStop(1, '#1d161b'); c.fillStyle = g; c.fillRect(0, RB, VW, VH - RB);
     if (!south) { g = c.createLinearGradient(VW * .4, 0, VW, 0); g.addColorStop(0, 'rgba(250,220,200,0)'); g.addColorStop(1, 'rgba(250,224,205,.22)'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT); }
