@@ -274,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 367 · Dec 10 2026</div>
+  <div id="build">build 368 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3384,7 +3384,7 @@ const CRT_BAKE = { key: '', m: null };
 function keyReturn() {
   if (!AC || muted || !NOISE || !SFXG) return; try {
     const t = AC.currentTime + .01, hit = (at, dur, f, q, v) => { const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .002); g.gain.exponentialRampToValueAtTime(.0005, at + dur); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(at, Math.random()); r.stop(at + dur + .02); };
-    hit(t, .09, 380, 1.2, .5); hit(t, .03, 2600, 2, .22); hit(t + .075, .05, 520, 1.4, .18);      // the key going down (a low knock and its click), then coming back up
+    hit(t, .09, 380, 1.2, .95); hit(t, .03, 2600, 2, .42); hit(t + .075, .05, 520, 1.4, .34);      // build 368 (owner: "a little louder"): nearly twice as loud      // the key going down (a low knock and its click), then coming back up
   } catch (e) {}
 }
 function crtScreen(c, X0, Y0, BW, BH, t, a) {
@@ -3430,8 +3430,8 @@ function wakeEyes(then) {
   // build 53 (owner: "slow down video just a bit and don't fade quite so much ... keep as much as you can while clipping out secondary rings"):
   // the second ring is painted out of the video itself (sources/dream/no-ring.py), so it plays nearly to its end, at RATE of its speed
   // build 293 (owner: "i think we start with black and typing should be slower (at least half as fast) and then about halfway thru typing verse the scene starts to reveal and by the time it's finished fading in the verse is done. then two beats and 'boom!'"): the dream begins BLACK with the cursor; the verse types at TYPE ms a letter (76, was 38) from TYPE0; the city fades in from the middle of the typing (REVEAL0) to its last letter (TYPE1); two heartbeats later (BEAT each) the flash. VH, the calm's length, follows from that.
-  const TYPE = 76, TYPE0 = 800, TYPE1 = TYPE0 + (VERSE[0].length + 1 + VERSE[1].length) * TYPE, RET = TYPE1 + 1000, CLR = RET + 260,      /* build 367 (owner: "the verse is typed out, then click return, like running a command line. verse disappears and then boom"): a second after the last letter the return key is struck (RET): the cursor drops to a new line; a moment later the screen clears (CLR) and the cursor blinks alone at the top until the flash */      /* build 294: the reference is typed too, as the last line */ REVEAL0 = (TYPE0 + TYPE1) / 2, BEAT = 1070;
-  const LID = 650, RATE0 = .85, VH = Math.round(TYPE1 + 2 * BEAT - 1080 / RATE0), VW0 = 6.4, VW1 = 7.6, RATE = RATE0, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + LID : FL + 6700;      /* build 266 (owner: "can you make transition between bomb and face more quick and smooth - like he's waking from dream"): LID 650 (was 850), his sleeping face comes up THROUGH the dimming glow (D.black -350, no dark between), and his clip starts 1 s in (EYE0) so his eyes open about 1.7 s sooner */      /* build 193 (owner: "can we do fade to face a little faster"): LID, the white turning to the glow through shut eyelids, was 1300 */
+  const TYPE = 76, TYPE0 = 800, TYPE1 = TYPE0 + (VERSE[0].length + 1 + VERSE[1].length) * TYPE, RET = TYPE1 + 2140, CLR = RET + 260,      /* build 367 (owner: "the verse is typed out, then click return, like running a command line. verse disappears and then boom"): a second after the last letter the return key is struck (RET; build 368, owner: "a couple beats to read verse": two heartbeats after it, 2.14 s, and the flash one heartbeat after the return, VH): the cursor drops to a new line; a moment later the screen clears (CLR) and the cursor blinks alone at the top until the flash */      /* build 294: the reference is typed too, as the last line */ REVEAL0 = (TYPE0 + TYPE1) / 2, BEAT = 1070;
+  const LID = 650, RATE0 = .85, VH = Math.round(TYPE1 + 3 * BEAT - 1080 / RATE0), VW0 = 6.4, VW1 = 7.6, RATE = RATE0, FL = 3600; let DR = dv ? VH + VW1 * 1000 / RATE + LID : FL + 6700;      /* build 266 (owner: "can you make transition between bomb and face more quick and smooth - like he's waking from dream"): LID 650 (was 850), his sleeping face comes up THROUGH the dimming glow (D.black -350, no dark between), and his clip starts 1 s in (EYE0) so his eyes open about 1.7 s sooner */      /* build 193 (owner: "can we do fade to face a little faster"): LID, the white turning to the glow through shut eyelids, was 1300 */
   if (dv) { try { dv.pause(); dv.currentTime = 0; } catch (e) {} } let dvOn = false;
   // build 254 (owner: "too many wrinkles - too old looking"): the weathered face (sources/eyes/weathered.mp4, cut-weathered.py): 9.25 s, asleep to 2.2 s, the brows drawing together, the eyes open 2.8 to 3.2 s, ONE quick blink 5.58 to 5.92 s, the stare to the end
   // build 147: the street-lamp face (sources/eyes/street.mp4, cut-street.py): 9 s, asleep to 2.8 s with the brows drawing together, the eyes open by 3.3 s, a blink 6.4 to 7.25 s
@@ -3506,7 +3506,7 @@ function wakeEyes(then) {
         const r = Math.max(BW, BH) * (.18 + 1.25 * ease(white)), g = c.createRadialGradient(BX, BY, 0, BX, BY, r); g.addColorStop(0, `rgba(255,250,240,${Math.min(1, white * 1.6)})`); g.addColorStop(.45, `rgba(255,246,232,${white * .8})`); g.addColorStop(1, 'rgba(255,246,232,0)');
         c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(X0, Y0, BW, BH); c.globalCompositeOperation = 'source-over';
         const fw = cl((white - .7) / .3); if (fw > 0) { c.fillStyle = `rgba(255,250,240,${ease(fw)})`; c.fillRect(X0, Y0, BW, BH); } }
-      const black = 1 - ease(cl((t - REVEAL0) / (TYPE1 - REVEAL0)));
+      const black = 1 - ease(cl((t - REVEAL0) / (RET - REVEAL0)));      /* build 368 (owner: "a couple beats to read verse and fade in landscape"): the city comes up from the middle of the typing until the return (was until the last letter) */
       if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(X0, Y0, BW, BH); }
       // build 116 (owner: "The waking face doesn't transition very well"): the white no longer sags to grey and black; it turns to a warm
       // glow, like light through shut eyelids, and dims to a warm dark, out of which his sleeping face comes up
