@@ -49,16 +49,16 @@ const SL = (() => {
   const FEARS = [], STRUGGLE = [], STILL = [];      // no storyteller: only the sound of the water (and the dark, and the drums)
   const STUCK = [[PG, 'My pack is dragging me down.']];      // build 299 (owner: "when he sinks in 'my pack is dragging me down'")
   // scene 4, the boat: HELP[0] as it glides in; the rest once it has stopped, the middle answering choice 1
-  const HELP = [[BT, 'Easy now. I see you.'], [BT, 'What are you doing out here?'], [PG, 'I was going to the gate. Something came behind me. I ran, and the water took me.']];
+  const HELP = [[BT, 'Easy now. I see you.'], [BT, 'What are you doing out here?'], [PG, 'A drone came. I ran. The water took me.']];
   const HELP_POSTS = [[BT, 'You were on the old road. The flood eats holes in it. You did right.']];
   const HELP_HURRY = [];      // build 332 (owner: "Let's cut the post lines"): "Why didn't you keep to the posts?" / "I was afraid. I didn't look." cut (the posts no longer run into the water and he has no choice there); do not bring back
   const GIVE_HAND = [[BT, 'Give me your hand.', 'hand', () => { mv = mv || { t: 0 }; mv.to = NEWR() ? KNEEL_REACH : 150; C2.handGo = true; C2.handT = G.t; }]];      // he is already down on his knee: now he holds out his hand
   const DRAWN = [];
   // scene 5, across to the far bank: each line seen as a pale memory over the water (trucks tipping rock that the flood swallows)
-  const HIST = [
-    [BT, 'This field has flooded every spring since the war began.'],
-    [BT, 'The good ruler has dumped a thousand truckloads of rock into it. The water swallows every one.'],
-    [BT, 'But the old road\'s still down there, solid, the whole way across. In the dark and the rain, people step off it and sink.']];
+  const HIST = [      // build 337, the owner's crossing exchange (chosen from the options): said as the boat crosses, once he has sat at the motor
+    [BT, 'Folks have been dumping rock in this valley for years. It just swallows it.'],
+    [PG, 'Then why stay?'],
+    [BT, 'Somebody has to bring the boat.']];
   const STEPS = [];      // the lights settle on the posts' tops: shown, not said
   const WHO = [[BT, 'People call me when they need help.']];      // build 299, the owner's words      // choice 3
   const CLOSE = [[PG, 'That was close.']];      // build 299 (owner: "when first drone passes: 'that was close'")
@@ -163,8 +163,10 @@ const SL = (() => {
   // In its own units from where Help kneels (HX): the bow at -62 (he reaches over it), the stern and motor at STERN.
   // It comes in from the right out of the mist (BOAT_IN), the motor cut part way so it glides to a stop beside him; after the
   // lift it backs slowly (FERRY) until its stern lies against the far bank; when he goes on his way it leaves, bow first.
-  const BOAT_IN = 680, BOAT_T = 460, BOW = -132, STERN = 418,      // build 76: the bow left of where he climbs aboard
-    FERRY = BANK0 + 12 - (HX + MIR * BOW), FERRY_T = 600;      // build 332 (review: about 30 s with no words and no control after the haul; the owner's new moment is to go here): half (was 1100); build 299: bow first to the far bank, a long run (was 600 ticks)
+  const BOAT_IN = 680, BOAT_T = 600,      // build 337 (owner: "can boat move a little slower. and start a little slower"): 600 ticks in (was 460), eased in at the start
+    BOW = -132, STERN = 418,      // build 76: the bow left of where he climbs aboard
+    FERRY = BANK0 + 12 - (HX + MIR * BOW), FERRY_T = 1000;      // build 337 (owner: "can boat move a little slower. and start a little slower"): 1000 ticks, eased in and out more gently (smoother), with the crossing's three lines
+         // build 332 (review: about 30 s with no words and no control after the haul; the owner's new moment is to go here): half (was 1100); build 299: bow first to the far bank, a long run (was 600 ticks)
   let boatOff = 0, boatV = 0, ferryT = 0, leaveT = 0, motor = null;
   const inBoat = x => help && x > HX + boatOff + Math.min(MIR * BOW, MIR * STERN) + 10 && x < HX + boatOff + Math.max(MIR * BOW, MIR * STERN) - 2;
   const standY = x => inBoat(x) ? DECK : bankY(x);
@@ -174,7 +176,8 @@ const SL = (() => {
       o.type = 'sawtooth'; o.frequency.value = 52; o2.type = 'square'; o2.frequency.value = 104.6; lp.type = 'lowpass'; lp.frequency.value = 340; lp.Q.value = .8;
       lfo.frequency.value = 13; lg.gain.value = .35; am.gain.value = .65; lfo.connect(lg); lg.connect(am.gain);
       o.connect(lp); o2.connect(lp); lp.connect(am); am.connect(g); g.gain.value = 0; g.connect(SFXG); o.start(); o2.start(); lfo.start(); motor = { g, o, o2 }; }
-    const now = AC.currentTime; motor.g.gain.setTargetAtTime(.05 * v, now, .5); motor.o.frequency.setTargetAtTime(44 + 14 * v, now, .4); motor.o2.frequency.setTargetAtTime(89 + 28 * v, now, .4);
+    const now = AC.currentTime; motor.g.gain.setTargetAtTime(.08 * v, now, .5);      // build 337 (owner: "motor could be a little louder"): .08 (was .05)
+    motor.o.frequency.setTargetAtTime(44 + 14 * v, now, .4); motor.o2.frequency.setTargetAtTime(89 + 28 * v, now, .4);
   }
   const clipHelp = xs => MIR > 0 ? { x0: xs } : { x1: xs }, clipPil = xs => MIR > 0 ? { x1: xs } : { x0: xs };      // build 299: the boatman's side of the haul and the pilgrim's, either way round
   // THE PAINTED BOAT (build 299, owner: "boat should have motor and should be image generated (spend 0.15)"): one picture, an old aluminium
@@ -190,7 +193,7 @@ const SL = (() => {
     // The water at picture row 228 (it floats about a third of its side deep)
     const L = STERN - BOW, W = L / .915, H = W * BOATT.height / BOATT.width, kx = W / BOATT.width, ky = H / BOATT.height, ox = -BOW - W, oy = -228 * ky;
     n.save(); n.globalAlpha = a; n.translate(x, 0); n.scale(-MIR, 1);      // the picture's bow is on its right: MIR -1 keeps it so
-    n.beginPath(); n.moveTo(ox, oy - 10); n.lineTo(ox + 104 * kx, oy - 10);
+    n.beginPath(); n.moveTo(ox, oy - 10); n.lineTo(ox + 166 * kx, oy - 10); n.lineTo(ox + 166 * kx, oy + 62 * ky); n.lineTo(ox + 130 * kx, oy + 96 * ky);      // build 337 (owner: "did engine of boat get cut off? maybe repair that?"): the motor's whole hood (it was cut at picture x 104, squaring it off); its own handle (from x 150, below y 64) stays cut, the drawn tiller in its place
     for (const [px, py] of GUN) n.lineTo(ox + px * kx, oy + py * ky); n.lineTo(ox + W + 4, oy + 72 * ky); n.lineTo(ox + W + 4, oy + H + 4); n.lineTo(ox, oy + H + 4); n.closePath(); n.clip();
     n.drawImage(BOATT, ox, oy, W, H); n.restore();
     // THE TILLER (build 327, owner: "his hand should be able to be on the little lever that holds the motor"): the painting's own handle lies
@@ -200,6 +203,14 @@ const SL = (() => {
       n.lineWidth = 4.2; n.beginPath(); n.moveTo(px, py); n.lineTo(px + dx * .72, py + dy * .72); n.stroke();      // the arm
       n.lineWidth = 6.5; n.strokeStyle = css(mix(col, tone(.3), .5)); n.beginPath(); n.moveTo(px + dx * .72, py + dy * .72); n.lineTo(hx + dx / L2 * 4, hy + dy / L2 * 4); n.stroke(); n.restore(); }      // the rubber grip under his hand
   }
+  // build 337: the near gunwale in the world (GUN, as drawBoat lays the picture), as a clip: above (and past the bow, where there is no hull) or below it
+  function gunPath(c, bx, above) { const L = STERN - BOW, W = L / .915, k = W / 1300, ox = -BOW - W, oy = -228 * k, sg = -MIR;
+    const P = GUN.map(([px, py]) => [bx + sg * (ox + px * k), oy + py * k]).sort((p, q) => p[0] - q[0]), a = P[0], b = P[P.length - 1], bowR = sg > 0, E = 1e5;
+    if (bowR) { if (above) { c.moveTo(a[0] - E, -E); c.lineTo(a[0] - E, a[1]); for (const q of P) c.lineTo(q[0], q[1]); c.lineTo(b[0] + .01, E); c.lineTo(b[0] + E, E); c.lineTo(b[0] + E, -E); }
+      else { c.moveTo(a[0] - E, a[1]); for (const q of P) c.lineTo(q[0], q[1]); c.lineTo(b[0], E); c.lineTo(a[0] - E, E); } }
+    else { if (above) { c.moveTo(b[0] + E, -E); c.lineTo(b[0] + E, b[1]); for (let i = P.length - 1; i >= 0; i--) c.lineTo(P[i][0], P[i][1]); c.lineTo(a[0] - .01, E); c.lineTo(a[0] - E, E); c.lineTo(a[0] - E, -E); }
+      else { c.moveTo(b[0] + E, b[1]); for (let i = P.length - 1; i >= 0; i--) c.lineTo(P[i][0], P[i][1]); c.lineTo(a[0], E); c.lineTo(b[0] + E, E); } }
+    c.closePath(); }
   function boatShape(n, x, a, col) {
     // build 78 (owner, of the boat beside their photo: "make changes please and yes Dark silhouette"): closer to the photo's jon boat: the
     // hull long and LOW (about ten times as long as it stands out of the water), the sheer nearly straight, rising a little to the bow;
@@ -612,7 +623,7 @@ const SL = (() => {
     f.globalCompositeOperation = 'destination-in'; f.drawImage(im, 0, 0); f.globalCompositeOperation = 'source-over';
     c.save(); c.globalAlpha = alpha;
     if (cut) { c.beginPath(); c.rect(-1e5, -1e5, 2e5, 1e5); c.clip(); }
-    if (RCLIP) { const x0 = RCLIP.x0 ?? -1e5, x1 = RCLIP.x1 ?? 1e5; c.beginPath(); c.rect(x0, -1e5, x1 - x0, (RCLIP.y1 ?? 1e5) + 1e5); c.clip(); }
+    if (RCLIP) { const x0 = RCLIP.x0 ?? -1e5, x1 = RCLIP.x1 ?? 1e5; c.beginPath(); c.rect(x0, -1e5, x1 - x0, (RCLIP.y1 ?? 1e5) + 1e5); c.clip(); if (RCLIP.path) { c.beginPath(); RCLIP.path(c); c.clip(); } }
     c.translate(x, y); if (TALKM) c.transform(1, 0, TALKM.sh, 1, 0, 0);      // build 118: whoever is speaking leans a hair with his own voice (talkMove in index.html)
     c.scale(face * CHR_K * FIG_S, CHR_K * FIG_S * (TALKM ? TALKM.sy : 1));
     if (!HEADM || meta !== META.stuck) c.drawImage(fc, -meta.ax, -meta.ground);
@@ -669,7 +680,7 @@ const SL = (() => {
     // falling back to the old made sound until its file has loaded. wade = a heavy heave (a turn in the mud, a man flung round),
     // step = one wading squelch, strain = a smaller heave at the far bank, lift = the long suck as Help draws him out.
     wade: () => { if (!(typeof sfxPlay === 'function' && sfxPlay('bog-heave', 2, .5))) { hiss(520, .8, .05, .5, 'lowpass'); hiss(1500, 1.5, .012, .3, 'bandpass', .05); } },
-    step: () => { if (!(typeof sfxPlay === 'function' && sfxPlay('bog-wade', 6, typeof STEP_VOL === 'number' ? STEP_VOL * 1.3 : .24))) { hiss(520, .8, .05, .5, 'lowpass'); hiss(1500, 1.5, .012, .3, 'bandpass', .05); } },
+    step: () => { if (!(typeof sfxPlay === 'function' && sfxPlay('bog-wade', 6, typeof STEP_VOL === 'number' ? STEP_VOL * .9 : .17))) { hiss(520, .8, .05, .5, 'lowpass'); hiss(1500, 1.5, .012, .3, 'bandpass', .05); } },
     lift: () => { if (typeof sfxPlay === 'function' && audio()) sfxPlay('bog-lift', 1, .8, .15); },
     // build 487: the two plunge into thick mud, Pliable a breath after Christian (mudFall, rendered sample by sample in index.html)
     fall: () => { if (typeof mudFall === 'function') { mudFall(0, 1, 0); mudFall(.2, .8, 1); } else { hiss(380, .7, .16, 1.2, 'lowpass'); hiss(1800, 1, .05, .7); sweep(90, 45, 1.2, .08); } },
@@ -706,7 +717,7 @@ const SL = (() => {
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
     alone = true;      // build 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle ... that simplifies level two"): he always leaves at the barricade, so Level 2 is always the traveler alone (the young man's Level 2 code is kept, unused)
     pli = alone ? null : { x: START - 80, y: 0, face: 1, anim: 0, alpha: 1, sink: 0, mode: 'follow', px: START - 80, stop: { t: 50, x0: START - 80 - 72.5 * CHR_K, cx: START } };      // he starts standing (his stop video's breathing part)      // he starts standing (his stop video's breathing part)
-    prints = []; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0;
+    prints = []; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
     motes = [...Array(LAST.length)].map((_, i) => ({ ox: -30 - Math.random() * 50, oy: -112 - Math.random() * 40, x: START, y: -150, tw: Math.random() * 6, i }));
     // BUILD 98, THE DROWNED ROAD (scene 2): a line of leaning marker posts runs along the road from the plain, down into the
     // flood and on out across it to the far bank, showing where the road still is, under the water. The steps are the posts:
@@ -779,8 +790,8 @@ const SL = (() => {
   function fPush(x, amt, sig = 6) { const i0 = Math.max(1, Math.floor((x - 3 * sig - FX0) / FD)), i1 = Math.min(FN - 2, Math.ceil((x + 3 * sig - FX0) / FD));
     for (let i = i0; i <= i1; i++) { const q = (FX0 + i * FD - x) / sig; fh[i] += amt * Math.exp(-q * q); } }
   // heavy mud: the swell travels slowly and only a short way, and settles
-  function fStep() { for (let i = 1; i < FN - 1; i++) fv[i] += .035 * (fh[i - 1] + fh[i + 1] - 2 * fh[i]) - .006 * fh[i] - .16 * fv[i];      // build 310: thicker
-    for (let i = 1; i < FN - 1; i++) fh[i] = clamp(fh[i] + fv[i], -3, 6); }      // build 306: lower humps (was -4..9)
+  function fStep() { for (let i = 1; i < FN - 1; i++) fv[i] += .02 * (fh[i - 1] + fh[i + 1] - 2 * fh[i]) - .004 * fh[i] - .2 * fv[i];      // build 310: thicker
+    for (let i = 1; i < FN - 1; i++) fh[i] = clamp(fh[i] + fv[i], -2.5, 4.5); }      // build 306: lower humps (was -4..9)
   function fReset() { fh.fill(0); fv.fill(0); }
   // each picture's see-through mask, at half size, measured once (and its last row with body in it)
   const AM = new WeakMap();
@@ -805,12 +816,12 @@ const SL = (() => {
     fPush(x, -1.8, 4); fPush(x - 9 - w * .3, 1, 5); fPush(x + 9 + w * .3, 1, 5);
     rings.push({ x, y: 0, t: 0, k: .42 }); churns.push({ x, a: .45 });
     for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) drop(x + (Math.random() - .5) * w, -1, (Math.random() - .5) * .9, -(.7 + Math.random() * .9), .8 + Math.random() * .6);
-    if (G.t - sndT > 10 && audio()) { sndT = G.t; if (!(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .4))) { hiss(240, .7, .045, .3, 'lowpass'); sweep(125, 55, .26, .04); } } }
+    if (G.t - sndT > 10 && audio()) { sndT = G.t; if (!(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .24))) { hiss(240, .7, .045, .3, 'lowpass'); sweep(125, 55, .26, .04); } } }
   // (4) an arm comes out: the mud is drawn up after the hand in a string
   function pullOut(o, x, S) { if (G.t - (S.ot ?? -99) < 5) return; S.ot = G.t;
     fPush(x, 1.1, 5); churns.push({ x, a: .3 });
     if (strings.filter(s => s.o === o).length < 3) strings.push({ o, x, tx: x, ty: -1, t0: G.t });
-    if (G.t - sndT > 10 && audio()) { sndT = G.t; if (!(typeof sfxPlay === 'function' && sfxPlay('bog-suck', 3, .32))) { hiss(650, 2.2, .018, .22); sweep(55, 120, .18, .025); } } }
+    if (G.t - sndT > 10 && audio()) { sndT = G.t; if (!(typeof sfxPlay === 'function' && sfxPlay('bog-suck', 3, .18))) { hiss(650, 2.2, .018, .22); sweep(55, 120, .18, .025); } } }
   function sense() {
     for (const o in RECS) {
       const r = RECS[o], a = r.am = amap(r.im); if (!a.A) continue;
@@ -826,8 +837,8 @@ const SL = (() => {
         if (S.body && r.body) {
           const b = r.body, dL = clamp((b[0] - S.body[0]) / dt, -3, 3), dR = clamp((b[1] - S.body[1]) / dt, -3, 3), dy = clamp((r.y - S.y) / dt, -3, 3);
           // (1) ahead of an edge moving out the mud heaps up; behind one drawing back it sags; sinking lifts it, rising drops it
-          { const sw = r.meta === META.res ? .4 : 1; fPush(b[1] + 7, (dR * .2 + dy * .12) * k * sw, 6); fPush(b[0] - 7, (-dL * .2 + dy * .12) * k * sw, 6); }      // build 306 (owner: "front hump of mud moves too much forward and back as we swim"): the swimmer's strokes push it less than half as much
-          S.act = lerp(S.act, clamp((Math.abs(dL) + Math.abs(dR)) * .7 + Math.abs(dy) * .8), .15);
+          { const sw = r.meta === META.res ? .25 : 1; fPush(b[1] + 7, (dR * .2 + dy * .12) * k * sw, 6); fPush(b[0] - 7, (-dL * .2 + dy * .12) * k * sw, 6); }      // build 306 (owner: "front hump of mud moves too much forward and back as we swim"): the swimmer's strokes push it less than half as much
+          S.act = lerp(S.act, clamp((Math.abs(dL) + Math.abs(dR)) * .7 + Math.abs(dy) * .8), .06);
           // a hard lunge throws a few drops ahead of it
           if (S.cd <= 0 && Math.max(Math.abs(dL), Math.abs(dR)) > 1.3) { const right = Math.abs(dR) > Math.abs(dL), sx = right ? b[1] + 2 : b[0] - 2, dir = Math.sign(right ? dR : dL) || 1;
             for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) drop(sx, -1, dir * (.5 + Math.random() * 1.1), -(.9 + Math.random() * 1.4), .8 + Math.random() * .7); S.cd = 14; }
@@ -944,7 +955,11 @@ const SL = (() => {
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
   let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FSUN = null, FZ = 1;
   const GFOG = () => mix(tone(.16), tone(.4), .35);      // build 305: the ground haze's tone, between the near ground and the nearest rows
-  function fdReset() { FLD = { atk: null, pass: null, quiet: 0, started: false, caught: 0, duckTo: 0, pose: null, lock: false, hinted: 0, downed: null, lives: 3, restarts: 0, blasts: [], olds: [], lost: null, rs: null, tapped: false, lastCover: null };
+  // build 337 (owner: "need to make it harder to survive drones - maybe give just two lives. maybe the automatic falls makes it to easy"):
+  // two lights (were three), and lying flat only saves him if he goes down as the drone DIVES (from PRE ticks before): flat in the open
+  // before that, it sees him lying there, keeps its aim and dives at him; only real cover hides him early
+  const LIVES = 2;
+  function fdReset() { FLD = { atk: null, pass: null, quiet: 0, started: false, caught: 0, duckTo: 0, pose: null, lock: false, hinted: 0, downed: null, lives: LIVES, restarts: 0, blasts: [], olds: [], lost: null, rs: null, tapped: false, lastCover: null };
     if (!SNAG && typeof oak === 'function') { SNAG = bakeTree(oak(29, false, 4), tone(.05), 1); for (const c of COVERS) if (c.kind === 'tree') CTREES[c.seed] = bakeTree(oak(c.seed, false, 4), tone(.06), 1); } }
   // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
   // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
@@ -962,6 +977,17 @@ const SL = (() => {
     if (fe.includes('t')) side(0, 0, 0, lh); if (fe.includes('l')) side(0, 0, lw, 0); if (fe.includes('r')) side(lw, 0, 0, 0); if (fe.includes('b')) side(0, lh, 0, 0);
     const c = NMECH.c.getContext('2d'); c.globalCompositeOperation = 'destination-out'; c.drawImage(m, lx, ly); c.globalCompositeOperation = 'source-over'; }
   for (const nm in LEG_AT) { const im = new Image(); im.onload = () => { MLEGS[nm] = darkPic(im, .36); }; im.src = 'assets/mech-leg-' + nm + '.webp?v=3'; }
+  // build 337 (owner: "pilgrim should go in front of further two legs but behind close two legs ... further two legs can't protect from drone"):
+  // once the machine and its close-ups are in, they are laid into one picture and split by the far legs' mask (sources/harvester/far-mask.py):
+  // the far legs (NMECH.back) are drawn on the land's layer before him, the rest in front; the cover is read again from the front alone
+  let MFAR = null; { const im = new Image(); im.onload = () => { MFAR = im; }; im.src = 'assets/mech-far-mask.png?v=4'; }
+  function mechSplit() { if (NMECH.split || !MFAR || Object.keys(LEG_AT).some(nm => !MLEGS[nm])) return false;
+    const c = NMECH.c, k = c.getContext('2d'), w = c.width, h = c.height;
+    for (const nm in LEG_AT) if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; }      // every erase first: an erase after a close-up is drawn in would cut a hole in it
+    for (const nm in LEG_AT) { const [lx, ly, lw, lh] = LEG_AT[nm]; k.drawImage(MLEGS[nm], lx, ly, lw, lh); }
+    const B = mk(w, h), bk = B.getContext('2d'); bk.drawImage(c, 0, 0); bk.globalCompositeOperation = 'destination-in'; bk.drawImage(MFAR, 0, 0, w, h);
+    k.globalCompositeOperation = 'destination-out'; k.drawImage(MFAR, 0, 0, w, h); k.globalCompositeOperation = 'source-over';
+    NMECH.back = B; NMECH.split = 1; const mc = COVERS.find(q => q.kind === 'mech'), kk = NMECH.k, pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, w / kk * MECH_S, pyOf(120), pyOf(60)); return true; }
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const d = darkPic(im), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
       k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css(tone(.2), .95);
       for (const [x, y, w, h] of SHED_HOLES) { const sx = d.width / 2752, r = [x * sx, y * sx, w * sx, h * sx]; k.fillRect(...r); ki.fillRect(...r); }
@@ -991,7 +1017,7 @@ const SL = (() => {
   function fieldsTick(want) {
     if (!FLD) fdReset(); const F = FLD;
     // his own moves: down flat (the drop, 21 pictures at 12 a second), lying still, and up again (44 pictures)
-    if (F.duckTo && !F.pose) F.pose = { k: 'drop', t: 0 };
+    if (F.duckTo && (!F.pose || F.pose.k === 'up')) { F.pose = { k: 'drop', t: F.pose ? 40 : 0 }; F.dropT = G.t; }      // build 337: down again while getting up, so an early drop can be mended
     if (F.pose) { const P0 = F.pose; P0.t += P0.k === 'drop' ? (P0.sp || 1) : 1;
       if (P0.k === 'drop' && P0.t >= (DROP_META.frames - 1) * 5) { P0.k = 'down'; P0.t = 0; }
       if (P0.k === 'down' && !F.duckTo && P0.t > 30) { P0.k = 'up'; P0.t = 0; }
@@ -1025,7 +1051,7 @@ const SL = (() => {
     const LOCK = 80 + 25 * Math.min(2, F.restarts), PRE = 22 + 10 * Math.min(2, F.restarts), DIVE = 40;
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx - VW / 2 / cam.z - 260, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Let go to lie flat, or hide behind the shed.'); }      // the first: as he comes under the first tree
+      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx - VW / 2 / cam.z - 260, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or let go just as it dives.'); }      // the first: as he comes under the first tree
       else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx - VW / 2 / cam.z - 700, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
     const Pz = F.pass;
     if (Pz) { Pz.t++;
@@ -1036,23 +1062,22 @@ const SL = (() => {
       else if (Pz.ph === 'dive') quadFly(Pz, Pz.miss ? C2.x + 200 : C2.x + 75, -8, { vmax: 10, kp: .09, kv: .22, amax: .45, down: 6, lean: 1.15, lift: .09 });
       { const [sx, sy] = spoolAt(Pz, quadDir(Pz)); if (!Pz.tr) Pz.tr = trailNew(sx, sy, -8, -1, 6); trailTick(Pz.tr, sx, sy); }
       if (Pz.ph === 'sweep') {
-        if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && !F.pose && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Let go to lie flat.'); } }
+        if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Let go just as it dives.'); } }
         if (Pz.x > C2.x + 1300) { if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; } }
       else if (Pz.ph === 'lock') {
         if (covered(C2.x)) { Pz.ph = 'sweep'; clearHint('dive'); }      // back under cover: it has lost him and flies on
-        else if (F.pose) { Pz.ph = 'leave'; Pz.t = 0; clearHint('dive'); }      // build 299: flat in the ground fog he is lost to it, and it flies on (was: it waited over him)
-        else if (Pz.t >= LOCK) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; } }
+        else if (Pz.t >= LOCK) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; } }      // build 337: lying flat early no longer loses it (build 299 let it fly on): it keeps its aim
       else if (Pz.ph === 'wait') { if (!F.pose) { Pz.ph = 'lock'; Pz.t = 0; } }
       else if (Pz.ph === 'dive') { const miss = Pz.miss;
         if (Pz.y >= -24 || Pz.t >= DIVE + 30) { /* it reaches the ground (about DIVE ticks) */ blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
           if (!miss) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1; F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
-      if (Pz && Pz.ph === 'lock' && Pz.t >= LOCK - PRE && F.tapped) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; }
-      if (F.pass && F.pass.ph === 'dive' && (F.tapped || F.pose || covered(C2.x))) { F.pass.ph = 'leave'; F.pass.t = 0; }      // build 306 (owner: "if we hide as drone comes down, then it goes back up and disappears")
+      if (Pz && Pz.ph === 'lock' && Pz.t >= LOCK - PRE && F.tapped) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; }
+      if (F.pass && F.pass.ph === 'dive' && (F.tapped || (F.pose && F.dropT >= F.pass.diveT - PRE) || covered(C2.x))) { F.pass.ph = 'leave'; F.pass.t = 0; }      // build 306 (owner: "if we hide as drone comes down, then it goes back up and disappears")
       if (F.pass && F.pass.ph === 'leave') { quadFly(F.pass, C2.x + 1500, -900, { vmax: 9, kp: .03, amax: .3 }); if (F.pass.t > 260 || F.pass.y < -850) { if (F.pass.tr) F.olds.push({ tr: F.pass.tr, a: .6 }); F.pass = null; F.quiet = 0; } } }
     // LET GO TO LIE FLAT (build 299, owner: "dodging on iphone was a little tricky - it sometimes didn't swipe down - is there a more obvious way"):
     // while a drone is near, letting go of the screen throws him flat in the ground fog; holding again, he gets up and runs on
     { const near = Pz && (Pz.ph === 'lock' || Pz.ph === 'dive' || Math.abs(Pz.x - C2.x) < 700), inF = C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done && !F.lock && !F.rs;
-      if (inF && near && !want && !F.pose && !F.hitUp && !covered(C2.x)) { F.duckTo = 1; F.relDown = 1; }      // build 313 (owner: "if he's behind something he doesn't duck"): behind the shed or the harvester he stands, hidden
+      if (inF && near && !want && (!F.pose || F.pose.k === 'up') && !F.hitUp && !covered(C2.x)) { F.duckTo = 1; F.relDown = 1; }      // build 313 (owner: "if he's behind something he doesn't duck"): behind the shed or the harvester he stands, hidden
       if (F.relDown && (want || !Pz || Pz.ph === 'leave') && !(Pz && Pz.ph === 'dive') && want) { F.duckTo = 0; F.relDown = 0; } }
     if (F.tapped) { if (!F.pose && !covered(C2.x) && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done) { F.duckTo = 1; F.tapUp = G.t + 40; } F.tapped = false; clearHint('dive'); }
     if (F.duckTo && F.tapUp && G.t > F.tapUp && !(F.pass && F.pass.ph === 'dive')) { F.duckTo = 0; F.tapUp = 0; }
@@ -1060,7 +1085,7 @@ const SL = (() => {
     if (F.lost) { F.lost.t++; if (F.lost.t > 45) F.lost = null; }
     for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 300);
     // three lights out: the picture darkens, and he stands again at the last cover he reached
-    if (F.rs) { F.rs.t++; if (F.rs.t === 70) { C2.x = F.lastCover || COVERS[0].x; C2.y = bankY(C2.x) + 4; F.pose = null; F.duckTo = 0; F.hitUp = 0; C2.sd = 0; C2.sp = null; C2.stand = 1; F.lives = 3; F.restarts++; F.pass = null; F.quiet = 0; cam.cx = C2.x + 150; }
+    if (F.rs) { F.rs.t++; if (F.rs.t === 70) { C2.x = F.lastCover || COVERS[0].x; C2.y = bankY(C2.x) + 4; F.pose = null; F.duckTo = 0; F.hitUp = 0; C2.sd = 0; C2.sp = null; C2.stand = 1; F.lives = LIVES; F.restarts++; F.pass = null; F.quiet = 0; cam.cx = C2.x + 150; }
       if (F.rs.t > 140) { F.rs = null; hint('cover', 'Try again from here.'); } }
     if (Pz && Pz.ph === 'sweep' && Pz.x > C2.x + 150) clearHint('cover');
     if (G.hint === 'dive') { F.dhT = F.dhT || G.t; if (G.t - F.dhT > 300) { clearHint('dive'); F.dhT = 0; } } else F.dhT = 0;
@@ -1076,8 +1101,8 @@ const SL = (() => {
   function drawFieldsFront(n, x0, x1) { if (!FLD) return;
     for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? NMECH.c.width / NMECH.k * MECH_S * .6 + 300 : 700; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
       if (c.kind === 'barn' && NSHED) { const W = SHED_W, H = W * NSHED.height / NSHED.width; n.drawImage(NSHED, c.x - W / 2, g + 6 - H, W, H); }      // 136 units a metre (he is 1.8 m, about 245)
-      else if (c.kind === 'mech' && NMECH) { n.save(); n.translate(c.x, g + 10); putTree(n, NMECH, 0, 0, MECH_S);
-        for (const nm in LEG_AT) { if (!MLEGS[nm]) continue; if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; } const [lx, ly, lw, lh] = LEG_AT[nm], K = MECH_S / NMECH.k; n.drawImage(MLEGS[nm], NMECH.x0 * MECH_S + lx * K, NMECH.y0 * MECH_S + ly * K, lw * K, lh * K); }
+      else if (c.kind === 'mech' && NMECH) { mechSplit(); n.save(); n.translate(c.x, g + 10); putTree(n, NMECH, 0, 0, MECH_S);
+        if (!NMECH.split) for (const nm in LEG_AT) { if (!MLEGS[nm]) continue; if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; } const [lx, ly, lw, lh] = LEG_AT[nm], K = MECH_S / NMECH.k; n.drawImage(MLEGS[nm], NMECH.x0 * MECH_S + lx * K, NMECH.y0 * MECH_S + ly * K, lw * K, lh * K); }
         if (FSUN) drapeLines(n, NMECH, 71, 0, 0, MECH_S, .3, FSUN.x - c.x, FSUN.col, FSUN.disc, 0, null, 1.3); n.restore(); } } }      // build 299 (owner: "fiber optic cable drapped over it")
   // the near things of the fields: the bare tree that caught the first drone, the covers, the downed drone and its line
   function drawFieldsNear(n, x0, x1) {
@@ -1086,6 +1111,7 @@ const SL = (() => {
     for (const c of COVERS) { if (c.x + 300 < x0 || c.x - 300 > x1) continue; const g = bankY(c.x) + 4;
       if (c.kind === 'tree' && CTREES[c.seed]) putTree(n, CTREES[c.seed], c.x, g, c.s);
       else if (c.kind === 'barn' && NSHED_IN) { const W = SHED_W, H = W * NSHED_IN.height / NSHED_IN.width; n.drawImage(NSHED_IN, c.x - W / 2, g + 6 - H, W, H); } }
+    { const c = COVERS.find(q => q.kind === 'mech'); if (NMECH && NMECH.back && c.x + 2600 > x0 && c.x - 2600 < x1) { n.save(); n.translate(c.x, bankY(c.x) + 14); putTree(n, { ...NMECH, c: NMECH.back }, 0, 0, MECH_S); n.restore(); } }      // build 337: the far legs, behind him
     // build 332 (review: "fibre lines cross in front of the near shed"): the lines of drones gone on are laid here, on the land's own layer, so the
     // shed and the harvester (drawFieldsFront) stand in front of them; they fade twice as fast
     for (const o of FLD.olds) trailDraw(n, o.tr, q => q, q => q, null, null, lineCol(), o.a * .8, .9);
@@ -1132,7 +1158,7 @@ const SL = (() => {
     // his three lights, steady at the top of the picture while the drones are about; one flies up and goes out at each blast beside him
     const show = FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 400 && C2.x < FD_END + 150;
     if (show || FLD.rs) { const sx = i => VW / 2 + (i - 1) * 24, sy = 24;
-      for (let i = 0; i < 3; i++) { const on = i < FLD.lives || (FLD.lost && i === FLD.lives);
+      for (let i = 0; i < LIVES; i++) { const on = i < FLD.lives || (FLD.lost && i === FLD.lives);
         if (on && !(FLD.lost && i === FLD.lives)) mote(ctx, sx(i), sy, 3, .95); else { ctx.strokeStyle = css(LIGHT, .35); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx(i), sy, 3.5, 0, 7); ctx.stroke(); } }
       if (FLD.lost) { const u = smooth(0, 1, FLD.lost.t / 40), fx = lerp(X(FLD.lost.x), sx(FLD.lives), u), fy = lerp(Y(FLD.lost.y), sy, u) - 60 * Math.sin(Math.PI * u); mote(ctx, fx, fy, 3, 1 - smooth(.85, 1, u)); } }
     // three out: the picture goes dark, and comes back with him at the last cover
@@ -1284,8 +1310,9 @@ const SL = (() => {
       if (!fearsSaid && quiet(110)) { fearsSaid = true; struggleSaid = true; caption(FEARS); fearT2 = 0; }
       if (fearsSaid && !stillSaid && fearT2 > 300 && quiet(110)) { stillSaid = true; caption(STILL); }      // build 409
       // build 380: the storyteller waits until the drums have played and the dark has begun to lift, then a quiet breath
-      if ((strain > 120 || slipT > 220) && fearsSaid && stillSaid && fearT2 > FEAR_END - 60 && quiet(90)) { ph = 'help'; C2.x = STUCK_X; talk(STUCK, () => { help = { a: 0, t: 0, w: 0, bt: 0 }; boatOff = BOAT_IN; helpSayT = G.t + 75; }); }
+      if ((strain > 120 || slipT > 220) && fearsSaid && stillSaid && fearT2 > FEAR_END - 60 && quiet(90)) { ph = 'help'; C2.x = STUCK_X; talk(STUCK, () => { helpWaitT = G.t + 200; }); }      // build 337 (owner: "can boatman not show right away after pilgrim gets stuck... a few beats of waiting first"): about 3 s alone first
     } else if (ph === 'help') {
+      if (!help && helpWaitT && G.t >= helpWaitT) { helpWaitT = 0; help = { a: 0, t: 0, w: 0, bt: 0 }; boatOff = BOAT_IN; helpSayT = G.t + 75; }
       if (help && C2.reach < 1) C2.reach = Math.min(1, C2.reach + .05);
       // build 121 (owner: "help should rush in a little fast (like he knows it's [an emergency] - not run but quick nonetheless)
       // and kneel right away ... maybe Christian raises arm right before help gets there?"): he comes at half as fast again
@@ -1295,7 +1322,7 @@ const SL = (() => {
       // build 65: he comes by boat: out of the mist from the right, the motor cut part way, gliding to a stop beside him;
       // there he kneels in the bow (his video from standing, mv from 0) and the old order goes on
       if (help && help.w < HSEQ.length - 1) {
-        help.bt = (help.bt || 0) + 1; const u = Math.min(1, help.bt / BOAT_T), o = MIR * BOAT_IN * Math.pow(1 - u, 2.4);
+        help.bt = (help.bt || 0) + 1; const u = Math.min(1, help.bt / BOAT_T), o = MIR * BOAT_IN * (1 - .5 * smooth(0, 1, u) - .5 * (1 - Math.pow(1 - u, 2.4)));
         boatV = boatOff - o; boatOff = o; motorSet(1 - smooth(.42, .58, u));
         if (help.bt % 7 === 0 && u < .9) rings.push({ x: HX + boatOff + MIR * BOW + 6 * MIR, y: 0, t: 0, k: .5 + 1.4 * (1 - u) });
         if (u >= 1) { help.w = HSEQ.length - 1; boatOff = 0; C2.face = MIR; C2.faceA = MIR; if (RISE.ready && NEWR()) help.rise = RISE_FROM; else mv = { t: 0, to: NEWR() ? KNEEL_DOWN : 82 }; } }
@@ -1341,7 +1368,8 @@ const SL = (() => {
     } else if (ph === 'ferry') {
       // build 65: the boat backs slowly to the far bank with the two of them standing in it (eased in and out), the motor low
       if (help && RISE.ready && NEWR() && (help.back ?? 0) < BACK_WALK + BACK_SIT) { help.back = (help.back ?? 0) + 1; } else ferryT++;      // build 325: he goes back to the motor and sits first
-      const o = FERRY * smooth(0, FERRY_T, ferryT), dv = o - boatOff; boatOff = o; C2.x += dv; motorSet(.45 * Math.sin(Math.PI * clamp(ferryT / FERRY_T)));
+      const fu = clamp(ferryT / FERRY_T), o = FERRY * fu * fu * fu * (fu * (6 * fu - 15) + 10), dv = o - boatOff; boatOff = o; C2.x += dv; motorSet(ferryT > 0 && fu < 1 ? Math.min(1, .3 + 1.2 * Math.sin(Math.PI * fu)) * smooth(0, 40, ferryT) : 0);
+      if (ferryT === 60 && help && !help.histSaid) { help.histSaid = true; talk(HIST, () => {}); }      // build 337: the owner's crossing exchange
       if (ferryT % 9 === 0 && dv > .2) rings.push({ x: HX + boatOff + MIR * STERN, y: 0, t: 0, k: .9 });
       if (ferryT % 10 === 0 && dv > .2) churns.push({ x: HX + boatOff + MIR * STERN, a: .75, slow: 1 });      // build 305 (owner: "we can have some muddy texture in water after boat moves right"): the motor stirs up the mud behind it, settling over some seconds
       if (ferryT >= FERRY_T + 30 && G.state === 'play') { ph = 'look'; goldT = 0; }      // build 299 (owner: "remove the boatmen's dialogue about history of bog and the light up the posts... i'll put something back here later"): HIST and the lights are left out here; the owner's new moment goes HERE
@@ -1461,7 +1489,7 @@ const SL = (() => {
     // --- THOUGHTS (build 370): what he sees in his mind; each comes, lingers and goes by itself ---
     if (cityT >= 0) cityT++;
     if (fearT2 >= 0) fearT2++;
-    { const pw = clamp((C2.x - WADE0) / (STUCK_X - WADE0)), tgt = ph === 'wade' || ph === 'stuck' ? .4 * Math.pow(pw, 1.4) : ph === 'help' ? preDk : 0; preDk += (tgt - preDk) * .03; }
+    { const pw = clamp((C2.x - WADE0) / (STUCK_X - WADE0)), tgt = ph === 'wade' || ph === 'stuck' ? .3 * Math.pow(pw, 1.8) : ph === 'help' ? preDk : 0; preDk += (tgt - preDk) * .008; }      // build 337 (owner: "the darkness the comes down as he swims [should be] more gradual"): lower (.3, was .4), later in the crossing and slower to follow; less dark all through (about two thirds)
     if (help && !fearHelpT && fearT2 >= 0) fearHelpT = G.t;      // build 398: noted in the update (it was in the drawing, so it waited for a picture to be drawn)
     if (saying() || G.state === 'dialog') quietT = G.t;
     if (fearT2 >= 0 && !fearHelpT) for (const [k, v] of DRUMS) if (fearT2 === k) { beatT = G.t; if (!L2_MUSIC_ALL) drum(v); }      // build 299: the level's own music carries the dark now (l2-stuck), no drums      // build 380: the drum beats
@@ -1526,7 +1554,7 @@ const SL = (() => {
       MUFF.frequency.setTargetAtTime(20000, now, .3);
       creakG.gain.setTargetAtTime(ph === 'stuck' && want ? .03 : 0, now, .08); creakO.frequency.setTargetAtTime(48 + 14 * Math.sin(G.t / 13), now, .1);
       // build 335: no bird chirps (owner: no birds anywhere)
-      if (typeof sfxLoop === 'function') sfxLoop('bog-bubbles', ['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help', 'drawn', 'ferry', 'hist'].includes(ph) ? .09 * (1 - .5 * (lift ? clamp(lift.t / 236) : 0)) : 0);      // build 491: slow bubbles under the mire
+      if (typeof sfxLoop === 'function') sfxLoop('bog-bubbles', ['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help', 'drawn', 'ferry', 'hist'].includes(ph) ? .06 * (1 - .5 * (lift ? clamp(lift.t / 236) : 0)) : 0);      // build 337 (owner: "the mud sloshing is a little loud"): the suck .18 (was .32), the plop .24 (was .4), these bubbles .06 (was .09); build 491: slow bubbles under the mire
     }
   }
   // a footfall in the water: rings, a slosh, and the next note of the tune
@@ -2024,16 +2052,22 @@ const SL = (() => {
     if (FP > .01) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); const B = darkMist().band, bw = 1300 * z, bh = 120 * z, off = (((-cx * z * .9 - G.t * .25) % bw) + bw) % bw;      // build 381: a low band of dark mist lying flat across the mire behind him (drawn before the figures, so never over him)
       ctx.globalAlpha = Math.min(1, .85 * FP) * DARK_K; for (let x = off - bw; x < VW; x += bw) ctx.drawImage(B, x, wl - 190 * z, bw, bh); ctx.restore(); }
     if (pliIn) { TALKM = talkMove(YM); pliMire(ctx); TALKM = null; }
-    if (haulLate >= 0) { const f = haulLate, top = lerp(0, -43, smooth(36, 58, f)); RCLIP = { ...clipPil(HX + MIR * HAUL_SPLIT), y1: top }; FIG_S = 1 / gHaul(f); figure(ctx, 'haulP', HAUL[f], META.res, HX, 0, MIR, fig, false, clamp(lift ? lift.t / 3.2 : 1)); FIG_S = 1; RCLIP = null; }      // build 76: up over the side
+    if (haulLate >= 0) { const f = haulLate, a = clamp(lift ? lift.t / 3.2 : 1), bk = 1 - smooth(31, 36, f); FIG_S = 1 / gHaul(f);
+      // build 337 (owner: "when pilgrim climbs into boat he interacts with side in funny way and his feet are clipped off"): he is cut by the near
+      // gunwale's own line (gunPath), not a level line rising over him: above it he is in front; below it, in front only while he is still out in
+      // the water, fading quickly as he goes over (f 31 to 36), so his knee is not seen on the outside of the hull and his feet are never cut off
+      RCLIP = { ...clipPil(HX + MIR * HAUL_SPLIT), y1: 0, path: c => gunPath(c, HX + boatOff, true) }; figure(ctx, 'haulP', HAUL[f], META.res, HX, 0, MIR, fig, false, a);
+      if (bk > .01) { RCLIP = { ...clipPil(HX + MIR * HAUL_SPLIT), y1: 0, path: c => gunPath(c, HX + boatOff, false) }; figure(ctx, 'haulP2', HAUL[f], META.res, HX, 0, MIR, fig, false, a * bk); }
+      FIG_S = 1; RCLIP = null; }      // build 76: up over the side      // build 76: up over the side
     if (chrLate > 0) { MREC = 'C'; FIG_WET = NEWR() ? null : { D: C2.D || 0, a: .8 }; TALKM = C2.reach > 0 ? null : talkMove(PG); drawChr(ctx, fig, chrLate); TALKM = null; MREC = null; FIG_WET = null; }
     sense();
     { // (1), (2): the surface line, lifted by the field and by a collar hugging every crossing; seen near the bodies and
       // wherever the mud has been moved, and only where there is mud
       const runs = [];
       for (const o in RECS) { const r = RECS[o], S = MS[o] || {}, act = S.act || 0, b = S.sb || r.body;
-        if (b) runs.push([b[0], b[1], 3.2 + 4.5 * act]);
-        for (const u of S.armRuns || []) runs.push([u[0], u[1], (2.2 + 2 * act) * smooth(0, 8, u[2])]);
-        for (const g of S.ghost || []) runs.push([g[0], g[1], (2.2 + 2 * act) * g[2]]); }
+        if (b) runs.push([b[0], b[1], 2.4 + 2.6 * act]);      // build 337 (owner: "the mud around his body moves to much as is too thick, can we lower the profile a bit and make it move more slowly"): lower (was 3.2 + 4.5), its stir followed slower (.06, was .15), the field's swell slower
+        for (const u of S.armRuns || []) runs.push([u[0], u[1], (1.7 + 1.3 * act) * smooth(0, 8, u[2])]);
+        for (const g of S.ghost || []) runs.push([g[0], g[1], (1.7 + 1.3 * act) * g[2]]); }
       const coll = x => { let c = 0, p = 0;
         for (const [a, b, C] of runs) { const d = x < a ? a - x : x > b ? x - b : 0;
           if (!d) { c = Math.max(c, C * (.62 + .38 * Math.exp(-(((Math.min(x - a, b - x)) / 5) ** 2)))); p = 1; }
@@ -2169,9 +2203,9 @@ const SL = (() => {
     { const g = ctx.createRadialGradient(VW * .5, VH * .5, VH * .42, VW * .5, VH * .5, VW * .78); g.addColorStop(0, css(DARK, 0)); g.addColorStop(1, css(DARK, .5 + .2 * gloom)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
       const t = ctx.createLinearGradient(0, 0, 0, VH * .3); t.addColorStop(0, css(DARK, .28)); t.addColorStop(1, css(DARK, 0)); ctx.fillStyle = t; ctx.fillRect(0, 0, VW, VH * .3); }
     if (FP > .01) { ctx.setTransform(S, 0, 0, S, 0, 0); const D = darkMist(), t = G.t / 60, bt = Math.exp(-(G.t - beatT) / 26);      // build 381: an even dimming, then dark mist closing in from the edges (no pool of light round him)
-      ctx.fillStyle = css(DARK, .34 * FP * DARK_K); ctx.fillRect(0, 0, VW, VH);
+      ctx.fillStyle = css(DARK, .24 * FP * DARK_K); ctx.fillRect(0, 0, VW, VH);
       D.f.forEach((c, i) => { const k = 1.08 - .05 * bt - .03 * FP, sw = Math.sin(t * (.11 + .05 * i) + i * 2), dx = 18 * sw + (i ? -1 : 1) * 10 * Math.sin(t * .07), dy = 8 * Math.cos(t * (.09 + .04 * i) + i);
-        const w = VW * k, h = VH * k; ctx.globalAlpha = Math.min(1, FP * (1.25 + .35 * bt)) * DARK_K; ctx.drawImage(c, (VW - w) / 2 + dx, (VH - h) / 2 + dy, w, h); });
+        const w = VW * k, h = VH * k; ctx.globalAlpha = Math.min(1, FP * (.85 + .25 * bt)) * DARK_K; ctx.drawImage(c, (VW - w) / 2 + dx, (VH - h) / 2 + dy, w, h); });
       ctx.globalAlpha = 1; }
     // MIST DRIFTING IN FRONT (build 306, owner: "what do you think about mist kinds of floating in front of everything every now and then to set
     // the mood"): now and then a soft bank of mist drifts slowly across in front of everything, low in the picture, on the wind (right to left),
@@ -2280,7 +2314,7 @@ const SL = (() => {
   const FEAR_END = 560;      // build 398: the drums are done by here (the dark no longer lifts by the clock: only when Help comes)
   const HELP_KEEP = .62;
   const DARK_K = .5;      // build 277 (owner: "darkness when swimming is too much, maybe half the amount of it"): the dark that closes in while he is in the flood, at half
-  let FP = 0, preDk = 0, histT = 0, histA = 0, travT = 0, travA = 0, struggleSaid = false, stillSaid = false, fearHelpT = 0, beatT = -1e9, quietT = 0, helpSayT = 0;
+  let FP = 0, preDk = 0, histT = 0, histA = 0, travT = 0, travA = 0, struggleSaid = false, stillSaid = false, fearHelpT = 0, beatT = -1e9, quietT = 0, helpSayT = 0, helpWaitT = 0;
   function drum(v) {      // a low skin drum, felt more than heard: a pitch falling from about 80 to 40 Hz, a dull thump of noise
     sweep(82, 40, .7, .13 * v, true); sweep(58, 34, 1, .07 * v); hiss(120, .7, .07 * v, .45, 'lowpass'); hiss(700, .9, .01 * v, .09, 'bandpass');
   }
@@ -2304,8 +2338,8 @@ const SL = (() => {
       // the four sides, so on a wide picture the right side's dark gathered into an upright band with a plain inner edge. Now they lie
       // all over the frame, each darker the further it is from the middle (an oval falloff), so the dark closes in as a soft ring with
       // no straight edge anywhere
-      for (let i = 0; i < 240; i++) { const x = rnd() * W, y = rnd() * H, d = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)), rad = 20 + rnd() * 46;
-        const a = (.12 + .1 * rnd()) * smooth(.38, 1.2, d); if (a > .004) blob(q, x, y, rad * (.8 + .5 * d), a); }
+      for (let i = 0; i < 240; i++) { const x = rnd() * W, y = rnd() * H, yy = (y - H / 2) / (H / 2), d = Math.hypot((x - W / 2) / (W / 2), yy > 0 ? yy * .35 : yy), rad = 20 + rnd() * 46;      // build 337 (owner: "i don't like dark semi-circle beneath him when darkness sets"): the dark gathers above and at the sides; below him only a little, so no rim of dark curves under him
+        const a = (.12 + .1 * rnd()) * smooth(.45, 1.35, d); if (a > .004) blob(q, x, y, rad * (.8 + .5 * d), a); }
       return soft4(c); };
     const band = (() => { const W = 480, H = 48, c = mk(W, H), q = c.getContext('2d'); let r = 7;
       const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
@@ -2320,7 +2354,7 @@ const SL = (() => {
     // build 406 (owner: "have the darkness come on more and more slowly (like things getting worse)"): a first dimness creeps
     // in as he wades out and deepens with every step across (preDk, up to .4 by the far bank); from the fears line it goes on
     // darkening over about ten seconds, slowly at first and then faster, so things only get worse until Help comes
-    const u = fearT2 < 0 ? 0 : fearT2, up = Math.max(preDk, fearT2 < 0 ? 0 : Math.pow(smooth(0, 600, u), 1.6)), down = 1, helpK = fearHelpT ? lerp(HELP_KEEP, 1, Math.pow(1 - clamp((G.t - fearHelpT) / 110), 3)) * (mv && C2.handGo ? 1 - smooth(82, 150, mv.t) : 1) : 1;      // build 421 (owner: "lighten darkness a tad when help arrives but keep some darkness till he reaches out"): to HELP_KEEP as he comes, the rest as his hand goes out
+    const u = fearT2 < 0 ? 0 : fearT2, up = Math.max(preDk, fearT2 < 0 ? 0 : Math.pow(smooth(0, 1000, u), 1.8)), down = 1, helpK = fearHelpT ? lerp(HELP_KEEP, 1, Math.pow(1 - clamp((G.t - fearHelpT) / 110), 3)) * (mv && C2.handGo ? 1 - smooth(82, 150, mv.t) : 1) : 1;      // build 421 (owner: "lighten darkness a tad when help arrives but keep some darkness till he reaches out"): to HELP_KEEP as he comes, the rest as his hand goes out
     const beat = Math.exp(-(G.t - beatT) / 22) * .12;      // the dark swells a breath at each beat
     return clamp(up * down * helpK * (1 + beat));
   }
