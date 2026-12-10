@@ -421,7 +421,7 @@ const L3 = (() => {
   // high meadows grey with ash, then the burned forest thickening as he drops lower. (paint() and the other places are the Level 3
   // chat's; this is the ride's own, handed off from bakePlace.)
   // the eighteen painted burned trunks (sources/level3/trunks/: one 4K painting, cut-trunks.py): [x, y, w, h, foot x, body width] in the atlas
-  const TRUNKS = [[0, 104, 123, 839, 74.3, 46], [125, 51, 97, 892, 47.5, 40], [224, 0, 105, 943, 52.7, 49], [331, 54, 100, 889, 51.3, 44], [433, 132, 98, 811, 48.2, 44], [533, 428, 94, 515, 48.3, 41], [629, 126, 96, 817, 48.0, 46], [727, 55, 92, 888, 46.2, 41], [821, 37, 95, 906, 48.0, 46], [918, 98, 99, 845, 48.7, 49], [1019, 184, 94, 759, 46.0, 42], [1115, 10, 96, 933, 47.0, 40], [1213, 58, 104, 885, 53.0, 45], [1319, 265, 98, 678, 49.5, 44], [1419, 39, 102, 904, 50.5, 45], [1523, 245, 100, 698, 50.8, 45], [1625, 63, 101, 880, 50.5, 43], [1728, 44, 124, 899, 51.3, 48]];
+  const TRUNKS = [[0, 104, 123, 815, 74.3, 46], [125, 51, 97, 879, 47.5, 40], [224, 0, 105, 919, 52.7, 49], [331, 54, 100, 852, 51.3, 44], [433, 132, 98, 793, 48.2, 44], [533, 428, 94, 488, 48.3, 41], [629, 126, 96, 793, 48.0, 46], [727, 55, 92, 876, 46.2, 41], [821, 37, 95, 876, 48.0, 46], [918, 98, 99, 824, 48.7, 49], [1019, 184, 94, 717, 46.0, 42], [1115, 10, 96, 910, 47.0, 40], [1213, 58, 104, 868, 53.0, 45], [1319, 265, 98, 659, 49.5, 44], [1419, 39, 102, 891, 50.5, 45], [1523, 245, 100, 680, 50.8, 45], [1625, 63, 101, 866, 50.5, 43], [1728, 44, 124, 882, 51.3, 48]];
   let DOWN_TRUNKED = false;      // the hillside was baked with the painted trunks (if the atlas came late, it is baked again once it is in)
   // the ground's own colour at a height on the slope (the slope's fill: ground[0] at the top, [1] at .55, [2] at the road)
   const groundAt = y => { const t = clamp(y / GY); return t < .55 ? ramp(PD().ground.slice(0, 2), t / .55) : ramp(PD().ground.slice(1), (t - .55) / .45); };
@@ -576,7 +576,7 @@ const L3 = (() => {
         trunks.push([x, ry, r(), r(), r(), r()]); }
       // fallen trunks lying across the slope, at a slant, each at its own depth; one that a nearer standing trunk would cross is left out (no crosses)
       const logs = [], lr = rngL(953);
-      for (let i = 0; i < 260 * W / 2600; i++) { const x = lr() * W, top = T(x); if (top > GY - 160) continue; const y0 = Math.max(top + 20, 10), y = y0 + Math.pow(lr(), .7) * (GY - 110 - y0), t = clamp(y / LOW), p = Math.pow(t, 2.4);
+      for (let i = 0; i < 0 * 260 * W / 2600; i++) { const x = lr() * W, top = T(x);      /* none (owner, Dec 10: "remove all the debris on the ground - it doesn't add") */ if (top > GY - 160) continue; const y0 = Math.max(top + 20, 10), y = y0 + Math.pow(lr(), .7) * (GY - 110 - y0), t = clamp(y / LOW), p = Math.pow(t, 2.4);
         const len = (26 + lr() * 60) * (.35 + p * .9), ang = (lr() < .5 ? -1 : 1) * (.14 + lr() * .26), dx = Math.cos(ang) * len / 2, dy = Math.sin(ang) * len / 2;
         if (trunks.some(([tx, ty]) => ty > y - 4 && Math.abs(tx - x) < Math.abs(dx) + 6) || logs.some(([lx, ly, , ldx]) => Math.abs(lx - x) < Math.abs(ldx) + Math.abs(dx) + 8 && Math.abs(ly - y) < 22)) continue;      // never across a nearer trunk or another log
         logs.push([x, y, -1, dx, dy, .6 + p * 10 * (.6 + lr() * .5), t]); }
@@ -606,7 +606,7 @@ const L3 = (() => {
         if (a4 > .5) { c.lineWidth = Math.max(.4, w * .18); const nb = 2 + Math.floor(a1 * 4); for (let k = 0; k < nb; k++) { const f = .35 + ((k * .37 + a2) % 1) * .6, bx = x + (tx - x) * f, by = ry - h * f, side = (k + Math.floor(a3 * 10)) % 2 ? 1 : -1, len = 4 + w * 2.2 * ((a1 + k * .3) % 1); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + side * len, by + len * .35); c.stroke(); } }
       }
       // low on the slope, the open burned ground just above the road: stumps, a few fallen trunks lying across it, stones
-      { const q = rngL(952); for (let i = 0; i < 90 * W / 2600; i++) { const x = q() * W; if (T(x) > GY - 160) continue; const y = GY - 40 - q() * 70, k = q();
+      { const q = rngL(952); for (let i = 0; i < 0 * 90 * W / 2600; i++) {      /* none (owner: "remove all the debris on the ground") */ const x = q() * W; if (T(x) > GY - 160) continue; const y = GY - 40 - q() * 70, k = q();
           if (k < .55) { q(); q(); if (!(pics().trunks.complete && pics().trunks.naturalWidth)) { c.fillStyle = `rgb(${PD().bits})`; c.fillRect(x, y - 8, 4, 8); } }      // stumps only without the painted trunks (the boxes looked crude beside them)
           else if (k < .8) { c.strokeStyle = `rgba(${PD().bits},.85)`; c.lineWidth = 2 + q() * 2; const len = 18 + q() * 34, d = q() < .5 ? 1 : -1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * len, y + len * (.12 + q() * .2)); c.stroke(); }
           else { c.fillStyle = `rgba(${PD().bits},.8)`; c.beginPath(); c.ellipse(x, y, 4 + q() * 6, 2 + q() * 3, 0, Math.PI, 0); c.fill(); } } }
