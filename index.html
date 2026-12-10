@@ -114,7 +114,7 @@ body.hasslip .tscrap{display:block}
 /* every line of the note sits ON a ruled line (the rules are 21.8 apart, at the foot of each band) */
 .nh{font-size:calc(var(--u,1) * 20px);line-height:1;height:calc(var(--u,1) * 65.4px);text-align:center;box-sizing:border-box;padding-top:calc(var(--u,1) * 21px)}
 .tnote #levels .lv.dim{opacity:.78}
-.tnote #levels .lv{font-family:var(--hand),cursive;text-transform:uppercase;letter-spacing:0;font-size:max(11px,calc(var(--u,1) * 19px));line-height:1;height:calc(var(--u,1) * 21.8px);padding:0 .1em calc(var(--u,1) * 4px);align-items:flex-end;box-sizing:border-box;border:none;color:rgba(60,58,56,.55)}
+.tnote #levels .lv{font-family:var(--hand),cursive;text-transform:uppercase;letter-spacing:0;font-size:max(15px,calc(var(--u,1) * 26.6px));line-height:1;height:calc(var(--u,1) * 43.6px);padding:0 .1em calc(var(--u,1) * 4px);align-items:flex-end;box-sizing:border-box;border:none;color:rgba(60,58,56,.55)}
 .tnote #levels .lv i{flex:0 0 1.5em;color:inherit}
 .tnote #levels .lv.dim{color:rgba(30,46,104,.75)}.tnote #levels .lv:not(.dim){color:var(--ink)}.tnote #levels .lv:not(.dim)::after{content:'\2190';color:var(--ink)}
 .tnote #levels .lv:active{color:#7a2a1e}
@@ -208,6 +208,7 @@ body.portrait.opened .tbook{transform:translateX(calc(var(--u,1) * -160px))}
 body.portrait.opened.tpview .tbook{transform:translateX(calc(var(--u,1) * 160px))}
 body.portrait:not(.playing) #build{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);font-size:11px}
 body.portrait:not(.playing) #rot{display:none}
+body.dreaming #rot,body.dreaming #ribbon,body.dreaming #autoWalk{display:none!important}      /* build 341 (art review): no "Turn your phone sideways" under the verse, and the menu and book buttons only once the face has gone */
 </style>
 </head>
 <body>
@@ -273,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 341 · Dec 10 2026</div>
+  <div id="build">build 342 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2908,6 +2909,7 @@ function drawItems() {
       scrapIcon(c); c.restore(); }
     return;
   }
+  if (document.body.classList.contains('dreaming')) return;      // build 341: his Bible's mark only once the opening's face has gone
   const c = ctx, quiet = document.body.classList.contains('talking') ? .34 : .55;
   c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = quiet;
   c.strokeRect(ITEM_X, ITEM_Y, 15, 19); c.beginPath(); c.moveTo(ITEM_X + 3.5, ITEM_Y); c.lineTo(ITEM_X + 3.5, ITEM_Y + 19); c.moveTo(ITEM_X + 7, ITEM_Y + 6); c.lineTo(ITEM_X + 12, ITEM_Y + 6); c.stroke();      // his book
@@ -3420,21 +3422,22 @@ function wakeEyes(then) {
   // just opening with hebrews 11:13"): the book's cello plays on into the dream (G.bookHold) and at 2.6 s of the dream sinks and darkens over
   // 3.5 s (bookFade) while the drone, in the same key, rises over 4.5 s; the first heartbeat at 2.8 s; the sound starts when the dream's own
   // clock does (once its video is ready: SND was made at the touch, so a late video put the flash's silence and the blast out of step)
-  G.dreaming = true; G.bookHold = true; G.bookFading = false; let SND = null, faded = false, nb = TYPE1 + 100 - 2 * BEAT, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
+  document.body.classList.add('dreaming');      /* build 341 */
+  G.dreaming = true; G.bookHold = true; G.bookFading = false; let BX = 0, BY = 0, SND = null, faded = false, nb = TYPE1 + 100 - 2 * BEAT, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const bookFade = () => { const v = musV.book; G.bookFading = true;
     if (AC && v && v.g) { const n = AC.currentTime; v.g.gain.cancelScheduledValues(n); v.g.gain.setValueAtTime(v.g.gain.value, n); v.g.gain.linearRampToValueAtTime(0, n + 3.5);
       if (v.lp) { v.lp.frequency.cancelScheduledValues(n); v.lp.frequency.setValueAtTime(v.lp.frequency.value, n); v.lp.frequency.exponentialRampToValueAtTime(400, n + 3.5); } }
     setTimeout(() => { G.bookHold = false; G.bookFading = false; if (AC && v && v.lp) v.lp.frequency.setValueAtTime(20000, AC.currentTime + .2); }, 3700); };
   if (decided) SND = dreadSound(VH / 1000 - .5);      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const frame = now => {
-    if (run !== runN) { if (+ec.dataset.run === run) ec.style.display = 'none'; if (SND) SND.stop(); return; }      // build 116: a stale run never hides a newer run's picture (a link naming a level started it twice: the dream and the face were drawn hidden)
+    if (run !== runN) { if (+ec.dataset.run === run) { ec.style.display = 'none'; document.body.classList.remove('dreaming'); } if (SND) SND.stop(); return; }      // build 116: a stale run never hides a newer run's picture (a link naming a level started it twice: the dream and the face were drawn hidden)
     let verseA = 0, verseK = 0, t = now - t0; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
     if (!decided && (t > 10000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + LID; } else DR = 0; T = mkT(); t0 = now; t = 0; SND = dreadSound(VH / 1000 - .5); }      /* build 248: it waits in the dark up to 10 s for the dream video (was 1 s), and if it never comes the dream is left out: the old code-drawn dream is never shown */
     if (decided && !faded && t > VH - 2400) { faded = true; bookFade(); }      // build 255: the cello hands over to the drone
     if (ec.width !== W || ec.height !== H) { ec.width = W; ec.height = H; }
     // build 31 (owner: "black frame on eyes make look like movie and not cohesive with rest"): the dream and the eyes are shown in the
     // game's own picture (the box of #cv), on the page's own dark round it, so the street later comes up in the very same place
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1b1c22'; c.fillRect(0, 0, W, H);
+    c.setTransform(1, 0, 0, 1, 0, 0); { const u = T[1] > 0 ? ease(cl((t - T[1]) / D.inn)) : 0, m = (a, b) => Math.round(a + (b - a) * u); c.fillStyle = t < DR - LID ? '#000' : `rgb(${m(11, 24)},${m(14, 30)},${m(23, 43)})`; } c.fillRect(0, 0, W, H);      /* build 341 (art review: "a black box in a grey page"): the screen round the picture black through the dream, then his room's dark (WARMDARK) going to the face picture's own navy as it comes up, so no box shows; it was the page's grey */
     const cb = (document.getElementById('cv') || ec).getBoundingClientRect(), X0 = cb.left * d, Y0 = cb.top * d, BW = cb.width * d, BH = cb.height * d;
     c.save(); c.beginPath(); if (c.roundRect) c.roundRect(X0, Y0, BW, BH, 6 * d); else c.rect(X0, Y0, BW, BH); c.clip(); c.fillStyle = WARMDARK; c.fillRect(X0, Y0, BW, BH);
     const cover = (src, w, h) => { const sc = Math.max(BW / w, BH / h); c.drawImage(src, X0 + (BW - w * sc) / 2, Y0 + (BH - h * sc) / 2, w * sc, h * sc); };
@@ -3447,16 +3450,19 @@ function wakeEyes(then) {
       { const vw = dv.videoWidth, vh = dv.videoHeight, sc1 = Math.max(BW / vw, BH / vh), ZA = [636 / 1280 * vw, 540 / 720 * vh], ZM = .14, fl = VH + 1080 / RATE;
         const z = 1 + ZM * (t < fl ? 1 : 1 - ease(cl((t - fl) / 2600)));      // build 169 (owner: "can you not do the zoom in just the zoom out after explosion"): held close from the start, no push in; from the flash it eases out
         const ax = X0 + (BW - vw * sc1) / 2 + ZA[0] * sc1, ay = Y0 + (BH - vh * sc1) / 2 + ZA[1] * sc1, sc = sc1 * z;
-        c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc);
+        c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc); BX = ax + (640 / 1280 * vw - ZA[0]) * sc; BY = ay + (250 / 720 * vh - ZA[1]) * sc;      /* build 341: the fireball's heart (video 640, 250 of 1280 x 720), where the white-out blooms from */
         if (t < fl + 400) dreamLife(c, dv, Math.max(0, t - REVEAL0 + 600), ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350));
         { const fs = ferryAt(dvOn ? dv.currentTime : (t - VH) / 1000 * RATE); if (fs) dreamFerry(c, dv, Math.min(t, fl), ax - ZA[0] * sc, ay - ZA[1] * sc, sc, fs); }      /* build 296: from the flash it holds its place in the picture (it went on sailing while the picture drew back) */ }      // build 219: the ferry, on past the flash; build 222: on the video's own clock once it plays (a phone can start it a beat late, and the ferry went before the dust came)
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
       // build 255 (owner: "how about just opening with hebrews 11:13"): the verse, low in a thin strip as the city comes up, in the book's own
       // type, over the cello; gone a second before the flash. No year, no game title: the dream opens on the verse.
-      verseA = cl((t - 200) / 300) * (1 - ease(cl((t - (VH + 1080 / RATE - 500)) / 400))); verseK = (t - TYPE0) / TYPE;      /* build 262 (owner: "Can you have opening verse type out like text from bible on top"): typed out a letter at a time (38 ms each, about 2.6 s), at the top in the calm sky */      // drawn after the picture's clip (below it on an upright phone)
+      verseA = cl((t - 200) / 300) * (1 - ease(cl((t - (VH + 1080 / RATE - 40)) / 220)));      /* build 341 (art review: it stood whole only about 1.6 s): it holds to the flash and the flash burns it out (was gone from 500 ms before) */ verseK = (t - TYPE0) / TYPE;      /* build 262 (owner: "Can you have opening verse type out like text from bible on top"): typed out a letter at a time (38 ms each, about 2.6 s), at the top in the calm sky */      // drawn after the picture's clip (below it on an upright phone)
       const vt = (t - VH) / 1000 * RATE, white = vt < VW0 ? 0 : vt < VW1 ? ease((vt - VW0) / (VW1 - VW0)) : 1;
-      if (white > 0) { c.fillStyle = `rgba(255,250,240,${white})`; c.fillRect(X0, Y0, BW, BH); }
+      if (white > 0) {      /* build 341 (art review: "a grey veil of fog, not light"): the light grows out of the fireball, added to the picture, and the flat white comes only at the end */
+        const r = Math.max(BW, BH) * (.18 + 1.25 * ease(white)), g = c.createRadialGradient(BX, BY, 0, BX, BY, r); g.addColorStop(0, `rgba(255,250,240,${Math.min(1, white * 1.6)})`); g.addColorStop(.45, `rgba(255,246,232,${white * .8})`); g.addColorStop(1, 'rgba(255,246,232,0)');
+        c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(X0, Y0, BW, BH); c.globalCompositeOperation = 'source-over';
+        const fw = cl((white - .7) / .3); if (fw > 0) { c.fillStyle = `rgba(255,250,240,${ease(fw)})`; c.fillRect(X0, Y0, BW, BH); } }
       const black = 1 - ease(cl((t - REVEAL0) / (TYPE1 - REVEAL0)));
       if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(X0, Y0, BW, BH); }
       // build 116 (owner: "The waking face doesn't transition very well"): the white no longer sags to grey and black; it turns to a warm
@@ -3499,8 +3505,9 @@ function wakeEyes(then) {
           // build 254: a small glint, not the whole pupil (build 212's orange to the pupil's edge read as glowing eyes on the new face): the
           // fire painted small and stretched up so it comes up soft, its light added to the eye as a reflection is
           const PS = wakeEyes.ps || (wakeEyes.ps = document.createElement('canvas')); PS.width = PS.height = 10; const qs = PS.getContext('2d'); qs.clearRect(0, 0, 10, 10); qs.drawImage(EYEBOMB, 0, 0, 10, 10);
-          c.globalAlpha = bk * .55; c.globalCompositeOperation = 'lighter'; c.drawImage(PS, cx - z / 2, cy - z / 2, z, z);
+          const hot = 1 - ease(cl((vtm - 3.6) / 1.2)), z2 = z * (1 + .45 * hot); c.globalAlpha = bk * (.55 + .3 * hot); c.globalCompositeOperation = 'lighter'; c.drawImage(PS, cx - z2 / 2, cy - z2 / 2, z2, z2);      /* build 341 (art review: about 5 px on a phone, unseen): half as big again and brighter for the first second as the eyes open, settling back to the faint trace */
         }
+        { const wc = .3 * (1 - ease(cl((vtm - 3.3) / 1.5))); if (wc > .005) { c.globalAlpha = fadeIn * wc * 1.6; c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(255,196,150)'; c.fillRect(X0, Y0, BW, BH); c.globalCompositeOperation = 'source-over'; } }      /* build 341 (art review: "carry the fire into the face"): multiplied, so the dark stays his room's navy and only the lit skin warms: the dream's warmth still on him as his face comes up, cooling to nothing about 1.5 s after the eyes open */
         for (const [ex, ey] of REFL) {
           const cx = ox + ex * k * sc, cy = oy + ey * k * sc, z = REFL_S * k * sc;
           c.globalAlpha = ra * .6 * (1 - .85 * bk); c.globalCompositeOperation = 'screen';      // build 207: the window comes as the bomb goes
@@ -3511,7 +3518,7 @@ function wakeEyes(then) {
     }
     c.restore();
     if (verseA > 0) {      // build 255: the verse; build 262: at the TOP, in the calm sky, or (upright phone) in the dark space above the picture, typed out a letter at a time; build 289 (owner: "I'd like old analog computer screen"): typed as on an old terminal: a dot-matrix screen type (VT323), phosphor letters with a soft glow, the newest letter brightest, a block cursor that blinks once the verse is whole
-      const up = document.body.classList.contains('portrait'), fs = (up ? Math.max(15 * d, W * .043) : Math.max(11 * d, BH * .043)) * VERSE_K, lines = [...VERSE_WRAP(c, fs, (up ? W : BW) * .86), VERSE[1]];      /* build 294 (owner: "the reference should be typed too and same size (new line)") */
+      const up = document.body.classList.contains('portrait'), fs = (up ? Math.max(15 * d, W * .043) * VERSE_K : Math.max(11 * d, BH * .043) * .95), lines = [...VERSE_WRAP(c, fs, (up ? W : BW) * (up ? .86 : .95)), VERSE[1]];      /* build 341 (art review: about 14 px sideways, small for a 7-year-old): .95 sideways (was VERSE_K .85), its wrap .95 so it stays one line */      /* build 294 (owner: "the reference should be typed too and same size (new line)") */
       const lh = fs * 1.12, y1 = up ? Math.max(fs * 1.2, Y0 - fs * 1.3 - (lines.length - 1) * lh) : Y0 + BH * .12 + fs * .8, [R, Gn, B] = VERSE_COL;
       // build 296 (owner: "font should be more cathode ray tube and less pixelized mario style"): smooth letters as a tube screen shows them: baked ONCE (never a canvas changed this frame) with dark scan lines cut across them, drawn a line's typed part at a time with a wide soft bloom and a tight glow, a faint mains flicker
       c.font = VERSE_FONT(fs); const cw = c.measureText('M').width, wide = Math.max(...lines.map(l => l.length)), pad = Math.ceil(fs * .3), key = fs + '|' + lines.join('|') + '|' + cw;
@@ -3522,13 +3529,14 @@ function wakeEyes(then) {
       c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - cw * wide / 2, yy = y1 + i * lh, n1 = Math.min(ln.length, Math.ceil(k));
         if (n1 > 0) { const sw = Math.min(bm.width, pad + n1 * cw + (n1 === ln.length ? pad : 0)), sy = Math.floor(pad + i * lh), sh = Math.ceil(fs * 1.1);      /* a line's own band of the bake: from just above its tall letters to under its tails (lines are 1.12 fs apart, so bands never share a row) */
-          for (const [blur, al] of [[fs * .9, .5], [fs * .22, .95]]) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = blur; c.globalAlpha = al * verseA * fl2; c.drawImage(bm, 0, sy, sw, sh, x0 - pad, yy - fs * .8 + (sy - pad - i * lh), sw, sh); }
+          for (const [blur, al] of [[fs * .9, .5], [fs * .22, .95]]) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = blur; c.globalAlpha = al * verseA * fl2 * (i === lines.length - 1 ? .7 : 1); c.drawImage(bm, 0, sy, sw, sh, x0 - pad, yy - fs * .8 + (sy - pad - i * lh), sw, sh); }
           c.shadowBlur = 0; c.globalAlpha = 1; if (k < ln.length) { c.fillStyle = `rgba(255,255,255,${.45 * verseA})`; c.fillText(ln[n1 - 1], x0 + cw * (n1 - 1), yy); } }
         if (k >= 0 || i === 0) cur = [x0 + cw * Math.max(0, n1), yy];      /* before the first letter the cursor waits at the line's start */
         k -= ln.length + 1; });
       if (cur && ((k < 0 && verseK >= 0) || performance.now() % 900 < 520)) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = fs * .5; c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA * fl2})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .74, cw * .84, fs * .86); }
       c.restore(); }
-    if (t > T[5]) ec.style.opacity = 1 - ease(cl((t - T[5]) / D.out));
+    if (t > T[5]) { const a = ease(cl((t - T[5]) / 700)); if (a > 0) { const ex = X0 + BW * .5, ey = Y0 + BH * .47, g = c.createRadialGradient(ex, ey, 0, ex, ey, Math.max(BW, BH) * .6); g.addColorStop(0, `rgba(24,30,43,${a * a})`); g.addColorStop(.35, `rgba(24,30,43,${Math.min(1, a * 1.4)})`); g.addColorStop(1, `rgba(24,30,43,${Math.min(1, a * 1.6)})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+      ec.style.opacity = 1 - ease(cl((t - T[5] - 700) / (D.out - 700))); }      /* build 341 (art review: "giant eyes hang over the shopfronts"): the face sinks into its own navy over .7 s, the eyes last, then the street comes up out of that dark over the rest (was a plain 2 s crossfade) */
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
       const flash = dv ? VH + 1080 / RATE : FL, boomAt = flash + 300,      /* build 158 (owner: "a little closer to the flash"): the crack .3 s after it (build 157 .6 s; before that 1.3 s) */ whiteAt = dv ? VH + VW0 * 1000 / RATE : FL + 4800;
       if (!hushed && t > flash - 60) { hushed = true; SND.hush(SND.at(flash), SND.at(whiteAt)); nb = whiteAt; }
@@ -3538,7 +3546,7 @@ function wakeEyes(then) {
         SND.beat(SND.at(nb), k); nb += after ? 1080 + Math.min(320, (nb - whiteAt) / 30) : 1070; }      // about 56 a minute; after the blast slower and slower
     }
     if (!told && t > T[5] + D.out * .5) { told = true; G.dreaming = false; then(); }
-    if (t < T[6]) requestAnimationFrame(frame); else { ec.style.display = 'none'; if (vid) try { vid.pause(); } catch (e) {} freeOpening(ec); }
+    if (t < T[6]) requestAnimationFrame(frame); else { document.body.classList.remove('dreaming'); ec.style.display = 'none'; if (vid) try { vid.pause(); } catch (e) {} freeOpening(ec); }
   };
   requestAnimationFrame(frame);
 }
