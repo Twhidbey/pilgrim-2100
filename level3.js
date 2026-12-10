@@ -701,7 +701,9 @@ const L3 = (() => {
   // starts again at the last milepost, never the start of the ride. Mileposts: old stone posts by the road.
   const ROCKS_AT = { d1: [1500, 2900, 3900, 5300, 6800], d2: [1300, 2500, 3500, 4900, 6300, 7400] }, MILES_AT = { d1: [RIDE_FROM, 4200], d2: [300, 4200], down: [300] };
   const RK = { rocks: {}, lives: 2, lost: null, mile: { place: 'd1', x: RIDE_FROM }, rs: null };
-  function rocksReset(from) { for (const k in ROCKS_AT) RK.rocks[k] = ROCKS_AT[k].map((x, i) => ({ x, st: 'wait', t: 0, y: 0, vy: 0, a: 0, sz: 15 + ((i * 7) % 6) })); }
+  // OFF for the time being (owner, Dec 10: "can we remove rocks please (for time being)"): no stones and no lights; set true to bring them back
+  const ROCKS_ON = false;
+  function rocksReset(from) { if (!ROCKS_ON) { for (const k in RK.rocks) delete RK.rocks[k]; return; } for (const k in ROCKS_AT) RK.rocks[k] = ROCKS_AT[k].map((x, i) => ({ x, st: 'wait', t: 0, y: 0, vy: 0, a: 0, sz: 15 + ((i * 7) % 6) })); }
   rocksReset();
   function rockTick() {
     const list = RK.rocks[place] || [];
@@ -735,7 +737,7 @@ const L3 = (() => {
     setPlace(m.place, m.x); RK.lives = 2; RK.lost = null;
     for (const q of RK.rocks[m.place] || []) if (q.x > m.x) Object.assign(q, { st: 'wait', t: 0 });
     Object.assign(R, { camY: gAt(m.x), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, fade: null, dis: null, fork: place === 'down' ? -1 : R.fork, puffs: [] });
-    clipTo('mount', 24, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; play(); hint('l3', 'Watch the slope. Dust means a stone is coming.'); });
+    clipTo('mount', 24, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; play(); hint('l3', ROCKS_ON ? 'Watch the slope. Dust means a stone is coming.' : 'Hold to ride. Let go to slow down.'); });
   }
   function drawRocks(c) {
     for (const m of MILES_AT[place] || []) { const x = m - cam + 30; if (x < -20 || x > VW + 20) continue; const y = sy(m + 30) - 6;      // an old stone milepost on the road's far edge
