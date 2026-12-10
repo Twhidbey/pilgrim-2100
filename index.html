@@ -274,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 370 · Dec 10 2026</div>
+  <div id="build">build 371 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3373,47 +3373,25 @@ function freeOpening(ec) {
 // in the dream's calm), King James as the Bible in the game; split into as many lines as the picture's width needs
 const VERSE = ['\u2026and confessed that they were strangers and pilgrims on the earth.', 'Hebrews 11:13'];
 const VERSE_FONT = fs => `500 ${fs}px 'IBM Plex Mono', 'Courier New', monospace`, VERSE_K = .85, VERSE_COL = [255, 196, 120];      // build 289: an old terminal's screen type and its amber phosphor
-if (document.fonts) document.fonts.load("500 20px 'IBM Plex Mono'");      // a font used only on the canvas is not fetched until asked for
+if (document.fonts) document.fonts.load("500 20px 'IBM Plex Mono'"); if (document.fonts) document.fonts.load("italic 20px 'IM Fell English'");      // build 371: the dream's verse      // a font used only on the canvas is not fetched until asked for
 const VERSE_BAKE = { key: '', m: null };
-// build 365 (owner: "can we make the opening scene looks like it's on an old fashioned tv (that would explain the font)"): the dream, from
-// the black with the typed verse to the white, is seen on an old tube television: fine dark scan lines, the picture's corners rounded and
-// darkened as a curved tube's are, a faint sheen on the glass, a slow soft bright band rolling down it and a breath of flicker. The fixed
-// part is baked ONCE for the picture's size (CRT_BAKE) and laid with one call a frame; the band and flicker are two cheap fills.
-const CRT_BAKE = { key: '', m: null };
-// build 367: the return key of an old keyboard, made in code: a short low knock and a little click on the effects rule
-function keyReturn() {
-  if (!AC || muted || !NOISE || !SFXG) return; try {
-    const t = AC.currentTime + .01, hit = (at, dur, f, q, v) => { const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .002); g.gain.exponentialRampToValueAtTime(.0005, at + dur); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(at, Math.random()); r.stop(at + dur + .02); };
-    hit(t, .09, 380, 1.2, .95); hit(t, .03, 2600, 2, .42); hit(t + .075, .05, 520, 1.4, .34);      // build 368 (owner: "a little louder"): nearly twice as loud      // the key going down (a low knock and its click), then coming back up
-  } catch (e) {}
-}
-function crtScreen(c, X0, Y0, BW, BH, t, a) {
+// build 371 (owner chose "one with two": the dream's edges melt into the dark, no television): the picture's edges are a soft, uneven
+// dark, as if seen through half-shut eyes: two baked masks (a wide dark fall-off with soft dark blots of different sizes round the
+// rim), crossfaded very slowly into each other and breathing in and out a little, so the edge never sits still and never reads as a box.
+const DREAM_EDGE = { key: '', m: [] };
+function dreamEdge(c, X0, Y0, BW, BH, t, a) {
   const key = Math.round(BW) + 'x' + Math.round(BH);
-  if (CRT_BAKE.key !== key) { const m = mk(Math.round(BW), Math.round(BH)), g = m.getContext('2d'), w = m.width, h = m.height, st = Math.max(2, Math.round(h / 240));
-    g.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 0; y < h; y += st) g.fillRect(0, y, w, Math.max(1, st * .45));      // scan lines
-    const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.hypot(w, h) * .56); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(.7, 'rgba(0,0,0,.22)'); v.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = v; g.fillRect(0, 0, w, h);      // the tube's curve falls off into its corners
-    const s = g.createRadialGradient(w * .3, h * .22, 0, w * .3, h * .22, w * .45); s.addColorStop(0, 'rgba(255,255,255,.05)'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h);      // a faint sheen on the glass
-    // build 365 (owner, with two photographs of old sets: "can you just make a subtle frame like this?"): the set's own dark plastic bezel
-    // round the screen, drawn in code (not the photographs): a flat dark frame, then a bevel stepping in to the glass, its top face in
-    // shadow, its bottom face catching a little light, its sides between; the screen's corners rounded. Dark and plain, so the picture leads (made darker again at the owner's word: "slightly darker so it doesn't draw too much attention").
-    const bz = Math.round(h * .045), bv = Math.round(h * .028), sx = bz + bv, sy = bz + bv, sw = w - 2 * sx, sh = h - 2 * sy, sr = Math.min(sw, sh) * .06,
-      hole = (x, y, ww, hh, rr) => { g.beginPath(); g.rect(0, 0, w, h); if (g.roundRect) g.roundRect(x, y, ww, hh, rr); else g.rect(x, y, ww, hh); };
-    { const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, '#191a1d'); f.addColorStop(.5, '#141517'); f.addColorStop(1, '#101113'); g.fillStyle = f; hole(bz, bz, w - 2 * bz, h - 2 * bz, sr * .25); g.fill('evenodd'); }      // the flat front of the bezel
-    g.save(); hole(sx, sy, sw, sh, sr); g.clip('evenodd');      // the bevel, between the front and the glass: four faces
-    const face = (pts, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(...pts[0]); for (const q of pts.slice(1)) g.lineTo(...q); g.closePath(); g.fill(); };
-    face([[bz, bz], [w - bz, bz], [w - sx, sy], [sx, sy]], '#08080a');      // top face, in shadow
-    face([[bz, h - bz], [w - bz, h - bz], [w - sx, h - sy], [sx, h - sy]], '#222327');      // bottom face, catching a little light
-    face([[bz, bz], [sx, sy], [sx, h - sy], [bz, h - bz]], '#111214'); face([[w - bz, bz], [w - sx, sy], [w - sx, h - sy], [w - bz, h - bz]], '#16171a');      // the sides
-    g.fillStyle = '#040405'; g.beginPath(); g.rect(sx, sy, sw, sh); if (g.roundRect) g.roundRect(sx, sy, sw, sh, sr); g.fill('evenodd');      // build 365 (owner: "there's a small line bevel in corner - should those corners be black?"): the little corners between the bevel and the rounded glass are the tube's black edge, not bevel
-    g.restore();
-    g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = Math.max(1, h / 500); g.beginPath(); if (g.roundRect) g.roundRect(bz + .5, bz + .5, w - 2 * bz - 1, h - 2 * bz - 1, sr * .25); g.stroke();      // a faint lit edge where the front turns in
-    g.strokeStyle = 'rgba(0,0,0,.6)'; g.beginPath(); if (g.roundRect) g.roundRect(sx, sy, sw, sh, sr); g.stroke();      // the glass's dark rim
-    CRT_BAKE.key = key; CRT_BAKE.m = m; }
-  c.save(); c.globalAlpha = a; c.drawImage(CRT_BAKE.m, X0, Y0, BW, BH);
-  const by = Y0 - BH * .2 + ((t / 7000) % 1) * BH * 1.4, g = c.createLinearGradient(0, by - BH * .1, 0, by + BH * .1); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.028)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = g; c.fillRect(X0, by - BH * .1, BW, BH * .2);      // a slow soft band rolling down the screen
-  c.globalAlpha = a * (.025 + .02 * Math.sin(t / 37) * Math.sin(t / 211)); c.fillStyle = '#000'; c.fillRect(X0, Y0, BW, BH);      // a breath of flicker
-  c.restore();
+  if (DREAM_EDGE.key !== key) { DREAM_EDGE.m = [7, 31].map(seed => { const m = mk(Math.round(BW), Math.round(BH)), g = m.getContext('2d'), w = m.width, h = m.height; let sd = seed; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const id = g.createImageData(w, h), D = id.data, e0 = Math.min(w, h) * .2, sm = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const e = Math.min(x, w - 1 - x, y, h - 1 - y) / e0, r = Math.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2));
+        D[(y * w + x) * 4 + 3] = Math.round(255 * Math.max(1 - sm(e), .55 * sm((r - .7) / .6))); }      // fully dark AT the edge all round (no line can show), a wide soft fall-off inward
+      g.putImageData(id, 0, 0);
+      for (let k = 0; k < 18; k++) { const q = R() * 4, f = R(), x = q < 1 ? f * w : q < 2 ? w : q < 3 ? f * w : 0, y = q < 1 ? 0 : q < 2 ? f * h : q < 3 ? h : f * h, r = Math.min(w, h) * (.08 + .12 * R()), b = g.createRadialGradient(x, y, 0, x, y, r);
+        b.addColorStop(0, 'rgba(0,0,0,' + (.25 + .25 * R()).toFixed(2) + ')'); b.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = b; g.fillRect(x - r, y - r, 2 * r, 2 * r); }      // a few soft blots round the rim, so the edge is uneven
+      return m; }); DREAM_EDGE.key = key; }
+  const u = .5 + .5 * Math.sin(t / 2300), z = 1 - .02 * (.5 + .5 * Math.sin(t / 1700)), w = BW * z, h = BH * z, x = X0 - (w - BW) / 2, y = Y0 - (h - BH) / 2;      // breathing only inward, so its dark edge always covers the picture's own edge
+  c.save(); c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(X0, Y0, BW, (h < BH ? (BH - h) / 2 + 1 : 0)); c.fillRect(X0, Y0 + BH - (BH - h) / 2 - 1, BW, (BH - h) / 2 + 1); c.fillRect(X0, Y0, (BW - w) / 2 + 1, BH); c.fillRect(X0 + BW - (BW - w) / 2 - 1, Y0, (BW - w) / 2 + 1, BH); c.restore();
+  c.save(); c.globalAlpha = a * (1 - u); c.drawImage(DREAM_EDGE.m[0], x, y, w, h); c.globalAlpha = a * u; c.drawImage(DREAM_EDGE.m[1], x, y, w, h); c.restore();
 }
 const VERSE_WRAP = (c, fs, w) => { c.font = VERSE_FONT(fs); const out = []; let ln = '';
   for (const wd of VERSE[0].split(' ')) { const tr = ln ? ln + ' ' + wd : wd; if (ln && c.measureText(tr).width > w) { out.push(ln); ln = wd; } else ln = tr; } out.push(ln); return out; };
@@ -3466,7 +3444,7 @@ function wakeEyes(then) {
   // 3.5 s (bookFade) while the drone, in the same key, rises over 4.5 s; the first heartbeat at 2.8 s; the sound starts when the dream's own
   // clock does (once its video is ready: SND was made at the touch, so a late video put the flash's silence and the blast out of step)
   document.body.classList.add('dreaming');      /* build 341 */
-  G.dreaming = true; G.bookHold = true; G.bookFading = false; let BX = 0, BY = 0, retDone = false, woke2 = false, SND = null, faded = false, nb = TYPE1 + 100 - 2 * BEAT, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
+  G.dreaming = true; G.bookHold = true; G.bookFading = false; let BX = 0, BY = 0, woke2 = false, SND = null, faded = false, nb = TYPE1 + 100 - 2 * BEAT, hushed = false, blasted = false;      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const bookFade = () => { const v = musV.book; G.bookFading = true;
     if (AC && v && v.g) { const n = AC.currentTime; v.g.gain.cancelScheduledValues(n); v.g.gain.setValueAtTime(v.g.gain.value, n); v.g.gain.linearRampToValueAtTime(0, n + 3.5);
       if (v.lp) { v.lp.frequency.cancelScheduledValues(n); v.lp.frequency.setValueAtTime(v.lp.frequency.value, n); v.lp.frequency.exponentialRampToValueAtTime(400, n + 3.5); } }
@@ -3513,7 +3491,7 @@ function wakeEyes(then) {
       const lid = cl((t - (DR - (LID - 50))) / (LID - 50));
       if (lid > 0) { const e2 = ease(lid), mix3 = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u)), col = e2 < .45 ? mix3([255, 250, 240], [150, 92, 66], e2 / .45) : mix3([150, 92, 66], WARMDARK_RGB, (e2 - .45) / .55);
         c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${cl(lid * 3)})`; c.fillRect(X0, Y0, BW, BH); }
-      { const ca = 1 - cl(lid * 1.6); if (ca > 0) crtScreen(c, X0, Y0, BW, BH, t, ca); }      // the dream seen on an old tube television, gone as the glow of his shut eyes comes
+      { const ca = 1 - cl(lid * 1.6); if (ca > 0) dreamEdge(c, X0, Y0, BW, BH, t, ca); }      // build 371: the dream's edges melt into the dark (was the old television, builds 365 to 368), gone as the glow of his shut eyes comes
     } else if (false) {      // build 248: the old code-drawn dream, never shown now (kept only so the far row's skyline can still be baked from DREAM)
       const k = t - FL, u = k > 300 ? cl((k - 300) / 5200) : 0, fire = k > 0 ? 1 : 0, dc = DREAM.can.getContext('2d');
       drawDream(dc, u, fire);
@@ -3523,7 +3501,6 @@ function wakeEyes(then) {
       const black = t < 1200 ? 1 - t / 1200 : k > 6100 ? cl((k - 6100) / 600) : 0;
       if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(X0, Y0, BW, BH); }
     }
-    if (dv && !retDone && t > RET) { retDone = true; keyReturn(); }      // build 367: the return key's sound
     if (!woke && t > T[1] + 3200 - EYE0 * 1000) { woke = true; say(...WAKE); }
     if (!woke2 && t > T[1] + 6950 - EYE0 * 1000) { woke2 = true; say(...WAKE2); }      /* build 367 (owner: "his opening words while we see his face", chose "Move first two over face"): "I've wasted enough time. What should I do?" over his stare, after "...Again. The same dream."; "Who should I go to?" is left for the street */      // build 156 (owner: "'Again' should be slightly earlier, maybe a second more of pause then 'the same dream'"): half a second sooner, as his eyes finish opening; the recording's pause made a second longer      // build 58 (owner: "should be played as he stares with open eyes (starts right after eyes are open)")
     if (t > T[1] && vid) {
@@ -3563,24 +3540,20 @@ function wakeEyes(then) {
       }
     }
     c.restore();
-    if (verseA > 0) {      // build 255: the verse; build 262: at the TOP, in the calm sky, or (upright phone) in the dark space above the picture, typed out a letter at a time; build 289 (owner: "I'd like old analog computer screen"): typed as on an old terminal: a dot-matrix screen type (VT323), phosphor letters with a soft glow, the newest letter brightest, a block cursor that blinks once the verse is whole
-      const up = document.body.classList.contains('portrait'), fs = (up ? Math.max(15 * d, W * .043) * VERSE_K : Math.max(11 * d, BH * .043) * .88), lines = [...VERSE_WRAP(c, fs, (up ? W : BW) * .86), VERSE[1]];      /* build 365: .88 sideways (was .95) and the wrap .86, so it stays one line inside the television's glass */      /* build 341 (art review: about 14 px sideways, small for a 7-year-old): .95 sideways (was VERSE_K .85), its wrap .95 so it stays one line */      /* build 294 (owner: "the reference should be typed too and same size (new line)") */
-      const lh = fs * 1.12, y1 = up ? Math.max(fs * 1.2, Y0 - fs * 1.3 - (lines.length - 1) * lh) : Y0 + BH * .12 + fs * .8, [R, Gn, B] = VERSE_COL;
-      // build 296 (owner: "font should be more cathode ray tube and less pixelized mario style"): smooth letters as a tube screen shows them: baked ONCE (never a canvas changed this frame) with dark scan lines cut across them, drawn a line's typed part at a time with a wide soft bloom and a tight glow, a faint mains flicker
-      c.font = VERSE_FONT(fs); const cw = c.measureText('M').width, wide = Math.max(...lines.map(l => l.length)), pad = Math.ceil(fs * .3), key = fs + '|' + lines.join('|') + '|' + cw;
-      if (VERSE_BAKE.key !== key) { const m = mk(Math.ceil(wide * cw) + 2 * pad, Math.ceil(lines.length * lh) + 2 * pad), g = m.getContext('2d'); g.font = VERSE_FONT(fs); g.textBaseline = 'alphabetic'; g.fillStyle = `rgb(${R},${Gn},${B})`;
-        lines.forEach((ln, i) => g.fillText(ln, pad, pad + fs * .8 + i * lh)); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.42)'; const st = Math.max(2, Math.round(fs / 9));
-        for (let y = 0; y < m.height; y += st) g.fillRect(0, y, m.width, Math.max(1, st * .4)); VERSE_BAKE.key = key; VERSE_BAKE.m = m; }
-      const bm = VERSE_BAKE.m, fl2 = .94 + .06 * Math.sin(performance.now() / 23) * Math.sin(performance.now() / 310); let k = verseK, cur = null;
-      c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-      lines.forEach((ln, i) => { const x0 = X0 + BW / 2 - cw * wide / 2, yy = y1 + i * lh, n1 = Math.min(ln.length, Math.ceil(k));
-        if (n1 > 0 && t < CLR) { const sw = Math.min(bm.width, pad + n1 * cw + (n1 === ln.length ? pad : 0)), sy = Math.floor(pad + i * lh), sh = Math.ceil(fs * 1.1);      /* a line's own band of the bake: from just above its tall letters to under its tails (lines are 1.12 fs apart, so bands never share a row) */
-          for (const [blur, al] of [[fs * .9, .5], [fs * .22, .95]]) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = blur; c.globalAlpha = al * verseA * fl2 * (i === lines.length - 1 ? .7 : 1); c.drawImage(bm, 0, sy, sw, sh, x0 - pad, yy - fs * .8 + (sy - pad - i * lh), sw, sh); }
-          c.shadowBlur = 0; c.globalAlpha = 1; if (k < ln.length) { c.fillStyle = `rgba(255,255,255,${.45 * verseA})`; c.fillText(ln[n1 - 1], x0 + cw * (n1 - 1), yy); } }
-        if (k >= 0 || i === 0) cur = [x0 + cw * Math.max(0, n1), yy];      /* before the first letter the cursor waits at the line's start */
-        k -= ln.length + 1; });
-      { const xs = X0 + BW / 2 - cw * wide / 2; if (t >= CLR) cur = [xs, y1]; else if (t >= RET) cur = [xs, y1 + lines.length * lh]; }      // build 367: after the return, on the new line; once the screen has cleared, at the top
-      if (cur && ((t < RET && k < 0 && verseK >= 0) || performance.now() % 900 < 520)) { c.shadowColor = `rgba(${R},${Gn},${B},${.8 * verseA})`; c.shadowBlur = fs * .5; c.fillStyle = `rgba(${R},${Gn},${B},${.8 * verseA * fl2})`; c.fillRect(cur[0] + cw * .08, cur[1] - fs * .74, cw * .84, fs * .86); }
+    if (verseA > 0) {      /* build 371 (owner: "i'm not sure about computer screen - it gives the text context but i'm not sure it fits with dream ... what would do a better job of dream like", then "let's do one with two"): no screen and no typing: the verse surfaces out of the dark a word at a time, the way a remembered line comes back, in the Bible's own type (IM Fell English, italic), a warm off-white with a soft glow, each word a little uneven; it stands to be read while the city comes up; then, where the return key was, the words loosen and drift up and apart like breath and are gone just as the flash comes. (Before: the typed amber tube-screen verse of builds 289 to 368, with a cursor and a return key: not used now.) */
+      const up = document.body.classList.contains('portrait'), fs = up ? Math.max(16 * d, W * .05) : Math.max(12 * d, BH * .052);
+      c.save(); c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+      const maxW = (up ? W : BW) * .8, lines = [], ws = VERSE[0].split(' '); let ln = '';
+      for (const w of ws) { const tr = ln ? ln + ' ' + w : w; if (ln && c.measureText(tr).width > maxW) { lines.push(ln); ln = w; } else ln = tr; } lines.push(ln); lines.push(VERSE[1]);
+      const lh = fs * 1.38, wid = Math.max(...lines.map(l => c.measureText(l).width)), x0 = (up ? W / 2 : X0 + BW / 2) - wid / 2,
+        y1 = up ? Math.max(fs * 1.5, Y0 - fs * 1.1 - (lines.length - 1) * lh) : Y0 + BH * .17, words = [], sp = c.measureText(' ').width;
+      lines.forEach((l, li) => { let x = x0 + (li === lines.length - 1 ? 0 : 0); for (const w of l.split(' ')) { words.push({ w, x, y: y1 + li * lh, ref: li === lines.length - 1 }); x += c.measureText(w).width + sp; } });
+      const step = (TYPE1 - TYPE0) / words.length;
+      words.forEach((o, i) => { const a1 = ease(cl((t - (TYPE0 + i * step)) / 950)); if (a1 <= 0) return;
+        const r = (Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1, rr = r < 0 ? r + 1 : r, p = t > RET ? ease(cl((t - RET - i * 22) / 760)) : 0,
+          dx = (rr - .5) * fs * 1.1 * p, dy = -fs * (.3 + .6 * rr) * p + (1 - a1) * fs * .18;
+        c.globalAlpha = verseA * a1 * (1 - p) * (o.ref ? .6 : 1) * (.9 + .1 * Math.sin(t / 900 + i * 1.7));
+        c.shadowColor = 'rgba(255,212,160,.5)'; c.shadowBlur = fs * (.55 + 1.2 * p); c.fillStyle = 'rgb(238,226,204)'; c.fillText(o.w, o.x + dx, o.y + dy); });
       c.restore(); }
     if (t > T[5]) { const a = ease(cl((t - T[5]) / 700)); if (a > 0) { const ex = X0 + BW * .5, ey = Y0 + BH * .47, g = c.createRadialGradient(ex, ey, 0, ex, ey, Math.max(BW, BH) * .6); g.addColorStop(0, `rgba(24,30,43,${a * a})`); g.addColorStop(.35, `rgba(24,30,43,${Math.min(1, a * 1.4)})`); g.addColorStop(1, `rgba(24,30,43,${Math.min(1, a * 1.6)})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
       ec.style.opacity = 1 - ease(cl((t - T[5] - 700) / (D.out - 700))); }      /* build 341 (art review: "giant eyes hang over the shopfronts"): the face sinks into its own navy over .7 s, the eyes last, then the street comes up out of that dark over the rest (was a plain 2 s crossfade) */
