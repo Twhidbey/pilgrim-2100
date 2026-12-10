@@ -689,13 +689,16 @@ const L3 = (() => {
     for (const k of MILES_AT[place] || []) if (P.x >= k && (RK.mile.place !== place || RK.mile.x < k)) RK.mile = { place, x: k };
     for (const q of list) {
       const road = sy(q.x) - 4;
-      if (q.st === 'wait' && q.x - P.x < 640 && q.x > P.x) { const eta = (q.x - P.x) / Math.max(R.v, 2.2); q.st = 'warn'; q.t = 0; q.warn = clamp(eta - 36, 30, 120);
+      if (q.st === 'wait' && q.x - P.x < 640 && q.x > P.x) { const eta = (q.x - P.x) / Math.max(R.v, 2.2); q.st = 'warn'; q.t = 0; q.warn = clamp(eta - 68, 24, 110);
         puff(q.x + 8, road - 175, 6, .9); if (!RK.hinted) { RK.hinted = 1; hint('l3', 'Watch the slope. Dust means a stone is coming. Let go to slow down.'); } hiss(90, .5, .05, 1.3, 'lowpass'); hiss(700, .8, .012, .4); }
-      else if (q.st === 'warn' && ++q.t >= q.warn) { q.st = 'fall'; q.t = 0; q.y = road - 175; q.vy = .5; q.bounced = 0; }
-      else if (q.st === 'fall') { q.t++; q.vy += .32; q.y += q.vy; q.a += .12 + q.vy * .01;
-        if (q.y >= road && !q.bounced) { q.y = road; q.vy = -q.vy * .38; q.bounced = 1; puff(q.x, road + 2, 4, .7); sweep(70, 34, .45, .06, false); }
-        if (q.bounced && q.y > road + 40) q.st = 'done';
-        if (q.y > road - 18 && q.y < road + 14 && Math.abs(P.x + 10 - q.x) < 46 && R.mode === 'ride') rockHit(q); }
+      else if (q.st === 'warn' && ++q.t >= q.warn) { q.st = 'fall'; q.t = 0; q.u = 0; q.y = road - 175; q.bounced = 0; }
+      else if (q.st === 'fall') {      // build 365 (owner: "remove the rocks coming out of the air"): it tumbles DOWN THE SLOPE'S SURFACE from inside the dust, small far up
+        // the hillside and nearer and bigger as it comes, with small hops, then over the road and off its front edge
+        q.t++; q.u = Math.min(1.35, q.u + (q.u < 1 ? .006 + q.u * .028 : .013)); const u = Math.min(1, q.u), hop = Math.abs(Math.sin(q.t * .32)) * 7 * u;
+        q.y = q.u <= 1 ? road - 175 * (1 - u) * (1 - u * .15) - hop : road + (q.u - 1) * 120; q.k = .35 + .65 * u; q.a += .05 + .2 * u;
+        if (q.u >= 1 && !q.bounced) { q.bounced = 1; puff(q.x, road + 2, 4, .7); sweep(70, 34, .45, .06, false); }
+        if (q.u >= 1.35) q.st = 'done';
+        if (q.u > .9 && q.u < 1.15 && Math.abs(P.x + 10 - q.x) < 46 && R.mode === 'ride') rockHit(q); }
     }
   }
   function rockHit(q) {
@@ -718,9 +721,9 @@ const L3 = (() => {
     for (const q of RK.rocks[place] || []) { if (q.st !== 'warn' && !(q.st === 'fall' && q.t < 60)) continue; const x = q.x - cam; if (x < -80 || x > VW + 80) continue;      // the warning: a darker cloud of dust blooming high on the slope, pebbles trickling down from it
       const road = sy(q.x) - 4, tt = q.st === 'warn' ? q.t : q.warn + q.t, k = Math.min(1, tt / 25), fade = q.st === 'fall' ? 1 - q.t / 60 : 1, cy = road - 175 + tt * .25;
       for (let j = 0; j < 3; j++) { const rr = (20 + 44 * k) * (1 - j * .2), ox = (j - 1) * rr * .7, g = c.createRadialGradient(x + ox, cy - j * 6, 0, x + ox, cy - j * 6, rr); g.addColorStop(0, `rgba(84,70,70,${.72 * fade})`); g.addColorStop(.6, `rgba(96,82,82,${.3 * fade})`); g.addColorStop(1, 'rgba(96,82,82,0)'); c.fillStyle = g; c.fillRect(x + ox - rr, cy - j * 6 - rr, rr * 2, rr * 2); }
-      c.fillStyle = `rgba(58,48,50,${.85 * fade})`; for (let j = 0; j < 6; j++) { const ph = (tt * .9 + j * 17) % 60, px = x + ((j * 13) % 22) - 11, py = cy + ph * ph * .045; if (py < road) c.fillRect(px, py, 3, 3); } }
+    }
     for (const q of RK.rocks[place] || []) { if (q.st !== 'fall') continue; const x = q.x - cam; if (x < -40 || x > VW + 40) continue;
-      c.save(); c.translate(x, q.y - q.sz * .7); c.rotate(q.a); c.fillStyle = '#3b3134'; c.beginPath();
+      const k0 = q.k || 1; c.save(); c.translate(x, q.y - q.sz * .7 * k0); c.scale(k0, k0); c.rotate(q.a); c.fillStyle = '#3b3134'; c.beginPath();
       for (let i = 0; i < 7; i++) { const an = i / 7 * Math.PI * 2, rr = q.sz * (.78 + .22 * Math.sin(i * 2.3 + q.sz)); c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr * .85); } c.closePath(); c.fill();
       c.fillStyle = 'rgba(150,134,132,.35)'; c.beginPath(); c.ellipse(-q.sz * .25, -q.sz * .3, q.sz * .35, q.sz * .2, 0, 0, 7); c.fill(); c.restore(); }
   }
