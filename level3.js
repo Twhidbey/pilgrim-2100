@@ -423,12 +423,28 @@ const L3 = (() => {
   // the eighteen painted burned trunks (sources/level3/trunks/: one 4K painting, cut-trunks.py): [x, y, w, h, foot x, body width] in the atlas
   const TRUNKS = [[0, 104, 123, 839, 74.3, 46], [125, 51, 97, 892, 47.5, 40], [224, 0, 105, 943, 52.7, 49], [331, 54, 100, 889, 51.3, 44], [433, 132, 98, 811, 48.2, 44], [533, 428, 94, 515, 48.3, 41], [629, 126, 96, 817, 48.0, 46], [727, 55, 92, 888, 46.2, 41], [821, 37, 95, 906, 48.0, 46], [918, 98, 99, 845, 48.7, 49], [1019, 184, 94, 759, 46.0, 42], [1115, 10, 96, 933, 47.0, 40], [1213, 58, 104, 885, 53.0, 45], [1319, 265, 98, 678, 49.5, 44], [1419, 39, 102, 904, 50.5, 45], [1523, 245, 100, 698, 50.8, 45], [1625, 63, 101, 880, 50.5, 43], [1728, 44, 124, 899, 51.3, 48]];
   let DOWN_TRUNKED = false;      // the hillside was baked with the painted trunks (if the atlas came late, it is baked again once it is in)
+  // the ground's own colour at a height on the slope (the slope's fill: ground[0] at the top, [1] at .55, [2] at the road)
+  const groundAt = y => { const t = clamp(y / GY); return t < .55 ? ramp(PD().ground.slice(0, 2), t / .55) : ramp(PD().ground.slice(1), (t - .55) / .45); };
   function stampTrunk(c, x, ry, w, h, k, mirror, col, fade) {      // one painted trunk, its body w wide, h tall, its foot at (x, ry), toned for its depth
+    // ROOTED (owner: "the burnt trees roots need to blend into ground more... they look like they're just floating over colored air"): the
+    // foot is sunk a little into the slope and its last stretch fades into the ground's own colour there, and a little ash lies drifted
+    // over the root flares, wider than the trunk, so it stands IN the ash, not over it
     const [bx, by, bw, bh, fx, body] = TRUNKS[k], sx = w / body, sy = Math.max(sx, h / bh), dw = bw * sx, dh = bh * sy;
+    const sink = Math.min(5, .2 + w * .18), fadeH = Math.min(dh * .3, 2 + w * .8), gc = groundAt(ry);
     const S = BAKE_K, o = document.createElement('canvas'); o.width = Math.max(1, Math.ceil(dw * S)); o.height = Math.max(1, Math.ceil(dh * S)); const q = o.getContext('2d');
     q.save(); if (mirror) { q.translate(o.width, 0); q.scale(-1, 1); } q.drawImage(pics().trunks, bx, by, bw, bh, 0, 0, o.width, o.height); q.restore();
     q.globalCompositeOperation = 'source-atop'; q.fillStyle = col; q.globalAlpha = fade; q.fillRect(0, 0, o.width, o.height);
-    const fxs = (mirror ? bw - fx : fx) * sx; c.drawImage(o, x - fxs, ry - dh + 3 * sx, dw, dh);
+    // the fade into the ground runs in narrow strips, each ending a little higher or lower, so the foot meets the ash on a ragged line
+    q.globalAlpha = 1; const jr = rngL(Math.round(x * 13 + ry * 7)), sw = Math.max(2, o.width / 9);
+    for (let sx0 = 0; sx0 < o.width; sx0 += sw) { const gl = (dh - 3 * sx - sink + (jr() - .5) * Math.min(6, w * .6)) * S, gg = q.createLinearGradient(0, gl - fadeH * S, 0, gl);
+      gg.addColorStop(0, 'rgba(0,0,0,0)'); gg.addColorStop(1, gc); q.globalCompositeOperation = 'source-atop'; q.fillStyle = gg; q.fillRect(sx0, gl - fadeH * S, sw + .5, fadeH * S);
+      q.globalCompositeOperation = 'destination-out'; q.fillRect(sx0, gl, sw + .5, o.height); }      // nothing below the ground line: no edge where the ground's tone shifts
+    const fxs = (mirror ? bw - fx : fx) * sx;
+    c.drawImage(o, x - fxs, ry + sink - dh + 3 * sx, dw, dh);
+    if (w > 2) { const [r0, g0, b0] = gc.match(/\d+/g).map(Number), rr = rngL(Math.round(x * 7 + ry));      // the ash drifted over its roots: a few soft overlapping blobs, no edge
+      for (let i = 0; i < 4; i++) { const cx = x + (rr() - .5) * w * 1.4, mw = w * (.5 + rr() * .5) + 2, mh = Math.max(1, w * (.12 + rr() * .1)), cy = ry + mh * .2, mg = c.createRadialGradient(cx, cy, 0, cx, cy, mw);
+        mg.addColorStop(0, `rgba(${r0},${g0},${b0},.75)`); mg.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
+        c.save(); c.fillStyle = mg; c.translate(cx, cy); c.scale(1, mh / mw); c.beginPath(); c.arc(0, 0, mw, 0, 7); c.translate(-cx, -cy); c.fill(); c.restore(); } }
   }
   // the hillside's colour key (owner: "now that we are up close on hillside i don't think the light pink works"; two agents' proposals; the owner chose B,
   // "go with B, tint him grey and soften the rust"): pale warm ash, charred trunks, a smoke-grey haze, the rose taken out of the sky too, browner burned
@@ -1027,7 +1043,7 @@ const L3 = (() => {
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60) } });      // rideTest: for the stills scripts
+  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();
