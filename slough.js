@@ -1018,6 +1018,13 @@ const SL = (() => {
   const ease = t => t * t * (3 - 2 * t);
   // where the first drone's line catches: a high fork of the bare tree
   const SNAG_PT = () => ({ x: SNAG_X - 34, y: -150 });
+  // build 341: one far timpani stroke in D (the fields' key) as a drone's dive window opens
+  function diveCue() { if (typeof SFXB === 'undefined' || !SFXB['timp-c'] || !audio()) return; try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = SFXB['timp-c']; s.playbackRate.value = 1.1225; g.gain.value = .32; s.connect(g); g.connect(SFXG); s.start(); } catch (e) {} }
+  const inFields = () => ph === 'plain' && FLD && C2.x > COVERS[0].x - 260 && C2.x < FD_END && !FLD.rs;
+  // a touch below his waist (or below the picture) is a touch on the ground
+  const groundAt = (sx, sy) => ph === 'plain' && FLD && (sy - cam.wl) / cam.z > (C2.y || 0) - 110;
+  // a touch on the ground drops him the moment it lands while a drone has him (or the first drone waits for it)
+  const dropNow = () => ph === 'plain' && FLD && ((FLD.lesson && FLD.atk && !FLD.atk.go) || (inFields() && FLD.atk && FLD.atk.done && FLD.pass && (FLD.pass.ph === 'lock' || FLD.pass.ph === 'dive')));
   function fieldsTick(want) {
     if (!FLD) fdReset(); const F = FLD;
     // his own moves: down flat (the drop, 21 pictures at 12 a second), lying still, and up again (44 pictures)
@@ -1033,16 +1040,21 @@ const SL = (() => {
     if (!F.atk && C2.x >= FD_ATK && ph === 'plain' && G.state === 'play') { F.atk = { t: 0, x: C2.x - 1100, y: -400, vx: 0, vy: 0 }; F.lock = true; G.state = 'auto'; clearHint('walk'); }
     const A = F.atk;
     if (A && !A.done) { A.t++; const t = A.t, hx = C2.x;
-      if (t === 150) { F.duckTo = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; }
+      // build 341 (owner: "the ducking not being initiated by me feels strange"; "tap the ground to drop and we highlight ground first time drone
+      // shows up"): it comes up behind him and HANGS, aiming, the ground round him glowing, until the child taps the ground; then it dives and
+      // bursts ahead of him as he throws himself flat (nothing throws him down that the child did not do)
+      if (t >= 150 && !A.go) { F.lesson = true; if (!F.lessonHint) { F.lessonHint = 1; hint('dive', 'Tap the ground to drop flat.'); }
+        if (F.tapped) { F.tapped = false; F.lesson = false; A.go = t; F.duckTo = 1; F.tapDown = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; F.dropT = G.t; clearHint('dive'); diveCue(); } }
       if (!A.boom) {
         if (t < 150) quadFly(A, hx - 260, -290, { vmax: 7, kp: .03 });
+        else if (!A.go) quadFly(A, hx - 70, -250, { vmax: 5, kp: .05, kv: .14, amax: .2 });
         else quadFly(A, hx + 170, 10, { vmax: 17, kp: .12, kv: .2, amax: .9, down: 12, lean: 1.15, lift: .09 });
         { const [sx, sy] = spoolAt(A, quadDir(A)); if (!A.tr) A.tr = trailNew(sx, sy, -8, -1, 6); trailTick(A.tr, sx, sy); }
-        if (t > 150 && (A.y >= -22 || t > 280)) { A.boom = t; blast(A.x, true); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
+        if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { trailTick(o.tr); o.a -= .012; } F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
-    if (F.atkUp && G.t >= F.atkUp && F.lock && !F.pass) { F.duckTo = 0; if (!F.pose) { F.lock = false; F.atkUp = -1; G.state = 'play'; G.calm = 0; talk(CLOSE, () => {}); } }
+    if (F.atkUp && G.t >= F.atkUp && F.lock && !F.pass) { F.lock = false; F.atkUp = -1; G.state = 'play'; G.calm = 0; talk(CLOSE, () => {}); }      // build 341: he stays down (his own drop) until the child holds
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
     // explode next to you ... if three do, you have to start over"; of the two agents' designs, chosen: "hide and dive only", three lives
     // with a restart at the last cover, a soft blast "yes", no shooting or throwing). From the first cover on a drone comes over from behind
@@ -1055,7 +1067,7 @@ const SL = (() => {
     const LOCK = 80 + 25 * Math.min(2, F.restarts), PRE = 22 + 10 * Math.min(2, F.restarts), DIVE = 40;
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx - VW / 2 / cam.z - 260, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or let go just as it dives.'); }      // the first: as he comes under the first tree
+      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx - VW / 2 / cam.z - 260, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or tap the ground just as it dives.'); }      // the first: as he comes under the first tree
       else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx - VW / 2 / cam.z - 700, y: -330, vx: 6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
     const Pz = F.pass;
     if (Pz) { Pz.t++;
@@ -1066,7 +1078,7 @@ const SL = (() => {
       else if (Pz.ph === 'dive') quadFly(Pz, Pz.miss ? C2.x + 200 : C2.x + 75, -8, { vmax: 10, kp: .09, kv: .22, amax: .45, down: 6, lean: 1.15, lift: .09 });
       { const [sx, sy] = spoolAt(Pz, quadDir(Pz)); if (!Pz.tr) Pz.tr = trailNew(sx, sy, -8, -1, 6); trailTick(Pz.tr, sx, sy); }
       if (Pz.ph === 'sweep') {
-        if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Let go just as it dives.'); } }
+        if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap the ground as it dives.'); } }
         if (Pz.x > C2.x + 1300) { if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; } }
       else if (Pz.ph === 'lock') {
         if (covered(C2.x)) { Pz.ph = 'sweep'; clearHint('dive'); }      // back under cover: it has lost him and flies on
@@ -1075,22 +1087,22 @@ const SL = (() => {
       else if (Pz.ph === 'dive') { const miss = Pz.miss;
         if (Pz.y >= -24 || Pz.t >= DIVE + 30) { /* it reaches the ground (about DIVE ticks) */ blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
           if (!miss) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1; F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
+      if (Pz && Pz.ph === 'lock' && Pz.t === LOCK - PRE) diveCue();      // build 341: the window opens: one far drum stroke in the music's key, its light flickering
       if (Pz && Pz.ph === 'lock' && Pz.t >= LOCK - PRE && F.tapped) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; }
       if (F.pass && F.pass.ph === 'dive' && (F.tapped || (F.pose && F.dropT >= F.pass.diveT - PRE) || covered(C2.x))) { F.pass.ph = 'leave'; F.pass.t = 0; }      // build 306 (owner: "if we hide as drone comes down, then it goes back up and disappears")
       if (F.pass && F.pass.ph === 'leave') { quadFly(F.pass, C2.x + 1500, -900, { vmax: 9, kp: .03, amax: .3 }); if (F.pass.t > 260 || F.pass.y < -850) { if (F.pass.tr) F.olds.push({ tr: F.pass.tr, a: .6 }); F.pass = null; F.quiet = 0; } } }
     // LET GO TO LIE FLAT (build 299, owner: "dodging on iphone was a little tricky - it sometimes didn't swipe down - is there a more obvious way"):
     // while a drone is near, letting go of the screen throws him flat in the ground fog; holding again, he gets up and runs on
     { const near = Pz && (Pz.ph === 'lock' || Pz.ph === 'dive' || Math.abs(Pz.x - C2.x) < 700), inF = C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done && !F.lock && !F.rs;
-      if (inF && near && !want && (!F.pose || F.pose.k === 'up') && !F.hitUp && !covered(C2.x)) { F.duckTo = 1; F.relDown = 1; }      // build 313 (owner: "if he's behind something he doesn't duck"): behind the shed or the harvester he stands, hidden
-      if (F.relDown && (want || !Pz || Pz.ph === 'leave') && !(Pz && Pz.ph === 'dive') && want) { F.duckTo = 0; F.relDown = 0; } }
-    if (F.tapped) { if (!F.pose && !covered(C2.x) && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done) { F.duckTo = 1; F.tapUp = G.t + 40; } F.tapped = false; clearHint('dive'); }
-    if (F.duckTo && F.tapUp && G.t > F.tapUp && !(F.pass && F.pass.ph === 'dive')) { F.duckTo = 0; F.tapUp = 0; }
+      // build 341: letting go no longer throws him flat (the owner: "the ducking not being initiated by me feels strange"); he only stops
+      if (F.tapDown && F.duckTo && want && !F.lock && !(Pz && Pz.ph === 'dive')) { F.duckTo = 0; F.tapDown = 0; clearHint('walk'); } }      // down by his own tap, he stays down until the child holds again
+    if (F.tapped) { if ((!F.pose || F.pose.k === 'up') && !covered(C2.x) && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done && !F.rs) { F.duckTo = 1; F.tapDown = 1; } F.tapped = false; clearHint('dive'); }
     if (F.duckTo && F.hitUp && G.t > F.hitUp && !F.rs) { F.duckTo = 0; F.hitUp = 0; }
     if (F.lost) { F.lost.t++; if (F.lost.t > 45) F.lost = null; }
     for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 300);
     // three lights out: the picture darkens, and he stands again at the last cover he reached
     if (F.rs) { F.rs.t++; if (F.rs.t === 70) { C2.x = F.lastCover || COVERS[0].x; C2.y = bankY(C2.x) + 4; F.pose = null; F.duckTo = 0; F.hitUp = 0; C2.sd = 0; C2.sp = null; C2.stand = 1; F.lives = LIVES; F.restarts++; F.pass = null; F.quiet = 0; cam.cx = C2.x + 150; }
-      if (F.rs.t > 140) { F.rs = null; hint('cover', 'Try again from here.'); } }
+      if (F.rs.t > 140) { F.rs = null; F.glowT = G.t; hint('cover', 'Try again from here. Tap the ground as it dives.'); } }
     if (Pz && Pz.ph === 'sweep' && Pz.x > C2.x + 150) clearHint('cover');
     if (G.hint === 'dive') { F.dhT = F.dhT || G.t; if (G.t - F.dhT > 300) { clearHint('dive'); F.dhT = 0; } } else F.dhT = 0;
     if (G.hint === 'cover') { F.hintT = F.hintT || G.t; if (G.t - F.hintT > 420) { clearHint('cover'); F.hintT = 0; } } else F.hintT = 0;
@@ -1927,6 +1939,11 @@ const SL = (() => {
         const w = VW * 1.6, h = 120 * z;
         for (const [sp, pp, dy, al] of [[.025, .95, -8, .9], [-.018, 1, 8, .7]]) { ctx.globalAlpha = fa * al; let x0 = (((G.t * sp - cx * pp * z) % w) + w) % w - w; for (let x = x0; x < VW; x += w) ctx.drawImage(MISTDK, x, Y(-34) + dy * z - h / 2, w, h); }
         ctx.globalAlpha = 1; } }
+    // build 341 (owner: "we highlight ground first time drone shows up"): while the first drone waits, and once after a restart while a drone
+    // has him, the ground round him glows softly, slowly breathing: a flat pale pool of light over the dark ground mist, no ring, no box
+    if (ph === 'plain' && FLD) { const on = FLD.lesson ? 1 : FLD.glowT && G.t - FLD.glowT < 900 && FLD.pass && (FLD.pass.ph === 'lock' || FLD.pass.ph === 'dive') ? 1 : 0; FLD.glowA = (FLD.glowA || 0) + (on - (FLD.glowA || 0)) * .05;
+      if (FLD.glowA > .01) { const a = FLD.glowA * (.4 + .18 * Math.sin(G.t / 22)); ctx.save(); ctx.translate(X(C2.x), Y((C2.y || 0) + 4)); ctx.scale(z, z * .1);
+        const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 420); gr.addColorStop(0, css(LIGHT, a)); gr.addColorStop(.5, css(LIGHT, a * .45)); gr.addColorStop(1, css(LIGHT, 0)); ctx.fillStyle = gr; ctx.fillRect(-420, -420, 840, 840); ctx.restore(); } }
     if (ph === 'plain') drawFieldDrones(ctx, X, Y, z);
     // BUILD 98: the drone over the fields (a small quadcopter side on, as in Level 1), in the dark tone of the near things
     if (drone) { const D = drone, x = X(D.x), y = Y(D.y), k = z, a = .6 * (D.ph === 'leave' ? 1 - smooth(200, 320, D.t) : 1);
@@ -2464,5 +2481,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && FLD.pass && FLD.pass.ph === 'dive'), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();

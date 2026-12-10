@@ -1464,7 +1464,8 @@ const autoOn = () => { try { return localStorage.getItem('pp-auto') === '1'; } c
 let AUTOW = autoOn();
 const setAuto = on => { AUTOW = !!on; try { localStorage.setItem('pp-auto', on ? '1' : '0'); } catch (e) {} for (const b of document.querySelectorAll('#autoWalk')) b.classList.toggle('on', AUTOW); if (typeof KS !== 'undefined' && KS.autoLabel) KS.autoLabel(); };
 const autoHeld = () => AUTOW && G.t >= (G.calm || 0) + 40;
-const held = () => { if (autoHeld()) return true; for (const t of downs.values()) if (t >= (G.calm || 0) && G.t - t >= HOLD) return true; return false; };
+const NOHOLD = new Set();      // build 341: a finger that dropped him flat in the drone fields (a tap on the ground) never holds him running
+const held = () => { if (autoHeld()) return true; for (const [id, t] of downs) if (!NOHOLD.has(id) && t >= (G.calm || 0) && G.t - t >= HOLD) return true; return false; };
 // Build 99 (owner: the gate "kinda dominates the ending ... make surrounding more prominent (and sun visible)"): as the
 // camera draws back at the gate, the far light rises to stand above the gateway, in the sky over the gatehouse
 // (Evangelist: "Keep that light in your eye, and go straight up to it. Then you will see the gate."). Since build 100
@@ -3026,13 +3027,15 @@ document.addEventListener('pointerdown', e => {
   }
   if (G.state === 'play') downs.set(e.pointerId, G.t);
 });
-// DROP FLAT IN THE DRONE FIELDS (build 283, owner chose "Swipe down"): a finger dragged DOWN (anywhere, even while it holds him running),
-// or a quick tap that lifts at once, throws him flat; a finger put down to run does not (build 282 dropped him whenever one went down)
-{ const ST = new Map(); const fire = () => { if (SL.on && SL.tapField && G.state === 'play') SL.tapField(); };
-  document.addEventListener('pointerdown', e => ST.set(e.pointerId, { y: e.clientY, t: performance.now(), done: false }), true);
-  document.addEventListener('pointermove', e => { const s = ST.get(e.pointerId); if (s && !s.done && e.clientY - s.y > 30) { s.done = true; fire(); } if (s && e.clientY < s.y) s.y = e.clientY; }, true);
-  const up = e => { const s = ST.get(e.pointerId); if (s && !s.done && performance.now() - s.t < 220) fire(); ST.delete(e.pointerId); };
-  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', e => ST.delete(e.pointerId), true); }
+// DROP FLAT IN THE DRONE FIELDS (build 341, owner: "the ducking not being initiated by me feels strange and needs overhaul"; "tap the ground
+// to drop"): a touch on the GROUND (below his waist, or below the picture) drops him. While a drone has him (or the first one waits) it drops
+// him the moment the finger lands, and that finger never holds him running (NOHOLD); otherwise a quick tap on the ground (lifted within 300 ms)
+// drops him. A finger put down to run, anywhere else, never does. (Build 283's swipe down, which a drifting thumb could set off, is out.)
+{ const ST = new Map(); const ok = () => SL.on && SL.tapField && (G.state === 'play' || (G.state === 'auto' && SL.dropNow && SL.dropNow()));
+  document.addEventListener('pointerdown', e => { if (!SL.on || !SL.groundAt) return; const [sx, sy] = scenePt(e), g = SL.groundAt(sx, sy), s = { t: performance.now(), g, done: false }; ST.set(e.pointerId, s);
+    if (g && SL.dropNow() && ok()) { s.done = true; NOHOLD.add(e.pointerId); SL.tapField(); } }, true);
+  const up = e => { const s = ST.get(e.pointerId); if (s && !s.done && s.g && performance.now() - s.t < 300 && ok() && SL.inFields && SL.inFields()) SL.tapField(); ST.delete(e.pointerId); NOHOLD.delete(e.pointerId); };
+  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', e => { ST.delete(e.pointerId); NOHOLD.delete(e.pointerId); }, true); }
 const lift = e => { if (e.type === 'blur') { downs.clear(); pushing = false; return; } downs.delete(e.pointerId); if (e.pointerId === pushId) pushing = false; };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift); addEventListener('blur', lift);
 addEventListener('contextmenu', e => e.preventDefault());
