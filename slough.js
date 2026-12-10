@@ -1179,6 +1179,13 @@ const SL = (() => {
         const rise = 220 * (1 - Math.exp(-tt / 70)) * (.25 + .9 * R(i + 40)), px = bx + ((R(i + 20) - .5) * 150 + tt * (.3 + .45 * R(i + 50))) * z, py = by - (20 + rise) * z;
         const r = (30 + tt * .85 + 14 * R(i + 60)) * z, a = .45 * smooth(0, 10, tt) * (1 - smooth(110, 280, tt)), col = mix(tone(.42 + .2 * look.mist), earth, .3 * (1 - smooth(0, 80, tt)));
         blob(px, py, r, col, a); }
+      /* build 397 (owner: "Could put some smoke around it too. Computer drawn, of course."): billows of dark smoke wrapping the fireball, thrown out with it, rolling slowly outward and up, drifting downwind, thinning as the fire burns down; drawn first, so the fire glows over them */
+      if (t > 3 && t < 420) { const u = 1 - Math.exp(-t / 22), cy = by - (30 + 120 * u + .12 * Math.max(0, t - 60)) * z, smk = mix(tone(.22 + .12 * look.mist), earth, .45);
+        for (let i = 0; i < 26; i++) { const an = Math.PI * (.95 + 1.1 * R(i + 70)), sp = .3 + .75 * Math.sqrt(R(i + 80)), lag = 4 + 18 * R(i + 90), tt = t - lag; if (tt <= 0) continue;      /* scattered through the cloud, not on a ring */
+          const uu = 1 - Math.exp(-tt / 26), rx = (40 + 120 * uu * sp + .14 * tt) * z, ry = (40 + 95 * uu * sp + .08 * tt) * z, up = .2 * Math.max(0, tt - 40) * z * (.6 + .8 * R(i + 120));
+          const px = bx + Math.cos(an) * rx + tt * (.12 + .2 * R(i + 100)) * z, py = Math.min(by - 10 * z, cy + Math.sin(an) * ry - up);
+          const r = (34 + 30 * R(i + 110)) * z * (.5 + .7 * uu) * (1 + tt / 260), a = .4 * smooth(0, 14, tt) * (1 - smooth(140, 330, tt));
+          blob(px, py, r, smk, a); blob(px + r * .45, py - r * .3, r * .7, smk, a * .7); blob(px - r * .4, py - r * .15, r * .6, smk, a * .6); } }
       /* build 396 (owner: "Can we use explosion from level 1 for when the drone hits the ground?"): Level 1's painted fireball (WD_BOOM), laid on by adding light, each picture dissolving into the next */
       if (typeof WD_BOOM === 'object' && WD_BOOM.im) { const M = WD_BOOM, ff = t / 60 * M.fps, f0 = Math.floor(ff), fr = ff - f0, k = BOOM_K * z, w = M.w * k, h = M.h * k;
         const put = (f, al) => { if (f < 0 || f >= M.n || al <= .01) return; ctx.globalAlpha = al; ctx.drawImage(M.im, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th, M.tw, M.th, bx - M.ox * w, by + 6 * z - M.oy * h, w, h); };
