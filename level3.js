@@ -723,6 +723,9 @@ const L3 = (() => {
       if (RK.lives <= 0) { R.mode = 'out'; veil(() => restartAtMile(), 900, 500); return; }
       R.mode = 'brake'; clipTo('mount', 24, 95, () => { R.clip = null; R.mode = 'ride'; R.rf = 0; R.v = 0; play(); }); });
   }
+  // a jump from the menu straight onto the ride (owner, Dec 10: "can we make links for bike ride in jump to menu"): on the bicycle at a
+  // stretch's milepost, as if he had come back to it, the car way remembered as taken
+  function jumpRide(p, x) { way = 'car'; enterRide(); clearHint('l3'); RK.mile = { place: p, x }; restartAtMile(); }
   function restartAtMile() {
     const m = RK.mile; for (const k in bakes) if (k !== m.place && k !== 'road') delete bakes[k];
     setPlace(m.place, m.x); RK.lives = 2; RK.lost = null;
@@ -1043,7 +1046,7 @@ const L3 = (() => {
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown } });      // rideTest: for the stills scripts
+  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, jumpRide, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();
