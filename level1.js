@@ -171,7 +171,7 @@ const outX = () => DOOR1 + 90;      // where they go out through the gateway
 const SN_OUT = [[PG, 'I need to get out.'], [SN, 'Nobody gets out. There\'s nothing out there but mud and drones.']];
 const SN_LIGHT = [[PG, 'There\'s a light out there.'], [SN, 'There\'s no light. Go home.']], SN_STAY = [[PG, 'I can\'t stay here.'], [SN, 'Everybody stays. Go home.']], SN_HOME = [[SN, 'Go home.']];
 const SN_DOWN = [[SN, 'Get down.']], SN_DOWN2 = [[SN, '...Get down.']];
-const SENTRY_STOP = [[SN, 'Third one tonight.'], [SN, 'That\'s far enough.']];      // build 172 (owner: "how about no gate too just more heaped garbage"): "The gate's shut." cut from the take (assets/voice/3be1c29a.mp3, the first 1.15 s of 37c84a2e.mp3)
+const SENTRY_STOP = [[SN, 'Third attack tonight.'], [SN, 'That\'s far enough.']];      /* build 351 (owner: "maybe third attack tonight would be appropriate"; "needs to be follow by three beat pause"): was "Third one tonight."; said alone, then three beats, then the rest (sentryStop) */      // build 172 (owner: "how about no gate too just more heaped garbage"): "The gate's shut." cut from the take (assets/voice/3be1c29a.mp3, the first 1.15 s of 37c84a2e.mp3)
 const GUARD_ASK = [[PG, 'Let us through. Please.']], GUARD_ASK1 = [[PG, 'Let me through. Please.']];
 const GUARD_YES = [[YM, 'It\'s me. Open up.'], [SN, '...You? Out here?'], [YM, 'We\'re leaving.'], [SN, 'Go on, then. I never saw you.']];
 const GUARD_NO = [[SN, 'Orders. Nobody goes out. Go home, friend.']];
@@ -372,6 +372,7 @@ function fenceGap() {
 // build 145 (owner: "shelf a lot of the development of leaving level 1 ... he see barrier and there's no choice but to climb barrier"): no choice;
 // after "That's far enough. The gate's shut." he climbs the fence where he stands (he stops at it: GATE_STOP), the gate stays shut.
 // The ways shelved (their code kept, unused): confront the guard, wait for the tank (build 111), jump the train (build 93; out in build 144).
+function sentryStop(then) { talk([SENTRY_STOP[0]], () => { G.state = 'wait'; later(180, () => talk([SENTRY_STOP[1]], then)); }); }
 function gateChoice() { talk(SN_OUT, () => offer('sn', 'There\'s a light out there.', 'I can\'t stay here.', '(say nothing)')); }
 function sentryAnswer(home) {      // whichever he answers, he is sent home, and climbs
   const go = () => { try { localStorage.setItem('pp-gate', 'fence'); localStorage.setItem('pp-sentry', home === true ? 'light' : home === false ? 'stay' : 'silent'); } catch (e) {} fenceRun(); };
@@ -993,15 +994,30 @@ function drawDrone(cam) {
 // siren winds down, the camera comes back in, and the sentry speaks (the engine waits for G.wd.done). No fire, no pieces (PG); the sentry
 // never fires. All drawn before the barricade, which hides the light's lamp and the guns' mouths.
 const WD_AT = GATE_STOP - 90, WD_HIT = GATE_STOP + 420, WD_Z = .46, WD_K = .5, WD_H = -720, WD_V = 3.8, WD_PRE = 190,      /* build 350 (owner: "when it's hit it should take parabolic path down - the path before can be straight and faster"; "Maybe light goes on before it shows"): straight and faster (3.8, was 2.6, no weave), hit further right so that, keeping its own speed, it falls in a curve behind the heap; the searchlight sweeps the empty sky for 2.5 s before the drone shows */ WD_LAMP = [GATE_STOP + 770, -70], WD_GUNS = [GATE_STOP + 520, GATE_STOP + 700, GATE_STOP + 900];
+const WD_CAM = BAR_END - VW0 / WD_Z;      // the camera's left edge when drawn right back
+// the top of the far container crane it bursts against (PORT.cranes[2], drawn by drawPort on the far level p .12), in the picture, for a camera at cam
+function wdCrane(cam) { const p = .12, [a, , sz] = PORT.cranes[2], h = 240 * sz, lw = h * .34; return [lineUp(a, p) - cam * p - lw * .04, HORIZON + 140 * p - h * .62 - h * .3]; }
+// the far burst's sound, a second and a half after its flash: one low soft boom and its long roll
+function wdBoom() {
+  if (!audio() || !NOISE) return; try {
+    const t = AC.currentTime + .02, out = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; out.gain.value = .7; lp.connect(out); out.connect(OUT);
+    const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(62, t); o.frequency.exponentialRampToValueAtTime(34, t + 1.8); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.8, t + .03); g.gain.exponentialRampToValueAtTime(.0005, t + 2.6); o.connect(g); g.connect(lp); o.start(t); o.stop(t + 2.7);
+    const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), ng = AC.createGain(); r.buffer = NOISE; r.loop = true; fl.type = 'lowpass'; fl.frequency.setValueAtTime(500, t); fl.frequency.exponentialRampToValueAtTime(70, t + 2.4); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(.5, t + .02); ng.gain.exponentialRampToValueAtTime(.0008, t + 3); r.connect(fl); fl.connect(ng); ng.connect(lp); r.start(t, Math.random()); r.stop(t + 3.1);
+  } catch (e) {}
+}
 const wdSpool = D => { const [sx, sy] = spoolAt(D, -1); return [D.x + (sx - D.x) * WD_K, D.y + (sy - D.y) * WD_K]; };
 function wallDroneTick() {
   if (!G.wd) { if (G.state !== 'play' || P.x < WD_AT || P.overFence || P.climb) return; G.wd = { ph: 'pre', t: 0, T: 0, cam: true, done: false, tz: [], lit: 0, beam: 0 }; wdSiren(true); }
   const D = G.wd; if (D.ph === 'gone') return; D.t++; D.T++;
-  if (D.ph === 'pre' || D.ph === 'in') wdMusic(D);
+  if (!D.boom) wdMusic(D);
   { const swx = WD_LAMP[0] - 180 + 400 * Math.sin(D.T * .03 + 4.4), swy = WD_H - 40 + 150 * Math.sin(D.T * .047); D.sw = [swx, swy]; }      // where the light sweeps while it searches
-  if (D.ph === 'pre') { D.beam = Math.min(1, D.beam + (D.t > 40 ? .04 : 0)); D.bx = D.sw[0]; D.by = D.sw[1]; if (D.t >= WD_PRE) { const x0 = BAR_END + 70; Object.assign(D, { ph: 'in', t: 0, x: x0, y: WD_H, x0, vx: -WD_V, vy: 0, rot: -.25, w: 0 }); D.m = [[160, -74], [310, 52]].map(([dx, dy]) => ({ x: x0 + dx, y: WD_H + dy, y0: WD_H + dy, vx: -WD_V, vy: 0, rot: -.25, yaw: -1, fd: -1 })); } return; }
-  // build 350 (owner: "could we have a team of drones?"): two more follow the first in a loose line; when it is hit they break off, climb and turn back the way they came (only one comes down: the sentry's "Third one tonight." stays true, and nothing gets through)
-  for (const m of D.m || []) { if (D.ph === 'in') quadFly(m, m.x - 200, m.y0, { vx: -WD_V, vmax: 5, kp: .05 }); else quadFly(m, m.x + 700, m.y0 - 300, { vmax: 6.5, kp: .05, amax: .22 }); }
+  if (D.ph === 'pre') { D.beam = Math.min(1, D.beam + (D.t > 40 ? .04 : 0)); D.bx = D.sw[0]; D.by = D.sw[1]; if (D.t >= WD_PRE) { const x0 = BAR_END + 70; Object.assign(D, { ph: 'in', t: 0, x: x0, y: WD_H, x0, vx: -WD_V, vy: 0, rot: -.25, w: 0 }); D.m = [[170, -66]].map(([dx, dy]) => ({ x: x0 + dx, y: WD_H + dy, y0: WD_H + dy, vx: -WD_V, vy: 0, rot: -.25, yaw: -1, fd: -1, k: 1 })); } return; }
+  // build 351 (owner: "maybe only two drones and the other should continue and explode against skyscraper the distance"; "tower should be something in container yard"): ONE follows the first; when the first is hit the second flies on over the wall, high over his head, sinking and shrinking into the distance, and bursts against a far container crane in the port (wdCrane): a small flash, a thread of smoke that stays, a boom that comes late. No people, no pieces.
+  for (const m of D.m || []) { if (m.gone) continue; if (D.ph === 'in') { quadFly(m, m.x - 200, m.y0, { vx: -WD_V, vmax: 5, kp: .05 }); continue; }
+    const [cx, cy] = wdCrane(WD_CAM), tx = cx + WD_CAM, ty = cy - GY; if (m.xh == null) m.xh = m.x; const pr = clamp((m.xh - m.x) / (m.xh - tx));
+    quadFly(m, m.x - 200, m.y0 + (ty - m.y0) * smooth(0, 1, pr), { vx: -5.2, vmax: 7, kp: .08 }); m.k = 1 - .62 * pr; droneSound(.11 * smooth(2600, 300, Math.abs(m.x - P.x)) * (1 - .6 * pr), 1.7);
+    if (m.x <= tx + 6) { m.gone = true; D.boom = { t: 0 }; droneSound(0); wdMusic(D, true); wdSiren(false); } }
+  if (D.boom) { const B = D.boom; B.t++; if (B.t === 95) wdBoom(); if (B.t > 130) D.cam = false; if (B.t > 190) D.done = true; }
   // its tracers fly on whatever happens to it
   for (const q of D.tz) { q[0] += q[2]; q[1] += q[3]; q[3] += .05; q[4]++; } D.tz = D.tz.filter(q => q[4] < 70 && q[1] > -1500);
   if (D.ph === 'in') {
@@ -1016,13 +1032,16 @@ function wallDroneTick() {
       WD_GUNS.forEach((gx, i) => { if ((D.t + i) % 3) return; const gy = -60, d = Math.hypot(D.x - gx, D.y - gy), tt = d / sp, ax = D.x + D.vx * tt + (rnd() - .5) * (24 + 150 * left) - (i - 1) * 110 * left, ay = D.y + D.vy * tt + (rnd() - .5) * (20 + 90 * left) - 120 * left, m = Math.hypot(ax - gx, ay - gy);
         D.tz.push([gx, gy, (ax - gx) / m * sp, (ay - gy) / m * sp - .05 * tt / 2, 0]); });
       if (D.t % 5 === 0) wdGun(.5 + .5 * (1 - left)); }
-    if (D.x <= WD_HIT) { D.ph = 'fall'; D.t = 0; D.w = -.1;      /* it keeps the speed it had and falls in a curve */ D.hx = D.x; D.hy = D.y; droneSound(0); if (DRONE_SND && AC) { const g = DRONE_SND.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(0, AC.currentTime); } wdMusic(D, true); wdSiren(false); wdHit(); }
+    if (D.x <= WD_HIT) { D.ph = 'fall'; D.t = 0; D.w = -.1;      /* it keeps the speed it had and falls in a curve */ D.hx = D.x; D.hy = D.y; droneSound(0); if (DRONE_SND && AC) { const g = DRONE_SND.g.gain; g.cancelScheduledValues(AC.currentTime); g.setValueAtTime(0, AC.currentTime); } wdHit(); }
   } else if (D.ph === 'fall') { if (!D.thud) { D.vy += .2; D.vx *= .985; D.x += D.vx; D.y += D.vy; D.rot += D.w; }
     if (!D.thud) trailTick(D.tr, ...wdSpool(D)); else trailTick(D.tr);      // its line comes down with it
-    D.bx = D.x; D.by = D.y; if (D.t > 50) D.beam = Math.max(0, D.beam - .03); D.lit = Math.max(0, D.lit - .012);
-    if (D.y > -40 && !D.thud) { D.thud = true; D.t2 = D.t; wdHit(true); D.cam = false; }      // down behind the heap: a soft far thud, and the camera comes back in
-    if (D.thud && D.t > D.t2 + 50) D.done = true;
-    if (D.thud && D.t > D.t2 + 260) D.ph = 'gone'; }
+    D.lit = Math.max(0, D.lit - .012);
+    { const m = (D.m || [])[0], sw = D.sw2 = Math.min(1, (D.sw2 || 0) + .025), k = smooth(0, 1, sw);      // the light leaves the falling one for the one still flying, and loses it as it goes off over the city
+      if (m && !m.gone) { D.bx = D.x + (m.x - D.x) * k; D.by = D.y + (m.y - D.y) * k; const far = smooth(1500, 850, Math.hypot(m.x - WD_LAMP[0], m.y - WD_LAMP[1])); D.beam += (far - D.beam) * .05;
+        if (D.t > 22 && D.t < 130) { const sp = 24; WD_GUNS.forEach((gx, i) => { if ((D.t + i) % 3) return; const gy = -60, ax = m.x + 40 + (D.t - 22) * 1.6 + (rnd() - .5) * 60 + (i - 1) * 50, ay = m.y + (rnd() - .5) * 50 + 30, mm = Math.hypot(ax - gx, ay - gy); D.tz.push([gx, gy, (ax - gx) / mm * sp, (ay - gy) / mm * sp, 0]); }); if (D.t % 5 === 0) wdGun(.9 - .5 * (D.t - 22) / 108); } }      // the guns swing after it and fall behind
+      else D.beam = Math.max(0, D.beam - .03); }
+    if (D.y > -40 && !D.thud) { D.thud = true; D.t2 = D.t; wdHit(true); }      // down behind the heap: a soft far thump
+  }
 }
 // the siren: an air-raid wail from beyond the wall, made in code; it winds up before the drone is seen and winds down when it is hit
 let WD_SIR = null;
@@ -1057,7 +1076,7 @@ function wdGun(v) {
 let WD_MUS = null;
 function wdMusic(D, stop) {
   if (stop) { if (WD_MUS && AC) { const t = AC.currentTime, M = WD_MUS; WD_MUS = null; try { M.g.gain.cancelScheduledValues(t); M.g.gain.setTargetAtTime(0, t, .012); for (const o of M.os) o.stop(t + .3); if (M.lastG) M.lastG.gain.setTargetAtTime(0, t, .012); } catch (e) {} } return; }
-  if (!audio()) return; const t = AC.currentTime, u = clamp(D.T / 355);
+  if (!audio()) return; const t = AC.currentTime, u = clamp(D.T / 600);
   if (!WD_MUS) { try { const g = AC.createGain(), lp = AC.createBiquadFilter(), tr = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain(), os = [65.4, 98, 130.8, 196.6].map((f, i) => { const o = AC.createOscillator(), og = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f * (1 + (i % 2 ? .003 : -.002)); og.gain.value = i < 2 ? .5 : .28; o.connect(og); og.connect(tr); o.start(t); o.stop(t + 40); return o; });
       lfo.frequency.value = 8.5; lg.gain.value = .35; tr.gain.value = .65; lfo.connect(lg); lg.connect(tr.gain); lfo.start(t); lfo.stop(t + 40); os.push(lfo); lp.type = 'lowpass'; lp.frequency.value = 260; g.gain.value = 0; tr.connect(lp); lp.connect(g); g.connect(OUT); WD_MUS = { g, lp, os, next: t + .3 }; } catch (e) { return; } }
   const M = WD_MUS; M.g.gain.setTargetAtTime(.05 + .2 * u * u, t, .3); M.lp.frequency.setTargetAtTime(260 + 1500 * u * u, t, .3);
@@ -1158,9 +1177,14 @@ function drawWallDrone(cam) {
   // how much of the beam falls on a point of the picture (0 outside it)
   const inBeam = (px, py) => { if (!(D.beam > .01) || D.bx == null) return 0; const lx = X(WD_LAMP[0]), ly = Y(WD_LAMP[1]), tx = X(D.bx), ty = Y(D.by), d = Math.hypot(tx - lx, ty - ly) || 1, ux = (tx - lx) / d, uy = (ty - ly) / d, sA = (px - lx) * ux + (py - ly) * uy, w = 5 + sA * .04; return sA > 0 ? D.beam * smooth(w * 1.7, w * .6, Math.abs((py - ly) * ux - (px - lx) * uy)) : 0; };
   // the two that follow: faint dark specks in the night sky, pale only where the light's edge brushes them
-  for (const m of D.m || []) { const mx = X(m.x), my = Y(m.y); if (mx < -80 || mx > VW + 120 || my < -1400) continue; const l = inBeam(mx, my);
+  // the far burst on the crane: a small warm flash, a faint ember for a few seconds, and a thin column of smoke leaning with the wind, which stays
+  if (D.boom) { const [bx, by] = wdCrane(cam), t = D.boom.t, dk = mix(base, [44, 46, 52], .55).map(v => v | 0).join(',');
+    for (let i = 0; i < 40; i++) { const age = t - 4 - i * 42; if (age <= 0 || age > 900) continue; const qx = bx - age * .05 - 6 * Math.sin(i * 1.7), qy = by - 4 - age * .11, r = 5 + age * .03, a = .3 * Math.min(1, age / 40) * (1 - age / 900), g = c.createRadialGradient(qx, qy, 0, qx, qy, r); g.addColorStop(0, `rgba(${dk},${a.toFixed(3)})`); g.addColorStop(1, `rgba(${dk},0)`); c.fillStyle = g; c.fillRect(qx - r, qy - r, 2 * r, 2 * r); }
+    const em = .5 * smooth(260, 30, t); if (em > .01) { const r = 15, g = c.createRadialGradient(bx, by, 0, bx, by, r); g.addColorStop(0, `rgba(255,170,90,${em.toFixed(3)})`); g.addColorStop(1, 'rgba(255,170,90,0)'); c.fillStyle = g; c.fillRect(bx - r, by - r, 2 * r, 2 * r); }
+    const fl = Math.max(0, 1 - t / 30) ** 1.5; if (fl > 0) { const r = 30 + 2.4 * t, g = c.createRadialGradient(bx, by, 0, bx, by, r); g.addColorStop(0, `rgba(255,244,222,${(.95 * fl).toFixed(3)})`); g.addColorStop(.4, `rgba(255,200,130,${(.5 * fl).toFixed(3)})`); g.addColorStop(1, 'rgba(255,200,130,0)'); c.fillStyle = g; c.fillRect(bx - r, by - r, 2 * r, 2 * r); } }
+  for (const m of D.m || []) { if (m.gone) continue; const mx = X(m.x), my = Y(m.y); if (mx < -80 || mx > VW + 120 || my < -1400) continue; const l = inBeam(mx, my);
     if (l > .02) { const r = 30, g = c.createRadialGradient(mx, my, 0, mx, my, r); g.addColorStop(0, `rgba(232,238,248,${(.26 * l).toFixed(3)})`); g.addColorStop(1, 'rgba(232,238,248,0)'); c.fillStyle = g; c.fillRect(mx - r, my - r, 2 * r, 2 * r); }
-    c.save(); c.globalAlpha *= .55 + .45 * l; fpvDrone(c, mx, my, WD_K * .92, m.rot, quadDir(m), css(mix(base, [236, 240, 246], .75 * l)), { light: Math.sin(G.t * .35 + m.y0) > .2 }); c.restore(); }
+    c.save(); c.globalAlpha *= .55 + .45 * l; fpvDrone(c, mx, my, WD_K * .92 * (m.k || 1), m.rot, quadDir(m), css(mix(base, [236, 240, 246], .75 * l)), { light: Math.sin(G.t * .35 + m.y0) > .2 }); c.restore(); }
   if (x < -80 || x > VW + 200 || y > GY + 40) return;
   const u = fall ? clamp(D.t / 140) : 0, col = css(mix(base, [236, 240, 246], .75 * lit));      // caught in the light it shows pale against the sky
   if (lit > .02) { const r = 34, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(232,238,248,${(.3 * lit).toFixed(3)})`); g.addColorStop(1, 'rgba(232,238,248,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
