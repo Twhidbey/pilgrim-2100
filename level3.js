@@ -628,7 +628,7 @@ const L3 = (() => {
   // setting off, 33..52 one whole stride, feet together at 40 and 50. Spill: 0..12 rolling, 12..18 the tip (under a puff of ash),
   // 18..57 down, 57..63 the bicycle lifted, 95 beside it, hands on the grips. The dirt bike's clips are not made: it still veils.
   const BIKE = { w: 542, h: 330, hubs: [[106.7, 222.5], [435.1, 222.5]], r: 86.7, tyre: 103.1, foot: 327.4, ax: 213.1,
-    packs: { ride: [-218.9, -420.2], mount: [-326.9, -370.1], push: [-184.9, -388.1], spill: [-390.8, -354.1] } };
+    packs: { ride: [-214.9, -378.2], mount: [-326.9, -370.1], push: [-184.9, -388.1], spill: [-390.8, -354.1] } };
   const BK = CHR_K / 2;      // the painting's px to the game's (2 to a pack px)
   const BP = { ride: [], mount: [], push: [], spill: [] }, BM = { ride: { ax: 216, ground: 351 }, mount: { ax: 260, ground: 351 }, push: { ax: 217, ground: 351 }, spill: { ax: 303, ground: 351 } };
   let bikesAsked = false;
@@ -822,7 +822,7 @@ const L3 = (() => {
     c.translate(x, footY); c.rotate(pitch);
     c.save(); c.scale(1, sq);
     for (const [hx, hy] of BIKE.hubs) { c.save(); c.translate((hx - BIKE.ax) * k, (hy - BIKE.foot) * k); c.beginPath(); c.arc(0, 0, BIKE.r * k, 0, 7); c.clip(); c.rotate(R.spin); c.drawImage(wh, -hx * k, -hy * k, BIKE.w * k, BIKE.h * k); c.restore(); }
-    c.drawImage(fr, -BIKE.ax * k, -BIKE.foot * k, BIKE.w * k, BIKE.h * k);
+    if (ridePose()[0] !== 'ride') c.drawImage(fr, -BIKE.ax * k, -BIKE.foot * k, BIKE.w * k, BIKE.h * k);      // the ride's own pictures carry the bicycle (build 367): no clean frame under them
     c.restore();
     const him = (p, a) => { const [key, i] = p, set = BP[key], im = set[clamp(i, 0, set.length - 1)], m = BM[key], [cx, cy] = BIKE.packs[key];
       drawFrame(im, m, (cx + 2 * m.ax - BIKE.ax) * k, (cy + 2 * m.ground - BIKE.foot) * k - FEET_SINK, 1, a); };
