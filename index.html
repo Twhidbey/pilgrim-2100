@@ -274,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 372 · Dec 10 2026</div>
+  <div id="build">build 373 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3375,24 +3375,6 @@ const VERSE = ['\u2026and confessed that they were strangers and pilgrims on the
 const VERSE_FONT = fs => `500 ${fs}px 'IBM Plex Mono', 'Courier New', monospace`, VERSE_K = .85, VERSE_COL = [255, 196, 120];      // build 289: an old terminal's screen type and its amber phosphor
 if (document.fonts) document.fonts.load("500 20px 'IBM Plex Mono'"); if (document.fonts) document.fonts.load("italic 20px 'IM Fell English'");      // build 371: the dream's verse      // a font used only on the canvas is not fetched until asked for
 const VERSE_BAKE = { key: '', m: null };
-// build 371 (owner chose "one with two": the dream's edges melt into the dark, no television): the picture's edges are a soft, uneven
-// dark, as if seen through half-shut eyes: two baked masks (a wide dark fall-off with soft dark blots of different sizes round the
-// rim), crossfaded very slowly into each other and breathing in and out a little, so the edge never sits still and never reads as a box.
-const DREAM_EDGE = { key: '', m: [] };
-function dreamEdge(c, X0, Y0, BW, BH, t, a) {
-  const key = Math.round(BW) + 'x' + Math.round(BH);
-  if (DREAM_EDGE.key !== key) { DREAM_EDGE.m = [7, 31].map(seed => { const m = mk(Math.round(BW), Math.round(BH)), g = m.getContext('2d'), w = m.width, h = m.height; let sd = seed; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      const id = g.createImageData(w, h), D = id.data, e0 = Math.min(w, h) * .2, sm = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const e = Math.min(x, w - 1 - x, y, h - 1 - y) / e0, r = Math.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2));
-        D[(y * w + x) * 4 + 3] = Math.round(255 * Math.max(1 - sm(e), .55 * sm((r - .7) / .6))); }      // fully dark AT the edge all round (no line can show), a wide soft fall-off inward
-      g.putImageData(id, 0, 0);
-      for (let k = 0; k < 18; k++) { const q = R() * 4, f = R(), x = q < 1 ? f * w : q < 2 ? w : q < 3 ? f * w : 0, y = q < 1 ? 0 : q < 2 ? f * h : q < 3 ? h : f * h, r = Math.min(w, h) * (.08 + .12 * R()), b = g.createRadialGradient(x, y, 0, x, y, r);
-        b.addColorStop(0, 'rgba(0,0,0,' + (.25 + .25 * R()).toFixed(2) + ')'); b.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = b; g.fillRect(x - r, y - r, 2 * r, 2 * r); }      // a few soft blots round the rim, so the edge is uneven
-      return m; }); DREAM_EDGE.key = key; }
-  const u = .5 + .5 * Math.sin(t / 2300), z = 1 - .02 * (.5 + .5 * Math.sin(t / 1700)), w = BW * z, h = BH * z, x = X0 - (w - BW) / 2, y = Y0 - (h - BH) / 2;      // breathing only inward, so its dark edge always covers the picture's own edge
-  c.save(); c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(X0, Y0, BW, (h < BH ? (BH - h) / 2 + 1 : 0)); c.fillRect(X0, Y0 + BH - (BH - h) / 2 - 1, BW, (BH - h) / 2 + 1); c.fillRect(X0, Y0, (BW - w) / 2 + 1, BH); c.fillRect(X0 + BW - (BW - w) / 2 - 1, Y0, (BW - w) / 2 + 1, BH); c.restore();
-  c.save(); c.globalAlpha = a * (1 - u); c.drawImage(DREAM_EDGE.m[0], x, y, w, h); c.globalAlpha = a * u; c.drawImage(DREAM_EDGE.m[1], x, y, w, h); c.restore();
-}
 const VERSE_WRAP = (c, fs, w) => { c.font = VERSE_FONT(fs); const out = []; let ln = '';
   for (const wd of VERSE[0].split(' ')) { const tr = ln ? ln + ' ' + wd : wd; if (ln && c.measureText(tr).width > w) { out.push(ln); ln = wd; } else ln = tr; } out.push(ln); return out; };
 function wakeEyes(then) {
@@ -3484,14 +3466,13 @@ function wakeEyes(then) {
         const r = Math.max(BW, BH) * (.18 + 1.25 * ease(white)), g = c.createRadialGradient(BX, BY, 0, BX, BY, r); g.addColorStop(0, `rgba(255,250,240,${Math.min(1, white * 1.6)})`); g.addColorStop(.45, `rgba(255,246,232,${white * .8})`); g.addColorStop(1, 'rgba(255,246,232,0)');
         c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(X0, Y0, BW, BH); c.globalCompositeOperation = 'source-over';
         const fw = cl((white - .7) / .3); if (fw > 0) { c.fillStyle = `rgba(255,250,240,${ease(fw)})`; c.fillRect(X0, Y0, BW, BH); } }
-      const black = 1 - ease(cl((t - REVEAL0) / (RET - REVEAL0)));      /* build 368 (owner: "a couple beats to read verse and fade in landscape"): the city comes up from the middle of the typing until the return (was until the last letter) */
+      const black = 1 - ease(cl((t - TYPE1) / 1800));      /* build 373: the city comes up as the verse fades out (TYPE1 + 1.8 s), not under it */      /* build 368 (owner: "a couple beats to read verse and fade in landscape"): the city comes up from the middle of the typing until the return (was until the last letter) */
       if (black > 0) { c.fillStyle = `rgba(0,0,0,${black})`; c.fillRect(X0, Y0, BW, BH); }
       // build 116 (owner: "The waking face doesn't transition very well"): the white no longer sags to grey and black; it turns to a warm
       // glow, like light through shut eyelids, and dims to a warm dark, out of which his sleeping face comes up
       const lid = cl((t - (DR - (LID - 50))) / (LID - 50));
       if (lid > 0) { const e2 = ease(lid), mix3 = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u)), col = e2 < .45 ? mix3([255, 250, 240], [150, 92, 66], e2 / .45) : mix3([150, 92, 66], WARMDARK_RGB, (e2 - .45) / .55);
         c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${cl(lid * 3)})`; c.fillRect(X0, Y0, BW, BH); }
-      { const ca = 1 - cl(lid * 1.6); if (ca > 0) dreamEdge(c, X0, Y0, BW, BH, t, ca); }      // build 371: the dream's edges melt into the dark (was the old television, builds 365 to 368), gone as the glow of his shut eyes comes
     } else if (false) {      // build 248: the old code-drawn dream, never shown now (kept only so the far row's skyline can still be baked from DREAM)
       const k = t - FL, u = k > 300 ? cl((k - 300) / 5200) : 0, fire = k > 0 ? 1 : 0, dc = DREAM.can.getContext('2d');
       drawDream(dc, u, fire);
@@ -3540,21 +3521,17 @@ function wakeEyes(then) {
       }
     }
     c.restore();
-    if (verseA > 0) {      /* build 371 (owner: "i'm not sure about computer screen - it gives the text context but i'm not sure it fits with dream ... what would do a better job of dream like", then "let's do one with two"): no screen and no typing: the verse surfaces out of the dark a word at a time, the way a remembered line comes back, in the Bible's own type (IM Fell English, italic), a warm off-white with a soft glow, each word a little uneven; it stands to be read while the city comes up; then, where the return key was, the words loosen and drift up and apart like breath and are gone just as the flash comes. (Before: the typed amber tube-screen verse of builds 289 to 368, with a cursor and a return key: not used now.) */
-      const up = document.body.classList.contains('portrait'), fs = up ? Math.max(16 * d, W * .05) : Math.max(12 * d, BH * .052);
-      c.save(); c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-      const maxW = (up ? W : BW) * .8, lines = [], ws = VERSE[0].split(' '); let ln = '';
-      for (const w of ws) { const tr = ln ? ln + ' ' + w : w; if (ln && c.measureText(tr).width > maxW) { lines.push(ln); ln = w; } else ln = tr; } lines.push(ln); lines.push(VERSE[1]);
-      const lh = fs * 1.38, wid = Math.max(...lines.map(l => c.measureText(l).width)), x0 = (up ? W / 2 : X0 + BW / 2) - wid / 2,
-        y1 = up ? Math.max(fs * 1.5, Y0 - fs * 1.1 - (lines.length - 1) * lh) : Y0 + BH * .17, words = [], sp = c.measureText(' ').width;
-      lines.forEach((l, li) => { let x = x0 + (li === lines.length - 1 ? 0 : 0); for (const w of l.split(' ')) { words.push({ w, x, y: y1 + li * lh, ref: li === lines.length - 1 }); x += c.measureText(w).width + sp; } });
-      const step = (TYPE1 - TYPE0) / words.length;
-      words.forEach((o, i) => { const a1 = ease(cl((t - (TYPE0 + i * step)) / 950)); if (a1 <= 0) return;
-        const r = (Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1, rr = r < 0 ? r + 1 : r, p = t > RET ? ease(cl((t - RET - i * 22) / 760)) : 0,
-          dx = (rr - .5) * fs * 1.1 * p, dy = -fs * (.3 + .6 * rr) * p + (1 - a1) * fs * .18;
-        c.globalAlpha = verseA * a1 * (1 - p) * (o.ref ? .6 : 1) * (.9 + .1 * Math.sin(t / 900 + i * 1.7));
-        c.shadowColor = 'rgba(255,212,160,.5)'; c.shadowBlur = fs * (.55 + 1.2 * p); c.fillStyle = 'rgb(238,226,204)'; c.fillText(o.w, o.x + dx, o.y + dy); });
-      c.restore(); }
+    if (verseA > 0) {      /* build 373 (owner: "the blur doesn't look good imo... also verse appearing not good either. what if we just had verse appear on black backgound and then fade out as city faded in"): the verse simply fades in whole on the black, centred, in the Bible's italic type, stands to be read, and fades out as the city fades in (the word-by-word surfacing and drifting of build 371, and the typed tube-screen verse before it, are out: do not bring back) */
+      const up = document.body.classList.contains('portrait'), fs = up ? Math.max(16 * d, W * .05) : Math.max(12 * d, BH * .055);
+      const vin = ease(cl((t - TYPE0) / 1300)), vout = ease(cl((t - TYPE1) / 1400)), va = vin * (1 - vout) * verseA;
+      if (va > 0) { c.save(); c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; c.textBaseline = 'middle'; c.textAlign = 'center';
+        const maxW = (up ? W : BW) * .78, lines = [], ws = VERSE[0].split(' '); let ln = '';
+        for (const w of ws) { const tr = ln ? ln + ' ' + w : w; if (ln && c.measureText(tr).width > maxW) { lines.push(ln); ln = w; } else ln = tr; } lines.push(ln);
+        const lh = fs * 1.4, cx = up ? W / 2 : X0 + BW / 2, cy = Y0 + BH / 2 - (lines.length * lh + lh * .9) / 2 + lh / 2;
+        c.fillStyle = 'rgb(236,226,206)'; c.shadowColor = 'rgba(255,214,166,.35)'; c.shadowBlur = fs * .5;
+        lines.forEach((l, k) => { c.globalAlpha = va; c.fillText(l, cx, cy + k * lh); });
+        c.globalAlpha = va * .6; c.font = `italic ${fs * .8}px 'IM Fell English', Georgia, serif`; c.fillText(VERSE[1], cx, cy + lines.length * lh + lh * .2);
+        c.restore(); } }
     if (t > T[5]) { const a = ease(cl((t - T[5]) / 700)); if (a > 0) { const ex = X0 + BW * .5, ey = Y0 + BH * .47, g = c.createRadialGradient(ex, ey, 0, ex, ey, Math.max(BW, BH) * .6); g.addColorStop(0, `rgba(24,30,43,${a * a})`); g.addColorStop(.35, `rgba(24,30,43,${Math.min(1, a * 1.4)})`); g.addColorStop(1, `rgba(24,30,43,${Math.min(1, a * 1.6)})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
       ec.style.opacity = 1 - ease(cl((t - T[5] - 700) / (D.out - 700))); }      /* build 341 (art review: "giant eyes hang over the shopfronts"): the face sinks into its own navy over .7 s, the eyes last, then the street comes up out of that dark over the rest (was a plain 2 s crossfade) */
     if (SND && decided) {      // build 155: the heart, the silent flash, the blast, the heart again under his waking
