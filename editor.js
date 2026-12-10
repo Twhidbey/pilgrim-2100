@@ -21,7 +21,10 @@ const ED = (() => {
       const now = Date.now(); taps = taps.filter(t => now - t < 3000); taps.push(now);
       if (taps.length >= 5) { taps = []; const on = !mem.get(); mem.set(on); const u = new URL(location.href); u.searchParams.delete('edit'); if (on) u.searchParams.set('edit', ''); location.replace(u.pathname + (u.search ? u.search.replace('edit=&', 'edit&').replace(/edit=$/, 'edit') : '')); }
     }, true); }
-  if (!(Q.has('edit') ? Q.get('edit') !== '0' : mem.get())) return { on: false };
+  // (build 363, owner: "the main menu has 'jump to' even when not in edit mode"): in a browser tab the link alone decides, so a
+  // plain link after an ?edit link plays normally; only the Home Screen app remembers editor mode (build 196's reason)
+  const APP = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!(Q.has('edit') ? Q.get('edit') !== '0' : APP && mem.get())) return { on: false };
   const st = document.createElement('style');
   st.textContent = `.edarrow{position:absolute;top:50%;width:clamp(36px,5.2vw,52px);height:clamp(36px,5.2vw,52px);margin-top:calc(clamp(36px,5.2vw,52px) / -2);border-radius:50%;border:1.5px solid rgba(232,194,124,.85);background:rgba(14,15,22,.62);color:#f0d9a8;font-size:clamp(16px,2.6vw,24px);line-height:1;cursor:pointer;z-index:30;display:none;box-shadow:0 0 10px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
 .edarrow.r{right:1.2%}.edarrow.l{left:1.2%}
