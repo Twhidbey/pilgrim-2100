@@ -214,7 +214,10 @@ const L3 = (() => {
     const k = TRUCK.len / TRUCK.w, w = o.width * k, h = o.height * k, y = GY + 4 - TRUCK.foot * k;
     if (sx + w < -40 || sx > VW + 40) return;
     c.save(); c.globalAlpha = car.a;
-    c.fillStyle = 'rgba(20,14,18,.5)'; c.beginPath(); c.ellipse(sx + w * .5, GY + 4, w * .52, 3.5, 0, 0, 7); c.fill();
+    const sk = car.sink || 0;      // build 336: over the brow, nose down, sinking behind the road's edge (clipped at it)
+    if (sk > 0) { c.beginPath(); c.rect(-50, -VH, VW + 100, VH + GY + 3); c.clip(); }
+    c.fillStyle = `rgba(20,14,18,${.5 * (1 - sk)})`; c.beginPath(); c.ellipse(sx + w * .5, GY + 4, w * .52, 3.5, 0, 0, 7); c.fill();
+    if (sk > 0) { const px = sx + (car.face > 0 ? TRUCK.wheels[0][0] * k : w - TRUCK.wheels[0][0] * k), py = GY + 4; c.translate(px, py + sk * h * 1.15); c.rotate(car.face * .13 * Math.min(1, sk * 2.5)); c.translate(-px, -py); }
     c.translate(sx + w / 2, 0); c.scale(car.face, 1); c.translate(-w / 2, y);
     c.drawImage(o, 0, 0, w, h);
     for (const [wx, wy] of TRUCK.wheels) {      // the wheels: the same picture turned about each hub, inside the tyre's circle
@@ -223,6 +226,27 @@ const L3 = (() => {
     c.restore();
   }
   const carFront = () => car.x + TRUCK.len;
+  // THE CAR GOES ON WITHOUT HIM (build 336, owner: "the truck should drive straight and then descend as if there's a downhill it's
+  // beyond us (like pilgrims progress) then we see it small in distance traveling in a natural way down the road"): turned down, the
+  // car drives straight on along his road, tips nose down over the brow where the turn road drops away and sinks out of sight behind
+  // the road's edge (`car.sink`); a moment later it comes out small and far off on a pale thread of road switchbacking up the burned
+  // valley toward the mountain (`FAR_ROAD`, in the middle distance: it slides with the foothills, depth .1), slowing on the bends,
+  // smaller as it climbs, and is lost in the haze. Screen points as seen with the camera at 1100.
+  const FAR_D = .1, FAR_CAM = 1100, FAR_ROAD = [[694, 386], [636, 375], [682, 362], [624, 349], [662, 338]].map(([x, y]) => [x + FAR_CAM * FAR_D, y]);
+  const farLen = (() => { let L = 0; const out = [0]; for (let i = 1; i < FAR_ROAD.length; i++) { L += Math.hypot(FAR_ROAD[i][0] - FAR_ROAD[i - 1][0], FAR_ROAD[i][1] - FAR_ROAD[i - 1][1]); out.push(L); } return out; })();
+  function farAt(s) { const L = farLen; let i = 1; while (i < L.length - 1 && L[i] < s) i++; const f = clamp((s - L[i - 1]) / (L[i] - L[i - 1])), a = FAR_ROAD[i - 1], b = FAR_ROAD[i];
+    return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, dir: Math.sign(b[0] - a[0]) || 1, bend: Math.min(f, 1 - f) }; }
+  function drawFarRoad(c) {
+    const off = cam * FAR_D; c.strokeStyle = 'rgba(170,140,138,.28)'; c.lineWidth = .9; c.lineJoin = 'round'; c.beginPath();
+    FAR_ROAD.forEach(([x, y], i) => i ? c.lineTo(x - off, y) : c.moveTo(x - off, y)); c.stroke();
+  }
+  function drawFarCar(c) {
+    const F = car.far, o = truckCanvas(); if (!F || !o || F.a <= .01) return;
+    const p = farAt(F.s), k = 1 - .45 * F.s / farLen[farLen.length - 1], w = 17 * k, h = w * o.height / o.width, x = p.x - cam * FAR_D, y = p.y;
+    c.save(); c.globalAlpha = .78 * F.a;
+    c.fillStyle = 'rgba(176,152,148,.1)'; for (let i = 1; i <= 3; i++) { c.beginPath(); c.arc(x - p.dir * (w * .4 + i * 4 * k), y - 2 - i * .6, 1.6 + i * 1.1 * k, 0, 7); c.fill(); }      // a little dust behind it
+    c.translate(x, y); c.scale(p.dir, 1); c.drawImage(o, -w / 2, -h + .5, w, h); c.restore();
+  }
   // ---------- people ----------
   let FIGT = null;
   // THE STRANGER MOVES (build 331, owner: "go ahead and do the stranger's walk-in gesture ... spend the 56 cents"): two packs cut from one
@@ -683,7 +707,7 @@ const L3 = (() => {
     document.body.classList.add('playing'); document.body.classList.remove('slough'); G.opening = null; hush();
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
     downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = 0;
-    Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false });
+    Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false, leave: null, sink: 0, far: null });
     Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); strangerPacks(); Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
     Object.assign(ash, { k: .12 }); Object.assign(door, { lamp: 1, flick: 0 });
     FIG_TINT = hex('#6f5f68'); ph = 'walk'; setPlace('road', 170);
@@ -702,7 +726,7 @@ const L3 = (() => {
       G.state = 'wait'; wait(70, () => talk(L3_WORDS.drive, () => { ph = 'arrive'; G.state = 'wait'; })); }, 500, 400);
   }
   function drivesOff() { ph = 'parting';
-    const go = () => wait(30, () => { car.v = 1.2; car.goAway = true; ph = 'road'; play(); });
+    const go = () => wait(30, () => { car.v = 1.2; car.leave = 'straight'; ph = 'road'; play(); });      // build 336: straight on, over the brow, then far off
     if (stMoves() && stg.a > .5) { play(); ph = 'parting'; stWalkTo(car.x + 170, () => { stg.a = stg.to = 0; go(); }); }      // build 331: back round the car, in at its far side
     else { stg.to = 0; wait(20, go); } }
   function pick(home) {
@@ -746,10 +770,16 @@ const L3 = (() => {
         if (stMoves()) wait(30, () => { Object.assign(stg, { x: car.x + 150, a: 1, to: 1, face: -1, turnT: 0 }); stWalkTo(ST_X, () => wait(20, meet)); });      // build 331: out on the far side, round the back
         else wait(40, () => { stg.to = 1; wait(55, meet); }); } }
       if (car.goAway) { car.v = Math.min(car.v + .06, 9); if (car.x - cam > VW + 200) { car.on = false; car.goAway = false; } }
+      if (car.leave === 'straight') { car.v = Math.min(car.v + .05, 3.4); if (car.x + TRUCK.len * .62 > TURN_J) car.leave = 'brow'; }
+      else if (car.leave === 'brow') { car.v = Math.max(1.6, car.v - .02); car.sink = Math.min(1, (car.sink || 0) + .012);
+        if (car.sink >= 1) { car.on = false; car.leave = null; car.far = { s: 0, a: 0, wait: 70 }; } }
       if (ph === 'drive' || ph === 'arrive') { const left = DROP_X - car.x; if (left > 300) car.v = Math.min(car.v + .03, 3.6); else car.v = Math.max(0, Math.min(car.v, Math.sqrt(Math.max(0, left)) * .2)); if (left < 1) { car.x = DROP_X; car.v = 0;
           if (ph === 'arrive') { ph = 'drop'; setPlaceKeep(car.x - 50); P.face = 1; wait(30, () => talk(L3_WORDS.drop, () => { ph = 'leave'; G.state = 'wait'; car.v = .4; car.goAway = true; wait(80, () => { ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }); })); } } }
       car.x += car.v; car.spin += car.v / (TRUCK.r * TRUCK.len / TRUCK.w);
     }
+    if (car.far) { const F = car.far, Ltot = farLen[farLen.length - 1];      // build 336: the car small and far off, up the valley
+      if (F.wait > 0) F.wait--; else { const p = farAt(F.s); F.s += .16 * (1 - .45 * F.s / Ltot) * (.45 + .55 * Math.min(1, p.bend * .12)); F.a = Math.min(1, F.a + .03);
+        if (F.s > Ltot * .82) F.a = Math.max(0, 1 - (F.s - Ltot * .82) / (Ltot * .18)); if (F.s >= Ltot) car.far = null; } }
     // the traveler
     const want = G.state === 'play' && (keys.r || held());
     if (want) clearHint('l3');
@@ -777,7 +807,8 @@ const L3 = (() => {
     if (place === 'south' && (ph === 'drive' || ph === 'arrive')) { /* he is in the car */ }
     else walk(dir, limit);
     // the camera: follows him, or the car while he rides in it
-    const target = place === 'south' && (ph === 'drive' || ph === 'arrive') ? clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW) : camFor(P.x);
+    let target = place === 'south' && (ph === 'drive' || ph === 'arrive') ? clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW) : camFor(P.x);
+    if (place === 'road' && car.leave) target = Math.max(target, Math.min(P.x - 70, car.x + TRUCK.len * .5 - VW * .62));      // build 336: the camera watches the car go, keeping him in the picture
     cam += (target - cam) * (ph === 'drive' || ph === 'arrive' ? .2 : .08);
     if (place === 'south') R.camY += (gAt(ph === 'drive' || ph === 'arrive' ? car.x + TRUCK.len / 2 : P.x) - R.camY) * .1;      // the view climbs with him
     ashTick();
@@ -819,7 +850,7 @@ const L3 = (() => {
     const south = place !== 'road', RT = GY - 6, RB = GY + 12;
     let g = c.createLinearGradient(0, RT - 14, 0, RT); g.addColorStop(0, 'rgba(94,71,77,0)'); g.addColorStop(1, south ? 'rgba(110,90,94,.9)' : 'rgba(94,71,77,.9)'); c.fillStyle = g; c.fillRect(0, RT - 14, VW, 14);
     { const v = b.verge, off = (cam % 1920 + 1920) % 1920; c.drawImage(v, -off, RT - 28); c.drawImage(v, 1920 - off, RT - 28); }
-    if (place === 'road' && TURN_ROAD) drawTurn(c);      // build 331
+    if (place === 'road' && TURN_ROAD) { drawFarRoad(c); drawFarCar(c); drawTurn(c); }      // build 331; build 336: the far road and the car on it
     g = c.createLinearGradient(0, RT, 0, RB); g.addColorStop(0, south ? '#a59190' : '#a08380'); g.addColorStop(1, south ? '#857172' : '#7c6264'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT);
     g = c.createLinearGradient(0, RB, 0, VH); g.addColorStop(0, south ? '#4a3c42' : '#3a2c32'); g.addColorStop(1, '#1d161b'); c.fillStyle = g; c.fillRect(0, RB, VW, VH - RB);
     if (!south) { g = c.createLinearGradient(VW * .4, 0, VW, 0); g.addColorStop(0, 'rgba(250,220,200,0)'); g.addColorStop(1, 'rgba(250,224,205,.22)'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT); }
@@ -838,7 +869,7 @@ const L3 = (() => {
   }
   const peek = () => ({ ph: place + ':' + (place === 'down' ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { go, start, update, draw, touch, pick, peek, music, next: null, words: L3_WORDS, rideTest: { R, enterRide, FORKS, bikesIn } });      // rideTest: for the stills scripts
+  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, next: null, words: L3_WORDS, rideTest: { R, enterRide, FORKS, bikesIn } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();
