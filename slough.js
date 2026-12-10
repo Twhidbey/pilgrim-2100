@@ -1208,6 +1208,12 @@ const SL = (() => {
       // speaking, he cannot reach the next place where new words begin (so nothing is cut off by the fall, or said late)
       let v = want ? MAXV : 0;
       const fLock = ph === 'plain' && fieldsTick(want); if (fLock) v = 0;
+      // build 345 (owner: "as we run up to water, game takes over run (so he can't stop) and drone appears and that sequence becomes automated"):
+      // once the drone game is behind him (about 3 m short of the water, no drone on him, not lying flat), he runs on by himself, the last drone
+      // comes in from the right low over him, and he runs straight into the flood; no stop at the edge
+      if (ph === 'plain' && !nearSaid && FLD && FLD.atk && FLD.atk.done && C2.x >= FD_END && !(FLD.pass && (FLD.pass.ph === 'lock' || FLD.pass.ph === 'dive')) && !FLD.pose && !FLD.rs && G.state === 'play' && NEWR()) {      /* a drone still sweeping over flies on past (it no longer aims here) */
+        nearSaid = true; G.state = 'auto'; road = 'hurry'; roadT = -1; C2.frun = false; C2.run = true; C2.ra = C2.ra || 3; C2.sd = null; C2.sp = null; v = 0;
+        if (FLD.pass) { drone = FLD.pass; drone.ph = 'chase'; drone.t = 0; FLD.pass = null; } else drone = { x: C2.x + 1100, y: -380, ph: 'chase', t: 0 };      /* one drone: one already over the fields turns on him */ clearHint('walk'); clearHint('cover'); clearHint('dive'); }
       // build 283 (owner: "Ok he should be running"): in the drone fields he RUNS while the child holds (the run pack); let go and he stands
       { const inF = ph === 'plain' && FLD && FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 600 && C2.x < ROAD_STOP - 60 && !C2.run;      // build 324 (owner: "he should be able to run to slough"): he runs on past the drone fields to the water's edge
         if (inF && want && !fLock) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
