@@ -23,7 +23,7 @@ if (/[?&]edit(=|&|$)/.test(location.search)) {
 </script>
 <title>Pilgrim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=La+Belle+Aurore&family=Herr+Von+Muellerhoff&family=Nanum+Pen+Script&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Spectral:wght@200&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=La+Belle+Aurore&family=Herr+Von+Muellerhoff&family=Nanum+Pen+Script&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#1b1c22;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -274,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 391 · Dec 10 2026</div>
+  <div id="build">build 392 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3374,7 +3374,7 @@ function freeOpening(ec) {
 // in the dream's calm), King James as the Bible in the game; split into as many lines as the picture's width needs
 const VERSE = ['\u2026and confessed that they were strangers and pilgrims on the earth.', 'Hebrews 11:13'];
 const VERSE_FONT = fs => `500 ${fs}px 'IBM Plex Mono', 'Courier New', monospace`, VERSE_K = .85, VERSE_COL = [255, 196, 120];      // build 289: an old terminal's screen type and its amber phosphor
-if (document.fonts) document.fonts.load("500 20px 'IBM Plex Mono'"); if (document.fonts) document.fonts.load("italic 20px 'IM Fell English'");      // build 371: the dream's verse      // a font used only on the canvas is not fetched until asked for
+if (document.fonts) document.fonts.load("200 20px 'Spectral'"); if (document.fonts) document.fonts.load("500 20px 'IBM Plex Mono'"); if (document.fonts) document.fonts.load("italic 20px 'IM Fell English'");      // build 371: the dream's verse      // a font used only on the canvas is not fetched until asked for
 const VERSE_BAKE = { key: '', m: null };
 const VERSE_WRAP = (c, fs, w) => { c.font = VERSE_FONT(fs); const out = []; let ln = '';
   for (const wd of VERSE[0].split(' ')) { const tr = ln ? ln + ' ' + wd : wd; if (ln && c.measureText(tr).width > w) { out.push(ln); ln = wd; } else ln = tr; } out.push(ln); return out; };
@@ -3526,13 +3526,16 @@ function wakeEyes(then) {
     if (verseA > 0) {      /* build 373 (owner: "the blur doesn't look good imo... also verse appearing not good either. what if we just had verse appear on black backgound and then fade out as city faded in"): the verse simply fades in whole on the black, centred, in the Bible's italic type, stands to be read, and fades out as the city fades in (the word-by-word surfacing and drifting of build 371, and the typed tube-screen verse before it, are out: do not bring back) */
       const up = document.body.classList.contains('portrait'), fs = up ? Math.max(16 * d, W * .05) : Math.max(12 * d, BH * .055);
       const vin = ease(cl((t - TYPE0) / 1300)), vout = ease(cl((t - 6500) / 1000))      /* build 377 (art director, owner: "do those three"): the verse stands while the city rises under it and goes only as the city arrives (6.5 to 7.5 s) */, va = vin * (1 - vout) * verseA;
-      if (va > 0) { c.save(); c.font = `italic ${fs}px 'IM Fell English', Georgia, serif`; c.textBaseline = 'middle'; c.textAlign = 'center';
+      if (va > 0) { c.save(); const vf = fs * .82; c.font = `200 ${vf}px 'Spectral', Georgia, serif`; if ('letterSpacing' in c) c.letterSpacing = `${vf * .06}px`; c.textBaseline = 'middle'; c.textAlign = 'center';      /* build 392 (owner: "can we change opening font (looks too 90's video game or poster)", chose "spectral please"): Spectral extra light, upright, a little spaced, no warm glow; was IM Fell English italic with a glow (do not bring back) */
         const maxW = (up ? W : BW) * .78, lines = [], ws = VERSE[0].split(' '); let ln = '';
         for (const w of ws) { const tr = ln ? ln + ' ' + w : w; if (ln && c.measureText(tr).width > maxW) { lines.push(ln); ln = w; } else ln = tr; } lines.push(ln);
-        const lh = fs * 1.4, cx = up ? W / 2 : X0 + BW / 2, cy = Y0 + BH / 2 - (lines.length * lh + lh * .9) / 2 + lh / 2;
-        c.fillStyle = 'rgb(236,226,206)'; c.shadowColor = 'rgba(255,214,166,.35)'; c.shadowBlur = fs * .5;
+        if (lines.length > 1 && c.measureText(lines[lines.length - 1]).width < maxW * .45) {      /* build 392: no word left alone on the last line: the lines are made even */
+          const n = lines.length, aim = c.measureText(VERSE[0]).width / n * 1.04; lines.length = 0; ln = '';
+          for (const w of ws) { const tr = ln ? ln + ' ' + w : w; if (ln && c.measureText(tr).width > aim && lines.length < n - 1) { lines.push(ln); ln = w; } else ln = tr; } lines.push(ln); }
+        const lh = vf * 1.45, cx = up ? W / 2 : X0 + BW / 2, cy = Y0 + BH / 2 - (lines.length * lh + lh * .9) / 2 + lh / 2;
+        c.fillStyle = 'rgb(226,222,214)';
         lines.forEach((l, k) => { c.globalAlpha = va; c.fillText(l, cx, cy + k * lh); });
-        c.globalAlpha = va * .6; c.font = `italic ${fs * .8}px 'IM Fell English', Georgia, serif`; c.fillText(VERSE[1], cx, cy + lines.length * lh + lh * .2);
+        c.globalAlpha = va * .55; c.font = `200 ${vf * .78}px 'Spectral', Georgia, serif`; c.fillText(VERSE[1], cx, cy + lines.length * lh + lh * .25);
         c.restore(); } }
     if (t > T[5]) { const a = ease(cl((t - T[5]) / 700)); if (a > 0) { const ex = X0 + BW * .5, ey = Y0 + BH * .47, g = c.createRadialGradient(ex, ey, 0, ex, ey, Math.max(BW, BH) * .6); g.addColorStop(0, `rgba(24,30,43,${a * a})`); g.addColorStop(.35, `rgba(24,30,43,${Math.min(1, a * 1.4)})`); g.addColorStop(1, `rgba(24,30,43,${Math.min(1, a * 1.6)})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
       ec.style.opacity = 1 - ease(cl((t - T[5] - 700) / (D.out - 700))); }      /* build 341 (art review: "giant eyes hang over the shopfronts"): the face sinks into its own navy over .7 s, the eyes last, then the street comes up out of that dark over the rest (was a plain 2 s crossfade) */
