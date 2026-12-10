@@ -1101,6 +1101,24 @@ const L3 = (() => {
         c.drawImage(im, x - r, y - r * .8, r * 2, r * 1.6); } }
     c.restore();
   }
+  // A BURNED-OUT PICKUP on the road's far shoulder, twice along the long stretch (build 401, owner: "let's get that burnout pickup"): the props
+  // sheet's rusted pickup burned in code (sources/level3/props/burn-pickup.py, assets/l3-pickup.webp), true size (about 5.3 m to his 1.8),
+  // standing on the verge above the road, tilted with the slope, its wheels sunk in the ash.
+  const WRECKS = [[15200, 1], [40800, -1]], WRECK_W = 430;
+  let wreckIm = null;
+  function drawWrecks(c) {
+    if (place !== 'd2') return; if (!wreckIm) { wreckIm = new Image(); wreckIm.src = 'assets/l3-pickup.webp?v=' + PACK_V; return; } if (!wreckIm.complete || !wreckIm.naturalWidth) return;
+    const h = WRECK_W * wreckIm.naturalHeight / wreckIm.naturalWidth;
+    for (const [wx, face] of WRECKS) { const x = wx - cam; if (x < -WRECK_W || x > VW + WRECK_W) continue;
+      const y = sy(wx) - 6, a = Math.atan(slopeAt(wx));
+      c.save(); c.beginPath(); c.moveTo(x - WRECK_W, -10); c.lineTo(x + WRECK_W, -10);      // nothing of it below the road's far edge: its feet in the ash
+      for (let u = x + WRECK_W; u >= x - WRECK_W; u -= 12) c.lineTo(u, sy(u + cam) - 6 + 1); c.closePath(); c.clip();
+      c.fillStyle = 'rgba(30,22,26,.3)'; c.beginPath(); c.ellipse(x, y, WRECK_W * .5, 5, a, 0, 7); c.fill();
+      c.translate(x, y + 7); c.rotate(a); c.scale(face, 1); c.drawImage(wreckIm, -WRECK_W / 2, -h, WRECK_W, h);
+      for (const f of [-.278, .339]) { const mx = f * WRECK_W; c.save(); c.scale(1, .16); const g = c.createRadialGradient(mx, 0, 0, mx, 0, 84);      // ash drifted low against each wheel
+        g.addColorStop(0, 'rgba(132,114,106,.9)'); g.addColorStop(.5, 'rgba(132,114,106,.5)'); g.addColorStop(1, 'rgba(132,114,106,0)'); c.fillStyle = g; c.fillRect(mx - 84, -84, 168, 168); c.restore(); }
+      c.restore(); }
+  }
   function drawFlakes(c) { c.save();
     for (const f of WX.flakes) { c.fillStyle = f.d === .6 ? 'rgba(92,82,88,.6)' : f.d === .3 ? 'rgba(118,108,112,.6)' : 'rgba(150,140,142,.55)';
       if (f.d === .6) { c.beginPath(); c.arc(f.x, f.y, f.s, 0, 7); c.fill(); } else c.fillRect(f.x, f.y, f.s, f.s); }
@@ -1127,7 +1145,7 @@ const L3 = (() => {
       const hd = b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;      // the wrapping stretch: its head first, then the land round and round
       if (hd && u < hw) c.drawImage(hd, -u, y, hw, h);
       if (u + VW > hw) { let x = hw - u; if (x < -w) x = ((x % w) + w) % w - w; for (; x < VW; x += w) if (x + w > 0) c.drawImage(im, x, y, w, h); } }
-    if (RIDING()) { drawSteam(c); drawHaze(c); drawRoadDown(c); drawTrack(c); drawRocks(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
+    if (RIDING()) { drawSteam(c); drawHaze(c); drawRoadDown(c); drawWrecks(c); drawTrack(c); drawRocks(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
