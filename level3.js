@@ -656,12 +656,12 @@ const L3 = (() => {
   // setting off, 33..52 one whole stride, feet together at 40 and 50. Spill: 0..12 rolling, 12..18 the tip (under a puff of ash),
   // 18..57 down, 57..63 the bicycle lifted, 95 beside it, hands on the grips. The dirt bike's clips are not made: it still veils.
   const BIKE = { w: 542, h: 330, hubs: [[106.7, 222.5], [435.1, 222.5]], r: 86.7, tyre: 103.1, foot: 327.4, ax: 213.1,
-    packs: { ride: [-214.9, -378.2], mount: [-326.9, -370.1], push: [-184.9, -388.1], spill: [-390.8, -354.1] } };
+    packs: { ride: [-214.9, -378.2], race: [-214.9, -378.2], mount: [-326.9, -370.1], push: [-184.9, -388.1], spill: [-390.8, -354.1] } };
   const BK = CHR_K / 2;      // the painting's px to the game's (2 to a pack px)
-  const BP = { ride: [], mount: [], push: [], spill: [] }, BM = { ride: { ax: 216, ground: 351 }, mount: { ax: 260, ground: 351 }, push: { ax: 217, ground: 351 }, spill: { ax: 303, ground: 351 } };
+  const BP = { ride: [], mount: [], push: [], spill: [], race: [] }, BM = { ride: { ax: 216, ground: 351 }, mount: { ax: 260, ground: 351 }, push: { ax: 217, ground: 351 }, spill: { ax: 303, ground: 351 }, race: { ax: 216, ground: 351 } };
   let bikesAsked = false;
   function loadBikes() { if (bikesAsked) return; bikesAsked = true; pics(); for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
-  const bikesIn = () => BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready;
+  const bikesIn = () => BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready && BP.race.ready;
   const BTINT = {}, RIDE_TINT = '#6c6966';      // on the ride he and the bicycle are toned a neutral grey, to sit in the ash (owner: "tint him grey")
   function bikeTint(k) { const im = pics()[k]; if (!im.complete || !im.naturalWidth) return null; if (BTINT[k]) return BTINT[k];
     const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d'); q.drawImage(im, 0, 0);
@@ -702,12 +702,17 @@ const L3 = (() => {
   // and astride with both boots down (DOWN), played quickly both ways; going again he rises onto the pedals for a couple of hard pumps
   // (the ride's standing pictures) and is near full speed in about a second
   const SIT = 78, DOWN = 64, QUICK_R = .4;
+  // (build 387) the stop and the start from the race clip (owner: "frame has issues when he stops and puts leg down. can we redo the stop
+  // too"; sources/level3/bike/video-race.py, recipe pilgrim-bike-race): him and the bicycle as one picture; 48..62 he sits up as he slows
+  // and puts his near boot down, 62..82 the boot comes up and he stands on the pedals for two hard pumps, then rides on
+  const R_SLOW = 48, R_DOWN = 62, R_GO = 82;
+  function raceStart() { R.mode = 'brake'; clipTo('race', R_DOWN, R_GO, () => { fadeFrom(); R.clip = null; R.mode = 'ride'; R.rf = 21; R.pump = 30; }, .3); R.clip.go = 'start'; }
   function pumpOff() { R.clip = null; R.mode = 'ride'; R.rf = 60; R.pump = 60; R.v = Math.max(R.v, 1.6); }
   function fadeFrom() { const p = ridePose(); if (p) R.fade = { p, t: 0, n: 10 }; }
   function ridePose() {      // [pack, meta, picture] of him now
     if (R.clip) return [R.clip.k, Math.round(R.clip.f)];
     if (R.mode === 'ride' || R.mode === 'brake') return ['ride', Math.floor(R.rf)];
-    if (R.mode === 'stop') return ['mount', DOWN];
+    if (R.mode === 'stop') return ['race', R_DOWN];
     if (R.mode === 'push' || R.mode === 'back' || R.mode === 'top') return ['push', Math.floor(R.pf)];
     return ['mount', 0];
   }
@@ -827,6 +832,7 @@ const L3 = (() => {
     const F = FORKS[Math.max(0, R.fork)];
     R.lineY += ((R.line ? smoothY(F, x) : 0) - R.lineY) * .25;
     if (R.mode !== 'ride' && R.mode !== 'brake') return;
+    if (R.clip && R.clip.k === 'race') return;      // the race clip's stop and start move him themselves
     const onStones = !R.line && rough(x), near = place === 'down' ? PUSH_X - x : 1e9;
     const sl = (gAt(x + 20) - gAt(x - 20)) / 40;
     let vmax = 2.8 * ((R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 22) * (1 + .5 * clamp((sl - .09) / .05));      /* half as fast again on the steep runs (owner, Dec 10) */      /* even faster (owner, Dec 10: "he can go even faster") */      /* the steep runs carry him faster (owner: "faster", "more downhill") */ if (near < 420) vmax = Math.min(vmax, .4 + near / 420 * 3);      // twice as fast (owner, Dec 10)
@@ -843,7 +849,7 @@ const L3 = (() => {
     if (onStones && R.v > .5 && R.tick % Math.max(4, Math.round(14 - R.v * 2)) === 0) hiss(1800 + Math.random() * 1400, 1.2, .012 + R.v * .003, .07);
     if (--R.boomT <= 0) { R.boomT = 520 + Math.random() * 300; boom(.45); }
     R.idle = want ? 0 : (R.idle || 0) + 1;
-    if (R.mode === 'ride' && R.idle > 6 && R.v === 0 && near > 30) { fadeFrom(); R.mode = 'brake'; clipTo('mount', SIT, DOWN, () => { R.clip = null; R.mode = 'stop'; }, QUICK_R); }      // a quick foot down
+    if (R.mode === 'ride' && !want && R.v < 3.5 && near > 30) { fadeFrom(); R.mode = 'brake'; clipTo('race', R_SLOW, R_DOWN, () => { R.clip = null; R.mode = 'stop'; R.v = 0; }, .3); R.clip.go = 'stop'; }      // slowing, he sits up and puts a boot down
     if (near <= 30 && R.v < .5 && R.mode === 'ride') { R.v = 0; R.mode = 'brake'; G.state = 'wait'; fadeFrom(); clipTo('mount', SIT, 24, () => { fadeFrom(); R.clip = null; R.mode = 'push'; R.pf = 0; play(); hint('l3', 'The last rise. Hold to walk the bicycle up.'); }); }
   }
   function rideUpdate(want) {
@@ -857,9 +863,10 @@ const L3 = (() => {
     if (!bikesIn()) return;
     if (R.clip) { const c = R.clip, d = Math.sign(c.to - c.f) || 1;
       const pf = c.f; c.f += (c.rate || .2) * d; if ((d > 0 && c.f >= c.to) || (d < 0 && c.f <= c.to)) { c.f = c.to; const t = c.then; c.then = null; if (t) t(); }
+      if (c.k === 'race') { if (c.go === 'stop') R.v = Math.max(0, R.v - .12); else R.v = Math.min(10, R.v + .16); P.x += R.v; R.spin += R.v / (BIKE.tyre * BK); }
       if (c.k === 'spill') { if (pf < 12) { R.v *= .9; P.x += R.v; R.spin += R.v / (BIKE.tyre * BK); }
         if (pf < 14 && c.f >= 14) { puff(P.x + 20, sy(P.x + 20) + R.lineY, 9, 1.3); sweep(70, 34, .5, .07, false); hiss(420, .7, .07, .9, 'lowpass'); } } }
-    if (R.mode === 'stop' && want) { R.mode = 'brake'; clipTo('mount', DOWN, SIT, pumpOff, QUICK_R); }      // the foot up, and off
+    if (R.mode === 'stop' && want) raceStart();      // the boot up, two hard pumps, and off
     if (R.mode === 'back') {      // he walks the bicycle back a little, out of the loose ash, down onto the stones
       R.pf -= .2; if (R.pf < 33) R.pf += 20; const dx = .2 * 9.5 * CHR_K; P.x -= dx; R.spin -= dx / (BIKE.tyre * BK); R.line = 0;
       if (P.x <= R.backTo) { fadeFrom(); R.mode = 'brake'; clipTo('mount', 24, SIT, () => { R.v = 0; pumpOff(); play(); }); } }
@@ -884,7 +891,7 @@ const L3 = (() => {
     c.translate(x, footY); c.rotate(pitch);
     c.save(); c.scale(1, sq);
     for (const [hx, hy] of BIKE.hubs) { c.save(); c.translate((hx - BIKE.ax) * k, (hy - BIKE.foot) * k); c.beginPath(); c.arc(0, 0, BIKE.r * k, 0, 7); c.clip(); c.rotate(R.spin); c.drawImage(wh, -hx * k, -hy * k, BIKE.w * k, BIKE.h * k); c.restore(); }
-    if (!['ride', 'mount'].includes(ridePose()[0])) c.drawImage(fr, -BIKE.ax * k, -BIKE.foot * k, BIKE.w * k, BIKE.h * k);      // the ride's and (build 382) the getting-on pictures carry the bicycle: no clean frame under them
+    if (!['ride', 'mount', 'race'].includes(ridePose()[0])) c.drawImage(fr, -BIKE.ax * k, -BIKE.foot * k, BIKE.w * k, BIKE.h * k);      // the ride's and (build 382) the getting-on pictures carry the bicycle: no clean frame under them
     c.restore();
     const him = (p, a) => { const [key, i] = p, set = BP[key], im = set[clamp(i, 0, set.length - 1)], m = BM[key], [cx, cy] = BIKE.packs[key];
       drawFrame(im, m, (cx + 2 * m.ax - BIKE.ax) * k, (cy + 2 * m.ground - BIKE.foot) * k - FEET_SINK, 1, a); };
