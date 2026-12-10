@@ -1026,7 +1026,7 @@ const L3 = (() => {
     const want = G.state === 'play' && (keys.r || held());
     if (want) clearHint('l3');
     let limit = PLACE[place].len - 40;
-    if (RIDING()) { rideUpdate(want); cam += (clamp(P.x + Math.min(R.v * 16, 170) - VW * .36, 0, PLACE[place].len - (NEXT_STRETCH[place] ? 0 : VW)) - cam) * Math.min(.3, .08 + R.v * .006);      /* the faster he goes, the closer the camera keeps up, so he stays left with the road ahead in view */      /* the camera looks ahead with speed, never so far he is lost at the left */ R.camOff = (R.camOff || 0) + (80 * clamp((slopeAt(P.x + 200) - .07) / .09) - (R.camOff || 0)) * .02; R.camY += (gAt(P.x) + R.camOff - R.camY) * .1;      /* on a steep run the camera sinks a little to show the road falling away ahead (owner, Dec 10) */ return ashTick(); }
+    if (RIDING()) { rideUpdate(want); cam += (clamp(P.x + Math.min(R.v * 16, 170) - VW * .36, 0, PLACE[place].len - (NEXT_STRETCH[place] ? 0 : VW)) - cam) * Math.min(.3, .08 + R.v * .006);      /* the faster he goes, the closer the camera keeps up, so he stays left with the road ahead in view */      /* the camera looks ahead with speed, never so far he is lost at the left */ R.camOff = (R.camOff || 0) + (80 * clamp((slopeAt(P.x + 200) - .07) / .09) - (R.camOff || 0)) * .02; R.camY += (gAt(P.x) + R.camOff - R.camY) * .1;      /* on a steep run the camera sinks a little to show the road falling away ahead (owner, Dec 10) */ weatherTick(); return ashTick(); }
     if (place === 'road') {
       if (ph === 'walk' && P.x > 560 && !car.on) carCome();
       if (ph === 'carcome' || ph === 'stopped' || ph === 'meet') limit = MEET;
@@ -1061,6 +1061,50 @@ const L3 = (() => {
     if (ash.flakes.length > want2) ash.flakes.length = want2;
     for (const f of ash.flakes) { f.y += f.v; f.x += Math.sin(G.t / 70 + f.ph) * .25 - .12; if (f.y > GY + 40) { f.y = -5; f.x = Math.random() * VW; } }
   }
+  // THE RIDE'S WEATHER (build 397, owner: "Let's do it" to falling ash and steam vents along the long ride): spells of falling ash, flakes
+  // at three depths drifting past at their own pace, the land behind hazed while it falls; and soft plumes of steam rising out of the ash
+  // between the trunks, leaning with the wind. All in code: the plumes are worked out from the clock (no state), one soft puff drawn many times.
+  const hsh = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const SPELL = 6400;      // a spell of heavy ash comes along the road about every other stretch of this length
+  function ashSpell(x) { if (!RIDING() || place === 'down') return 0; const i = Math.floor(x / SPELL), f = x / SPELL - i;
+    if (x < RIDE_FROM + 2500 || hsh(i + 3) < .4) return 0; const a = .25 + .45 * hsh(i + 9), b = a + .3 + .15 * hsh(i + 17);
+    return sstep(a, a + .07, f) * (1 - sstep(b - .07, b, f)); }
+  const WX = { k: 0, flakes: [], lastCam: 0 };
+  let PUFF = null;
+  const puffPic = () => { if (PUFF) return PUFF; PUFF = document.createElement('canvas'); PUFF.width = PUFF.height = 64; const q = PUFF.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(246,242,240,1)'); g.addColorStop(.45, 'rgba(240,235,233,.6)'); g.addColorStop(1, 'rgba(236,230,228,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); return PUFF; };
+  function weatherTick() {
+    WX.k += (ashSpell(P.x) - WX.k) * .01;
+    const dc = cam - WX.lastCam; WX.lastCam = cam; const jump = Math.abs(dc) > 400;
+    const want = Math.round(420 * WX.k);
+    while (WX.flakes.length < want) { const z = Math.random(), d = z < .5 ? .12 : z < .85 ? .3 : .6;      // far, middle, near
+      WX.flakes.push({ x: Math.random() * (VW + 200) - 100, y: Math.random() * VH - (WX.flakes.length > want - 3 ? 0 : 0), d, v: (.35 + Math.random() * .4) * (.6 + d), s: d === .6 ? 2.6 + Math.random() * 2 : d === .3 ? 1.8 + Math.random() * 1.2 : 1.1 + Math.random() * .8, ph: Math.random() * 7 }); }
+    if (WX.flakes.length > want) WX.flakes.length = want;
+    for (const f of WX.flakes) { if (!jump) f.x -= dc * f.d; f.x += Math.sin(G.t / 80 + f.ph) * .3 - .5 * f.d; f.y += f.v;
+      if (f.y > VH + 6) { f.y = -6; f.x = Math.random() * (VW + 200) - 100; } if (f.x < -110) f.x += VW + 220; if (f.x > VW + 110) f.x -= VW + 220; }
+  }
+  function drawHaze(c) {      // while the ash falls the land behind is dimmer and greyer, most up high
+    if (WX.k < .01) return; const g = c.createLinearGradient(0, 0, 0, GY + 40);
+    g.addColorStop(0, `rgba(150,140,142,${.42 * WX.k})`); g.addColorStop(.6, `rgba(166,156,156,${.26 * WX.k})`); g.addColorStop(1, `rgba(170,160,160,${.08 * WX.k})`);
+    c.fillStyle = g; c.fillRect(0, 0, VW, GY + 40);
+  }
+  const VENT = 520, VENT_D = () => depthOf(place, 'near');      // a vent every so often on the hillside, in the near layer's own coordinates
+  function drawSteam(c) {
+    if (!RIDING() || place === 'down') return; const im = puffPic(), u = cam * VENT_D(), t = G.t;
+    c.save();
+    for (let i = Math.floor((u - 200) / VENT); i <= Math.floor((u + VW + 260) / VENT); i++) {
+      if (hsh(i * 1.7 + 5) < .4) continue;      // some places have no vent
+      const bx = i * VENT + hsh(i + 41) * VENT * .8 - u, by = 210 + hsh(i + 77) * 150, big = .55 + hsh(i + 91) * .7, life = 260 + hsh(i + 13) * 120, N = 9;
+      for (let k = 0; k < N; k++) { const a = ((t + k * life / N + hsh(i) * life) % life) / life;      // each puff's age, 0 to 1
+        const r = (14 + a * 90) * big, x = bx - Math.pow(a, 1.4) * 120 * big + Math.sin(a * 5 + i) * 6, y = by - a * 190 * big;
+        c.globalAlpha = Math.min(1, a * 6) * Math.pow(1 - a, 1.6) * .75 * (1 - WX.k * .3);
+        c.drawImage(im, x - r, y - r * .8, r * 2, r * 1.6); } }
+    c.restore();
+  }
+  function drawFlakes(c) { c.save();
+    for (const f of WX.flakes) { c.fillStyle = f.d === .6 ? 'rgba(92,82,88,.6)' : f.d === .3 ? 'rgba(118,108,112,.6)' : 'rgba(150,140,142,.55)';
+      if (f.d === .6) { c.beginPath(); c.arc(f.x, f.y, f.s, 0, 7); c.fill(); } else c.fillRect(f.x, f.y, f.s, f.s); }
+    c.restore(); }
   function setPlaceKeep(x) { P.x = x; P.face = 1; P.stand = { t: QUIET[0], st: 0 }; P.vx = 0; P.sp = null; }
   // THE TURN ROAD (build 331; the look still's, owner Dec 8: "I like old road"): where the car stops, a wide smooth road leaves his narrow
   // one and winds away south into the foothills toward the mountain, the easier-looking way (rule 8), lost among the trees of the near
@@ -1083,7 +1127,7 @@ const L3 = (() => {
       const hd = b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;      // the wrapping stretch: its head first, then the land round and round
       if (hd && u < hw) c.drawImage(hd, -u, y, hw, h);
       if (u + VW > hw) { let x = hw - u; if (x < -w) x = ((x % w) + w) % w - w; for (; x < VW; x += w) if (x + w > 0) c.drawImage(im, x, y, w, h); } }
-    if (RIDING()) { drawRoadDown(c); drawTrack(c); drawRocks(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s);
+    if (RIDING()) { drawSteam(c); drawHaze(c); drawRoadDown(c); drawTrack(c); drawRocks(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
