@@ -530,6 +530,7 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
         if (e.target.closest('.kbmore')) { hide(true); openMenu(); return; }
         const lv = e.target.closest('.lv'); if (lv && lv.dataset.lv) { const n = +lv.dataset.lv; hide(); if (n !== curLv()) goTo(String(n)); return; }
         { const ph = e.target.closest('.tslipin'); if (ph) { ph.classList.toggle('out'); return; } }      // build 308: the photograph slides out and back
+        if (e.target.closest('.tcrayon') && typeof crayonDrawing === 'function') { hide(true); openLook(crayonDrawing()); return; }      // build 393: the children's drawing, up close
         if (e.target.closest('.tscrap') && G.roll) { hide(true); openRoll(G.roll.sealed); }
       });
     }

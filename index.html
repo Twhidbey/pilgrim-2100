@@ -102,6 +102,8 @@ body.opened .tribbon{opacity:0}
 .slipw.a{top:38.3%}.slipw.b{top:49.4%;left:21%}
 .tscrap{position:absolute;left:2%;top:66%;--H:calc(var(--u,1) * 172px);transform:rotate(-7deg);cursor:pointer;filter:drop-shadow(0 calc(var(--u,1) * 2px) calc(var(--u,1) * 3px) rgba(0,0,0,.35));display:none}
 body.hasslip .tscrap{display:block}
+.tcrayon{position:absolute;left:10%;top:15%;width:30%;aspect-ratio:4/3;background:center/100% 100% no-repeat;box-shadow:0 calc(var(--u,1) * 2px) calc(var(--u,1) * 5px) rgba(0,0,0,.3);transform:rotate(-6deg);cursor:pointer;display:none}
+body.hascrayon .tcrayon{display:block}      /* build 393: the children's crayon drawing, found at the tank */
 .tslipin{position:absolute;left:47%;top:44%;width:36%;aspect-ratio:480/563;background:url(assets/family-photo.webp) center/100% 100% no-repeat;box-shadow:0 calc(var(--u,1) * 2px) calc(var(--u,1) * 5px) rgba(0,0,0,.3);transform:rotate(7deg);cursor:pointer;transition:transform .6s cubic-bezier(.3,.1,.2,1),box-shadow .6s}
 .tslipin.out{transform:translate(78%,-6%) rotate(3deg) scale(1.15);box-shadow:0 calc(var(--u,1) * 6px) calc(var(--u,1) * 14px) rgba(0,0,0,.45)}
 /* build 308 (owner: "make photo hide behind menu so you only see edge but it slides out when you click it"): the photograph lies tucked under the note with only its right edge showing; a touch slides it out past the page, again slides it back */
@@ -188,6 +190,7 @@ body.talking #tray button{opacity:.38}
 #tray button:active{opacity:.9}
 #tray svg{width:100%;height:100%;stroke:#eadfc4;stroke-width:1.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #trRoll{visibility:hidden}#tray.roll #trRoll{visibility:visible}
+#trWhistle{display:none;order:3}#tray.whistle #trWhistle{display:block}
 body.portrait #ribbon{top:auto;bottom:calc(100% + 10px);right:2px;width:44px;height:44px}
 /* BUILD 422, HELD UPRIGHT: the words and choices below the picture, the buttons in a row at the foot of the screen,
    the book on the title as large as the screen allows (its own --u, set in fit()) */
@@ -248,6 +251,7 @@ the whole city.</div>
         <div class="hn" data-at="3" style="--r:5deg">every year.
 every year.</div>
       </div>
+      <div class="tcrayon" aria-label="The children's drawing"></div>
       <div class="tslipin"></div>
       <div class="tscrap slipsc" aria-label="The slip"><img alt=""><div class="slipw a">Flee from the</div><div class="slipw b">wrath to come.</div></div>
       <div class="tnote"><div class="nin">
@@ -274,7 +278,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 392 · Dec 10 2026</div>
+  <div id="build">build 393 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1489,7 +1493,7 @@ function reset() {
     pli: null, obst: null, flare: 0, gloom: 0, gloomTo: 0, gateOpen: 0, act: null, actT: 0, ring: null, auto: null, finale: null, guard: 0, idle: 0, wins: 0,
     evanDone: !!TEST_X, evanGone: TEST_X ? 1 : 0, neigh: TEST_X > NEIGH_X + 300, gateSeen: false, walked: false, touched: false, leaving: false, fam: TEST_X > HOME_X ? 2 : 0, door: 0,      // build 13 (owner: "as far as we know pilgrim has no family, for now"): his door stays shut
     doorShut: false, roll: TEST_X ? { t: 999, x: 0, y: 0 } : null, runZone: !!TEST_X && TEST_X < RUN_END, outSaid: false, walled: TEST_X > WALLED_X, watched: TEST_X > WATCH_X, ears: TEST_X > HOME_X });
-  G.lf = null; G.sunUp = 0; G.waitFn = null; G.drone = null; G.wd = null; G.capGo = false; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
+  G.lf = null; G.sunUp = 0; G.waitFn = null; G.drone = null; G.wd = null; G.crayon = null; G.whistle = null;      /* build 393 */ G.capGo = false; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
   G.through = false; G.homeTo = null; G.autoRun = 0; G.calm = 0; G.doorSaid = false; G.choiceKind = null; G.sawLight = !!TEST_X && TEST_X > EVAN_X; G.nchose = !!TEST_X && TEST_X > NEIGH_X + 300; G.alone = G.nchose;      /* build 254: a jump past the two men goes on alone, as a walk does since build 194 (the young man came along) */      /* build 161: a jump past the two men counts their choice made, so the tank comes */
   G.zoom = zoomFor(START_X); G.zb = G.zoom; G.wdS = 0;      // starting near the gate (?at=gate): already drawn back; at his door: drawn back a little (build 215)
   G.evan.pt = TEST_X ? 239 : 0; G.evan.go = false; G.turnWait = false; G.evan.st = EVS_META.frames * 100; downs.clear(); pushing = false; keys.r = keys.push = false;
@@ -2055,7 +2059,7 @@ function touchAt(sx, sy) {
 // nothing new in the picture: a dark window of a painted cottage lights up; birds lift out of a tree on the field's rise.
 // (A gleam running through the wheat was tried in build 82 and taken out: owner, "don't like glow in wheat".)
 function touchExtra(sx, sy, wx) {
-  if (G.tank && G.tank.box && G.tank.go && !G.tank.gone) { const b = G.tank.box; if (sx > b[0] && sx < b[2] && sy > b[1] && sy < b[3]) { if (G.tank.chalk == null) G.tank.chalk = G.t; touched(); return true; } }      // build 265: a touch on the tank brings up the child's chalk sun
+  if (G.tank && G.tank.box && G.tank.go && !G.tank.gone) { const b = G.tank.box; if (sx > b[0] && sx < b[2] && sy > b[1] && sy < b[3]) { if (G.tank.chalk == null) { G.tank.chalk = G.t; if (!G.crayon) { G.crayon = { t: -70, x: G.tapR ? G.tapR[0] : VW / 2, y: G.tapR ? G.tapR[1] : VH / 2 }; caption([[PG, '...Like the ones the kids drew.']]); } } touched(); return true; } }      // build 265: a touch on the tank brings up the child's chalk sun; build 393: he remembers his children's crayon drawings, and one goes into his Bible (G.crayon)
   const L = LEVELS.home, p = L.par, k = p * HOUSE_K;
   for (const it of ROW) {
     const M = rowMeta(it.key), w = M.w * k, x = it.x - G.cam * p, y = L.base + 3 - M.h * k; if (x > sx || x + w < sx) continue;
@@ -2140,6 +2144,8 @@ function levelNo() { const m = newLevelOn(); return m ? m.n : CR.on ? 5 : RM.on 
 function update() {
   G.t++;
   musTick(); sfxTick();
+  if (G.crayon && ++G.crayon.t === 90) crayonKept();      // build 393: the children's drawing, into his Bible (every level runs this)
+  if (G.whistle) G.whistle.t++; if (G.hint === 'whistle' && --G.whistleT <= 0) clearHint('whistle');      // build 393: the boatman's whistle, into the tray
   if (G.guard > 0 && --G.guard === 0 && G.state === 'dialog') { dlg.classList.remove('wait'); HEARD.add(G.guardKey); if (!G.act) G.autoWait = true; }      // build 175, owner: quicker hand-offs (was 75: 1.25 s)
   // build 138 (owner: "Dialogue jumped the last time I played walking up and talking to Phillip"): a line heard before can be tapped past at
   // once, but it moved on BY ITSELF after 0.8 s too, cutting the voice off mid-line (Phillip's lines on a second visit in one sitting). Now a
@@ -2893,20 +2899,104 @@ function drawWorld() {
 const ITEM_X = 20, ITEM_Y = 18;
 const TRAY = (() => { const t = document.createElement('div'); t.id = 'tray';
   t.innerHTML = '<button id="trBook" aria-label="His Bible"><svg viewBox="0 0 44 44"><rect x="14.5" y="12.5" width="15" height="19"/><path d="M18 12.5v19M21.5 18.5h5"/></svg></button>'
+    + '<button id="trWhistle" aria-label="The whistle"><svg viewBox="0 0 44 44"><g transform="translate(23 22) scale(1.05)"><path d="M-1.5-4.6H9.5V-.6H2.6A5.6 5.6 0 1 1 -1.5-4.6z"/><circle cx="-3" cy="1" r="1.4"/><circle cx="-9.6" cy="-3.6" r="1.7"/></g></svg></button>'
     + '<button id="trRoll" aria-label="The slip"><svg viewBox="0 0 44 44"><path d="M15.5 14l2-1 2 1.2 2-1 2 .9 2-1.1 2 1 1.5-.6V30.5l-1.6.9-2-1-2 1.1-2-1-2 1-2-.9-1.9.8zM18 19h8.5M18 22.5h7M18 26h8"/></svg></button>';
   stage.appendChild(t);
   t.querySelector('#trBook').onclick = e => { e.stopPropagation(); KS.book(); };
   t.querySelector('#trRoll').onclick = e => { e.stopPropagation(); if (G.roll && G.roll.t > 90) KS.roll(G.roll.sealed); };
+  t.querySelector('#trWhistle').onclick = e => { e.stopPropagation(); whistleTouched(); };
   return t; })();
 function scrapIcon(c) {      // build 153: Phillip's slip, a small torn scrap with three rules (was a little roll)
   c.beginPath(); c.moveTo(-6.5, -8); for (const [a, b] of [[-4.5, -9], [-2.5, -7.8], [-.5, -8.8], [1.5, -7.9], [3.5, -9], [5.5, -8], [7, -8.6], [7, 7.5], [5.4, 8.4], [3.4, 7.4], [1.4, 8.5], [-.6, 7.5], [-2.6, 8.5], [-4.6, 7.6], [-6.5, 8.4]]) c.lineTo(a, b); c.closePath(); c.stroke();
   c.beginPath(); c.moveTo(-4, -3); c.lineTo(4.5, -3); c.moveTo(-4, .5); c.lineTo(3, .5); c.moveTo(-4, 4); c.lineTo(4, 4); c.stroke();
 }
+// BUILD 393, THINGS FOUND ON THE WAY (owner, Dec 10 2026: "each level to have a couple things we find and they either end up in
+// bible ... or at the top of the screen to be used later"; "they don't all need to be in bible"; and "the sun on the tank can
+// remind pilgrim of a crayon drawing his children did"). Level 1: touch the chalk sun on the tank and he says "...Like the ones
+// the kids drew."; a small folded drawing floats up into his Bible and stays there (pp-crayon), tucked in by the photograph; a
+// touch shows it close (crayonDrawing(), in code). Level 2: the boatman gives him a whistle at the far bank ("If you're ever in
+// the water again, blow that."); it floats up into the tray, for later (the river at the end of the road). A touch on it in the
+// tray only reminds him (a side message); kept on the device (pp-whistle) and in the tray from Level 3 on.
+// THE CHILDREN'S CRAYON DRAWING (owner, Dec 10 2026: "the sun on the tank can remind pilgrim of a crayon drawing his children did"):
+// drawn in code once, a child's picture in wax crayon on a folded sheet: a big yellow sun with many uneven rays, a house (no
+// panes in its window: nothing that reads as a cross), and the six of them holding hands in a row, arms slanting down (never
+// level). Waxy: every stroke laid three times with a wobble, then the paper's tooth knocked out of it. Returns a data URL.
+let CRAYON_URL = null;
+function crayonDrawing() {
+  if (CRAYON_URL) return CRAYON_URL;
+  const W = 640, H = 480, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, j = a => (rnd() - .5) * 2 * a;
+  // the sheet: off-white, a little uneven, two fold creases
+  c.fillStyle = '#f2ecdc'; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${rnd() < .5 ? '120,100,70' : '255,255,250'},${(.03 + .05 * rnd()).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * H, 1 + 2 * rnd(), 1 + 2 * rnd()); }
+  const wax = document.createElement('canvas'); wax.width = W; wax.height = H; const k = wax.getContext('2d'); k.lineCap = k.lineJoin = 'round';
+  const line = (pts, col, w = 7, a = .55) => { for (let p = 0; p < 3; p++) { k.strokeStyle = col; k.globalAlpha = a; k.lineWidth = w * (.75 + .4 * rnd()); k.beginPath();
+    pts.forEach(([x, y], i) => i ? k.lineTo(x + j(2.2), y + j(2.2)) : k.moveTo(x + j(2), y + j(2))); k.stroke(); } k.globalAlpha = 1; };
+  const ring = (cx, cy, r, col, w, n = 22) => line(Array.from({ length: n + 2 }, (_, i) => { const a = i / n * 6.6 - .3; return [cx + Math.cos(a) * r * (1 + j(.06)), cy + Math.sin(a) * r * (1 + j(.06))]; }), col, w);
+  // colouring in: slanting back-and-forth strokes across the box, kept inside the shape (clip: a path made on k), a little past it here and there
+  const scribble = (x0, y0, x1, y1, col, step = 9, clip) => { k.save(); if (clip) { k.beginPath(); clip(); k.clip(); }
+    const pts = [], sl = (y1 - y0) * .35; for (let x = x0 - sl, d = 0; x < x1 + sl; x += step * (.8 + .4 * rnd()), d ^= 1) pts.push(d ? [x + sl, y0 - 4] : [x - sl * .2, y1 + 4]);
+    line(pts, col, 6, .32); k.restore(); };
+  const circ = (x, y, r) => () => k.arc(x, y, r, 0, 7), poly = pts => () => pts.forEach(([x, y], i) => i ? k.lineTo(x, y) : k.moveTo(x, y));
+  // the ground
+  scribble(20, 400, 620, 455, '#5f9a3c', 11); line([[14, 404], [180, 398], [400, 406], [626, 399]], '#3f7d2a', 8);
+  // the sun, top right: THE SAME SUN as the child's chalk sun on the tank (tankChalk in level1.js: the wobbly ring drawn round a
+  // little past its start, nine uneven rays, two eyes and a smile), here in yellow wax, coloured in
+  const SX = 516, SY = 100, SR = 44, ringPts = Array.from({ length: 27 }, (_, i) => { const t = i / 26 * 6.5, rr = SR * (1 + .07 * Math.sin(t * 3 + 1) + .04 * Math.sin(t * 7)); return [SX + rr * Math.cos(t), SY + rr * Math.sin(t) * .96]; });
+  scribble(SX - SR - 4, SY - SR - 4, SX + SR + 4, SY + SR + 4, '#f2c21b', 7, poly(ringPts));
+  line(ringPts, '#e8a314', 8);
+  for (let i = 0; i < 9; i++) { const t = i / 9 * 6.283 + .2 + .12 * Math.sin(i * 2.3), l0 = SR * 1.3, l1 = SR * (1.75 + .3 * Math.sin(i * 1.7)); line([[SX + l0 * Math.cos(t), SY + l0 * Math.sin(t)], [SX + l1 * Math.cos(t + .05), SY + l1 * Math.sin(t + .05)]], '#efb21a', 7); }
+  line(Array.from({ length: 9 }, (_, i) => { const a = .5 + i / 8 * 2.14; return [SX + SR * .42 * Math.cos(a), SY + SR * .05 + SR * .42 * Math.sin(a)]; }), '#c9781a', 5);
+  for (const ex of [-1, 1]) line([[SX + ex * SR * .32 - 2, SY - SR * .18], [SX + ex * SR * .32 + 2, SY - SR * .18 + 1]], '#c9781a', 7);
+  // the house: a brown box, a red roof, a door, one round window
+  scribble(70, 250, 230, 398, '#b98552', 10, poly([[72, 252], [228, 252], [228, 396], [72, 396]])); line([[70, 398], [70, 250], [230, 250], [230, 398]], '#7a4a26', 7);
+  scribble(56, 162, 244, 252, '#d24b35', 9, poly([[58, 252], [150, 164], [242, 252]])); line([[56, 252], [150, 162], [244, 252]], '#b23526', 8);
+  scribble(130, 320, 172, 398, '#6b3c1e', 7, poly([[131, 321], [171, 321], [171, 397], [131, 397]])); line([[130, 398], [130, 320], [172, 320], [172, 398]], '#4e2a12', 6);
+  ring(198, 286, 15, '#3c7bc4', 6); scribble(184, 272, 212, 300, '#8cc0ea', 5, circ(198, 286, 13));
+  // the six of them, holding hands: a dad, a mum in a dress, three boys and a girl; arms slant down to the next hand
+  const F = [[285, 1.0, '#2f4f9e', 0], [338, .93, '#c2398a', 1], [386, .62, '#2e8a4a', 0], [424, .55, '#d26a1c', 0], [460, .58, '#7d3fb0', 1], [494, .48, '#1f8fa8', 0]], G0 = 398;
+  const hands = [];
+  for (const [x, h, col, dress] of F) { const top = G0 - 150 * h, hy = top + 26 * h, neck = top + 26 * h * .9, hip = G0 - 62 * h, hand = hip - 22 * h;
+    ring(x, top + 13 * h, 13 * h, col, 6, 16);
+    if (dress) { scribble(x - 26 * h, neck, x + 26 * h, hip, col, 6, poly([[x, neck], [x - 24 * h, hip], [x + 24 * h, hip]])); line([[x, neck], [x - 24 * h, hip], [x + 24 * h, hip], [x, neck]], col, 6); }
+    else line([[x, neck], [x, hip]], col, 6);
+    line([[x - 3, hip], [x - 16 * h, G0 - 4]], col, 6); line([[x + 3, hip], [x + 16 * h, G0 - 4]], col, 6);
+    hands.push([x, neck + 8 * h, hand, h]); }
+  for (let i = 0; i < hands.length; i++) { const [x, sy, hy] = hands[i];
+    if (i === 0) line([[x, sy], [x - 26, hy + 14]], F[i][2], 6);
+    if (i === hands.length - 1) line([[x, sy], [x + 24, hy + 14]], F[i][2], 6);
+    if (i < hands.length - 1) { const [x2, sy2, hy2] = hands[i + 1], mx = (x + x2) / 2, my = Math.max(hy, hy2) + 6; line([[x, sy], [mx, my]], F[i][2], 6); line([[x2, sy2], [mx, my]], F[i + 1][2], 6); } }
+  // a cloud, one bird-free sky
+  scribble(300, 66, 400, 114, '#8fb7de', 8, () => { k.ellipse(335, 94, 34, 18, 0, 0, 7); k.moveTo(395, 92); k.ellipse(368, 86, 28, 20, 0, 0, 7); });
+  // the paper's tooth knocked out of the wax
+  k.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 14000; i++) { k.globalAlpha = .25 + .5 * rnd(); k.fillRect(rnd() * W, rnd() * H, .8 + rnd(), .8 + rnd() * .6); }
+  k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1;
+  c.drawImage(wax, 0, 0);
+  // the folds: a soft dark line with a light one beside it, across and down the middle
+  for (const [x0, y0, x1, y1] of [[W / 2 + 6, 0, W / 2 - 4, H], [0, H / 2 - 3, W, H / 2 + 5]]) { c.lineWidth = 2; c.strokeStyle = 'rgba(90,70,40,.16)'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.moveTo(x0 + 2, y0 + 2); c.lineTo(x1 + 2, y1 + 2); c.stroke(); }
+  // a little wear at the edges
+  const g = c.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .62); g.addColorStop(0, 'rgba(120,95,60,0)'); g.addColorStop(1, 'rgba(120,95,60,.22)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  return (CRAYON_URL = cv.toDataURL('image/jpeg', .86));
+}
+function hasWhistle() { const n = levelNo(); return n === 2 ? !!(G.whistle && G.whistle.t > 90) : n >= 3 && (() => { try { return localStorage.getItem('pp-whistle') === '1'; } catch (e) { return false; } })(); }
+function whistleTouched() { if (!hasWhistle()) return; G.hint = null; clearHint('whistle'); hint('whistle', 'The boatman\'s whistle. Keep it for the water.'); G.whistleT = 240; }
+function giveWhistle(x, y) { G.whistle = { t: 0, x, y }; try { localStorage.setItem('pp-whistle', '1'); } catch (e) {} if (audio()) hiss(2400, .5, .008, .25); }
+function crayonKept() { try { localStorage.setItem('pp-crayon', '1'); } catch (e) {} crayonShow(); if (audio()) { hiss(2400, .6, .01, .3); hiss(800, .8, .006, .26, 'bandpass', .05); } }
+function crayonShow() { document.body.classList.add('hascrayon'); const u = crayonDrawing(); for (const el of document.querySelectorAll('.tcrayon')) el.style.backgroundImage = `url(${u})`; }
+function whistleIcon(c) { c.beginPath(); c.moveTo(-1.5, -4.6); c.lineTo(9.5, -4.6); c.lineTo(9.5, -.6); c.lineTo(2.6, -.6); c.arc(-3, 1, 5.6, -.29, -1.32 + 2 * Math.PI, false); c.closePath(); c.stroke(); c.beginPath(); c.arc(-3, 1, 1.4, 0, 7); c.stroke(); c.beginPath(); c.arc(-9.6, -3.6, 1.7, 0, 7); c.stroke(); }      // a plain sports whistle side on: round chamber, straight mouthpiece, a ring for its cord
+function paperIcon(c) { c.beginPath(); c.moveTo(-6, -5); c.lineTo(6, -6); c.lineTo(6.5, 5); c.lineTo(-6.5, 5.5); c.closePath(); c.stroke(); c.save(); c.strokeStyle = '#f2c21b'; c.beginPath(); c.arc(3, -2, 1.6, 0, 7); c.stroke(); c.restore(); }
+function flight(c, f, tx, ty, icon) { const u = Math.max(0, Math.min(1, f.t / 90)), e = u * u * (3 - 2 * u), x = lerp(f.x, tx, e), y = lerp(f.y, ty, e) - Math.sin(Math.PI * e) * 46, k = lerp(1.7, 1, e);
+  c.save(); c.globalAlpha = .95 * (1 - e * e * .6); c.translate(x, y); c.scale(k, k); icon(c); c.restore(); }
 function drawItems() {
   if (G.state === 'title') return;
+  { const port = document.body.classList.contains('portrait'), c = ctx;      // build 393: a found thing's flight up into the tray
+    c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round';
+    if (G.crayon && G.crayon.t >= 0 && G.crayon.t <= 90) flight(c, G.crayon, port ? ITEM_X + 22 : ITEM_X + 7, port ? -30 : ITEM_Y + 10, paperIcon);
+    if (G.whistle && G.whistle.t <= 90 && levelNo() === 2) flight(c, G.whistle, port ? ITEM_X + 108 : ITEM_X + 66, port ? -30 : ITEM_Y + 10, whistleIcon);
+    c.restore(); }
   // build 114: held upright the tray is the row of buttons above the picture (#tray); only the slip's flight up out of the picture is drawn
   if (document.body.classList.contains('portrait')) {
-    TRAY.classList.toggle('roll', !!(G.roll && G.roll.t > 90));
+    TRAY.classList.toggle('roll', !!(G.roll && G.roll.t > 90)); TRAY.classList.toggle('whistle', hasWhistle());
     if (G.roll && G.roll.t <= 90) { const c = ctx, u = Math.min(1, G.roll.t / 90), e = u * u * (3 - 2 * u), x = lerp(G.roll.x, ITEM_X + 58, e), y = lerp(G.roll.y, -30, e) - Math.sin(Math.PI * e) * 46, k = lerp(1.7, 1, e);
       c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = .95 * (1 - e * e); c.translate(x, y); c.scale(k, k);
       scrapIcon(c); c.restore(); }
@@ -2921,6 +3011,7 @@ function drawItems() {
     c.globalAlpha = lerp(.95, quiet, e); c.translate(x, y); c.scale(k, k);
     scrapIcon(c);      // the roll
   }
+  if (hasWhistle()) { c.restore(); c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = quiet; c.translate(ITEM_X + 66, ITEM_Y + 10); whistleIcon(c); }      // build 393: the boatman's whistle
   c.restore();
 }
 // Perspective guides (?lines in the address): the horizon, each level's ground line with a man-high mark standing on it
@@ -2999,8 +3090,9 @@ stage.addEventListener('pointerdown', e => {
   if (e.target.closest('button')) return;
   e.preventDefault();
   const [sx, sy] = scenePt(e), r0 = cv.getBoundingClientRect(), rx = (e.clientX - r0.left) / r0.width * VW, ry = (e.clientY - r0.top) / r0.height * VH;      // rx, ry: on the screen itself (the tray), not in the zoomed world
+  G.tapR = [rx, ry];      // build 393: where a found thing sets off from on its way up to the tray
   // his book and the roll in the tray open up close (keepsakes.js, build 176), whatever else is going on
-  if (G.state !== 'title' && !document.body.classList.contains('portrait') && rx < ITEM_X + 58 && ry < ITEM_Y + 36) { if (rx < ITEM_X + 23) { KS.book(); return; } if (G.roll && G.roll.t > 90) { KS.roll(G.roll.sealed); return; } }
+  if (G.state !== 'title' && !document.body.classList.contains('portrait') && rx < ITEM_X + (hasWhistle() ? 82 : 58) && ry < ITEM_Y + 36) { if (rx < ITEM_X + 23) { KS.book(); return; } if (rx < ITEM_X + 47 && G.roll && G.roll.t > 90) { KS.roll(G.roll.sealed); return; } if (hasWhistle()) { whistleTouched(); return; } }
   if (G.state !== 'title' && G.state !== 'end') G.taps.push({ x: sx, y: sy, t: 0 });
   if (G.state === 'dialog') {
     if (CR.on && G.act) { CR.touch(sx, sy); return; }
@@ -3764,7 +3856,9 @@ function slipShow(has) { if (has) { try { localStorage.setItem('pp-slip', '1'); 
   g = x.createRadialGradient(W * .3, H * .26, H * .45, W * .3, H * .26, H * 1.05); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.22)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   tuckedSlips(); slipShow(false); PHOTO_IM = new Image(); PHOTO_IM.onload = () => tuckedSlips(); PHOTO_IM.src = 'assets/family-photo.webp';      // build 309: the photograph's edge on the closed book is the print's own
   { const ts = document.querySelector('.tscrap'); if (ts) ts.addEventListener('click', e => { e.stopPropagation(); KS.roll(); }); }
-  { const ph = document.querySelector('.tslipin'); if (ph) ph.addEventListener('click', e => { e.stopPropagation(); ph.classList.toggle('out'); }); }      // build 308: the family photograph slides out and back
+  { const ph = document.querySelector('.tslipin'); if (ph) ph.addEventListener('click', e => { e.stopPropagation(); ph.classList.toggle('out'); }); }
+  { const cr = document.querySelector('.tcrayon'); if (cr) cr.addEventListener('click', e => { e.stopPropagation(); KS.look(crayonDrawing()); }); }
+  try { if (localStorage.getItem('pp-crayon') === '1') crayonShow(); } catch (e) {}      // build 393      // build 308: the family photograph slides out and back
   const el = document.querySelector('.tcover'), url = c.toDataURL('image/jpeg', .9); el.style.backgroundImage = 'url(' + url + ')';
   { const im = new Image(), ready = () => document.body.classList.add('coverready'); im.onload = ready; im.onerror = ready; im.src = url; setTimeout(ready, 1500); }
   // 2100 build 38 (owner: "opening should be Bible cover ... make it quick so I can get to game"): one touch on the cover
@@ -3909,12 +4003,12 @@ function loadLate() {
 })();
 </script>
 <script src="level1.js?v=46"></script>
-<script src="slough.js?v=111"></script>
+<script src="slough.js?v=112"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
 <script src="moments.js?v=671"></script>
-<script src="keepsakes.js?v=43"></script>
+<script src="keepsakes.js?v=44"></script>
 <script src="cross.js?v=661"></script>
 <script src="editor.js?v=666"></script>
 <script src="runner.js?v=3"></script>

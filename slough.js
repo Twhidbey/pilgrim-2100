@@ -62,7 +62,7 @@ const SL = (() => {
   const STEPS = [];      // the lights settle on the posts' tops: shown, not said
   const WHO = [[BT, 'People call me when they need help.']];      // build 299, the owner's words      // choice 3
   const CLOSE = [[PG, 'That was close.']];      // build 299 (owner: "when first drone passes: 'that was close'")
-  const ONWAY = [[BT, 'Go on your way. And keep to the road.']];
+  const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (typeof giveWhistle === 'function') giveWhistle(VW * .5, VH * .55); }], [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
   const ALL = [...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...BACK, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
 
   // one patch of mud seen edge-on: a long flat shape with a wavy top and bottom (build 293's far mud, used near and far)
@@ -721,7 +721,7 @@ const SL = (() => {
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
     alone = true;      // build 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle ... that simplifies level two"): he always leaves at the barricade, so Level 2 is always the traveler alone (the young man's Level 2 code is kept, unused)
     pli = alone ? null : { x: START - 80, y: 0, face: 1, anim: 0, alpha: 1, sink: 0, mode: 'follow', px: START - 80, stop: { t: 50, x0: START - 80 - 72.5 * CHR_K, cx: START } };      // he starts standing (his stop video's breathing part)      // he starts standing (his stop video's breathing part)
-    prints = []; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
+    prints = []; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
     motes = [...Array(LAST.length)].map((_, i) => ({ ox: -30 - Math.random() * 50, oy: -112 - Math.random() * 40, x: START, y: -150, tw: Math.random() * 6, i }));
     // BUILD 98, THE DROWNED ROAD (scene 2): a line of leaning marker posts runs along the road from the plain, down into the
     // flood and on out across it to the far bank, showing where the road still is, under the water. The steps are the posts:
