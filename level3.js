@@ -685,7 +685,7 @@ const L3 = (() => {
   const SLOPES_D1 = [[0, .03], [500, .1], [1900, .07], [3100, .12], [4500, .08], [5900, .11], [7200, .06]], SLOPES_D2 = [[0, .06], [600, .12], [2000, .08], [3300, .11], [4700, .07], [6100, .12], [7300, .07]];
   const SLOPES_OF = { down: SLOPES, south: SLOPES_UP, d1: SLOPES_D1, d2: SLOPES_D2 };
   // the new legs: long steep runs downhill (owner: "need more downhill sections"), a gentler bend between, the hairpin flatter
-  { const r = rngL(3003), L = PLACE.d2.len, out = SLOPES_D1.slice(); let x = 8000; while (x < L - 600) { out.push([Math.round(x), .14 + r() * .07]); x += 1500 + r() * 1300; if (x < L - 600) { out.push([Math.round(x), .05 + r() * .04]); x += 400 + r() * 500; } } out.push([L - 500, .06]); SLOPES_OF.d2 = out; }      // the long stretch: long steep runs downhill, gentler bends between (owner: "need more downhill sections")
+  { const r = rngL(3003), L = PLACE.d2.len, out = SLOPES_D1.slice(); let x = 8000; while (x < L - 600) { out.push([Math.round(x), .14 + r() * .07]); x += 3200 + r() * 2400;      /* the steep runs last longer (owner, Dec 10) */ if (x < L - 600) { out.push([Math.round(x), .05 + r() * .04]); x += 400 + r() * 500; } } out.push([L - 500, .06]); SLOPES_OF.d2 = out; }      // the long stretch: long steep runs downhill, gentler bends between (owner: "need more downhill sections")
   const slopeAt = x => slopeIn(SLOPES_OF[place] || SLOPES, x);
   function makeGD(list, len) { const a = new Float32Array(len / 10 + 2); let y = 0; for (let i = 1; i < a.length; i++) { const x = i * 10; y += 10 * (slopeIn(list, x - 10) + slopeIn(list, x)) / 2; a[i] = y; }
     for (let pass = 0; pass < 3; pass++) { const b = a.slice(), R0 = 16; for (let i = 0; i < a.length; i++) { let t = 0, n = 0; for (let j = i - R0; j <= i + R0; j++) { t += b[clamp(j, 0, a.length - 1)]; n++; } a[i] = t / n; } } return a; }      // smoothed over about 300, so each change of grade is a long curve
@@ -829,7 +829,7 @@ const L3 = (() => {
     if (R.mode !== 'ride' && R.mode !== 'brake') return;
     const onStones = !R.line && rough(x), near = place === 'down' ? PUSH_X - x : 1e9;
     const sl = (gAt(x + 20) - gAt(x - 20)) / 40;
-    let vmax = 2.8 * ((R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 22);      /* even faster (owner, Dec 10: "he can go even faster") */      /* the steep runs carry him faster (owner: "faster", "more downhill") */ if (near < 420) vmax = Math.min(vmax, .4 + near / 420 * 3);      // twice as fast (owner, Dec 10)
+    let vmax = 2.8 * ((R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 22) * (1 + .5 * clamp((sl - .09) / .05));      /* half as fast again on the steep runs (owner, Dec 10) */      /* even faster (owner, Dec 10: "he can go even faster") */      /* the steep runs carry him faster (owner: "faster", "more downhill") */ if (near < 420) vmax = Math.min(vmax, .4 + near / 420 * 3);      // twice as fast (owner, Dec 10)
     if (R.pump > 0) R.pump--;
     if (want && R.mode === 'ride') R.v += R.v < vmax ? (R.pump > 0 ? .14 : .06) : -.12; else { R.pump = 0; R.v = Math.max(0, R.v - Math.max(.16, .22 - sl * .25)); }      // he brakes hard: about a second from full speed
     P.x += R.v; R.spin += R.v / (BIKE.tyre * BK);
@@ -1019,7 +1019,7 @@ const L3 = (() => {
     const want = G.state === 'play' && (keys.r || held());
     if (want) clearHint('l3');
     let limit = PLACE[place].len - 40;
-    if (RIDING()) { rideUpdate(want); cam += (clamp(P.x + Math.min(R.v * 16, 170) - VW * .36, 0, PLACE[place].len - (NEXT_STRETCH[place] ? 0 : VW)) - cam) * .08;      /* the camera looks ahead with speed, never so far he is lost at the left */ R.camY += (gAt(P.x) - R.camY) * .1; return ashTick(); }
+    if (RIDING()) { rideUpdate(want); cam += (clamp(P.x + Math.min(R.v * 16, 170) - VW * .36, 0, PLACE[place].len - (NEXT_STRETCH[place] ? 0 : VW)) - cam) * Math.min(.3, .08 + R.v * .006);      /* the faster he goes, the closer the camera keeps up, so he stays left with the road ahead in view */      /* the camera looks ahead with speed, never so far he is lost at the left */ R.camOff = (R.camOff || 0) + (80 * clamp((slopeAt(P.x + 200) - .07) / .09) - (R.camOff || 0)) * .02; R.camY += (gAt(P.x) + R.camOff - R.camY) * .1;      /* on a steep run the camera sinks a little to show the road falling away ahead (owner, Dec 10) */ return ashTick(); }
     if (place === 'road') {
       if (ph === 'walk' && P.x > 560 && !car.on) carCome();
       if (ph === 'carcome' || ph === 'stopped' || ph === 'meet') limit = MEET;
