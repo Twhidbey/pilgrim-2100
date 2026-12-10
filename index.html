@@ -278,7 +278,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 402 · Dec 10 2026</div>
+  <div id="build">build 403 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1569,7 +1569,7 @@ function talk(arr, then) {
   document.body.classList.add('talking'); document.body.classList.remove('capped'); show();
 }
 function show() {
-  const [who, txt, act, fn] = lines[li];
+  const [who, txt, act, fn, gap] = lines[li]; G.gap = gap || 0;      /* build 403: a line's 5th item is its own pause, in ticks, after its voice ends and before the next line (30, half a second, when none is given) */
   G.act = act || null; G.actT = 0; G.autoT = 0; G.autoWait = false; G.lineEnd = who === TIP || muted ? 0 : G.t + 360; G.ring = null; dMore.textContent = '';      // build 138: lineEnd, when its voice will have finished (6 s at most while it loads)
   // No skipping by accident: a line cannot be tapped away until it has been spoken (say() sets the real length once the
   // recording starts; without a recording, a short reading time). (build 330, owner: "take it out": no "tap ▸" any more; a spoken line moves on by itself, a tap still moves it on sooner, and the corner shows only the gold prompts for acts.)
@@ -1590,7 +1590,7 @@ function next(force) {
 // ---------- the voices: one small recording per line, in assets/voice (made by tools/make-voice.py) ----------
 // A line's file is named by a sum of who says it and the words, so the words on screen and the recording always belong together.
 // A line with no recording is simply silent.
-const VOX = new Map(), VOICE_V = 29;       // bump VOICE_V when recordings change, so phones fetch the new ones
+const VOX = new Map(), VOICE_V = 30;       // bump VOICE_V when recordings change, so phones fetch the new ones
 let voxSrc = null, sayN = 0;
 function voiceName(who, txt) { let h = 0x811c9dc5; const t = who + '|' + txt; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); }
 function vox(who, txt) {
@@ -2154,7 +2154,7 @@ function update() {
   // build 138 (owner: "Dialogue jumped the last time I played walking up and talking to Phillip"): a line heard before can be tapped past at
   // once, but it moved on BY ITSELF after 0.8 s too, cutting the voice off mid-line (Phillip's lines on a second visit in one sitting). Now a
   // line moves on by itself only once its voice has finished (lineEnd; set when the recording starts, 6 s at most while it is still loading).
-  if (G.autoWait && G.state === 'dialog' && !G.act && G.t >= (G.lineEnd || 0)) { G.autoWait = false; G.autoT = 30; }
+  if (G.autoWait && G.state === 'dialog' && !G.act && G.t >= (G.lineEnd || 0)) { G.autoWait = false; G.autoT = G.gap || 30; }
   // LESS TAPPING (owner, build 73: "there's a lot of click thru text"): a line moves on by itself a moment after it has
   // been spoken; a tap still moves it on sooner. Lines that ask the child to do something wait as before.
   if (G.autoT > 0 && --G.autoT === 0 && G.state === 'dialog' && !G.act) next();
@@ -4006,7 +4006,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=48"></script>
+<script src="level1.js?v=49"></script>
 <script src="slough.js?v=116"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
