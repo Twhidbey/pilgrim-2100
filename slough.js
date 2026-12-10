@@ -1101,7 +1101,7 @@ const SL = (() => {
     if (F.tapped) { if ((!F.pose || F.pose.k === 'up') && !covered(C2.x) && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done && !F.rs) { F.duckTo = 1; F.tapDown = 1; } F.tapped = false; clearHint('dive'); }
     if (F.duckTo && F.hitUp && G.t > F.hitUp && !F.rs) { F.duckTo = 0; F.hitUp = 0; }
     if (F.lost) { F.lost.t++; if (F.lost.t > 45) F.lost = null; }
-    for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 360);
+    for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 440);
     // three lights out: the picture darkens, and he stands again at the last cover he reached
     if (F.rs) { F.rs.t++; if (F.rs.t === 70) { C2.x = F.lastCover || COVERS[0].x; C2.y = bankY(C2.x) + 4; F.pose = null; F.duckTo = 0; F.hitUp = 0; C2.sd = 0; C2.sp = null; C2.stand = 1; F.lives = LIVES; F.restarts++; F.pass = null; F.quiet = 0; cam.cx = C2.x + 150; }
       if (F.rs.t > 140) { F.rs = null; F.glowT = G.t; hint('cover', 'Try again from here. Tap the ground as it dives.'); } }
@@ -1171,20 +1171,22 @@ const SL = (() => {
       { const rr = 300 * (1 - Math.exp(-t / 16)) * z, a = .55 * smooth(0, 4, t) * (1 - smooth(40, 150, t));      // the dust ring along the ground
         if (a > .01) { ctx.save(); ctx.translate(bx, by - 8 * z); ctx.scale(1, .16); blob(0, 0, rr + 20 * z, mix(tone(.45), [110, 95, 75], .25), a); ctx.restore(); } }
       blob(bx, by - 18 * z, (40 + 1.3 * Math.min(t, 80)) * z, earth, .65 * smooth(0, 3, t) * (1 - smooth(20, 130, t)));      // the dark burst of earth low at the ground
-      for (let i = 0; i < 44; i++) { const ang = (R(i) - .5) * 1.4, sp = (6 + 8 * R(i + 9)) * (1 - .35 * Math.abs(ang)), vx = Math.sin(ang) * sp, vy = -Math.cos(ang) * sp, g = .25, tt = t;      // the spray of earth
+      if (!WD_BOOM.im) for (let i = 0; i < 44; i++) { const ang = (R(i) - .5) * 1.4, sp = (6 + 8 * R(i + 9)) * (1 - .35 * Math.abs(ang)), vx = Math.sin(ang) * sp, vy = -Math.cos(ang) * sp, g = .25, tt = t;      // the spray of earth
         const px = bx + vx * tt * z, py = by + (vy * tt + .5 * g * tt * tt) * z; if (py > by + 2 || tt > 120) continue;
         const r = (3 + 4 * R(i + 3)) * z * (1 + tt * .01), a = .9 * (1 - smooth(50, 110, tt));
-        blob(px, py, r * (3 + tt * .04), earth, a * (WD_BOOM.im ? .25 : .55)); }      // soft puffs of earth only (PG: nothing that reads as pieces flying)
-      for (let i = 0; i < 16; i++) { const born = 2 + i * 3, tt = t - born; if (tt <= 0) continue;      // the smoke: a broad uneven cloud, rising, spreading, drifting on the wind
+        blob(px, py, r * (3 + tt * .04), earth, a * .55); }      // soft puffs of earth only (PG: nothing that reads as pieces flying)
+      for (let i = 0; i < 16; i++) { const born = WD_BOOM.im ? 70 + i * 4 : 2 + i * 3, tt = t - born;      /* build 399: with the fireball, no flying earth, and the smoke column starts as the fire cools */
+        if (tt <= 0) continue;      // the smoke: a broad uneven cloud, rising, spreading, drifting on the wind
         const rise = 220 * (1 - Math.exp(-tt / 70)) * (.25 + .9 * R(i + 40)), px = bx + ((R(i + 20) - .5) * 150 + tt * (.3 + .45 * R(i + 50))) * z, py = by - (20 + rise) * z;
         const r = (30 + tt * .85 + 14 * R(i + 60)) * z, a = .45 * smooth(0, 10, tt) * (1 - smooth(110, 280, tt)), col = mix(tone(.42 + .2 * look.mist), earth, .3 * (1 - smooth(0, 80, tt)));
         blob(px, py, r, col, a); }
       /* build 397 (owner: "Could put some smoke around it too. Computer drawn, of course."): billows of dark smoke wrapping the fireball, thrown out with it, rolling slowly outward and up, drifting downwind, thinning as the fire burns down; drawn first, so the fire glows over them */
-      if (t > 3 && t < 420) { const u = 1 - Math.exp(-t / 22), cy = by - (30 + 120 * u + .12 * Math.max(0, t - 60)) * z, smk = mix(tone(.22 + .12 * look.mist), earth, .45);
-        for (let i = 0; i < 26; i++) { const an = Math.PI * (.95 + 1.1 * R(i + 70)), sp = .3 + .75 * Math.sqrt(R(i + 80)), lag = 4 + 18 * R(i + 90), tt = t - lag; if (tt <= 0) continue;      /* scattered through the cloud, not on a ring */
+      if (t > 50 && t < 440) { const u = 1 - Math.exp(-t / 22), cy = by - (30 + 120 * u + .12 * Math.max(0, t - 60)) * z, smk = mix(tone(.22 + .12 * look.mist), earth, .45);
+        for (let i = 0; i < 26; i++) { const an = Math.PI * (.95 + 1.1 * R(i + 70)), sp = .3 + .75 * Math.sqrt(R(i + 80)), lag = 50 + 45 * R(i + 90), tt = t - lag;      /* build 399 (owner: "Smoke shouldn't be there right away"): it comes as the fire starts to cool, from about 0.8 s */
+          if (tt <= 0) continue;      /* scattered through the cloud, not on a ring */
           const uu = 1 - Math.exp(-tt / 26), rx = (40 + 120 * uu * sp + .14 * tt) * z, ry = (40 + 95 * uu * sp + .08 * tt) * z, up = .2 * Math.max(0, tt - 40) * z * (.6 + .8 * R(i + 120));
           const px = bx + Math.cos(an) * rx + tt * (.12 + .2 * R(i + 100)) * z, py = Math.min(by - 10 * z, cy + Math.sin(an) * ry - up);
-          const r = (34 + 30 * R(i + 110)) * z * (.5 + .7 * uu) * (1 + tt / 260), a = .4 * smooth(0, 14, tt) * (1 - smooth(140, 330, tt));
+          const r = (34 + 30 * R(i + 110)) * z * (.5 + .7 * uu) * (1 + tt / 260), a = .4 * smooth(0, 45, tt) * (1 - smooth(140, 300, tt));
           blob(px, py, r, smk, a); blob(px + r * .45, py - r * .3, r * .7, smk, a * .7); blob(px - r * .4, py - r * .15, r * .6, smk, a * .6); } }
       /* build 396 (owner: "Can we use explosion from level 1 for when the drone hits the ground?"): Level 1's painted fireball (WD_BOOM), laid on by adding light, each picture dissolving into the next */
       if (typeof WD_BOOM === 'object' && WD_BOOM.im) { const M = WD_BOOM, ff = t / 60 * M.fps, f0 = Math.floor(ff), fr = ff - f0, k = BOOM_K * z, w = M.w * k, h = M.h * k;
