@@ -1043,12 +1043,12 @@ const SL = (() => {
       // build 341 (owner: "the ducking not being initiated by me feels strange"; "tap the ground to drop and we highlight ground first time drone
       // shows up"): it comes up behind him and HANGS, aiming, the ground round him glowing, until the child taps the ground; then it dives and
       // bursts ahead of him as he throws himself flat (nothing throws him down that the child did not do)
-      if (t >= 150 && !A.go) { F.lesson = true; if (!F.lessonHint) { F.lessonHint = 1; hint('dive', 'Tap the ground to drop flat.'); }
-        if (F.tapped) { F.tapped = false; F.lesson = false; A.go = t; F.duckTo = 1; F.tapDown = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; F.dropT = G.t; clearHint('dive'); diveCue(); } }
+      if (!A.go && (A.over || (A.over = t > 60 && A.x < hx - 180))) { F.lesson = true;      /* build 348 (owner: "the first drone should fly over high in the air and then hit ground on other side of him once he ducks"): it waits once it has crossed high over him */ if (!F.lessonHint) { F.lessonHint = 1; hint('dive', 'Tap the ground to drop flat.'); }
+        if (F.tapped) { F.tapped = false; F.lesson = false; A.go = t; A.far = A.x < hx ? 190 : -190;      /* it dives over him and strikes the ground on his far side */ F.duckTo = 1; F.tapDown = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; F.dropT = G.t; clearHint('dive'); diveCue(); } }
       if (!A.boom) {
-        if (t < 150) quadFly(A, hx + 320, -290, { vmax: 7, kp: .03 });
-        else if (!A.go) quadFly(A, hx + 110, -250, { vmax: 5, kp: .05, kv: .14, amax: .2 });
-        else quadFly(A, hx + 170, 10, { vmax: 17, kp: .12, kv: .2, amax: .9, down: 12, lean: 1.15, lift: .09 });
+        if (!A.over) quadFly(A, hx - 300, -430, { vmax: 9, kp: .03 });      // in from the right, high over his head
+        else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -400, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
+        else quadFly(A, hx + A.far, 10, { vmax: 17, kp: .12, kv: .2, amax: .9, down: 12, lean: 1.15, lift: .09 });
         { const [sx, sy] = spoolAt(A, quadDir(A)); if (!A.tr) A.tr = trailNew(sx, sy, -8, 1, 6); trailTick(A.tr, sx, sy, .8); }
         if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
