@@ -274,7 +274,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 378 · Dec 10 2026</div>
+  <div id="build">build 379 · Dec 10 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3454,7 +3454,7 @@ function wakeEyes(then) {
         const z = 1 + ZM * (t < fl ? 1 : 1 - ease(cl((t - fl) / 2600)));      // build 169 (owner: "can you not do the zoom in just the zoom out after explosion"): held close from the start, no push in; from the flash it eases out
         const ax = X0 + (BW - vw * sc1) / 2 + ZA[0] * sc1, ay = Y0 + (BH - vh * sc1) / 2 + ZA[1] * sc1, sc = sc1 * z;
         c.drawImage(dv, ax - ZA[0] * sc, ay - ZA[1] * sc, vw * sc, vh * sc); BX = ax + (640 / 1280 * vw - ZA[0]) * sc; BY = ay + (250 / 720 * vh - ZA[1]) * sc;      /* build 341: the fireball's heart (video 640, 250 of 1280 x 720), where the white-out blooms from */
-        if (t < fl + 400) dreamLife(c, dv, Math.max(0, t - REVEAL0 + 600), ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350));
+        if (t < fl + 400) dreamLife(c, dv, Math.max(0, t - 6000),      /* build 379 (owner: "i thought there was a little more motion with intro scene?"): the calm city's life keyed to when the city is up (from 6 s of the dream; it was from the middle of the old typing, so since build 377 its windows came on one by one while the picture was still dark) */ ax - ZA[0] * sc, ay - ZA[1] * sc, sc, t < VH ? 1 - cl((t - (VH - 900)) / 900) : 0, 1 - cl((t - fl) / 350));
         { const fs = ferryAt(dvOn ? dv.currentTime : (t - VH) / 1000 * RATE); if (fs) dreamFerry(c, dv, Math.min(t, fl), ax - ZA[0] * sc, ay - ZA[1] * sc, sc, fs); }      /* build 296: from the flash it holds its place in the picture (it went on sailing while the picture drew back) */ }      // build 219: the ferry, on past the flash; build 222: on the video's own clock once it plays (a phone can start it a beat late, and the ferry went before the dust came)
       // build 54 (owner: "Can we fade top of screen a little?"): the top of the dream falls softly into the dark (the top third, at most .62)
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
