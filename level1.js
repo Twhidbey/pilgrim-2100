@@ -26,12 +26,19 @@ const INTRO_SAVED = [
 ];
 // build 46 (owner: "The newscaster can just be a screen in storefront in background, not [a] script item ... could it be a touchable item?"):
 // the news is a TV in the shop window of his building (room() style 10); a touch on it plays the report (TV_NEWS). The opening is his line only.
-const TV_NEWS = [INTRO_SAVED[1]], TV_UP = [[RD2, 'Fighting has spread to the north. All roads out of the city are closed tonight.']];      // build 151 (owner: "tv in window should only have one line (womens), male announcer can be another tv later (maybe in window upstairs)"): the shop window's TV has the woman's report only; the man's is on a TV in an upstairs window further on (TV_RUN_A)
+const TV_NEWS = [INTRO_SAVED[1], [RD, 'Troops are still massing near Hillal tonight.'], [RD, 'Officials say there is no cause for alarm.'], [RD, 'The pubs on the hill will stay open late tonight, by order of the mayor.'], [RD, 'The river is over its banks in the valley. The east road is under water.']],
+  TV_UP = [[RD2, 'Fighting has spread to the north. All roads out of the city are closed tonight.'], [RD2, 'Command says the citadel will fall within days.'], [RD2, 'Two drones were brought down over the port wall this evening.'], [RD2, 'Power will be cut again tonight in the lower districts.']];      // build 151 (owner: "tv in window should only have one line (womens), male announcer can be another tv later (maybe in window upstairs)"): the shop window's TV has the woman's report only; the man's is on a TV in an upstairs window further on (TV_RUN_A)
 let tvOn = false;
 // the report: the two announcers one after the other; anything else said stops it
+// build 346 (owner: "8 new lines for TVs - news about context that cycle thru"): each TV says ONE report at a time, the next on its list each time (a touch on the shop's, a run past the upstairs one), round again at the end; where it is in its list is kept on the device (pp-tv0, pp-tv1)
+function tvNext(news) {
+  const k = news === TV_UP ? 'pp-tv1' : 'pp-tv0'; let i = 0;
+  try { i = (+localStorage.getItem(k) || 0) % news.length; localStorage.setItem(k, (i + 1) % news.length); } catch (e) { i = tvNext[k] = ((tvNext[k] == null ? -1 : tvNext[k]) + 1) % news.length; }
+  return [news[i]];
+}
 async function tvNews(news = TV_NEWS) {
   if (tvOn) return; tvOn = true;
-  try { for (const [w, t] of news) {
+  try { for (const [w, t] of tvNext(news)) {
     await say(w, t); const src = voxSrc, me = sayN;
     if (!src || !SPK || SPK.who !== w) return;
     await new Promise(r => { src.onended = r; });
