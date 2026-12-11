@@ -602,7 +602,7 @@ const L3 = (() => {
     {
       const DIPS = up ? [[520, H * .2, 400], [1120, H * .22, 380]] : mode === 'down' ? [[900, H * .12, 700], [2300, H * .13, 760]] : (() => { const q = rngL(77), o = []; for (let x = 600 + q() * 300; x < W - 500; x += 1500 + q() * 900) o.push([x, H * (.10 + q() * .03), 650 + q() * 150]); return o; })();      /* build 412 (owner: "The up and down is too dramatic. It doesn't look like a natural hill"): shallow, broad saddles */      // each a saddle: round-bottomed, closing again soon      // [x on this layer, lowest point, half width]
       // the ridge stays calm, just above the top of the picture; each gap is broad, level along its floor, with gentle shoulders
-      const start = sstep(330, 620, 0), T = x => { const crest = -50 + 12 * nD(x * .0018 + 17); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / (up ? w : x > dx ? w * .7 : w * 1.25), e = u >= 1 ? 0 : (1 + Math.cos(u * Math.PI)) / 2;      /* the downhill (right) side of a saddle steeper than its uphill side */ y = Math.max(y, crest + (lo - crest) * e); }
+      const start = sstep(330, 620, 0), T = x => { const crest = (up || mode === 'down' ? -50 : -140) + 12 * nD(x * .0018 + 17); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / (up ? w : x > dx ? w * .7 : w * 1.25), e = u >= 1 ? 0 : (1 + Math.cos(u * Math.PI)) / 2;      /* the downhill (right) side of a saddle steeper than its uphill side */ y = Math.max(y, crest + (lo - crest) * e); }
         const meadow = up ? sstep(W - 1150, W - 520, x) : S.meadow === 0 ? 0 : 1 - sstep(260, 520, x); y = y + (H * .66 - y) * meadow; return y + ((nE(x * .02 + 3) - .5) * 10 + (nF(x * .01 + 9) - .5) * 6) * (y > 0 ? 1 : 0); };
       g = c.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, PD().ground[0]); g.addColorStop(.55, PD().ground[1]); g.addColorStop(1, PD().ground[2]); fill(T, g);      // ash, lightest high up toward the ridge's glow
       if (!up) { c.save(); c.beginPath(); c.moveTo(-4, H); for (let x = -4; x <= W + 4; x += 4) c.lineTo(x, T(x)); c.lineTo(W + 4, H); c.closePath(); c.clip();      // build 412: a few soft streaks of drifted ash and erosion along the contour, so the slope has a surface
@@ -611,10 +611,10 @@ const L3 = (() => {
           for (let x = 0; x <= W; x += 12) c.lineTo(x, Y(x) + hh * f0 * (.6 + .4 * nE(x * .01 + sd))); for (let x = W; x >= 0; x -= 12) c.lineTo(x, Y(x) + hh * f1 * (.6 + .4 * nE(x * .01 + sd))); c.closePath(); c.fill(); }
         c.restore(); const cr = rngL(955); c.fillStyle = ramp(PD().ground, .05);      // the crest broken by a sparse comb of far snags
         for (let x = 0; x < W; x += 3 + cr() * 9) { const ty = T(x); if (ty < 2) continue; c.fillRect(x, ty - 6 - cr() * 14, .8 + cr() * 1.2, 22); } }
-      const r = rngL(951), trunks = [], LOW = GY - 72;      // trunks stand from high up the slope down to just above the road
-      for (let i = 0; i < 1100 * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10), ry = y0 + Math.pow(r(), .8) * (LOW - y0);
-        const t = clamp(ry / LOW); if (r() > 1.15 - t * t * 1.05) continue;      // fewer the nearer, as their size grows (perspective)
-        if (top > 0 && r() < .75 * clamp(top / (H * .4))) continue;      // thin in the gaps, so the foothills show between the trunks
+      const r = rngL(951), trunks = [], LOW = GY - 72;      /* build 429 (owner: "Even steeper and trees get much denser going up but not much thinner"; "Like a real forest"; "think more uniformly at top"): on the ride the slope is steep, so the trunks shrink little up it (t from .65), stand closer together higher up, thinning evenly near the top, and the ridge sits above the picture (crest -140) */      // trunks stand from high up the slope down to just above the road
+      for (let i = 0; i < (up ? 1100 : 1900) * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10), ry = y0 + Math.pow(r(), up ? .8 : 1.4) * (LOW - y0);
+        const t = clamp(ry / LOW); if (up ? r() > 1.15 - t * t * 1.05 : r() > .62 - .42 * t) continue;      // fewer the nearer, as their size grows (perspective)
+        if (top > 0 && r() < .2 * clamp(top / (H * .4))) continue;      // thin in the gaps, so the foothills show between the trunks
         trunks.push([x, ry, r(), r(), r(), r()]); }
       // fallen trunks lying across the slope, at a slant, each at its own depth; one that a nearer standing trunk would cross is left out (no crosses)
       const logs = [], lr = rngL(953);
@@ -636,7 +636,7 @@ const L3 = (() => {
           c.strokeStyle = 'rgba(170,150,152,.22)'; c.lineWidth = Math.max(.5, lw * .25); c.beginPath(); c.moveTo(x - dx, y - dy - lw * .3); c.lineTo(x + dx, y + dy - lw * .3); c.stroke(); continue; }      // its upper side catches a little light
         const [x, ry, a1, a2, a3, a4] = it;
         // perspective: thin and pale far up the slope, thick and dark near the road (owner: "trunks should start thick and then thin as ground goes up")
-        const t = clamp(ry / LOW), p = Math.pow(t, 2.4), col = ramp(PD().trunk, t), w = .5 + p * 13 * (.7 + a1 * .6), lean = (a2 - .5) * .06;
+        const t0 = clamp(ry / LOW), t = up ? t0 : .65 + .35 * t0, p = Math.pow(t, 2.4), col = ramp(PD().trunk, up ? t0 : .3 + .7 * t0), w = .5 + p * 13 * (.7 + a1 * .6), lean = (a2 - .5) * .06;
         // each tree its true height for its distance: the far foothills show between the bare trunks, as through a burned forest
         const snapped = a3 < .2, h = Math.min(snapped ? (50 + a4 * 160) * (1 + p * 2) : (40 + 1150 * p) * (.75 + a4 * .5), ry + 80), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
         if (w >= 1.5) { const L2 = Math.min(h * .25, 140), sp = shadowPic();      // build 412: its shadow (one picture drawn once, stamped to size): a soft contact pool at the foot, and a cast shadow falling LEFT, away from the low light ahead
@@ -1158,6 +1158,13 @@ const L3 = (() => {
     c.fillStyle = g; c.fillRect(0, 0, VW, GY + 40);
   }
   const VENT = 520, VENT_D = () => depthOf(place, 'near');      // a vent every so often on the hillside, in the near layer's own coordinates
+  const NEAR_FOOT = GY - 72;      // build 429: the trunks' feet in the near bake
+  function nearSlices(c, im, hd, hw, u, y, w, h) {      // build 429 (owner: "have the trees follow the contour of the road"): the hillside laid in 8 px columns, each stretched so the trunks' feet follow the road's line on the screen (the trunks stay upright)
+    const y0 = sy(P.x), wrap = !!WRAP[place];
+    const piece = (src, sx, sw, dx, s) => c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, src.height, dx, y, sw + .5, h * s);
+    for (let x = 0; x < VW; x += 8) { const v = u + x, s = 1 + clamp(sy(cam + x + 4) - y0, -170, 170) / NEAR_FOOT;
+      if (hd && v < hw) { const sw = Math.min(8, hw - v); piece(hd, v, sw, x, s); if (sw < 8) piece(im, 0, 8 - sw, x + sw, s); continue; }
+      const sx = wrap ? (((v - hw) % w) + w) % w : v, sw = Math.min(8, w - sx); if (sw > 0) piece(im, sx, sw, x, s); if (wrap && sw < 8) piece(im, 0, 8 - sw, x + Math.max(0, sw), s); } }
   function drawSteam(c) {
     if (!RIDING() || place === 'down') return; const im = puffPic(), u = cam * VENT_D(), t = G.t;
     c.save();
@@ -1210,8 +1217,9 @@ const L3 = (() => {
     const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
     const b = bakePlace(place);
     for (const part of ['far', 'mid', 'near']) { const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
-      if (!WRAP[place]) { c.drawImage(im, -u, y, w, h); continue; }
-      const hd = b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;      // the wrapping stretch: its head first, then the land round and round
+      const hd = WRAP[place] && b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;
+      if (part === 'near' && RIDING()) { nearSlices(c, im, hd, hw, u, y, w, h); continue; }
+      if (!WRAP[place]) { c.drawImage(im, -u, y, w, h); continue; }      // the wrapping stretch: its head first, then the land round and round
       if (hd && u < hw) c.drawImage(hd, -u, y, hw, h);
       if (u + VW > hw) { let x = hw - u; if (x < -w) x = ((x % w) + w) % w - w; for (; x < VW; x += w) if (x + w > 0) c.drawImage(im, x, y, w, h); } }
     if (RIDING()) { drawSteam(c); drawHaze(c); drawRoadDown(c); drawWrecks(c); drawTrack(c); drawRocks(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
