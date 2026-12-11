@@ -377,6 +377,10 @@ const SL = (() => {
     for (let k = 0; k < nO; k++) { const i = Math.floor(r() * (P.length - 2)), j = Math.min(P.length - 1, i + 2 + Math.floor(r() * 6)); F.push({ a: P[i], b: P[j], sag: 8 + 30 * r() }); }
     for (let k = 0; k < nG; k++) { const A = P[Math.floor(r() * P.length)], sd = r() < .5 ? -1 : 1; F.push({ a: A, b: [A[0] + sd * ext * (1.3 + 2.6 * r()), 2 + 22 * r()], gr: 1.6 + 1.6 * r() }); }      // long and low, far out over the fields (short steep ones read as tent ropes)
     return b.fib = F; }
+  // build 414 (owner: "make sure those lines are there from the location they first appear"): how far a thing's draped lines reach either side
+  // of it (in its own units), so it is drawn, lines and all, as soon as any of its lines could be on screen, not only once the thing itself is
+  function fibReach(b, seed) { if (!b || !b.c) return 0; if (b.reach != null && b.reachSd === seed) return b.reach; const F = seed >= 300 ? drapes(b, seed, 1, 1) : drapes(b, seed); let m = 0;
+    for (const f of F) m = Math.max(m, Math.abs(f.a[0]), Math.abs(f.b[0])); b.reachSd = seed; return b.reach = m; }
   function drapeLines(c, b, seed, gx, gy, s, tn, sunX, col, disc, cx, into, lw) { const P = into || [], z = cam.z;
     for (const f of (seed >= 300 ? drapes(b, seed, 1, 1) : drapes(b, seed))) {      // a bush (seed 300 on) carries fewer
       const pts = [], N = s < .5 ? 6 : 12; for (let i = 0; i <= N; i++) { const t = i / N, ux = lerp(f.a[0], f.b[0], t), uy = f.gr ? lerp(f.a[1], f.b[1], 1 - Math.pow(1 - t, f.gr)) : lerp(f.a[1], f.b[1], t) + f.sag * 4 * t * (1 - t);      // gr: down from the thing, then lying along the ground
@@ -1133,7 +1137,7 @@ const SL = (() => {
   function blast(x, miss, q) { burstLoad(); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); if (typeof farCrack === 'function') { farCrack(); setTimeout(() => farCrack(true), 60); } }
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
   function drawFieldsFront(n, x0, x1) { if (!FLD) return;
-    for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? NMECH.c.width / NMECH.k * MECH_S * .6 + 300 : 700; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
+    for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? Math.max(NMECH.c.width / NMECH.k * MECH_S * .6, fibReach(NMECH, 71) * MECH_S) + 300 : 700; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
       if (c.kind === 'barn' && NSHED) { const W = SHED_W, H = W * NSHED.height / NSHED.width; n.drawImage(NSHED, c.x - W / 2, g + 6 - H, W, H); }      // 136 units a metre (he is 1.8 m, about 245)
       else if (c.kind === 'mech' && NMECH) { mechSplit(); n.save(); n.translate(c.x, g + 10); putTree(n, NMECH, 0, 0, MECH_S);
         if (!NMECH.split) for (const nm in LEG_AT) { if (!MLEGS[nm]) continue; if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; } const [lx, ly, lw, lh] = LEG_AT[nm], K = MECH_S / NMECH.k; n.drawImage(MLEGS[nm], NMECH.x0 * MECH_S + lx * K, NMECH.y0 * MECH_S + ly * K, lw * K, lh * K); }
@@ -1694,8 +1698,8 @@ const SL = (() => {
     { const aF = 1 - inV(.3, .8); if (aF > .01) for (const m of MECHS) { const s = z * m.p * .9 * m.s, gx = (m.x - cx * m.p) * z + VW / 2, gy = hor + (wl - hor) * m.p * .55;
         ctx.globalAlpha = aF; putTree(ctx, m.b, gx, gy, s); drapeLines(ctx, m.b, m.x & 255, gx, gy, s, m.tn, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } }
     for (const g of GHOSTS) {
-      const s = z * g.p * .9, gx = (g.x - cx * g.p) * z + VW / 2, gy = hor + (wl - hor) * g.p * .55;
-      if (gx < -260 || gx > VW + 260) continue;
+      const s = z * g.p * .9, gx = (g.x - cx * g.p) * z + VW / 2, gy = hor + (wl - hor) * g.p * .55, rr = Math.max(260, 30 + s * Math.max(g.pl ? fibReach(g.d, 7) : 0, fibReach(g.b, (g.x & 255) + 3)));
+      if (gx < -rr || gx > VW + rr) continue;
       const dk = g.pl ? 1 - inV(.35, .8) : 1 - inV(.45, .9);
       if (g.pl) { if (dk > .01) { ctx.globalAlpha = dk; putTree(ctx, g.d, gx, gy, s); drapeLines(ctx, g.d, 7, gx, gy, s, .74 - g.p * .42, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } continue; }
       if (dk > .99) continue;
@@ -1791,7 +1795,7 @@ const SL = (() => {
     // standing in the mire's rows at its own depth as the drums do, its foot sunk a little
     { const dk = inV(.55, .95); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
         SHRUBS.forEach((h, i) => { const s = z * h.p * .72 * h.sc * (h.b.n || 1), gx = (h.x - cx * h.p) * z + VW / 2, gy = hor + (wl - hor) * (h.p - .3) / .7 + 2 * s;
-          if (gx < -260 || gx > VW + 260) return;
+          const rr = i % 3 === 0 ? Math.max(260, 30 + s * fibReach(h.b, 300 + i)) : 260; if (gx < -rr || gx > VW + rr) return;
           putTree(ctx, h.b, gx, gy, s); if (i % 3 === 0) drapeLines(ctx, h.b, 300 + i, gx, gy, s, h.tn, discX, lightCol, disc, cx, P); });      // build 332 (review: "lines sagging off both sides like tent ropes"): one tree in three carries fibre, one line over it and one long and low
         fibres(ctx, P, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } }
     // --- everything near, painted apart so the water can mirror it: banks, oak, people, steps, lights ---
