@@ -451,13 +451,19 @@ const L3 = (() => {
   const TRUNKS = [[0, 104, 123, 815, 74.3, 46], [125, 51, 97, 879, 47.5, 40], [224, 0, 105, 919, 52.7, 49], [331, 54, 100, 852, 51.3, 44], [433, 132, 98, 793, 48.2, 44], [533, 428, 94, 488, 48.3, 41], [629, 126, 96, 793, 48.0, 46], [727, 55, 92, 876, 46.2, 41], [821, 37, 95, 876, 48.0, 46], [918, 98, 99, 824, 48.7, 49], [1019, 184, 94, 717, 46.0, 42], [1115, 10, 96, 910, 47.0, 40], [1213, 58, 104, 868, 53.0, 45], [1319, 265, 98, 659, 49.5, 44], [1419, 39, 102, 891, 50.5, 45], [1523, 245, 100, 680, 50.8, 45], [1625, 63, 101, 866, 50.5, 43], [1728, 44, 124, 882, 51.3, 48]];
   let DOWN_TRUNKED = false;      // the hillside was baked with the painted trunks (if the atlas came late, it is baked again once it is in)
   // the ground's own colour at a height on the slope (the slope's fill: ground[0] at the top, [1] at .55, [2] at the road)
+  let SHADOW = null;      // build 412: a trunk's shadow drawn once: the cast shadow running left from the foot at (160, 24), and the contact pool round it
+  const shadowPic = () => { if (SHADOW) return SHADOW; const o = document.createElement('canvas'); o.width = 184; o.height = 48; const c = o.getContext('2d'), L = 160, w = 20;
+    c.translate(L, 24); let g = c.createRadialGradient(0, 0, 0, 0, 0, 24); g.addColorStop(0, 'rgba(46,38,34,.5)'); g.addColorStop(1, 'rgba(46,38,34,0)'); c.fillStyle = g; c.save(); c.scale(1, .19); c.fillRect(-24, -24, 48, 48); c.restore();
+    g = c.createLinearGradient(0, 0, -L, 0); g.addColorStop(0, 'rgba(46,38,34,.28)'); g.addColorStop(1, 'rgba(46,38,34,0)'); c.fillStyle = g;
+    c.beginPath(); c.moveTo(w * .3, -w * .25); c.quadraticCurveTo(-L * .5, -w * .45 - 6, -L, -w * .55 - 12); c.lineTo(-L, w * .15 - 12); c.quadraticCurveTo(-L * .5, w * .3 - 6, w * .3, w * .2); c.closePath(); c.fill(); return (SHADOW = o); };
+  const shade = (rgb, k) => { const v = rgb.match(/\d+/g).map(Number), d = [59, 50, 46]; return `rgb(${v.map((c, i) => Math.round(c + (d[i] - c) * k)).join(',')})`; };      // a colour mixed toward the shadowed ground's #3b322e
   const groundAt = y => { const t = clamp(y / GY); return t < .55 ? ramp(PD().ground.slice(0, 2), t / .55) : ramp(PD().ground.slice(1), (t - .55) / .45); };
   function stampTrunk(c, x, ry, w, h, k, mirror, col, fade) {      // one painted trunk, its body w wide, h tall, its foot at (x, ry), toned for its depth
     // ROOTED (owner: "the burnt trees roots need to blend into ground more... they look like they're just floating over colored air"): the
     // foot is sunk a little into the slope and its last stretch fades into the ground's own colour there, and a little ash lies drifted
     // over the root flares, wider than the trunk, so it stands IN the ash, not over it
     const [bx, by, bw, bh, fx, body] = TRUNKS[k], sx = w / body, sy = Math.max(sx, h / bh), dw = bw * sx, dh = bh * sy;
-    const sink = Math.min(5, .2 + w * .18), fadeH = Math.min(dh * .3, 2 + w * .8), gc = groundAt(ry);
+    const sink = Math.min(5, .2 + w * .18), fadeH = Math.min(dh * .3, 2 + w * .8), gc = shade(groundAt(ry), .4), gd = shade(groundAt(ry), .2);      /* build 412: the foot fades into a shadowed ground tone, not the open ground's */
     const S = BAKE_K, o = document.createElement('canvas'); o.width = Math.max(1, Math.ceil(dw * S)); o.height = Math.max(1, Math.ceil(dh * S)); const q = o.getContext('2d');
     q.save(); if (mirror) { q.translate(o.width, 0); q.scale(-1, 1); } q.drawImage(pics().trunks, bx, by, bw, bh, 0, 0, o.width, o.height); q.restore();
     q.globalCompositeOperation = 'source-atop'; q.fillStyle = col; q.globalAlpha = fade; q.fillRect(0, 0, o.width, o.height);
@@ -468,7 +474,7 @@ const L3 = (() => {
       q.globalCompositeOperation = 'destination-out'; q.fillRect(sx0, gl, sw + .5, o.height); }      // nothing below the ground line: no edge where the ground's tone shifts
     const fxs = (mirror ? bw - fx : fx) * sx;
     c.drawImage(o, x - fxs, ry + sink - dh + 3 * sx, dw, dh);
-    if (w > 2) { const [r0, g0, b0] = gc.match(/\d+/g).map(Number), rr = rngL(Math.round(x * 7 + ry));      // the ash drifted over its roots: a few soft overlapping blobs, no edge
+    if (w > 2) { const [r0, g0, b0] = gd.match(/\d+/g).map(Number), rr = rngL(Math.round(x * 7 + ry));      // the ash drifted over its roots: a few soft overlapping blobs, no edge
       for (let i = 0; i < 4; i++) { const cx = x + (rr() - .5) * w * 1.4, mw = w * (.5 + rr() * .5) + 2, mh = Math.max(1, w * (.12 + rr() * .1)), cy = ry + mh * .2, mg = c.createRadialGradient(cx, cy, 0, cx, cy, mw);
         mg.addColorStop(0, `rgba(${r0},${g0},${b0},.75)`); mg.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
         c.save(); c.fillStyle = mg; c.translate(cx, cy); c.scale(1, mh / mw); c.beginPath(); c.arc(0, 0, mw, 0, 7); c.translate(-cx, -cy); c.fill(); c.restore(); } }
@@ -476,7 +482,7 @@ const L3 = (() => {
   // the hillside's colour key (owner: "now that we are up close on hillside i don't think the light pink works"; two agents' proposals; the owner chose B,
   // "go with B, tint him grey and soften the rust"): pale warm ash, charred trunks, a smoke-grey haze, the rose taken out of the sky too, browner burned
   // soil low down, cooler slate foothills, one soft rust band where the road is cut; the far light's gold the only warm-bright thing
-  const PAL_B = { ground: ['#b0a69e', '#a1968e', '#6f5646'], trunk: ['#8f8883', '#514947', '#231e1e'], haze: [189, 179, 170, .55], slate: 'rgba(110,104,100,.5)', sky: .45, cut: 'rgba(111,92,82,.45)', road: ['#9c938c', '#7d746e'], below: '#38312f', bits: [58, 50, 48] };
+  const PAL_B = { ground: ['#9a918a', '#7f756f', '#564840'],      /* build 412 (owner: "the light ground underneath the burnt trees looks a little funny"; the art director's brief): darker and cooler, the rust glow above the road gone */ trunk: ['#8f8883', '#514947', '#231e1e'], haze: [189, 179, 170, .55], slate: 'rgba(110,104,100,.5)', sky: .45, cut: 'rgba(111,92,82,.45)', road: ['#9c938c', '#7d746e'], below: '#38312f', bits: [58, 50, 48] };
   const PD = () => PAL_B;
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const ramp = (hs, t) => { const k = clamp(t) * (hs.length - 1), i = Math.min(hs.length - 2, Math.floor(k)), f = k - i, a = hexRgb(hs[i]), b = hexRgb(hs[i + 1]); return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',')})`; };
@@ -592,11 +598,17 @@ const L3 = (() => {
     // of the top of the picture, open and stumped low down, tall bare trunks higher up, hazier the further up the slope; a few dips in
     // it show the valley, the mountain and, near the end, the far light. At the start (Paradise's meadow) it is not there yet.
     {
-      const DIPS = up ? [[520, H * .2, 400], [1120, H * .22, 380]] : mode === 'down' ? [[720, H * .22, 460], [1520, H * .2, 420], [2440, H * .3, 480]] : (() => { const q = rngL(77), o = []; for (let x = 500 + q() * 300; x < W - 300; x += 650 + q() * 650) o.push([x, H * (.19 + q() * .1), 380 + q() * 120]); return o; })();      // each a saddle: round-bottomed, closing again soon      // [x on this layer, lowest point, half width]
+      const DIPS = up ? [[520, H * .2, 400], [1120, H * .22, 380]] : mode === 'down' ? [[900, H * .12, 700], [2300, H * .13, 760]] : (() => { const q = rngL(77), o = []; for (let x = 600 + q() * 300; x < W - 500; x += 1500 + q() * 900) o.push([x, H * (.10 + q() * .03), 650 + q() * 150]); return o; })();      /* build 412 (owner: "The up and down is too dramatic. It doesn't look like a natural hill"): shallow, broad saddles */      // each a saddle: round-bottomed, closing again soon      // [x on this layer, lowest point, half width]
       // the ridge stays calm, just above the top of the picture; each gap is broad, level along its floor, with gentle shoulders
-      const start = sstep(330, 620, 0), T = x => { const crest = -50 + 12 * nD(x * .0018 + 17); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / w, e = u >= 1 ? 0 : (1 + Math.cos(u * Math.PI)) / 2; y = Math.max(y, crest + (lo - crest) * e); }
-        const meadow = up ? sstep(W - 1150, W - 520, x) : S.meadow === 0 ? 0 : 1 - sstep(260, 520, x); y = y + (H * .66 - y) * meadow; return y + (nE(x * .02 + 3) - .5) * 10 * (y > 0 ? 1 : 0); };
-      g = c.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, PD().ground[0]); g.addColorStop(.55, PD().ground[1]); g.addColorStop(1, PD().ground[2]); fill(T, g);      // pale warm ash, lightest high up toward the ridge's glow
+      const start = sstep(330, 620, 0), T = x => { const crest = -50 + 12 * nD(x * .0018 + 17); let y = crest; for (const [dx, lo, w] of DIPS) { const u = Math.abs(x - dx) / (up ? w : x > dx ? w * .7 : w * 1.25), e = u >= 1 ? 0 : (1 + Math.cos(u * Math.PI)) / 2;      /* the downhill (right) side of a saddle steeper than its uphill side */ y = Math.max(y, crest + (lo - crest) * e); }
+        const meadow = up ? sstep(W - 1150, W - 520, x) : S.meadow === 0 ? 0 : 1 - sstep(260, 520, x); y = y + (H * .66 - y) * meadow; return y + ((nE(x * .02 + 3) - .5) * 10 + (nF(x * .01 + 9) - .5) * 6) * (y > 0 ? 1 : 0); };
+      g = c.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, PD().ground[0]); g.addColorStop(.55, PD().ground[1]); g.addColorStop(1, PD().ground[2]); fill(T, g);      // ash, lightest high up toward the ridge's glow
+      if (!up) { c.save(); c.beginPath(); c.moveTo(-4, H); for (let x = -4; x <= W + 4; x += 4) c.lineTo(x, T(x)); c.lineTo(W + 4, H); c.closePath(); c.clip();      // build 412: a few soft streaks of drifted ash and erosion along the contour, so the slope has a surface
+        for (const [y0, hh, col, al, sd] of [[GY * .38, 22, '40,32,30', .05, 3], [GY * .56, 28, '200,192,188', .05, 7], [GY * .74, 18, '40,32,30', .06, 11]]) for (const [f0, f1, k] of [[-1, -.5, .35], [-.5, .5, 1], [.5, 1, .35]]) {      // each streak three soft bands that follow it
+          const Y = x => y0 + (nD(x * .004 + sd) - .5) * 40; c.fillStyle = `rgba(${col},${al * k})`; c.beginPath();
+          for (let x = 0; x <= W; x += 12) c.lineTo(x, Y(x) + hh * f0 * (.6 + .4 * nE(x * .01 + sd))); for (let x = W; x >= 0; x -= 12) c.lineTo(x, Y(x) + hh * f1 * (.6 + .4 * nE(x * .01 + sd))); c.closePath(); c.fill(); }
+        c.restore(); const cr = rngL(955); c.fillStyle = ramp(PD().ground, .05);      // the crest broken by a sparse comb of far snags
+        for (let x = 0; x < W; x += 3 + cr() * 9) { const ty = T(x); if (ty < 2) continue; c.fillRect(x, ty - 6 - cr() * 14, .8 + cr() * 1.2, 22); } }
       const r = rngL(951), trunks = [], LOW = GY - 72;      // trunks stand from high up the slope down to just above the road
       for (let i = 0; i < 1100 * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10), ry = y0 + Math.pow(r(), .8) * (LOW - y0);
         const t = clamp(ry / LOW); if (r() > 1.15 - t * t * 1.05) continue;      // fewer the nearer, as their size grows (perspective)
@@ -625,6 +637,8 @@ const L3 = (() => {
         const t = clamp(ry / LOW), p = Math.pow(t, 2.4), col = ramp(PD().trunk, t), w = .5 + p * 13 * (.7 + a1 * .6), lean = (a2 - .5) * .06;
         // each tree its true height for its distance: the far foothills show between the bare trunks, as through a burned forest
         const snapped = a3 < .2, h = Math.min(snapped ? (50 + a4 * 160) * (1 + p * 2) : (40 + 1150 * p) * (.75 + a4 * .5), ry + 80), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
+        if (w >= 1.5) { const L2 = Math.min(h * .25, 140), sp = shadowPic();      // build 412: its shadow (one picture drawn once, stamped to size): a soft contact pool at the foot, and a cast shadow falling LEFT, away from the low light ahead
+          const kx = L2 / 160, ky = w / 20; c.drawImage(sp, x - 160 * kx, ry - 24 * ky, 184 * kx, 48 * ky); }
         const TA = pics().trunks;
         if (TA.complete && TA.naturalWidth) { DOWN_TRUNKED = true;      // the painted trunks: their own bark, breaks and stubs; toned flatter and paler the further up the slope
           stampTrunk(c, x, ry, w * 1.15, h, Math.floor(((a1 * 7 + a4 * 13) % 1) * TRUNKS.length), a2 < .5, col, .82 - .72 * t); continue; }
@@ -642,7 +656,7 @@ const L3 = (() => {
       { const [hr, hg, hb, ha] = PD().haze; g = c.createLinearGradient(0, 0, 0, GY - 60); g.addColorStop(0, `rgba(${hr},${hg},${hb},${ha})`); g.addColorStop(.6, `rgba(${hr},${hg},${hb},${ha * .4})`); g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`); }
       c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, W, GY); c.restore();      // over the slope and every trunk, the gaps' trunks too, never over the view
     }
-    mist(GY - 26, 34, .32);
+    { const gm = c.createLinearGradient(0, GY - 60, 0, GY + 8); gm.addColorStop(0, 'rgba(190,182,178,0)'); gm.addColorStop(.55, 'rgba(190,182,178,.4)'); gm.addColorStop(1, 'rgba(190,182,178,0)'); c.fillStyle = gm; c.fillRect(0, GY - 60, W, 68); }      /* build 412: cool ash mist behind him, not the peach band */
     return cv;
   }
   // ---------- THE RIDE DOWN (build 292; s18: "hold to go, let go to slow ... a smooth line can hide loose ash: a spill ... on the
