@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 424 · Dec 11 2026</div>
+  <div id="build">build 425 · Dec 11 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3637,8 +3637,8 @@ function wakeEyes(then) {
     c.restore();
     if (verseA > 0) {      /* build 373 (owner: "the blur doesn't look good imo... also verse appearing not good either. what if we just had verse appear on black backgound and then fade out as city faded in"): the verse simply fades in whole on the black, centred, in the Bible's italic type, stands to be read, and fades out as the city fades in (the word-by-word surfacing and drifting of build 371, and the typed tube-screen verse before it, are out: do not bring back) */
       const up = document.body.classList.contains('portrait'), fs = up ? Math.max(16 * d, W * .05) : Math.max(12 * d, BH * .055);
-      const vin = ease(cl((t - TYPE0) / 1300)), vout = ease(cl((t - 6500 - VERSE_EXTRA) / 1000))      /* build 377 (art director, owner: "do those three"): the verse stands while the city rises under it and goes only as the city arrives (6.5 to 7.5 s) */, va = vin * (1 - vout) * verseA;
-      if (va > 0) { c.save();      /* build 407 (owner: "I like the EB Garamond"): the whole verse in EB Garamond, upright, a warm off-white, no glow; "pilgrims" warms to gold italic with a soft glow as it is read (6 to 7.5 s, plus the hold); laid out word by word so that one word can differ; the lines made even. Was Spectral (build 392) and IM Fell italic with a glow (do not bring back) */
+      const vin = ease(cl((t - TYPE0) / 1300)), vout = ease(cl((t - 6500 - VERSE_EXTRA) / 1000))      /* build 377 (art director, owner: "do those three"): the verse stands while the city rises under it and goes only as the city arrives (6.5 to 7.5 s) */, va = vin * (1 - vout) * verseA, vaHi = vin * (1 - ease(cl((t - 7000 - VERSE_EXTRA) / 1000))) * verseA;      /* build 425 (owner: "I like how you highlighted pilgrims and have it stick around. But maybe not quite so long, maybe just like a half beat longer ... the words after that ... need to disappear when the words before it disappear"): every other word fades together; "pilgrims" alone half a second later */
+      if (vaHi > 0) { c.save();      /* build 407 (owner: "I like the EB Garamond"): the whole verse in EB Garamond, upright, a warm off-white, no glow; "pilgrims" warms to gold italic with a soft glow as it is read (6 to 7.5 s, plus the hold); laid out word by word so that one word can differ; the lines made even. Was Spectral (build 392) and IM Fell italic with a glow (do not bring back) */
         const vf = fs * (up ? .98 : .89), F = it => `${it ? 'italic ' : ''}400 ${vf}px 'EB Garamond', Georgia, serif`, HI = w => /^pilgrims/.test(w);
         c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = F(false);
         const ws = VERSE[0].split(' '), wid = ws.map(w => { c.font = F(HI(w)); return c.measureText(w).width; }); c.font = F(false); const sp = c.measureText(' ').width;
@@ -3648,7 +3648,7 @@ function wakeEyes(then) {
         const lh = vf * 1.55, cx = up ? W / 2 : X0 + BW / 2, blockH = lines.length * lh + lh * .9, cy = (up ? Y0 + BH + Math.max(blockH * .6, (H - Y0 - BH) * .4) : Y0 + BH / 2) - blockH / 2 + lh / 2;      /* upright: in the dark below the picture, clear of the city as it comes up */
         const warmU = ease(cl((t - 6000 - VERSE_EXTRA / 2) / 1500)), mixc = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u));
         lines.forEach((l, k) => { let x = cx - (l.reduce((a, j) => a + wid[j], 0) + sp * (l.length - 1)) / 2;
-          for (const j of l) { const hi = HI(ws[j]); c.globalAlpha = va; c.font = F(hi);
+          for (const j of l) { const hi = HI(ws[j]); c.globalAlpha = hi ? vaHi : va; c.font = F(hi);
             if (hi) { const col = mixc([222, 217, 206], [255, 214, 150], warmU); c.fillStyle = `rgb(${col})`; c.shadowColor = `rgba(255,190,110,${.55 * warmU})`; c.shadowBlur = vf * .6 * warmU; } else { c.fillStyle = 'rgb(222,217,206)'; c.shadowBlur = 0; }
             c.fillText(ws[j], x, cy + k * lh); c.shadowBlur = 0; x += wid[j] + sp; } });
         c.globalAlpha = va * .5; c.font = F(false).replace(`${vf}px`, `${vf * .78}px`); c.textAlign = 'center'; c.fillStyle = 'rgb(222,217,206)'; c.fillText(VERSE[1], cx, cy + lines.length * lh + lh * .25);
