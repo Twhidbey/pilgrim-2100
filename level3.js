@@ -657,7 +657,7 @@ const L3 = (() => {
       { const [hr, hg, hb, ha] = PD().haze; g = c.createLinearGradient(0, 0, 0, GY - 60); g.addColorStop(0, `rgba(${hr},${hg},${hb},${ha})`); g.addColorStop(.6, `rgba(${hr},${hg},${hb},${ha * .4})`); g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`); }
       c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, W, GY); c.restore();      // over the slope and every trunk, the gaps' trunks too, never over the view
     }
-    { const gm = c.createLinearGradient(0, GY - 60, 0, GY + 8); gm.addColorStop(0, 'rgba(190,182,178,0)'); gm.addColorStop(.55, 'rgba(190,182,178,.4)'); gm.addColorStop(1, 'rgba(190,182,178,0)'); c.fillStyle = gm; c.fillRect(0, GY - 60, W, 68); }      /* build 412: cool ash mist behind him, not the peach band */
+    if (up) { const gm = c.createLinearGradient(0, GY - 60, 0, GY + 8); gm.addColorStop(0, 'rgba(190,182,178,0)'); gm.addColorStop(.55, 'rgba(190,182,178,.4)'); gm.addColorStop(1, 'rgba(190,182,178,0)'); c.fillStyle = gm; c.fillRect(0, GY - 60, W, 68); }      /* build 412: cool ash mist behind him, not the peach band */
     return cv;
   }
   // ---------- THE RIDE DOWN (build 292; s18: "hold to go, let go to slow ... a smooth line can hide loose ash: a spill ... on the
@@ -928,8 +928,9 @@ const L3 = (() => {
   function drawRoadDown(c) {      // the road down: the same pale band as the others, tilted with the fall of the land
     const RT = x => sy(x + cam) - 6, RB = x => sy(x + cam) + 12, top = [], st = 8;
     for (let x = -st; x <= VW + st; x += st) top.push(x);
-    c.fillStyle = PD().cut; c.beginPath(); for (const x of top) c.lineTo(x, RT(x) - 7);      // the road's cut: burned earth, rust brown, the one warm thing until the far light
-    for (let i = top.length - 1; i >= 0; i--) c.lineTo(top[i], RT(top[i])); c.closePath(); c.fill();
+    if (RIDING()) drawCut(c);      // build 418: the road's cut bank, burned earth, under the slope
+    else { c.fillStyle = PD().cut; c.beginPath(); for (const x of top) c.lineTo(x, RT(x) - 7);      // the road's cut: burned earth, rust brown, the one warm thing until the far light
+    for (let i = top.length - 1; i >= 0; i--) c.lineTo(top[i], RT(top[i])); c.closePath(); c.fill(); }
     const v = bakePlace(place).verge;      // the grass tufts along its far edge, in short pieces that follow its slope
     for (let x = -64; x < VW + 64; x += 32) { const wx = x + cam, sxv = ((wx % 1920) + 1920) % 1920; c.drawImage(v, Math.min(sxv, 1920 - 32), 0, 32, 30, x, RT(x + 16) - 22, 32, 30); }
     let lo = 1e9, hi = -1e9; for (const x of top) { lo = Math.min(lo, RT(x)); hi = Math.max(hi, RB(x)); }
@@ -939,48 +940,45 @@ const L3 = (() => {
     g = c.createLinearGradient(0, hi - 18, 0, VH); g.addColorStop(0, PD().below); g.addColorStop(1, '#1d161b'); c.fillStyle = g;
     c.beginPath(); for (const x of top) c.lineTo(x, RB(x)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
   }
-  // BELOW THE ROAD (build 409, owner: "the part below ... it's not clear what that is"; "We need to make that stuff below slope down. And we
-  // could put some stumps down there ... Or, just kind of a burned out land below that"): the hillside falls away from the road's lower
-  // edge toward the river: a steep bank of ash and burned soil, burned stumps standing on it, and below it the land dropping into the
-  // haze, the tops of burned trunks rising out of it, paler and hazier the further down they are (and slower, being further off).
-  // belowY(x): the road's lower edge at world x on the screen; bankY(x): the foot of the steep bank under it (for the lahar's spill).
-  const belowY = x => sy(x) + 12, bankY = x => belowY(x) + 44 + 26 * nD(x * .006 + 3) + 8 * nF(x * .04);
-  const BH = [150, 138, 136];      // the haze down in the valley
-  const stumpCache = {};
-  function trunkBit(k, kind, w, tone) {      // a trunk's top (kind 'top') or its foot cut off ragged (kind 'stump'), toned toward the haze; made once each
-    const key = k + kind + w + '|' + tone; if (stumpCache[key]) return stumpCache[key]; const T = pics().trunks; if (!T.complete || !T.naturalWidth) return null;
-    const [bx, by, bw, bh, , body] = TRUNKS[k], sc = w / body, dw = Math.ceil(bw * sc), part = kind === 'top' ? .55 : .1, src = bh * part, dh = Math.ceil(src * sc);
-    const o = document.createElement('canvas'); o.width = dw * 2; o.height = dh * 2; const q = o.getContext('2d'); q.scale(2, 2);
-    q.drawImage(T, bx, kind === 'top' ? by : by + bh - src, bw, src, 0, 0, dw, dh);
-    q.globalCompositeOperation = 'source-atop'; const dk = kind === 'top' ? .25 + .6 * tone : .35;
-    q.fillStyle = `rgba(${Math.round(40 + (BH[0] - 40) * tone)},${Math.round(32 + (BH[1] - 32) * tone)},${Math.round(32 + (BH[2] - 32) * tone)},${dk})`; q.fillRect(0, 0, dw, dh);
-    if (kind === 'stump') { q.globalCompositeOperation = 'destination-out'; const r = rngOuter(k * 31 + w); q.beginPath(); q.moveTo(-1, -1); q.lineTo(dw + 1, -1);      // broken off: a ragged top
-      for (let x = dw + 1; x >= -1; x -= Math.max(2, dw / 6)) q.lineTo(x, dh * (.12 + r() * .3)); q.closePath(); q.fill(); }
-    return (stumpCache[key] = { cv: o, w: dw, h: dh });
+  // THE ROADSIDE (build 418, owner: "tree trunks aren't appropriate ... we're kind of in that gap between the trees with Pilgrim, so
+  // we're not going to see trees between us and Pilgrim. We're going to just see dirt ... maybe some ash, maybe some like burnt grass ...
+  // an embankment like on the side of the freeway. And it needs to be burnt ... consistent"; "We want kind of the embankments on both
+  // sides of a highway into the mountains"): below the road a fill embankment of burned earth and ash with burned grass, one even tone,
+  // running to the foot of the picture; above it the cut bank where the road was cut into the hill, the same burned earth, a ragged top
+  // edge under the slope (it replaces the pale band that rose behind him). Each is one tile baked once and laid along the road in 8 px
+  // slices that follow its line. belowY(x): the road's lower edge at world x on the screen; bankY(x): a line part way down the embankment
+  // (the lahar's spill follows these).
+  const belowY = x => sy(x) + 12, bankY = x => belowY(x) + 60 + 14 * nD(x * .006 + 3);
+  const TILE_W = 1024, EMB_H = 340, CUT_H = 60;
+  let EMB = null, CUTB = null;
+  function tuft(q, x, y, k, a) {      // a clump of burned grass: a few short dark blades, leaning
+    const r = rngOuter(Math.round(x * 13 + y * 7)), n = 3 + Math.floor(r() * 5); q.strokeStyle = `rgba(36,29,27,${a})`; q.lineWidth = .9; q.lineCap = 'round';
+    for (let i = 0; i < n; i++) { const bx = x + (r() - .5) * 5 * k, len = (3 + r() * 7) * k, lean = (r() - .45) * .9; q.beginPath(); q.moveTo(bx, y); q.lineTo(bx + lean * len, y - len); q.stroke(); }
   }
+  function blob(q, x, y, rx, ry, col, a) { q.save(); q.translate(x, y); q.scale(1, ry / rx); const g = q.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); q.fillStyle = g; q.fillRect(-rx, -rx, rx * 2, rx * 2); q.restore(); }
+  const wrapped = (f, x, w) => { f(x); if (x < w) f(x + TILE_W); if (x > TILE_W - w) f(x - TILE_W); };      // drawn again across the seam, so the tile repeats with no join
+  function embTile() { if (EMB) return EMB; const o = document.createElement('canvas'); o.width = TILE_W; o.height = EMB_H; const q = o.getContext('2d'), r = rngOuter(1701);
+    let g = q.createLinearGradient(0, 0, 0, EMB_H); g.addColorStop(0, '#62554e'); g.addColorStop(1, '#4b403c'); q.fillStyle = g; q.fillRect(0, 0, TILE_W, EMB_H);
+    for (let i = 0; i < 46; i++) { const x = r() * TILE_W, y = 14 + r() * (EMB_H - 20), rx = 30 + r() * 90; wrapped(xx => blob(q, xx, y, rx, 5 + r() * 12, '172,162,156', .16), x, rx); }      // drifted ash
+    for (let i = 0; i < 34; i++) { const x = r() * TILE_W, y = 10 + r() * (EMB_H - 20), rx = 20 + r() * 70; wrapped(xx => blob(q, xx, y, rx, 4 + r() * 10, '38,31,28', .2), x, rx); }      // charred patches
+    for (let i = 0; i < 150; i++) { const x = r() * TILE_W, y = 10 + Math.pow(r(), 1.4) * (EMB_H - 14), k = .8 + y / EMB_H * 1.2; wrapped(xx => tuft(q, xx, y, k, .55 + r() * .25), x, 10); }      // burned grass, a little bigger nearer us
+    g = q.createLinearGradient(0, 0, 0, 7); g.addColorStop(0, 'rgba(140,130,123,.85)'); g.addColorStop(1, 'rgba(140,130,123,0)'); q.fillStyle = g; q.fillRect(0, 0, TILE_W, 7);      // the gravel shoulder at the road's edge
+    return (EMB = o); }
+  function cutTile() { if (CUTB) return CUTB; const o = document.createElement('canvas'); o.width = TILE_W; o.height = CUT_H; const q = o.getContext('2d'), r = rngOuter(1703);
+    const T = x => CUT_H - 24 - 12 * nD(x * .01 + 31) - 5 * nF(x * .05 + 7) - 4 * Math.sin(x / TILE_W * Math.PI * 2 * 3);      // its ragged top edge (whole waves across the tile, so it repeats)
+    const Tw = x => { const k = x / TILE_W; return T(x) * (1 - k) + T(x - TILE_W) * k; };      // blended so both ends of the tile meet
+    q.beginPath(); q.moveTo(0, CUT_H); for (let x = 0; x <= TILE_W; x += 4) q.lineTo(x, Tw(x)); q.lineTo(TILE_W, CUT_H); q.closePath(); q.save(); q.clip();
+    let g = q.createLinearGradient(0, 14, 0, CUT_H); g.addColorStop(0, '#5a4c46'); g.addColorStop(1, '#695a52'); q.fillStyle = g; q.fillRect(0, 0, TILE_W, CUT_H);
+    for (let i = 0; i < 30; i++) { const x = r() * TILE_W, y = 24 + r() * 30, rx = 24 + r() * 60; wrapped(xx => blob(q, xx, y, rx, 2 + r() * 3, r() < .5 ? '160,148,140' : '40,32,29', .18), x, rx); }      // strata of ash and char along the cut
+    q.restore(); q.strokeStyle = 'rgba(38,30,28,.45)'; q.lineWidth = 2; q.beginPath(); for (let x = 0; x <= TILE_W; x += 4) q.lineTo(x, Tw(x) + 1); q.stroke();      // the shadowed lip where the slope overhangs it
+    for (let i = 0; i < 70; i++) { const x = r() * TILE_W; wrapped(xx => tuft(q, xx, Tw(xx) + 2, .9, .6), x, 8); }      // burned grass along its top
+    return (CUTB = o); }
+  function laySlices(c, tile, h, yAt) {      // the tile laid along the road in 8 px slices that follow its line
+    const w0 = Math.floor((cam - 8) / 8) * 8; for (let wx = w0; wx < cam + VW + 8; wx += 8) { const sx = ((wx % TILE_W) + TILE_W) % TILE_W; c.drawImage(tile, sx, 0, 8, h, wx - cam, yAt(wx), 8.5, h); } }
+  function drawCut(c) { laySlices(c, cutTile(), CUT_H, wx => sy(wx) - 6 - CUT_H + 1); }
   function drawBelow(c) {
-    const st = 8, xs = []; for (let x = -st; x <= VW + st; x += st) xs.push(x);
-    let g = c.createLinearGradient(0, GY - 40, 0, VH);      // the land falling away: darker just under the bank, paler into the haze below
-    g.addColorStop(0, '#5a4c47'); g.addColorStop(.3, `rgb(${BH[0] - 36},${BH[1] - 38},${BH[2] - 38})`); g.addColorStop(1, '#2c2422'); c.fillStyle = g;      // build 410 (owner: "The land closer should look darker"): the nearest ground, at the foot of the picture, darkest
-    c.beginPath(); for (const x of xs) c.lineTo(x, belowY(x + cam)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
-    for (const [p, step, tone, seed] of [[.55, 90, .78, 7], [.72, 70, .55, 11], [.86, 60, .32, 17]]) {      // tops of burned trunks rising from below, far to near
-      const u = cam * p; for (let i = Math.floor((u - 60) / step); i <= Math.floor((u + VW + 60) / step); i++) {
-        const h = hsh(i * 3.1 + seed); if (h < .35) continue; const sx = i * step + hsh(i + seed) * step * .8 - u, wx = sx + cam;
-        const w = Math.round((6 + 10 * (1 - tone)) * (.7 + .6 * hsh(i * 7 + seed))), b = trunkBit(Math.floor(hsh(i + seed * 3) * TRUNKS.length), 'top', w, tone); if (!b) continue;
-        const ty = belowY(wx) + 40 + (1 - tone) * 80 + hsh(i * 5 + seed) * 40;      // the far, pale ones just under the bank; the near, dark ones lower down
-        c.drawImage(b.cv, sx - b.w / 2, ty, b.w, b.h); } }
-    for (const [d0, d1, al] of [[0, 20, .3], [20, 45, .16], [45, 75, .06]]) { c.fillStyle = `rgba(${BH},${al})`;      // a little haze just under the bank's foot, where the land is furthest off, clearing toward us
-      c.beginPath(); for (const x of xs) c.lineTo(x, bankY(x + cam) + d0); for (let j = xs.length - 1; j >= 0; j--) c.lineTo(xs[j], bankY(xs[j] + cam) + d1); c.closePath(); c.fill(); }
-    g = c.createLinearGradient(0, GY, 0, GY + 90); g.addColorStop(0, '#3e322e'); g.addColorStop(.6, '#5a4b45'); g.addColorStop(1, '#6e605a'); c.fillStyle = g;      // the steep bank of ash and burned soil
-    c.beginPath(); for (const x of xs) c.lineTo(x, belowY(x + cam) - 1); for (let j = xs.length - 1; j >= 0; j--) c.lineTo(xs[j], bankY(xs[j] + cam)); c.closePath(); c.fill();
-    for (const [d0, d1, al] of [[0, 7, .55], [7, 14, .32], [14, 22, .14]]) { c.fillStyle = `rgba(104,90,84,${al})`;      // its foot fades into the land below, in bands that follow it
-      c.beginPath(); for (const x of xs) c.lineTo(x, bankY(x + cam) + d0); for (let j = xs.length - 1; j >= 0; j--) c.lineTo(xs[j], bankY(xs[j] + cam) + d1); c.closePath(); c.fill(); }
-    for (const [p, step, tone, lo, hi, ws, seed] of [[.8, 85, .5, 30, 90, 9, 3], [1, 120, .15, 0, 0, 16, 5]]) {      // burned stumps: small ones down the slope below the bank, bigger ones on the bank itself
-      const u = cam * p; for (let i = Math.floor((u - 60) / step); i <= Math.floor((u + VW + 60) / step); i++) {
-        if (hsh(i * 2.3 + seed) < .45) continue; const sx = i * step + hsh(i + 23 + seed) * step * .7 - u, wx = sx + cam, w = Math.round(ws * (.7 + .7 * hsh(i * 9 + seed)));
-        const b = trunkBit(Math.floor(hsh(i + 61 + seed) * TRUNKS.length), 'stump', w, tone); if (!b) continue;
-        const fy = hi ? bankY(wx) + lo + hsh(i * 4 + seed) * (hi - lo) : belowY(wx) + 14 + hsh(i * 4 + 2) * (bankY(wx) - belowY(wx) - 14);
-        c.drawImage(b.cv, sx - b.w / 2, fy - b.h + 2, b.w, b.h); } }
+    c.fillStyle = '#4b403c'; c.fillRect(0, Math.min(belowY(cam), belowY(cam + VW)) + EMB_H - 20, VW, VH);      // the embankment's foot, should the road ride high
+    laySlices(c, embTile(), EMB_H, wx => belowY(wx) - 1);
   }
   const liftOf = part => { const y = R.camY + (R.lb || 0), s2 = 900 * (1 - Math.exp(-Math.max(0, y) / 900)); return s2 * (part === 'far' ? .05 : part === 'mid' ? .1 : 0); };      // the far land rises a little as he drops, to a limit (the long ride drops far); carried across the join (R.lb)      // as he drops, the far land rises a little against him
   function rideTouch(sx, sy) {
