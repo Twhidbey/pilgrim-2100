@@ -483,7 +483,8 @@ const L3 = (() => {
   // the hillside's colour key (owner: "now that we are up close on hillside i don't think the light pink works"; two agents' proposals; the owner chose B,
   // "go with B, tint him grey and soften the rust"): pale warm ash, charred trunks, a smoke-grey haze, the rose taken out of the sky too, browner burned
   // soil low down, cooler slate foothills, one soft rust band where the road is cut; the far light's gold the only warm-bright thing
-  const PAL_B = { ground: ['#9a918a', '#7f756f', '#564840'],      /* build 412 (owner: "the light ground underneath the burnt trees looks a little funny"; the art director's brief): darker and cooler, the rust glow above the road gone */ trunk: ['#8f8883', '#514947', '#231e1e'], haze: [189, 179, 170, .55], slate: 'rgba(110,104,100,.5)', sky: .45, cut: 'rgba(111,92,82,.45)', road: ['#9c938c', '#7d746e'], below: '#38312f', bits: [58, 50, 48] };
+  /* build 427 (owner: "everything's kind of brown"; a colour reviewer's middle way, after a blue-grey read as snow): the slope and trunks a neutral ash grey, the near banks char, the road a step dimmer so the far light stays the one warm-bright thing */
+  const PAL_B = { ground: ['#a3a19d', '#8b8986', '#6f6c69'],      /* build 412 (owner: "the light ground underneath the burnt trees looks a little funny"; the art director's brief): darker and cooler, the rust glow above the road gone */ trunk: ['#8e8c8a', '#4a4846', '#1d1b1a'], haze: [176, 178, 180, .6], slate: 'rgba(100,103,108,.5)', sky: .9, cut: 'rgba(111,92,82,.45)', road: ['#8a827c', '#6f6863'], below: '#38312f', bits: [58, 50, 48] };
   const PD = () => PAL_B;
   const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const ramp = (hs, t) => { const k = clamp(t) * (hs.length - 1), i = Math.min(hs.length - 2, Math.floor(k)), f = k - i, a = hexRgb(hs[i]), b = hexRgb(hs[i + 1]); return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',')})`; };
@@ -959,7 +960,7 @@ const L3 = (() => {
   function blob(q, x, y, rx, ry, col, a) { q.save(); q.translate(x, y); q.scale(1, ry / rx); const g = q.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); q.fillStyle = g; q.fillRect(-rx, -rx, rx * 2, rx * 2); q.restore(); }
   const wrapped = (f, x, w) => { f(x); if (x < w) f(x + TILE_W); if (x > TILE_W - w) f(x - TILE_W); };      // drawn again across the seam, so the tile repeats with no join
   function embTile() { if (EMB) return EMB; const o = document.createElement('canvas'); o.width = TILE_W; o.height = EMB_H; const q = o.getContext('2d'), r = rngOuter(1701);
-    let g = q.createLinearGradient(0, 0, 0, EMB_H); g.addColorStop(0, '#62554e'); g.addColorStop(1, '#4b403c'); q.fillStyle = g; q.fillRect(0, 0, TILE_W, EMB_H);
+    let g = q.createLinearGradient(0, 0, 0, EMB_H); g.addColorStop(0, '#4a403b'); g.addColorStop(1, '#241e1c'); q.fillStyle = g; q.fillRect(0, 0, TILE_W, EMB_H);
     for (let i = 0; i < 46; i++) { const x = r() * TILE_W, y = 14 + r() * (EMB_H - 20), rx = 30 + r() * 90; wrapped(xx => blob(q, xx, y, rx, 5 + r() * 12, '172,162,156', .16), x, rx); }      // drifted ash
     for (let i = 0; i < 34; i++) { const x = r() * TILE_W, y = 10 + r() * (EMB_H - 20), rx = 20 + r() * 70; wrapped(xx => blob(q, xx, y, rx, 4 + r() * 10, '38,31,28', .2), x, rx); }      // charred patches
     for (let i = 0; i < 150; i++) { const x = r() * TILE_W, y = 10 + Math.pow(r(), 1.4) * (EMB_H - 14), k = .8 + y / EMB_H * 1.2; wrapped(xx => tuft(q, xx, y, k, .55 + r() * .25), x, 10); }      // burned grass, a little bigger nearer us
@@ -969,19 +970,19 @@ const L3 = (() => {
     const T = x => CUT_H - 24 - 12 * nD(x * .01 + 31) - 5 * nF(x * .05 + 7) - 4 * Math.sin(x / TILE_W * Math.PI * 2 * 3);      // its ragged top edge (whole waves across the tile, so it repeats)
     const Tw = x => { const k = x / TILE_W; return T(x) * (1 - k) + T(x - TILE_W) * k; };      // blended so both ends of the tile meet
     q.beginPath(); q.moveTo(0, CUT_H); for (let x = 0; x <= TILE_W; x += 4) q.lineTo(x, Tw(x)); q.lineTo(TILE_W, CUT_H); q.closePath(); q.save(); q.clip();
-    let g = q.createLinearGradient(0, 14, 0, CUT_H); g.addColorStop(0, '#5a4c46'); g.addColorStop(1, '#695a52'); q.fillStyle = g; q.fillRect(0, 0, TILE_W, CUT_H);
+    let g = q.createLinearGradient(0, 14, 0, CUT_H); g.addColorStop(0, '#4e4440'); g.addColorStop(1, '#3e3532'); q.fillStyle = g; q.fillRect(0, 0, TILE_W, CUT_H);
     for (let i = 0; i < 30; i++) { const x = r() * TILE_W, y = 24 + r() * 30, rx = 24 + r() * 60; wrapped(xx => blob(q, xx, y, rx, 2 + r() * 3, r() < .5 ? '160,148,140' : '40,32,29', .18), x, rx); }      // strata of ash and char along the cut
     q.restore(); q.strokeStyle = 'rgba(38,30,28,.45)'; q.lineWidth = 2; q.beginPath(); for (let x = 0; x <= TILE_W; x += 4) q.lineTo(x, Tw(x) + 1); q.stroke();      // the shadowed lip where the slope overhangs it
     for (let i = 0; i < 70; i++) { const x = r() * TILE_W; wrapped(xx => tuft(q, xx, Tw(xx) + 2, .9, .6), x, 8); }      // burned grass along its top
     return (CUTB = o); }
   function laySlices(c, tile, h, yAt) {      // the tile laid along the road in 8 px slices that follow its line
-    const w0 = Math.floor((cam - 8) / 8) * 8, tw = tile.width; for (let wx = w0; wx < cam + VW + 8; wx += 8) { const sx = ((wx % tw) + tw) % tw; c.drawImage(tile, sx, 0, 8, h, wx - cam, yAt(wx), 8.5, h); } }
+    const w0 = Math.floor((cam - 8) / 8) * 8, tw = tile.width; for (let wx = w0; wx < cam + VW + 8; wx += 8) { const sx = ((wx % tw) + tw) % tw; c.drawImage(tile, sx, 0, 8, h, wx - cam, yAt(wx), tile === BLEND ? 8 : 8.5, h); } }
   let BLEND = null;      // build 422 (owner: "that sort of darker brown should go into the trees too ... blend the trunks, the bottom of the trunks ... a gradient kind of going up from the road into the trees"): the cut bank's burned earth rising softly into the slope over the trunks' feet
-  const blendTile = () => { if (BLEND) return BLEND; const o = document.createElement('canvas'); o.width = 8; o.height = 130; const q = o.getContext('2d'), g = q.createLinearGradient(0, 0, 0, 130);
-    g.addColorStop(0, 'rgba(90,76,70,0)'); g.addColorStop(.55, 'rgba(90,76,70,.32)'); g.addColorStop(1, 'rgba(90,76,70,.75)'); q.fillStyle = g; q.fillRect(0, 0, 8, 130); return (BLEND = o); };
-  function drawCut(c) { const bt = blendTile(); laySlices(c, bt, 130, wx => sy(wx) - 6 - CUT_H + 26 - 130); laySlices(c, cutTile(), CUT_H, wx => sy(wx) - 6 - CUT_H + 1); }
+  const blendTile = () => { if (BLEND) return BLEND; const o = document.createElement('canvas'); o.width = 8; o.height = 175; const q = o.getContext('2d'), g = q.createLinearGradient(0, 0, 0, 175);
+    g.addColorStop(0, 'rgba(84,76,72,0)'); g.addColorStop(.41, 'rgba(84,76,72,.3)'); g.addColorStop(.74, 'rgba(82,72,68,.8)'); g.addColorStop(.8, 'rgba(78,68,64,1)'); q.fillStyle = g; q.fillRect(0, 0, 8, 175); return (BLEND = o); };
+  function drawCut(c) { const bt = blendTile(); laySlices(c, bt, 175, wx => sy(wx) - 6 - CUT_H + 26 - 130); laySlices(c, cutTile(), CUT_H, wx => sy(wx) - 6 - CUT_H + 1); }
   function drawBelow(c) {
-    c.fillStyle = '#4b403c'; c.fillRect(0, Math.min(belowY(cam), belowY(cam + VW)) + EMB_H - 20, VW, VH);      // the embankment's foot, should the road ride high
+    c.fillStyle = '#241e1c'; c.fillRect(0, Math.min(belowY(cam), belowY(cam + VW)) + EMB_H - 20, VW, VH);      // the embankment's foot, should the road ride high
     laySlices(c, embTile(), EMB_H, wx => belowY(wx) - 5);
   }
   const liftOf = part => { const y = R.camY + (R.lb || 0), s2 = 900 * (1 - Math.exp(-Math.max(0, y) / 900)); return s2 * (part === 'far' ? .05 : part === 'mid' ? .1 : 0); };      // the far land rises a little as he drops, to a limit (the long ride drops far); carried across the join (R.lb)      // as he drops, the far land rises a little against him
