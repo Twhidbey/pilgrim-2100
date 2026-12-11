@@ -451,6 +451,7 @@ const L3 = (() => {
   const TRUNKS = [[0, 104, 123, 815, 74.3, 46], [125, 51, 97, 879, 47.5, 40], [224, 0, 105, 919, 52.7, 49], [331, 54, 100, 852, 51.3, 44], [433, 132, 98, 793, 48.2, 44], [533, 428, 94, 488, 48.3, 41], [629, 126, 96, 793, 48.0, 46], [727, 55, 92, 876, 46.2, 41], [821, 37, 95, 876, 48.0, 46], [918, 98, 99, 824, 48.7, 49], [1019, 184, 94, 717, 46.0, 42], [1115, 10, 96, 910, 47.0, 40], [1213, 58, 104, 868, 53.0, 45], [1319, 265, 98, 659, 49.5, 44], [1419, 39, 102, 891, 50.5, 45], [1523, 245, 100, 680, 50.8, 45], [1625, 63, 101, 866, 50.5, 43], [1728, 44, 124, 882, 51.3, 48]];
   let DOWN_TRUNKED = false;      // the hillside was baked with the painted trunks (if the atlas came late, it is baked again once it is in)
   // the ground's own colour at a height on the slope (the slope's fill: ground[0] at the top, [1] at .55, [2] at the road)
+  const SHADOW_UP = .5;      // build 415: how steeply a trunk's shadow climbs the slope on the screen (radians, up and to the left)
   let SHADOW = null;      // build 412: a trunk's shadow drawn once: the cast shadow running left from the foot at (160, 24), and the contact pool round it
   const shadowPic = () => { if (SHADOW) return SHADOW; const o = document.createElement('canvas'); o.width = 184; o.height = 48; const c = o.getContext('2d'), L = 160, w = 20;
     c.translate(L, 24); let g = c.createRadialGradient(0, 0, 0, 0, 0, 24); g.addColorStop(0, 'rgba(46,38,34,.5)'); g.addColorStop(1, 'rgba(46,38,34,0)'); c.fillStyle = g; c.save(); c.scale(1, .19); c.fillRect(-24, -24, 48, 48); c.restore();
@@ -638,7 +639,7 @@ const L3 = (() => {
         // each tree its true height for its distance: the far foothills show between the bare trunks, as through a burned forest
         const snapped = a3 < .2, h = Math.min(snapped ? (50 + a4 * 160) * (1 + p * 2) : (40 + 1150 * p) * (.75 + a4 * .5), ry + 80), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
         if (w >= 1.5) { const L2 = Math.min(h * .25, 140), sp = shadowPic();      // build 412: its shadow (one picture drawn once, stamped to size): a soft contact pool at the foot, and a cast shadow falling LEFT, away from the low light ahead
-          const kx = L2 / 160, ky = w / 20; c.drawImage(sp, x - 160 * kx, ry - 24 * ky, 184 * kx, 48 * ky); }
+          const kx = L2 * 1.25 / 160, ky = w / 20; c.save(); c.translate(x, ry); c.rotate(SHADOW_UP); c.drawImage(sp, -160 * kx, -24 * ky, 184 * kx, 48 * ky); c.restore(); }      /* build 415 (owner: "the shadows should be sort of going almost diagonal, kind of up the hillside"): the slope climbs away from us, so a shadow thrown left by the low light on the right runs up it, diagonally up and left on the screen */
         const TA = pics().trunks;
         if (TA.complete && TA.naturalWidth) { DOWN_TRUNKED = true;      // the painted trunks: their own bark, breaks and stubs; toned flatter and paler the further up the slope
           stampTrunk(c, x, ry, w * 1.15, h, Math.floor(((a1 * 7 + a4 * 13) % 1) * TRUNKS.length), a2 < .5, col, .82 - .72 * t); continue; }
