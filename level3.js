@@ -946,16 +946,16 @@ const L3 = (() => {
   function drawBelow(c) {
     const st = 8, xs = []; for (let x = -st; x <= VW + st; x += st) xs.push(x);
     let g = c.createLinearGradient(0, GY - 40, 0, VH);      // the land falling away: darker just under the bank, paler into the haze below
-    g.addColorStop(0, '#5a4c47'); g.addColorStop(.35, `rgb(${BH[0] - 28},${BH[1] - 30},${BH[2] - 30})`); g.addColorStop(1, `rgb(${BH})`); c.fillStyle = g;
+    g.addColorStop(0, '#5a4c47'); g.addColorStop(.3, `rgb(${BH[0] - 36},${BH[1] - 38},${BH[2] - 38})`); g.addColorStop(1, '#2c2422'); c.fillStyle = g;      // build 410 (owner: "The land closer should look darker"): the nearest ground, at the foot of the picture, darkest
     c.beginPath(); for (const x of xs) c.lineTo(x, belowY(x + cam)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
     for (const [p, step, tone, seed] of [[.55, 90, .78, 7], [.72, 70, .55, 11], [.86, 60, .32, 17]]) {      // tops of burned trunks rising from below, far to near
       const u = cam * p; for (let i = Math.floor((u - 60) / step); i <= Math.floor((u + VW + 60) / step); i++) {
         const h = hsh(i * 3.1 + seed); if (h < .35) continue; const sx = i * step + hsh(i + seed) * step * .8 - u, wx = sx + cam;
         const w = Math.round((6 + 10 * (1 - tone)) * (.7 + .6 * hsh(i * 7 + seed))), b = trunkBit(Math.floor(hsh(i + seed * 3) * TRUNKS.length), 'top', w, tone); if (!b) continue;
-        const ty = belowY(wx) + 18 + tone * 70 + hsh(i * 5 + seed) * 40;      // further off, the top sits lower
+        const ty = belowY(wx) + 40 + (1 - tone) * 80 + hsh(i * 5 + seed) * 40;      // the far, pale ones just under the bank; the near, dark ones lower down
         c.drawImage(b.cv, sx - b.w / 2, ty, b.w, b.h); } }
-    g = c.createLinearGradient(0, GY - 20, 0, VH); g.addColorStop(0, `rgba(${BH},0)`); g.addColorStop(1, `rgba(${BH},.55)`); c.fillStyle = g;      // haze over the far-down land
-    c.beginPath(); for (const x of xs) c.lineTo(x, bankY(x + cam)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
+    for (const [d0, d1, al] of [[0, 20, .3], [20, 45, .16], [45, 75, .06]]) { c.fillStyle = `rgba(${BH},${al})`;      // a little haze just under the bank's foot, where the land is furthest off, clearing toward us
+      c.beginPath(); for (const x of xs) c.lineTo(x, bankY(x + cam) + d0); for (let j = xs.length - 1; j >= 0; j--) c.lineTo(xs[j], bankY(xs[j] + cam) + d1); c.closePath(); c.fill(); }
     g = c.createLinearGradient(0, GY, 0, GY + 90); g.addColorStop(0, '#3e322e'); g.addColorStop(.6, '#5a4b45'); g.addColorStop(1, '#6e605a'); c.fillStyle = g;      // the steep bank of ash and burned soil
     c.beginPath(); for (const x of xs) c.lineTo(x, belowY(x + cam) - 1); for (let j = xs.length - 1; j >= 0; j--) c.lineTo(xs[j], bankY(xs[j] + cam)); c.closePath(); c.fill();
     for (const [d0, d1, al] of [[0, 7, .55], [7, 14, .32], [14, 22, .14]]) { c.fillStyle = `rgba(104,90,84,${al})`;      // its foot fades into the land below, in bands that follow it
