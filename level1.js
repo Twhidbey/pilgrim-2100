@@ -26,9 +26,9 @@ const INTRO_SAVED = [
 ];
 // build 46 (owner: "The newscaster can just be a screen in storefront in background, not [a] script item ... could it be a touchable item?"):
 // the news is a TV in the shop window of his building (room() style 10); a touch on it plays the report (TV_NEWS). The opening is his line only.
-const TV_NEWS = [INTRO_SAVED[1], [RD, 'Troops are still massing near Hillal tonight.'], [RD, 'Officials say there is no cause for alarm.'], [RD, 'The pubs on the hill will stay open late tonight, by order of the mayor.'], [RD, 'The river is over its banks in the valley. The east road is under water.']],
+const TV_NEWS = [INTRO_SAVED[1], [RD, 'Troops are still massing near Hillal tonight.'], [RD, 'Officials say there is no cause for alarm.'], [RD, 'The river is over its banks in the valley. The east road is under water.']],
   TV_UP = [[RD2, 'Fighting has spread to the north. All roads out of the city are closed tonight.'], [RD2, 'Command says the citadel will fall within days.'], [RD2, 'Two drones were brought down over the port wall this evening.'], [RD2, 'Power will be cut again tonight in the lower districts.']];      // build 151 (owner: "tv in window should only have one line (womens), male announcer can be another tv later (maybe in window upstairs)"): the shop window's TV has the woman's report only; the man's is on a TV in an upstairs window further on (TV_RUN_A)
-let tvOn = false;
+let tvOn = false, TVR2 = null;      // build 413 (owner: "when we clicked the second TV, it only had one audio message"; "remove the one about the pub being open"): the upstairs TV answers a touch too, the next of its reports each time (TVR2); the pubs report is out (do not bring back)
 // the report: the two announcers one after the other; anything else said stops it
 // build 346 (owner: "8 new lines for TVs - news about context that cycle thru"): each TV says ONE report at a time, the next on its list each time (a touch on the shop's, a run past the upstairs one), round again at the end; where it is in its list is kept on the device (pp-tv0, pp-tv1)
 function tvNext(news) {
@@ -1660,7 +1660,7 @@ function underpass(cam, part) {
   }
 }
 function drawRow(cam) {
-  const keepTV = TVR;      // build 51: only his own building's set is touched; the one on the run keeps TVR as it was
+  const keepTV = TVR; TVR2 = null;      // build 51: only his own building's set is touched; the one on the run keeps TVR as it was
   const L = LEVELS.home, p = L.par, k = p * HOUSE_K, c = ctx;
   // Between two houses the pale far mist showed as a hard bright slot (owner, build 62: "too high contrast here"): a soft
   // shade now stands in each space, the houses' own tone, strongest at the ground and gone by the eaves.
@@ -1674,6 +1674,7 @@ function drawRow(cam) {
     const wm = warm((x + w / 2) / VW), dark = css(mix(layerCol(.9)[0], layerCol(.9)[1], wm));
     c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
     M.wins.forEach((v, i) => { const wx = v[0] * k - 2, wy = y + v[1] * k - 2, ww = v[2] * k + 4, wh = v[3] * k + 4; if (it.lit[i]) { room(c, wx, wy, ww, wh, lerp(.8, .45, wm), dark, it.x * .37 + i * 5, it.tv === i ? 11 : v[1] > M.h - 200 ? 7 + (it.st + i) % 3 : it.st, i && M.wins[i][1] === M.wins[0][1] ? 1 : 0); if (it.cur && it.cur[i] != null) curtain(c, wx, wy, ww, wh, G.t - it.cur[i], wm); }      /* build 31: a window on the shop floor shows a shop */ else { c.fillStyle = dark; c.fillRect(wx, wy, ww, wh); } });
+    if (it.tv != null && it.tv >= 0 && TVR && TVR !== keepTV) { const r = TVR; TVR2 = { x: it.flip ? x + w - (r.x + r.w) : x + r.x, y: r.y, w: r.w, h: r.h }; TVR = keepTV; }      /* build 413: the upstairs TV's place on the screen, for a touch */
     c.drawImage(B.cool, 0, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, 0, y, w, h); c.globalAlpha = 1; }
     const o = it.open || 0, e = o * o * (3 - 2 * o);
     if (e > 0) {                             // the door stands open: lamplight where the painted door was
