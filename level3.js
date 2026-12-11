@@ -933,10 +933,11 @@ const L3 = (() => {
     for (let i = top.length - 1; i >= 0; i--) c.lineTo(top[i], RT(top[i])); c.closePath(); c.fill(); }
     const v = bakePlace(place).verge;      // the grass tufts along its far edge, in short pieces that follow its slope
     for (let x = -64; x < VW + 64; x += 32) { const wx = x + cam, sxv = ((wx % 1920) + 1920) % 1920; c.drawImage(v, Math.min(sxv, 1920 - 32), 0, 32, 30, x, RT(x + 16) - 22, 32, 30); }
+    if (RIDING()) drawBelow(c);      // build 422: the embankment first, so the road's band lies over its sliced top edge (no steps along the road's edge)
     let lo = 1e9, hi = -1e9; for (const x of top) { lo = Math.min(lo, RT(x)); hi = Math.max(hi, RB(x)); }
     let g = c.createLinearGradient(0, lo, 0, hi); g.addColorStop(0, PD().road[0]); g.addColorStop(1, PD().road[1]); c.fillStyle = g;
     c.beginPath(); for (const x of top) c.lineTo(x, RT(x)); for (let i = top.length - 1; i >= 0; i--) c.lineTo(top[i], RB(top[i])); c.closePath(); c.fill();
-    if (RIDING()) { drawBelow(c); return; }
+    if (RIDING()) return;
     g = c.createLinearGradient(0, hi - 18, 0, VH); g.addColorStop(0, PD().below); g.addColorStop(1, '#1d161b'); c.fillStyle = g;
     c.beginPath(); for (const x of top) c.lineTo(x, RB(x)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
   }
@@ -974,11 +975,14 @@ const L3 = (() => {
     for (let i = 0; i < 70; i++) { const x = r() * TILE_W; wrapped(xx => tuft(q, xx, Tw(xx) + 2, .9, .6), x, 8); }      // burned grass along its top
     return (CUTB = o); }
   function laySlices(c, tile, h, yAt) {      // the tile laid along the road in 8 px slices that follow its line
-    const w0 = Math.floor((cam - 8) / 8) * 8; for (let wx = w0; wx < cam + VW + 8; wx += 8) { const sx = ((wx % TILE_W) + TILE_W) % TILE_W; c.drawImage(tile, sx, 0, 8, h, wx - cam, yAt(wx), 8.5, h); } }
-  function drawCut(c) { laySlices(c, cutTile(), CUT_H, wx => sy(wx) - 6 - CUT_H + 1); }
+    const w0 = Math.floor((cam - 8) / 8) * 8, tw = tile.width; for (let wx = w0; wx < cam + VW + 8; wx += 8) { const sx = ((wx % tw) + tw) % tw; c.drawImage(tile, sx, 0, 8, h, wx - cam, yAt(wx), 8.5, h); } }
+  let BLEND = null;      // build 422 (owner: "that sort of darker brown should go into the trees too ... blend the trunks, the bottom of the trunks ... a gradient kind of going up from the road into the trees"): the cut bank's burned earth rising softly into the slope over the trunks' feet
+  const blendTile = () => { if (BLEND) return BLEND; const o = document.createElement('canvas'); o.width = 8; o.height = 130; const q = o.getContext('2d'), g = q.createLinearGradient(0, 0, 0, 130);
+    g.addColorStop(0, 'rgba(90,76,70,0)'); g.addColorStop(.55, 'rgba(90,76,70,.32)'); g.addColorStop(1, 'rgba(90,76,70,.75)'); q.fillStyle = g; q.fillRect(0, 0, 8, 130); return (BLEND = o); };
+  function drawCut(c) { const bt = blendTile(); laySlices(c, bt, 130, wx => sy(wx) - 6 - CUT_H + 26 - 130); laySlices(c, cutTile(), CUT_H, wx => sy(wx) - 6 - CUT_H + 1); }
   function drawBelow(c) {
     c.fillStyle = '#4b403c'; c.fillRect(0, Math.min(belowY(cam), belowY(cam + VW)) + EMB_H - 20, VW, VH);      // the embankment's foot, should the road ride high
-    laySlices(c, embTile(), EMB_H, wx => belowY(wx) - 1);
+    laySlices(c, embTile(), EMB_H, wx => belowY(wx) - 5);
   }
   const liftOf = part => { const y = R.camY + (R.lb || 0), s2 = 900 * (1 - Math.exp(-Math.max(0, y) / 900)); return s2 * (part === 'far' ? .05 : part === 'mid' ? .1 : 0); };      // the far land rises a little as he drops, to a limit (the long ride drops far); carried across the join (R.lb)      // as he drops, the far land rises a little against him
   function rideTouch(sx, sy) {

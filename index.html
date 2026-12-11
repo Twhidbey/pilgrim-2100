@@ -156,10 +156,9 @@ body.slough #dlg{background:linear-gradient(rgba(14,14,20,0),rgba(14,14,20,.78) 
 #dlg .who{font-style:italic;color:#e8c27c}
 #dlg .who:not(:empty)::after{content:': '}
 #dlg .txt{font-size:clamp(12px,1.85vw,19px);line-height:1.3;animation:rise .5s ease both}
-#dlg.hint .txt{font-style:italic;color:rgba(248,242,228,.97);font-size:clamp(17px,2.7vw,28px);text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.55)}
+#dlg.hint .txt{font-style:italic;color:rgba(244,236,220,.85)}      /* build 422 (owner: "I prefer the instructions to be off the screen", chose "Back as they were"): build 416's big centred side messages undone */
 /* build 416 (owner: "On the iPhone, that message is pretty small ... put that message in a slightly more prominent place"): a side message is
    centred and half again as big, a soft dark under it so it reads over any scene; on an upright phone, centred under the picture, bigger still */
-#dlg.hint{justify-content:center;text-align:center;padding:0 8%;top:76%;background:radial-gradient(ellipse 60% 70% at 50% 55%,rgba(10,10,16,.55),rgba(10,10,16,0))!important}
 #dlg .more{position:absolute;right:1.2%;bottom:6%;font-size:clamp(11px,1.6vw,15px);color:rgba(244,236,220,.7)}
 #dlg.cap .more{display:none}
 #dlg.wait .more{visibility:hidden}
@@ -202,8 +201,6 @@ body.portrait canvas{border-radius:6px}
 body.portrait #dlg,body.portrait #choice{top:calc(100% + 18px);bottom:auto;height:calc(var(--below,200px) - 130px);min-height:70px;background:none!important;padding:0 6%}
 body.portrait #dlg.on{align-items:flex-start}
 body.portrait #dlg .more{bottom:0;right:6%}
-body.portrait #dlg.hint{top:calc(100% + 18px);background:none!important;padding:0 7%}
-body.portrait #dlg.hint .txt{font-size:clamp(19px,5.4vw,26px)}
 body.portrait #choice.on{flex-direction:column;justify-content:flex-start;gap:14px}
 body.portrait #choice button{font-size:17px;background:rgba(40,40,50,.5)}
 body.portrait #stage:has(#choice.on) #dlg{visibility:hidden}
@@ -283,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 421 · Dec 11 2026</div>
+  <div id="build">build 422 · Dec 11 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3513,7 +3510,7 @@ function wakeEyes(then) {
   // build 21: his eyes are a real video (assets/eyes-open.mp4, 7.5 s: asleep in bed to 2 s, waking 2.5 to 4.5 s, a blink near 6 s, awake); D.inn..D.hold span it
   // build 51 (owner: "open eyes a little quicker but then stare a little longer"): the clip (sources/eyes/eyes-cut-b51.txt) is 2 s asleep, the eyes
   // opening in 1 s (that part 1.5 times its own speed), then the stare, its last 2.4 s played back and forth; the stare now holds about 5 s
-  const WAKE_PAUSE = 2000;      /* build 420 (owner: "a 2 or 3 beat pause before he starts his next line ... a couple more seconds of looking at the face"): two beats more between "...Again. The same dream." and "I've wasted enough time."; the face held that much longer, the dissolve after it as before */
+  const WAKE_PAUSE = 2000;      /* build 422 (owner: "a 2 or 3 beat pause before he starts his next line ... a couple more seconds of looking at the face"): two beats more between "...Again. The same dream." and "I've wasted enough time."; the face held that much longer, the dissolve after it as before */
   const EYE0 = 1, D = { black: -350, inn: 900, shut: 800,      /* build 193: black was 400, inn (his face coming up) 1200 */ open: 1000, hold: 4350 - EYE0 * 1000 + WAKE_PAUSE      /* build 391 (owner: "the second to last line as he says it can start the transition from face to opening walk"): the face begins to dissolve into the street half a second into "I've wasted enough time. What should I do?" (out 2600, was 2000), and the street's first line waits for it to end (W2END) */      /* build 377 (owner: "keep both lines on face", the face a little shorter): the second line follows the first at once and the face sinks as its last word ends */, out: 2600 };      /* build 367 (owner: "a slightly longer view of face"): hold 9600 (was 4200): his face stays until both lines are said and a breath after; the clip's stare runs on to 13.4 s (sources/eyes/cut-fable.py) */      /* build 340: hold 4200 (was 5100): the new clip is 8 s, so the dissolve ends on its last frame; his stare rests about 1.25 s after the blink */      /* build 158 (owner: "a slight pause before fade to opening scene"); build 159: hold 5100 with the shorter clip: his stare rests about 1.5 s after the blink before the dissolve */      // build 116: out 2000, a dissolve into the street      // build 61: the push into the window (build 57) is gone: out 1500 again
   // build 57: where the window's reflection sits in each iris (the existing catchlight, up and left of the pupil; in the 960 x 540 clip the
   // pupils hold at (247, 383) and (675, 383) once open), its size, and how far the push goes in (the window then fills the picture)
@@ -4046,7 +4043,7 @@ function loadLate() {
 <script src="editor.js?v=666"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
-<script src="level3.js?v=39"></script>
+<script src="level3.js?v=40"></script>
 <script src="arrange.js?v=1"></script>
 </body>
 </html>
