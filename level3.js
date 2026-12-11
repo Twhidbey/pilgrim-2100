@@ -734,7 +734,7 @@ const L3 = (() => {
   }
   function enterRide() {
     loadBikes(); setPlace('d2', RIDE_FROM); R.lb = 0; ph = 'ride'; G.state = 'wait'; rocksReset(); Object.assign(RK, { lives: 2, lost: null, mile: { place: 'd2', x: RIDE_FROM } });
-    Object.assign(R, { camY: gAt(RIDE_FROM), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 300, tick: 0 });
+    Object.assign(R, { camY: gAt(RIDE_FROM), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 300, tick: 0, flareT: 999, flareN: 0, flareBoom: 0 });
     ash.k = .55; heavyK = 1; FIG_TINT = hex(RIDE_TINT);
     clipTo('mount', 0, SIT, () => { pumpOff(); play(); hint('l3', 'Hold to ride. Let go to slow down.'); }, .3);
   }
@@ -863,7 +863,8 @@ const L3 = (() => {
     else { if (f < 36) R.rf = f + .2; else { R.dir = f >= 59 ? -1 : f <= 36.1 ? 1 : R.dir || 1; R.rf = clamp(f + .2 * R.dir, 36, 59); } }
     // the stones tick under the tyres; now and then the mountain breathes behind him
     if (onStones && R.v > .5 && R.tick % Math.max(4, Math.round(14 - R.v * 2)) === 0) hiss(1800 + Math.random() * 1400, 1.2, .012 + R.v * .003, .07);
-    if (--R.boomT <= 0) { R.boomT = 520 + Math.random() * 300; boom(.45); }
+    if (--R.boomT <= 0) { R.boomT = 520 + Math.random() * 300; if (++R.flareN % 3 === 0) { R.flareT = 0; R.flareBoom = 40; } else boom(.45); }      /* build 428: every third breath of the mountain is an eruption: its red light first, its boom two thirds of a second later */
+    R.flareT++; if (R.flareBoom && --R.flareBoom === 0) boom(.9);
     R.idle = want ? 0 : (R.idle || 0) + 1;
     if (R.mode === 'ride' && !want && R.v < 3.5 && near > 30) { fadeFrom(); R.mode = 'brake'; clipTo('race', R_SLOW, R_DOWN, () => { R.clip = null; R.mode = 'stop'; R.v = 0; }, .3); R.clip.go = 'stop'; }      // slowing, he sits up and puts a boot down
     if (near <= 30 && R.v < .5 && R.mode === 'ride') { R.v = 0; R.mode = 'brake'; G.state = 'wait'; fadeFrom(); clipTo('mount', SIT, 24, () => { fadeFrom(); R.clip = null; R.mode = 'push'; R.pf = 0; play(); hint('l3', 'The last rise. Hold to walk the bicycle up.'); }); }
@@ -926,8 +927,14 @@ const L3 = (() => {
       for (let x = F.x + F.len; x >= F.x; x -= 6) c.lineTo(x - cam, sy(x) - 3 + smoothY(F, x) * .9 + 3); c.closePath(); c.fill();
       const ax = F.x + F.ash - cam, ay = sy(F.x + F.ash); const g = c.createRadialGradient(ax, ay - 15, 0, ax, ay - 15, 40); g.addColorStop(0, 'rgba(200,184,180,.35)'); g.addColorStop(1, 'rgba(200,184,180,0)'); c.fillStyle = g; c.fillRect(ax - 40, ay - 30, 80, 30); });      // the loose ash: a softer, paler patch, if you look
   }
+  const flareK = t => t < 9 ? t / 9 : Math.exp(-(t - 9) / 55) + .35 * Math.exp(-(((t - 70) / 12) ** 2));      // build 428: up in .15 s, dying over about 2.5 s, one faint after-pulse
+  function drawFlare(c, RT) {      // build 428 (owner: "Red flare looks nice"; a colour reviewer: no steady glint, a second warm light against the far light; an event only): the eruption behind him, off the left, lights the slope and trunks ember red for a moment; the banks and he stay out of it
+    const k = R.flareT < 240 ? flareK(R.flareT) : 0; if (k < .01) return;
+    c.save(); c.beginPath(); c.moveTo(-8, -8); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, RT(x) + 30); c.lineTo(VW + 8, -8); c.closePath(); c.clip(); c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(-VW * .1, VH * .45, 0, -VW * .1, VH * .45, VW * .85); g.addColorStop(0, `rgba(170,58,24,${.34 * k})`); g.addColorStop(.45, `rgba(170,58,24,${.12 * k})`); g.addColorStop(1, 'rgba(170,58,24,0)'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); c.restore(); }
   function drawRoadDown(c) {      // the road down: the same pale band as the others, tilted with the fall of the land
     const RT = x => sy(x + cam) - 6, RB = x => sy(x + cam) + 12, top = [], st = 8;
+    if (RIDING()) drawFlare(c, RT);
     for (let x = -st; x <= VW + st; x += st) top.push(x);
     if (RIDING()) drawCut(c);      // build 418: the road's cut bank, burned earth, under the slope
     else { c.fillStyle = PD().cut; c.beginPath(); for (const x of top) c.lineTo(x, RT(x) - 7);      // the road's cut: burned earth, rust brown, the one warm thing until the far light
