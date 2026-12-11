@@ -1856,11 +1856,11 @@ function doorInside(w, h) {
   const col = (a, b, t, al = 1) => css(mix(a, b, t), al), poly = (pts, f) => { c.fillStyle = f; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); };
   // the vanishing point is near the floor (owner: "vanishing point has to be ground level so we don't see much floor"): the far wall is
   // drawn about it, so the floor is a thin strip and the ceiling runs back over the hall
-  const vx = W * .52, vy = H * .92, f = .84, bx0 = vx - vx * f, bx1 = vx + (W - vx) * f, by0 = vy - vy * f, by1 = vy + (H - vy) * f, deep = [24, 20, 18];      // the far wall; deep = the dark of the corners
+  const vx = W * .52, vy = H * .86, f = .88,      /* build 424 (owner: "the angle of the ceiling feels a little steep too"): the vanishing point a little higher (.86, was .92) and the far wall nearer (.88, was .84), so the ceiling slopes more gently */ bx0 = vx - vx * f, bx1 = vx + (W - vx) * f, by0 = vy - vy * f, by1 = vy + (H - vy) * f, deep = [24, 20, 18];      // the far wall; deep = the dark of the corners
   poly([[0, 0], [W, 0], [bx1, by0], [bx0, by0]], col(deep, Wn, .35));                                        // the ceiling, dark
   let g = c.createLinearGradient(0, 0, bx0, 0); g.addColorStop(0, col(Wn, L, .35)); g.addColorStop(1, col(Wn, L, .75));
   poly([[0, 0], [bx0, by0], [bx0, by1], [0, H]], g);                                                          // the left wall, lit along its length
-  g = c.createLinearGradient(W, 0, bx1, 0); g.addColorStop(0, col(deep, Wn, .25)); g.addColorStop(1, col(deep, Wn, .55));
+  g = c.createLinearGradient(W, 0, bx1, 0); g.addColorStop(0, col(deep, Wn, .42)); g.addColorStop(1, col(deep, Wn, .68));      /* build 424: the right wall's shadow lighter (was .25 to .55) */
   poly([[W, 0], [bx1, by0], [bx1, by1], [W, H]], g);                                                          // the right wall, in shadow
   g = c.createRadialGradient(W * .5, by0 + (by1 - by0) * .18, 0, W * .5, by0 + (by1 - by0) * .3, (bx1 - bx0) * .85); g.addColorStop(0, css(L)); g.addColorStop(.5, col(Wn, L, .45)); g.addColorStop(1, col(Wn, deep, .45));
   c.fillStyle = g; c.fillRect(bx0, by0, bx1 - bx0, by1 - by0);                                                // the far wall, the lamp's pool on it
@@ -1870,7 +1870,7 @@ function doorInside(w, h) {
   g = c.createRadialGradient(W * .5, by1 + (H - by1) * .25, 0, W * .5, by1 + (H - by1) * .25, W * .55); g.addColorStop(0, css(L, .5)); g.addColorStop(1, css(L, 0)); c.fillStyle = g; c.fillRect(0, by1, W, H - by1);      // light on the boards under the lamp
   c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = S * .45; for (let i = 1; i < 7; i++) { const u = i / 7; c.beginPath(); c.moveTo(bx0 + (bx1 - bx0) * u, by1); c.lineTo(W * u, H); c.stroke(); }      // the boards, running back
   c.restore();
-  c.strokeStyle = css(deep, .5); c.lineWidth = S * .6; for (const [a, b] of [[[0, 0], [bx0, by0]], [[W, 0], [bx1, by0]], [[bx0, by1], [0, H]], [[bx1, by1], [W, H]]]) { c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }      // the corners
+  c.strokeStyle = css(deep, .32); c.lineWidth = S * .6; for (const [a, b] of [[[0, 0], [bx0, by0]], [[W, 0], [bx1, by0]], [[bx0, by1], [0, H]], [[bx1, by1], [W, H]]]) { c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }      // the corners
   c.fillStyle = css(deep, .55); c.fillRect(bx0, by1 - S * 1.2, bx1 - bx0, S * 1.2);                           // a skirting's shadow along the far wall
   // the lamp: a small shade hung on a cord, its underside bright
   const lx = W * .5, ly = by0 + (by1 - by0) * .1; c.fillStyle = css(deep, .8); c.fillRect(lx - S * .3, 0, S * .6, ly - S * 2); poly([[lx - S * 3.2, ly], [lx + S * 3.2, ly], [lx + S * 1.6, ly - S * 2.4], [lx - S * 1.6, ly - S * 2.4]], css(deep, .85));
@@ -1879,11 +1879,11 @@ function doorInside(w, h) {
   const dl0 = W * .86, dl1 = bx1 + (W - bx1) * .15, t0 = H * .02, t1 = by0 + (H * .02 - by0) * .15;
   poly([[W, t0], [dl1, t1 + (by0 - t1) * .5], [dl1, by1 + (H - by1) * .2], [W, H * .985]], css(deep, .92)); c.fillStyle = col(Wn, L, .5); c.fillRect(dl1 - S * .4, t1 + (by0 - t1) * .5, S * .9, by1 + (H - by1) * .2 - t1 - (by0 - t1) * .5);
   // the grain: plaster mottle and fine speckle over all, a little more in the dark
-  for (let i = 0; i < W * H / 6; i++) { const x = R() * W, y = R() * H, dk = R() < .55; c.fillStyle = dk ? `rgba(30,20,10,${.025 + R() * .04})` : `rgba(255,240,215,${.015 + R() * .03})`; c.fillRect(x, y, 1 + R() * 1.5, 1 + R()); }      // fine, faint grain
-  for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * by1, r = S * (3 + R() * 7), gg = c.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, `rgba(60,40,20,${.04 + R() * .05})`); gg.addColorStop(1, 'rgba(60,40,20,0)'); c.fillStyle = gg; c.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < W * H / 14; i++) {      /* build 424 (owner: "a little less textured, maybe a little less shadow"): the grain and mottle less than half as strong */ const x = R() * W, y = R() * H, dk = R() < .55; c.fillStyle = dk ? `rgba(30,20,10,${.012 + R() * .02})` : `rgba(255,240,215,${.008 + R() * .015})`; c.fillRect(x, y, 1 + R() * 1.5, 1 + R()); }      // fine, faint grain
+  for (let i = 0; i < 40; i++) { const x = R() * W, y = R() * by1, r = S * (3 + R() * 7), gg = c.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, `rgba(60,40,20,${.015 + R() * .02})`); gg.addColorStop(1, 'rgba(60,40,20,0)'); c.fillStyle = gg; c.fillRect(x - r, y - r, r * 2, r * 2); }
   // the frame's head and jambs throw a soft shadow in (the lamp is inside, a little back, so the shadow lies along the top and both sides)
-  g = c.createLinearGradient(0, 0, 0, H * .14); g.addColorStop(0, 'rgba(10,8,6,.75)'); g.addColorStop(1, 'rgba(10,8,6,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H * .14);
-  for (const [x0, x1] of [[0, W * .1], [W, W * .9]]) { g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(10,8,6,.6)'); g.addColorStop(1, 'rgba(10,8,6,0)'); c.fillStyle = g; c.fillRect(Math.min(x0, x1), 0, W * .1, H); }
+  g = c.createLinearGradient(0, 0, 0, H * .14); g.addColorStop(0, 'rgba(10,8,6,.45)'); g.addColorStop(1, 'rgba(10,8,6,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H * .14);      /* build 424: the frame's shadows softer (were .75 and .6) */
+  for (const [x0, x1] of [[0, W * .1], [W, W * .9]]) { g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(10,8,6,.35)'); g.addColorStop(1, 'rgba(10,8,6,0)'); c.fillStyle = g; c.fillRect(Math.min(x0, x1), 0, W * .1, H); }
   return DOORIN[key] = m;
 }
 // the light from the open door laid on the step and the pavement in front: a soft fan, widening and fading as it comes out
