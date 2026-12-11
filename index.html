@@ -156,7 +156,10 @@ body.slough #dlg{background:linear-gradient(rgba(14,14,20,0),rgba(14,14,20,.78) 
 #dlg .who{font-style:italic;color:#e8c27c}
 #dlg .who:not(:empty)::after{content:': '}
 #dlg .txt{font-size:clamp(12px,1.85vw,19px);line-height:1.3;animation:rise .5s ease both}
-#dlg.hint .txt{font-style:italic;color:rgba(244,236,220,.85)}
+#dlg.hint .txt{font-style:italic;color:rgba(248,242,228,.97);font-size:clamp(17px,2.7vw,28px);text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.55)}
+/* build 416 (owner: "On the iPhone, that message is pretty small ... put that message in a slightly more prominent place"): a side message is
+   centred and half again as big, a soft dark under it so it reads over any scene; on an upright phone, centred under the picture, bigger still */
+#dlg.hint{justify-content:center;text-align:center;padding:0 8%;top:76%;background:radial-gradient(ellipse 60% 70% at 50% 55%,rgba(10,10,16,.55),rgba(10,10,16,0))!important}
 #dlg .more{position:absolute;right:1.2%;bottom:6%;font-size:clamp(11px,1.6vw,15px);color:rgba(244,236,220,.7)}
 #dlg.cap .more{display:none}
 #dlg.wait .more{visibility:hidden}
@@ -199,6 +202,8 @@ body.portrait canvas{border-radius:6px}
 body.portrait #dlg,body.portrait #choice{top:calc(100% + 18px);bottom:auto;height:calc(var(--below,200px) - 130px);min-height:70px;background:none!important;padding:0 6%}
 body.portrait #dlg.on{align-items:flex-start}
 body.portrait #dlg .more{bottom:0;right:6%}
+body.portrait #dlg.hint{top:calc(100% + 18px);background:none!important;padding:0 7%}
+body.portrait #dlg.hint .txt{font-size:clamp(19px,5.4vw,26px)}
 body.portrait #choice.on{flex-direction:column;justify-content:flex-start;gap:14px}
 body.portrait #choice button{font-size:17px;background:rgba(40,40,50,.5)}
 body.portrait #stage:has(#choice.on) #dlg{visibility:hidden}
@@ -278,7 +283,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 415 · Dec 11 2026</div>
+  <div id="build">build 416 · Dec 11 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4030,7 +4035,7 @@ function loadLate() {
 })();
 </script>
 <script src="level1.js?v=53"></script>
-<script src="slough.js?v=120"></script>
+<script src="slough.js?v=121"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
