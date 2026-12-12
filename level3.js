@@ -611,9 +611,9 @@ const L3 = (() => {
           for (let x = 0; x <= W; x += 12) c.lineTo(x, Y(x) + hh * f0 * (.6 + .4 * nE(x * .01 + sd))); for (let x = W; x >= 0; x -= 12) c.lineTo(x, Y(x) + hh * f1 * (.6 + .4 * nE(x * .01 + sd))); c.closePath(); c.fill(); }
         c.restore(); const cr = rngL(955); c.fillStyle = ramp(PD().ground, .05);      // the crest broken by a sparse comb of far snags
         for (let x = 0; x < W; x += 3 + cr() * 9) { const ty = T(x); if (ty < 2) continue; c.fillRect(x, ty - 6 - cr() * 14, .8 + cr() * 1.2, 22); } }
-      const r = rngL(951), trunks = [], LOW = GY - 72;      /* build 429 (owner: "Even steeper and trees get much denser going up but not much thinner"; "Like a real forest"; "think more uniformly at top"): on the ride the slope is steep, so the trunks shrink little up it (t from .65), stand closer together higher up, thinning evenly near the top, and the ridge sits above the picture (crest -140) */      // trunks stand from high up the slope down to just above the road
+      const r = rngL(951), trunks = [], LOW = GY - (up ? 72 : 112);      /* build 429 (owner: "Even steeper and trees get much denser going up but not much thinner"; "Like a real forest"; "think more uniformly at top"): on the ride the slope is steep, so the trunks shrink little up it (t from .65), stand closer together higher up, thinning evenly near the top, and the ridge sits above the picture (crest -140) */      // trunks stand from high up the slope down to just above the road
       for (let i = 0; i < (up ? 1100 : 1900) * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10), ry = y0 + Math.pow(r(), up ? .8 : 1.4) * (LOW - y0);
-        const t = clamp(ry / LOW); if (up ? r() > 1.15 - t * t * 1.05 : r() > .62 - .42 * t) continue;      // fewer the nearer, as their size grows (perspective)
+        const t = clamp(ry / LOW); if (up ? r() > 1.15 - t * t * 1.05 : r() > .62 - .2 * t) continue;      // fewer the nearer, as their size grows (perspective)
         if (top > 0 && r() < .2 * clamp(top / (H * .4))) continue;      // thin in the gaps, so the foothills show between the trunks
         trunks.push([x, ry, r(), r(), r(), r()]); }
       // fallen trunks lying across the slope, at a slant, each at its own depth; one that a nearer standing trunk would cross is left out (no crosses)
@@ -758,7 +758,8 @@ const L3 = (() => {
       const im = bo[part], hd = bo.head && bo.head[part], hw = hd ? hd.width : 0, W = im.width; let U = Math.round(u * K);
       for (let x = 0; x < span; ) { let src, sx, n; if (hd && U + x < hw) { src = hd; sx = U + x; n = Math.min(span - x, hw - sx); } else { const v = WRAP[op] ? ((U + x - hw) % W + W) % W : Math.min(W - 1, U + x - hw); src = im; sx = v; n = Math.min(span - x, W - sx); } if (n <= 0) break; sq.drawImage(src, sx, 0, n, H, x, 0, n, H); x += n; }
       const g = sq.createLinearGradient(vw, 0, span, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); sq.globalCompositeOperation = 'destination-in'; sq.fillStyle = g; sq.fillRect(0, 0, span, H);      /* one fill over the whole strip: destination-in clears whatever lies outside what it fills */
-      const q = N.getContext('2d'), t = document.createElement('canvas'); t.width = ow; t.height = H; const tq = t.getContext('2d'); tq.drawImage(N, vw, 0, ow, H, 0, 0, ow, H);
+      const q = N.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0);      /* build 431: the bake's own context is still scaled by BAKE_K from painting it; drawn through unscaled, the strip from the long stretch lands at its true size (it came out half as big again, its trunks' feet down on the road at the start of the last stretch) */
+      const t = document.createElement('canvas'); t.width = ow; t.height = H; const tq = t.getContext('2d'); tq.drawImage(N, vw, 0, ow, H, 0, 0, ow, H);
       const g2 = tq.createLinearGradient(0, 0, ow, 0); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); tq.globalCompositeOperation = 'destination-in'; tq.fillStyle = g2; tq.fillRect(0, 0, ow, H);
       q.clearRect(0, 0, span, H); q.drawImage(t, vw, 0); q.globalCompositeOperation = 'lighter'; q.drawImage(strip, 0, 0); q.globalCompositeOperation = 'source-over'; }
   }
@@ -1162,11 +1163,11 @@ const L3 = (() => {
     c.fillStyle = g; c.fillRect(0, 0, VW, GY + 40);
   }
   const VENT = 520, VENT_D = () => depthOf(place, 'near');      // a vent every so often on the hillside, in the near layer's own coordinates
-  const NEAR_FOOT = GY - 72;      // build 429: the trunks' feet in the near bake
+  const NEAR_FOOT = GY - 112;      // build 429: the trunks' feet in the near bake
   function nearSlices(c, im, hd, hw, u, y, w, h) {      // build 429 (owner: "have the trees follow the contour of the road"): the hillside laid in 8 px columns, each stretched so the trunks' feet follow the road's line on the screen (the trunks stay upright)
-    const y0 = sy(P.x), wrap = !!WRAP[place];
+    const y0 = GY, wrap = !!WRAP[place];      // build 431 (owner: "Base of trunks shouldn't hit road later - space should be uniform"): measured from the road itself, not from where he is, so the gap above the cut stays the same wherever the camera sits
     const piece = (src, sx, sw, dx, s) => c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, src.height, dx, y, sw + .5, h * s);
-    for (let x = 0; x < VW; x += 8) { const v = u + x, s = 1 + clamp(sy(cam + x + 4) - y0, -170, 170) / NEAR_FOOT;
+    for (let x = 0; x < VW; x += 8) { const v = u + x, s = 1 + clamp(sy(cam + x + 4) - y0, -260, 260) / NEAR_FOOT;
       if (hd && v < hw) { const sw = Math.min(8, hw - v); piece(hd, v, sw, x, s); if (sw < 8) piece(im, 0, 8 - sw, x + sw, s); continue; }
       const sx = wrap ? (((v - hw) % w) + w) % w : v, sw = Math.min(8, w - sx); if (sw > 0) piece(im, sx, sw, x, s); if (wrap && sw < 8) piece(im, 0, 8 - sw, x + Math.max(0, sw), s); } }
   function drawSteam(c) {
