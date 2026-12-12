@@ -1150,9 +1150,9 @@ const L3 = (() => {
   function weatherTick() {
     WX.k += (ashSpell(P.x) - WX.k) * .01;
     const dc = cam - WX.lastCam; WX.lastCam = cam; const jump = Math.abs(dc) > 400;
-    const want = Math.round(420 * WX.k);
+    const want = Math.round(520 * WX.k);
     while (WX.flakes.length < want) { const z = Math.random(), d = z < .5 ? .12 : z < .85 ? .3 : .6;      // far, middle, near
-      WX.flakes.push({ x: Math.random() * (VW + 200) - 100, y: Math.random() * VH - (WX.flakes.length > want - 3 ? 0 : 0), d, v: (.35 + Math.random() * .4) * (.6 + d), s: d === .6 ? 2.6 + Math.random() * 2 : d === .3 ? 1.8 + Math.random() * 1.2 : 1.1 + Math.random() * .8, ph: Math.random() * 7 }); }
+      WX.flakes.push({ x: Math.random() * (VW + 200) - 100, y: Math.random() * VH - (WX.flakes.length > want - 3 ? 0 : 0), d, v: (.35 + Math.random() * .4) * (.6 + d), s: d === .6 ? 3.2 + Math.random() * 2.4 : d === .3 ? 2.1 + Math.random() * 1.4 : 1.3 + Math.random() * 1, ph: Math.random() * 7 }); }
     if (WX.flakes.length > want) WX.flakes.length = want;
     for (const f of WX.flakes) { if (!jump) f.x -= dc * f.d; f.x += Math.sin(G.t / 80 + f.ph) * .3 - .5 * f.d; f.y += f.v;
       if (f.y > VH + 6) { f.y = -6; f.x = Math.random() * (VW + 200) - 100; } if (f.x < -110) f.x += VW + 220; if (f.x > VW + 110) f.x -= VW + 220; }
@@ -1201,8 +1201,8 @@ const L3 = (() => {
       c.restore(); }
   }
   function drawFlakes(c) { c.save();
-    for (const f of WX.flakes) { c.fillStyle = f.d === .6 ? 'rgba(92,82,88,.6)' : f.d === .3 ? 'rgba(118,108,112,.6)' : 'rgba(150,140,142,.55)';
-      if (f.d === .6) { c.beginPath(); c.arc(f.x, f.y, f.s, 0, 7); c.fill(); } else c.fillRect(f.x, f.y, f.s, f.s); }
+    for (const f of WX.flakes) { c.fillStyle = f.d === .6 ? 'rgba(44,39,39,.78)' : f.d === .3 ? 'rgba(66,60,60,.68)' : 'rgba(92,86,86,.55)';      /* build 432 (owner: "Is the flying ash still there??"; "Yes that'd be good"): charcoal flecks, bigger and a few more, so they read against the pale ash slope */
+      if (f.d !== .12) { c.beginPath(); c.arc(f.x, f.y, f.s, 0, 7); c.fill(); } else c.fillRect(f.x, f.y, f.s, f.s); }
     c.restore(); }
   function setPlaceKeep(x) { P.x = x; P.face = 1; P.stand = { t: QUIET[0], st: 0 }; P.vx = 0; P.sp = null; }
   // THE TURN ROAD (build 331; the look still's, owner Dec 8: "I like old road"): where the car stops, a wide smooth road leaves his narrow
