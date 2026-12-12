@@ -655,7 +655,7 @@ const L3 = (() => {
           else if (k < .8) { c.strokeStyle = `rgba(${PD().bits},.85)`; c.lineWidth = 2 + q() * 2; const len = 18 + q() * 34, d = q() < .5 ? 1 : -1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * len, y + len * (.12 + q() * .2)); c.stroke(); }
           else { c.fillStyle = `rgba(${PD().bits},.8)`; c.beginPath(); c.ellipse(x, y, 4 + q() * 6, 2 + q() * 3, 0, Math.PI, 0); c.fill(); } } }
       // haze up the slope: the further up, the paler, so he reads dark against it
-      { const [hr, hg, hb, ha] = PD().haze; g = c.createLinearGradient(0, 0, 0, GY - 60); g.addColorStop(0, `rgba(${hr},${hg},${hb},${ha})`); g.addColorStop(.6, `rgba(${hr},${hg},${hb},${ha * .4})`); g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`); }
+      { const [hr, hg, hb, ha0] = PD().haze, ha = up ? ha0 : ha0 * .35; g = c.createLinearGradient(0, 0, 0, GY - 60);      /* build 430: on the ride a third of the haze is baked; the rest is the smoke drawn over it, thinning as he rides down (drawSmoke) */ g.addColorStop(0, `rgba(${hr},${hg},${hb},${ha})`); g.addColorStop(.6, `rgba(${hr},${hg},${hb},${ha * .4})`); g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`); }
       c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, W, GY); c.restore();      // over the slope and every trunk, the gaps' trunks too, never over the view
     }
     if (up) { const gm = c.createLinearGradient(0, GY - 60, 0, GY + 8); gm.addColorStop(0, 'rgba(190,182,178,0)'); gm.addColorStop(.55, 'rgba(190,182,178,.4)'); gm.addColorStop(1, 'rgba(190,182,178,0)'); c.fillStyle = gm; c.fillRect(0, GY - 60, W, 68); }      /* build 412: cool ash mist behind him, not the peach band */
@@ -928,13 +928,17 @@ const L3 = (() => {
       const ax = F.x + F.ash - cam, ay = sy(F.x + F.ash); const g = c.createRadialGradient(ax, ay - 15, 0, ax, ay - 15, 40); g.addColorStop(0, 'rgba(200,184,180,.35)'); g.addColorStop(1, 'rgba(200,184,180,0)'); c.fillStyle = g; c.fillRect(ax - 40, ay - 30, 80, 30); });      // the loose ash: a softer, paler patch, if you look
   }
   const flareK = t => t < 9 ? t / 9 : Math.exp(-(t - 9) / 55) + .35 * Math.exp(-(((t - 70) / 12) ** 2));      // build 428: up in .15 s, dying over about 2.5 s, one faint after-pulse
+  function drawSmoke(c, RT) {      // build 430 (owner: "If it becomes less Smokey as we ride down hill that'd be cool"): the smoke hangs thick high on the mountain and thins as he rides down, to a quarter by the last stretch
+    const k = place === 'd2' ? clamp(P.x / PLACE.d2.len) : 1, m = .65 * (1 - .75 * k), [hr, hg, hb, ha] = PD().haze; if (m < .01) return;
+    c.save(); c.beginPath(); c.moveTo(-8, -8); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, RT(x) + 30); c.lineTo(VW + 8, -8); c.closePath(); c.clip();
+    const g = c.createLinearGradient(0, 0, 0, GY - 60); g.addColorStop(0, `rgba(${hr},${hg},${hb},${ha * m})`); g.addColorStop(.6, `rgba(${hr},${hg},${hb},${ha * .4 * m})`); g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`); c.fillStyle = g; c.fillRect(0, 0, VW, GY); c.restore(); }
   function drawFlare(c, RT) {      // build 428 (owner: "Red flare looks nice"; a colour reviewer: no steady glint, a second warm light against the far light; an event only): the eruption behind him, off the left, lights the slope and trunks ember red for a moment; the banks and he stay out of it
     const k = R.flareT < 240 ? flareK(R.flareT) : 0; if (k < .01) return;
     c.save(); c.beginPath(); c.moveTo(-8, -8); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, RT(x) + 30); c.lineTo(VW + 8, -8); c.closePath(); c.clip(); c.globalCompositeOperation = 'lighter';
     const g = c.createRadialGradient(-VW * .1, VH * .45, 0, -VW * .1, VH * .45, VW * .85); g.addColorStop(0, `rgba(170,58,24,${.34 * k})`); g.addColorStop(.45, `rgba(170,58,24,${.12 * k})`); g.addColorStop(1, 'rgba(170,58,24,0)'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); c.restore(); }
   function drawRoadDown(c) {      // the road down: the same pale band as the others, tilted with the fall of the land
     const RT = x => sy(x + cam) - 6, RB = x => sy(x + cam) + 12, top = [], st = 8;
-    if (RIDING()) drawFlare(c, RT);
+    if (RIDING()) { drawSmoke(c, RT); drawFlare(c, RT); }
     for (let x = -st; x <= VW + st; x += st) top.push(x);
     if (RIDING()) drawCut(c);      // build 418: the road's cut bank, burned earth, under the slope
     else { c.fillStyle = PD().cut; c.beginPath(); for (const x of top) c.lineTo(x, RT(x) - 7);      // the road's cut: burned earth, rust brown, the one warm thing until the far light
