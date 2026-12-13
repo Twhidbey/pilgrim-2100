@@ -498,8 +498,9 @@ const L3 = (() => {
   const rngOuter = rngL;
   function paintDown(part, W, mode = 'down') {
     const up = mode === 'south', S = LOOK[mode] || {}, rngL = sd => rngOuter(sd + (S.seed || 0));      // the walk UP to Paradise: the mountain ahead on the right, close and high; the meadow and the shelter at the END
-    const H = VH, cv = document.createElement('canvas'); cv.width = Math.ceil(W * BAKE_K); cv.height = Math.ceil(H * BAKE_K);
-    const c = cv.getContext('2d'); c.scale(BAKE_K, BAKE_K); const HOR = H * .70;
+    const EXT = !up && part === 'near' ? NEAR_EXT : 0;      // build 433: the ride's near hillside painted NEAR_EXT taller, above the top of the picture, so it can be slid down to follow the road (nearSlices)
+    const H = VH, cv = document.createElement('canvas'); cv.width = Math.ceil(W * BAKE_K); cv.height = Math.ceil((H + EXT) * BAKE_K);
+    const c = cv.getContext('2d'); c.scale(BAKE_K, BAKE_K); c.translate(0, EXT); const HOR = H * .70;
     function soft(fn, k) { const o = document.createElement('canvas'); o.width = Math.ceil(W / k); o.height = Math.ceil(H / k); const q = o.getContext('2d'); q.scale(1 / k, 1 / k); fn(q); c.save(); c.imageSmoothingQuality = 'high'; c.drawImage(o, 0, 0, W, H); c.restore(); }
     const fill = (fy, col, x0 = -4, x1 = W + 4) => { c.fillStyle = col; c.beginPath(); c.moveTo(x0, H); for (let x = x0; x <= x1; x += 2) c.lineTo(x, fy(x)); c.lineTo(x1, H); c.closePath(); c.fill(); };
     const mist = (y, h, a) => { const g = c.createLinearGradient(0, y - h, 0, y + h); g.addColorStop(0, 'rgba(216,172,154,0)'); g.addColorStop(.55, `rgba(216,172,154,${a})`); g.addColorStop(1, 'rgba(216,172,154,0)'); c.fillStyle = g; c.fillRect(0, y - h, W, h * 2); };
@@ -612,7 +613,7 @@ const L3 = (() => {
         c.restore(); const cr = rngL(955); c.fillStyle = ramp(PD().ground, .05);      // the crest broken by a sparse comb of far snags
         for (let x = 0; x < W; x += 3 + cr() * 9) { const ty = T(x); if (ty < 2) continue; c.fillRect(x, ty - 6 - cr() * 14, .8 + cr() * 1.2, 22); } }
       const r = rngL(951), trunks = [], LOW = GY - (up ? 72 : 112);      /* build 429 (owner: "Even steeper and trees get much denser going up but not much thinner"; "Like a real forest"; "think more uniformly at top"): on the ride the slope is steep, so the trunks shrink little up it (t from .65), stand closer together higher up, thinning evenly near the top, and the ridge sits above the picture (crest -140) */      // trunks stand from high up the slope down to just above the road
-      for (let i = 0; i < (up ? 1100 : 1900) * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10), ry = y0 + Math.pow(r(), up ? .8 : 1.4) * (LOW - y0);
+      for (let i = 0; i < (up ? 1100 : 1900 * (LOW + EXT + 10) / (LOW + 10)) * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10 - EXT), ry = y0 + Math.pow(r(), up ? .8 : 1.4) * (LOW - y0);
         const t = clamp(ry / LOW); if (up ? r() > 1.15 - t * t * 1.05 : r() > .62 - .2 * t) continue;      // fewer the nearer, as their size grows (perspective)
         if (top > 0 && r() < .2 * clamp(top / (H * .4))) continue;      // thin in the gaps, so the foothills show between the trunks
         trunks.push([x, ry, r(), r(), r(), r()]); }
@@ -638,7 +639,7 @@ const L3 = (() => {
         // perspective: thin and pale far up the slope, thick and dark near the road (owner: "trunks should start thick and then thin as ground goes up")
         const t0 = clamp(ry / LOW), t = up ? t0 : .65 + .35 * t0, p = Math.pow(t, 2.4), col = ramp(PD().trunk, up ? t0 : .3 + .7 * t0), w = .5 + p * 13 * (.7 + a1 * .6), lean = (a2 - .5) * .06;
         // each tree its true height for its distance: the far foothills show between the bare trunks, as through a burned forest
-        const snapped = a3 < .2, h = Math.min(snapped ? (50 + a4 * 160) * (1 + p * 2) : (40 + 1150 * p) * (.75 + a4 * .5), ry + 80), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
+        const snapped = a3 < .2, h = Math.min(snapped ? (50 + a4 * 160) * (1 + p * 2) : (40 + 1150 * p) * (.75 + a4 * .5), ry + 80 + EXT), tx = x + lean * h, ty = ry - h; if (h < 12) continue;
         if (w >= 1.5) { const L2 = Math.min(h * .25, 140), sp = shadowPic();      // build 412: its shadow (one picture drawn once, stamped to size): a soft contact pool at the foot, and a cast shadow falling LEFT, away from the low light ahead
           const kx = L2 * 1.25 / 160, ky = w / 20; c.save(); c.translate(x, ry); c.rotate(SHADOW_UP); c.drawImage(sp, -160 * kx, -24 * ky, 184 * kx, 48 * ky); c.restore(); }      /* build 415 (owner: "the shadows should be sort of going almost diagonal, kind of up the hillside"): the slope climbs away from us, so a shadow thrown left by the low light on the right runs up it, diagonally up and left on the screen */
         const TA = pics().trunks;
@@ -656,7 +657,7 @@ const L3 = (() => {
           else { c.fillStyle = `rgba(${PD().bits},.8)`; c.beginPath(); c.ellipse(x, y, 4 + q() * 6, 2 + q() * 3, 0, Math.PI, 0); c.fill(); } } }
       // haze up the slope: the further up, the paler, so he reads dark against it
       { const [hr, hg, hb, ha0] = PD().haze, ha = up ? ha0 : ha0 * .35; g = c.createLinearGradient(0, 0, 0, GY - 60);      /* build 430: on the ride a third of the haze is baked; the rest is the smoke drawn over it, thinning as he rides down (drawSmoke) */ g.addColorStop(0, `rgba(${hr},${hg},${hb},${ha})`); g.addColorStop(.6, `rgba(${hr},${hg},${hb},${ha * .4})`); g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`); }
-      c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, W, GY); c.restore();      // over the slope and every trunk, the gaps' trunks too, never over the view
+      c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, -EXT, W, GY + EXT); c.restore();      // over the slope and every trunk, the gaps' trunks too, never over the view
     }
     if (up) { const gm = c.createLinearGradient(0, GY - 60, 0, GY + 8); gm.addColorStop(0, 'rgba(190,182,178,0)'); gm.addColorStop(.55, 'rgba(190,182,178,.4)'); gm.addColorStop(1, 'rgba(190,182,178,0)'); c.fillStyle = gm; c.fillRect(0, GY - 60, W, 68); }      /* build 412: cool ash mist behind him, not the peach band */
     return cv;
@@ -1163,11 +1164,11 @@ const L3 = (() => {
     c.fillStyle = g; c.fillRect(0, 0, VW, GY + 40);
   }
   const VENT = 520, VENT_D = () => depthOf(place, 'near');      // a vent every so often on the hillside, in the near layer's own coordinates
-  const NEAR_FOOT = GY - 112;      // build 429: the trunks' feet in the near bake
+  const NEAR_FOOT = GY - 112, NEAR_EXT = 200;      // build 429: the trunks' feet in the near bake
   function nearSlices(c, im, hd, hw, u, y, w, h) {      // build 429 (owner: "have the trees follow the contour of the road"): the hillside laid in 8 px columns, each stretched so the trunks' feet follow the road's line on the screen (the trunks stay upright)
     const y0 = GY, wrap = !!WRAP[place];      // build 431 (owner: "Base of trunks shouldn't hit road later - space should be uniform"): measured from the road itself, not from where he is, so the gap above the cut stays the same wherever the camera sits
-    const piece = (src, sx, sw, dx, s) => c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, src.height, dx, y, sw + .5, h * s);
-    for (let x = 0; x < VW; x += 8) { const v = u + x, s = 1 + clamp(sy(cam + x + 4) - y0, -260, 260) / NEAR_FOOT;
+    const piece = (src, sx, sw, dx, s) => c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, src.height, dx, y - NEAR_EXT + s, sw + .5, h);      // build 433 (owner: "Yes shift for sure - that's more realistic"): each column SLID by the road's height there, never stretched, so every tree keeps its painted shape
+    for (let x = 0; x < VW; x += 8) { const v = u + x, s = clamp(sy(cam + x + 4) - y0, -NEAR_EXT, NEAR_EXT);
       if (hd && v < hw) { const sw = Math.min(8, hw - v); piece(hd, v, sw, x, s); if (sw < 8) piece(im, 0, 8 - sw, x + sw, s); continue; }
       const sx = wrap ? (((v - hw) % w) + w) % w : v, sw = Math.min(8, w - sx); if (sw > 0) piece(im, sx, sw, x, s); if (wrap && sw < 8) piece(im, 0, 8 - sw, x + Math.max(0, sw), s); } }
   function drawSteam(c) {
