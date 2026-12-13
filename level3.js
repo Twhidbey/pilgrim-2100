@@ -614,7 +614,7 @@ const L3 = (() => {
         for (let x = 0; x < W; x += 3 + cr() * 9) { const ty = T(x); if (ty < 2) continue; c.fillRect(x, ty - 6 - cr() * 14, .8 + cr() * 1.2, 22); } }
       const r = rngL(951), trunks = [], LOW = GY - (up ? 72 : 112);      /* build 429 (owner: "Even steeper and trees get much denser going up but not much thinner"; "Like a real forest"; "think more uniformly at top"): on the ride the slope is steep, so the trunks shrink little up it (t from .65), stand closer together higher up, thinning evenly near the top, and the ridge sits above the picture (crest -140) */      // trunks stand from high up the slope down to just above the road
       for (let i = 0; i < (up ? 1100 : 1900 * (LOW + EXT + 10) / (LOW + 10)) * W / 2600; i++) { const x = r() * W, top = T(x); if (top > GY - 140) continue; const y0 = Math.max(top + 8, -10 - EXT), ry = y0 + Math.pow(r(), up ? .8 : 1.4) * (LOW - y0);
-        const t = clamp(ry / LOW); if (up ? r() > 1.15 - t * t * 1.05 : r() > .62 - .2 * t) continue;      // fewer the nearer, as their size grows (perspective)
+        const t = clamp(ry / LOW); if (up ? r() > 1.15 - t * t * 1.05 : r() > (.62 - .2 * t) * (.18 + .62 * clamp(nD(x * .0009 + 57)))) continue;      /* build 434 (owner: "it's density of trees"): on the ride the forest thicker along some stretches, thinner along others */      // fewer the nearer, as their size grows (perspective)
         if (top > 0 && r() < .2 * clamp(top / (H * .4))) continue;      // thin in the gaps, so the foothills show between the trunks
         trunks.push([x, ry, r(), r(), r(), r()]); }
       // fallen trunks lying across the slope, at a slant, each at its own depth; one that a nearer standing trunk would cross is left out (no crosses)
@@ -1168,7 +1168,7 @@ const L3 = (() => {
   function nearSlices(c, im, hd, hw, u, y, w, h) {      // build 429 (owner: "have the trees follow the contour of the road"): the hillside laid in 8 px columns, each stretched so the trunks' feet follow the road's line on the screen (the trunks stay upright)
     const y0 = GY, wrap = !!WRAP[place];      // build 431 (owner: "Base of trunks shouldn't hit road later - space should be uniform"): measured from the road itself, not from where he is, so the gap above the cut stays the same wherever the camera sits
     const piece = (src, sx, sw, dx, s) => c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, src.height, dx, y - NEAR_EXT + s, sw + .5, h);      // build 433 (owner: "Yes shift for sure - that's more realistic"): each column SLID by the road's height there, never stretched, so every tree keeps its painted shape
-    for (let x = 0; x < VW; x += 8) { const v = u + x, s = clamp(sy(cam + x + 4) - y0, -NEAR_EXT, NEAR_EXT);
+    for (let x = 0; x < VW; x += 8) { const v = u + x, s = clamp(Math.min(VH * (.5 + .25 * x / VW), sy(cam + x + 4) - 75) - NEAR_FOOT, -NEAR_EXT, NEAR_EXT);      /* build 434 (owner: "the up and down doesn't need to be tied to the contours of the road so tightly. Imagine a line going diagonally from approximately midway on the left side to approximately 3/4 down on the right side"): the trunks' feet on that steady diagonal, kept clear of the cut bank where the road comes up close */
       if (hd && v < hw) { const sw = Math.min(8, hw - v); piece(hd, v, sw, x, s); if (sw < 8) piece(im, 0, 8 - sw, x + sw, s); continue; }
       const sx = wrap ? (((v - hw) % w) + w) % w : v, sw = Math.min(8, w - sx); if (sw > 0) piece(im, sx, sw, x, s); if (wrap && sw < 8) piece(im, 0, 8 - sw, x + Math.max(0, sw), s); } }
   function drawSteam(c) {
