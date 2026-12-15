@@ -961,7 +961,7 @@ const SL = (() => {
   const COVERS = [{ x: -6250, w: 150, kind: 'tree', seed: 23, s: .62 }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
     { x: -1500, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
-  let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FSUN = null, FZ = 1;
+  let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FSUN = null, FZ = 1, SHADE = null;      // SHADE: build 441's small canvas for the covers' soft shadows
   const GFOG = () => mix(tone(.16), tone(.4), .35);      // build 305: the ground haze's tone, between the near ground and the nearest rows
   // build 337 (owner: "need to make it harder to survive drones - maybe give just two lives. maybe the automatic falls makes it to easy"):
   // two lights (were three), and lying flat only saves him if he goes down as the drone DIVES (from PRE ticks before): flat in the open
@@ -1147,8 +1147,13 @@ const SL = (() => {
   // THE FILMED GROUND BURSTS (build 405, owner: "something new", "starting with a point of light because the drone's small"): four drone strikes
   // filmed in ONE paid clip on a flat backdrop in this level's tones and cut out by their difference from it (sources/drone-burst/), one sheet each,
   // 8 pictures a second; each ends (fades) where it would have run into its neighbour in the clip, and the code smoke takes over from there.
-  const BURST = { n: [58, 58, 58, 58], fps: 8, tw: 189, th: 364, cols: 11, ox: 94.8, oy: 348, k: 3, im: [] };      /* build 408: the second clip (owner: "making sure that there's space between all of them ... the fourth and the second as inspiration"): four smaller strikes kept apart, each plays its whole length (cut-burst2.py) */      // k: world units a sheet pixel (the big one about 1.8 of his height across)
-  function burstLoad() { if (BURST.asked) return; BURST.asked = true; for (let q = 0; q < 4; q++) { const im = new Image(); im.onload = () => { BURST.im[q] = im; }; im.src = 'assets/l2-burst-' + q + '.webp?v=' + PACK_V; } }
+  // build 441 (owner: "explosion looks too low resolution. we should maybe do one explosion well before making multiple"): ONE strike filmed
+  // LARGE (sources/drone-burst/burst-big.mp4, cut-burst-big.py), about three times the detail: two smoke sheets (4 by 8 pictures each) and
+  // one glow sheet (light on black, ADDED); the fast first 1.5 s at 12 pictures a second, the slow smoke after at 6 (TIMES in ticks)
+  const BOOM = { t: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390, 400],
+    tw: 854, th: 478, cols: 4, per: 32, sheets: ['l2-boom-0', 'l2-boom-1'], ox: 476, oy: 476, k: 1.05, im: [], glow: null };      // k: world units a sheet pixel (about .75 a filmed pixel: the cloud about 400 units tall, a little under twice his height)
+  function burstLoad() { if (BOOM.asked) return; BOOM.asked = true; BOOM.sheets.forEach((nm, q) => { const im = new Image(); im.onload = () => { BOOM.im[q] = im; }; im.src = 'assets/' + nm + '.webp?v=' + PACK_V; });
+    const g = new Image(); g.onload = () => { BOOM.glow = g; }; g.src = 'assets/l2-boom-glow.webp?v=' + PACK_V; }
   function blast(x, miss, q) { burstLoad(); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); if (typeof farCrack === 'function') { farCrack(); setTimeout(() => farCrack(true), 60); } }
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
   function drawFieldsFront(n, x0, x1) { if (!FLD) return;
@@ -1199,30 +1204,12 @@ const SL = (() => {
       const blob = (x, y, r, col, a) => { if (a <= .005 || r <= .5) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(col, a)); g.addColorStop(.55, css(col, a * .55)); g.addColorStop(1, css(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); };
       blob(bx, by + 2 * z, (70 + 40 * smooth(0, 20, t)) * z, tone(.05), .55 * (1 - smooth(200, 300, t)));      // the scorched patch (flattened by its own small height)
       if (t < 5) { ctx.fillStyle = css(LIGHT, .22 * (1 - t / 5)); ctx.fillRect(0, 0, VW, VH); }
-      const BI = BURST.im[b.q], H = BI ? BURST.n[b.q] / BURST.fps * 60 - 45 : 0, hand = BI && BURST.n[b.q] < 40;      /* build 405: the filmed burst, and where the code smoke takes over from it */
-      if (!BI) { if (t < 12) blob(bx, by - 20 * z, (60 + 160 * (t / 12)) * z, LIGHT, .9 * (1 - t / 12));
-        { const rr = 300 * (1 - Math.exp(-t / 16)) * z, a = .55 * smooth(0, 4, t) * (1 - smooth(40, 150, t));
-          if (a > .01) { ctx.save(); ctx.translate(bx, by - 8 * z); ctx.scale(1, .16); blob(0, 0, rr + 20 * z, mix(tone(.45), [110, 95, 75], .25), a); ctx.restore(); } }
-        blob(bx, by - 18 * z, (40 + 1.3 * Math.min(t, 80)) * z, earth, .65 * smooth(0, 3, t) * (1 - smooth(20, 130, t)));
-        for (let i = 0; i < 44; i++) { const ang = (R(i) - .5) * 1.4, sp = (6 + 8 * R(i + 9)) * (1 - .35 * Math.abs(ang)), vx = Math.sin(ang) * sp, vy = -Math.cos(ang) * sp, g = .25, tt = t;
-          const px = bx + vx * tt * z, py = by + (vy * tt + .5 * g * tt * tt) * z; if (py > by + 2 || tt > 120) continue;
-          const r = (3 + 4 * R(i + 3)) * z * (1 + tt * .01), a = .9 * (1 - smooth(50, 110, tt));
-          blob(px, py, r * (3 + tt * .04), earth, a * .55); } }      /* (until its pictures are in: the old burst drawn in code) */
-      if (!BI || hand) for (let i = 0; i < 16; i++) { const born = BI ? H - 20 + i * 4 : 2 + i * 3, tt = t - born;
-        if (tt <= 0) continue;      /* the smoke column: rising, spreading, drifting on the wind */
-        const rise = 220 * (1 - Math.exp(-tt / 70)) * (.25 + .9 * R(i + 40)) + (BI ? 120 : 0), px = bx + ((R(i + 20) - .5) * 150 + tt * (.3 + .45 * R(i + 50))) * z, py = by - (20 + rise) * z;
-        const r = (30 + tt * .85 + 14 * R(i + 60) + (BI ? 50 : 0)) * z, a = .45 * smooth(0, 30, tt) * (1 - smooth(110, 280, tt)), col = mix(tone(.42 + .2 * look.mist), earth, .3 * (1 - smooth(0, 80, tt)));
-        blob(px, py, r, col, a); }
-      if (BI && hand && t > H - 40) { const smk = mix(tone(.34 + .12 * look.mist), earth, .3), cy = by - (150 + .12 * Math.max(0, t - 60)) * z;      /* build 398's billows, now from where the filmed burst fades: no smoke at first, then the code carries it on */
-        for (let i = 0; i < 26; i++) { const an = Math.PI * (.95 + 1.1 * R(i + 70)), sp = .3 + .75 * Math.sqrt(R(i + 80)), tt = t - (H - 40 + 30 * R(i + 90)); if (tt <= 0) continue;
-          const uu = .8 + .2 * (1 - Math.exp(-tt / 40)), rx = (40 + 120 * uu * sp + .14 * tt) * z, ry = (40 + 95 * uu * sp + .08 * tt) * z, up = .2 * tt * z * (.6 + .8 * R(i + 120));
-          const px = bx + Math.cos(an) * rx + tt * (.12 + .2 * R(i + 100)) * z, py = Math.min(by - 10 * z, cy + Math.sin(an) * ry - up);
-          const r = (34 + 30 * R(i + 110)) * z * (1 + tt / 260), a = .26 * smooth(0, 45, tt) * (1 - smooth(120, 280, tt));
-          blob(px, py, r, smk, a); blob(px + r * .45, py - r * .3, r * .7, smk, a * .7); blob(px - r * .4, py - r * .15, r * .6, smk, a * .6); } }
-      if (BI) { const M = BURST, N = M.n[b.q], ff = t / 60 * M.fps, f0 = Math.floor(ff), fr = ff - f0, w = M.tw * M.k * z, h = M.th * M.k * z;      /* the filmed burst, each picture dissolving into the next */
-        const gy = Math.ceil(N / M.cols) * M.th, put = (f, al, g) => { if (f < 0 || f >= N || al <= .01) return; ctx.globalAlpha = al; ctx.drawImage(BI, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th + (g ? gy : 0), M.tw, M.th, bx - M.ox * M.k * z, by + 6 * z - M.oy * M.k * z, w, h); };
-        put(f0, 1); put(f0 + 1, fr);      /* the smoke and earth, laid over */
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(f0, 1 - fr, 1); put(f0 + 1, fr, 1); ctx.restore(); ctx.globalAlpha = 1; } }      /* the fire and the flash: light, ADDED (its half of the sheet is light on black) */
+      const BI = BOOM.im[0] && BOOM.im[1] && BOOM.glow;      /* build 441: the one filmed strike plays its whole length; until its pictures are in nothing is drawn for it (build 406: never a stand-in) */
+      if (BI) { const M = BOOM, T = M.t, N = T.length; let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;      /* the filmed strike, each picture dissolving into the next */
+        const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, w = M.tw * M.k * z, h = M.th * M.k * z, x0 = bx - M.ox * M.k * z, y0 = by + 16 * z - M.oy * M.k * z;      /* its foot sunk a little into the field */
+        const put = (f, al, g) => { if (f < 0 || f >= N || al <= .01) return; const im = g ? M.glow : M.im[Math.floor(f / M.per)], i = g ? f : f % M.per; ctx.globalAlpha = al; ctx.drawImage(im, (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, x0, y0, w, h); };
+        if (t < T[N - 1] + 30) { const out = 1 - smooth(T[N - 1], T[N - 1] + 30, t); put(f0, out); put(f0 + 1, fr * out);      /* the smoke and earth, laid over */
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(f0, (1 - fr) * out, 1); put(f0 + 1, fr * out, 1); ctx.restore(); ctx.globalAlpha = 1; } } }      /* the fire and the flash: light, ADDED */
     // his three lights, steady at the top of the picture while the drones are about; one flies up and goes out at each blast beside him
     const show = FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 400 && C2.x < FD_END + 150;
     if (show || FLD.rs) { const sx = i => VW / 2 + (i - 1) * 24, sy = 24;
@@ -2000,6 +1987,28 @@ const SL = (() => {
         const w = VW * 1.6, h = 120 * z;
         for (const [sp, pp, dy, al] of [[.025, .95, -8, .9], [-.018, 1, 8, .7]]) { ctx.globalAlpha = fa * al; let x0 = (((G.t * sp - cx * pp * z) % w) + w) % w - w; for (let x = x0; x < VW; x += w) ctx.drawImage(MISTDK, x, Y(-34) + dy * z - h / 2, w, h); }
         ctx.globalAlpha = 1; } }
+    // DUSK AND COVER IN THE DRONE FIELDS (build 441, owner: "would be nice for level to feel more 'atmospheric' dark and light elements so it really
+    // emphasises the hiding from the drones aspect"): the fields sink toward late dusk, darkest at the top and on the left, behind him, away from
+    // the one light: a low pale glow on the right, where the drones come from. The REAL cover only (the shed and the harvester, the two things that
+    // hide him) throws a long soft shadow left through the mist, away from that light; stepping into it he darkens with it, so hidden and seen
+    // read at a glance. Bare trees throw none (they hide nothing). It eases out as the fields hand over to the flood.
+    if (ph === 'plain') { const fa = (1 - smooth(-2700, -1500, C2.x)) * (1 - smooth(-1500, -900, C2.x)); if (fa > .01) {
+        { const g = ctx.createLinearGradient(0, 0, VW, 0); g.addColorStop(0, css(DARK, .42 * fa)); g.addColorStop(.5, css(DARK, .24 * fa)); g.addColorStop(.85, css(DARK, .08 * fa)); g.addColorStop(1, css(DARK, .03 * fa)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
+        { const g = ctx.createLinearGradient(0, 0, 0, hor); g.addColorStop(0, css(DARK, .3 * fa)); g.addColorStop(1, css(DARK, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, hor); }
+        { ctx.globalCompositeOperation = 'screen'; const gx = VW * 1.02, gy = hor - 20 * z, g = ctx.createRadialGradient(gx, gy, 0, gx, gy, VW * .55); g.addColorStop(0, css(LIGHT, .26 * fa)); g.addColorStop(.5, css(LIGHT, .08 * fa)); g.addColorStop(1, css(LIGHT, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
+        { const D = 10, w = Math.ceil(VW / D), h = Math.ceil(VH / D); if (!SHADE || SHADE.width !== w || SHADE.height !== h) SHADE = mk(w, h);      /* the shadows drawn small and stretched up: every edge soft */
+          const k = SHADE.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, w, h); k.setTransform(1 / D, 0, 0, 1 / D, 0, 0); k.fillStyle = css(DARK);
+          const poly = (pts, a) => { k.globalAlpha = a; k.beginPath(); pts.forEach(([x, y], q) => q ? k.lineTo(X(x), Y(y)) : k.moveTo(X(x), Y(y))); k.closePath(); k.fill(); };
+          let any = false;
+          for (const c of COVERS) {
+            if (c.kind === 'barn' && NSHED) { const W = SHED_W, H = W * NSHED.height / NSHED.width, g = bankY(c.x) + 10, l = c.x - W / 2, eave = g - H * .62, L = Math.min(1500, 2.6 * H * .62);
+              if (X(c.x) < -40 || X(l - L) > VW + 40) continue; any = true;
+              for (const f of [1, .66, .36]) poly([[c.x + W * .1, eave], [l, eave], [l - L * f, g + 4], [c.x + W * .25, g + 4]], .16); }      /* a wedge falling left from the shed, darkest close to it */
+            else if (c.kind === 'mech' && NMECH) { const g = bankY(c.x) + 14, hw = -NMECH.x0 * MECH_S, l = c.x - hw, r = c.x + hw * .7, belly = g + NMECH.y0 * MECH_S * .5, L = Math.min(1700, 2.2 * (g - belly));
+              if (X(r) < -40 || X(l - L) > VW + 40) continue; any = true;
+              for (const f of [.25, .5, .72]) { const tp = belly + (g - belly) * f; poly([[l + hw * .2, tp], [r - hw * .05, tp], [r - hw * .15, g + 4], [l + hw * .1, g + 4]], .11); }      /* the shade under its belly, pooling toward the ground between its legs, where he hides */
+              for (const f of [1, .6]) { const tp = belly + (g - belly) * .55; poly([[l + hw * .3, tp], [l + hw * .1, tp], [l - L * f, g + 4], [l + hw * .45, g + 4]], .13); } } }
+          if (any) { ctx.globalAlpha = fa; ctx.imageSmoothingEnabled = true; ctx.drawImage(SHADE, 0, 0, w * D, h * D); ctx.globalAlpha = 1; } } } }
     // build 341 (owner: "we highlight ground first time drone shows up"): while the first drone waits, and once after a restart while a drone
     // has him, the ground round him glows softly, slowly breathing: a flat pale pool of light over the dark ground mist, no ring, no box
     if (ph === 'plain' && FLD) { const on = FLD.lesson ? 1 : FLD.glowT && G.t - FLD.glowT < 900 && FLD.pass && (FLD.pass.ph === 'lock' || FLD.pass.ph === 'dive') ? 1 : 0; FLD.glowA = (FLD.glowA || 0) + (on - (FLD.glowA || 0)) * .05;
