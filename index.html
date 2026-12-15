@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 438 · Dec 15 2026</div>
+  <div id="build">build 439 · Dec 15 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -341,8 +341,8 @@ const GEST = {
 // build 310: a gesture comes up over the standing picture in its first three pictures; when it ends, or another takes over during its settle,
 // its last picture is HELD and dissolves away over about .4 s (it popped back in a fifth of a second)
 /* build 437 (owner: "the first friends motions are too dramatic - can we scale the amount he moved animately down"): Ply's gestures (he speaks first) go only GEST_AMP of the way toward their peak and come back down the same pictures, over the gesture's own time; the big man's play whole */
-const GEST_AMP = { ply: .45 };      /* rises to its (smaller) peak at the same moment as the full one, so it still lands on its word, then eases back to rest */
-function gestPic(gm, g, frac) { if (gm !== YMG_META) return Math.floor(g.f); const pk = Math.round(g.n * .35), top = pk * GEST_AMP.ply, f = Math.min(g.f, g.n - 1); let v; if (f < pk) v = f * GEST_AMP.ply; else { const u = (f - pk) / Math.max(1, g.n - 1 - pk); v = top * (1 - u * u * (3 - 2 * u)); } v = Math.max(0, Math.min(g.n - 2, v)); return frac ? v : Math.round(v); }
+const GEST_AMP = { ply: .45 };      /* build 439 (owner: "now ply's animations just look slowed down"): at the clip's own speed: up the first pictures to about half the reach, held there, then back down the same pictures at the same speed; never a picture held longer than the clip holds it except the one at the top */
+function gestPic(gm, g) { const f = Math.floor(g.f); if (gm !== YMG_META) return f; const top = Math.max(2, Math.round(g.n * .35 * GEST_AMP.ply)), down = Math.round(g.n * .62); if (f <= top) return f; if (f < down) return top; return Math.max(0, top - (f - down)); }
 function talkPic(w, pack, meta, who, gp, gm) {
   if (!pack.ready) return null;
   const k = w.tk || (w.tk = { f: 0, t: G.t }), step = Math.max(0, Math.min(6, G.t - k.t)) * .2; k.t = G.t;
@@ -2552,6 +2552,12 @@ function birdSit(c, x, y, s, f) {
 // buildings, so where they hide it its glow is laid again over them, softly, as light seen through the rain and mist (the
 // core stays hidden behind them: a far light is never drawn in front of a near thing); it never washes the road
 // build 139: the far light past the right edge: its glow comes in from the right, above the ground, drawn with the other shining things
+let SOFT_C = null;
+function softBottom(x, y0, w, y1, fh) {      /* build 439 (owner: "there's a edge here in the fog"): the fill (ctx's current fillStyle, in the same units) drawn at a quarter size into a small canvas, its foot faded out smoothly over fh, then laid on with ctx's own composite and alpha: never a hard line where it stops */
+  const q = .25, W = Math.max(2, Math.ceil(w * q)), H = Math.max(2, Math.ceil((y1 - y0) * q)); if (!SOFT_C) SOFT_C = document.createElement('canvas'); if (SOFT_C.width < W) SOFT_C.width = W; if (SOFT_C.height < H) SOFT_C.height = H;
+  const c = SOFT_C.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W + 1, H + 1); c.setTransform(q, 0, 0, q, -x * q, -y0 * q); c.fillStyle = ctx.fillStyle; c.fillRect(x, y0, w, y1 - y0);
+  c.globalCompositeOperation = 'destination-in'; const m = c.createLinearGradient(0, Math.max(y0, y1 - fh), 0, y1); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = m; c.fillRect(x, y0, w, y1 - y0); c.globalCompositeOperation = 'source-over';
+  ctx.drawImage(SOFT_C, 0, 0, W, H, x, y0, W / q, H / q); }
 function edgeGlow() { if (SKIP.light) return;
   const l = lightPos(), off = clamp((l.x - VW + 20) / 100); if (off <= 0) return;
   // build 142 (owner: "The glow could basically be same across the level, maybe increasing just a little as we move left to right"): the dawn's own glow
@@ -2562,13 +2568,13 @@ function edgeGlow() { if (SKIP.light) return;
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.globalCompositeOperation = 'screen';
   const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, R);
   g.addColorStop(0, `rgba(255,253,248,${A(1)})`); g.addColorStop(.15, `rgba(250,249,244,${A(.85)})`); g.addColorStop(.35, `rgba(228,230,236,${A(.4)})`); g.addColorStop(.65, `rgba(196,202,214,${A(.12)})`); g.addColorStop(1, 'rgba(176,184,200,0)');
-  ctx.fillStyle = g; ctx.fillRect(l.x - R, l.y - R, 2 * R, GY - 40 - (l.y - R));      // the whole circle above the ground (build 141)
+  ctx.fillStyle = g; softBottom(l.x - R, l.y - R, 2 * R, GY - 40, 110);      // the whole circle above the ground (build 141); build 439 (owner: "there's a edge here in the fog"): its foot fades out over 110 units instead of stopping in a hard line across the shopfronts
   // build 262: while Phillip points and the child is to touch it, the whole right side of the picture gives out light, breathing slowly (about 3 s), in place of the touch ring
-  const want = G.state === 'dialog' && G.act === 'light' && G.actT >= 150 ? 1 : 0; G.callA = (G.callA || 0) + (want - (G.callA || 0)) * (1 - Math.pow(.965, STEPS || 1));
-  if (G.callA > .01) { const ca = G.callA * (.72 + .28 * Math.sin(G.t / 28)) * (1 - .3 * G.gloom), w = VW * .42, top = 0, bot = GY - 30;
-    const h = ctx.createLinearGradient(VW, 0, VW - w, 0); h.addColorStop(0, `rgba(255,253,246,${(.9 * ca).toFixed(3)})`); h.addColorStop(.18, `rgba(246,246,240,${(.55 * ca).toFixed(3)})`); h.addColorStop(.5, `rgba(222,226,234,${(.2 * ca).toFixed(3)})`); h.addColorStop(1, 'rgba(210,216,228,0)');
-    ctx.fillStyle = h; ctx.fillRect(VW - w, top, w, bot - top);
-    const v = ctx.createLinearGradient(0, bot - 90, 0, bot + 30); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(255,252,244,${(.16 * ca).toFixed(3)})`); ctx.fillStyle = v; ctx.fillRect(VW - w * .5, bot - 90, w * .5, 120); }      // (a little of it spills along the ground at the edge)
+  const want = G.state === 'dialog' && G.act === 'light' && G.actT >= 20 ? 1 : 0; G.callA = (G.callA || 0) + (want - (G.callA || 0)) * (1 - Math.pow(.95, STEPS || 1));      /* build 439 (owner: "when philip says 'see that light' can you have right edge of screen light up more obviously"): it comes up as he says it (was 2.5 s later), quicker, wider and brighter */
+  if (G.callA > .01) { const ca = G.callA * (.8 + .2 * Math.sin(G.t / 28)) * (1 - .3 * G.gloom), w = VW * .55, top = 0, bot = GY - 30;
+    const h = ctx.createLinearGradient(VW, 0, VW - w, 0); h.addColorStop(0, `rgba(255,253,246,${Math.min(1, ca).toFixed(3)})`); h.addColorStop(.2, `rgba(248,247,240,${(.8 * ca).toFixed(3)})`); h.addColorStop(.5, `rgba(226,229,236,${(.38 * ca).toFixed(3)})`); h.addColorStop(.8, `rgba(214,220,230,${(.1 * ca).toFixed(3)})`); h.addColorStop(1, 'rgba(210,216,228,0)');
+    ctx.fillStyle = h; softBottom(VW - w, top, w, bot, 90);
+    { const r = w * .6; ctx.save(); ctx.translate(VW, bot + 6); ctx.scale(1, .22); const v = ctx.createRadialGradient(0, 0, 0, 0, 0, r); v.addColorStop(0, `rgba(255,252,244,${(.3 * ca).toFixed(3)})`); v.addColorStop(.5, `rgba(255,252,244,${(.12 * ca).toFixed(3)})`); v.addColorStop(1, 'rgba(255,252,244,0)'); ctx.fillStyle = v; ctx.fillRect(-r, -r, r, 2 * r); ctx.restore(); } }      // (a little of it spills along the ground at the edge)
   ctx.restore();
 }
 function lightThrough() { if (SKIP.light) return;
@@ -4034,7 +4040,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=58"></script>
+<script src="level1.js?v=59"></script>
 <script src="slough.js?v=121"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
