@@ -1057,7 +1057,7 @@ const SL = (() => {
         lineTick(A, A.over && !A.go);      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
         if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true, 0); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
-    for (const o of F.olds) { trailTick(o.tr); o.a -= .012; } F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
+    for (const o of F.olds) { ropeTick(o.tr, null); o.a -= .006; }      /* build 440: let go, the whole thread falls to the field and lies there a while */ F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
     if (F.atkUp && G.t >= F.atkUp && F.lock && !F.pass) { F.lock = false; F.atkUp = -1; G.state = 'play'; G.calm = 0; talk(CLOSE, () => {}); }      // build 341: he stays down (his own drop) until the child holds
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
@@ -1121,14 +1121,29 @@ const SL = (() => {
   // EVERY DRONE'S LINE LIKE THE FIRST'S (build 411, owner: "the other drones need to have their fiber optic cable act like the first drone's"): while a drone
   // hangs (patrols, aims, waits) no new line leaves the spool: what it laid lies on the field and a slack loop hangs from its end up to the spool;
   // once it goes on (a dive, flying on, away) the loop becomes part of the laid line and it pays out again as it flies (build 389's first drone).
-  function slackPts(D, sx, sy) { const L = D.tr.p[D.tr.p.length - 1], cx = (L[0] + sx) / 2, cy = Math.min(-8, Math.max(L[1], sy) + .35 * Math.abs(sx - L[0])); return [L, cx, cy]; }
-  const LINE_VT = 4;      // build 411: the line falls twice Level 1's speed (about 1.8 m/s, a hair-thin glass thread): a drone that sweeps in and stops has its line lying on the field, as the first one's does, not stretched across the sky behind it
-  function lineTick(D, hang) { const [sx, sy] = spoolAt(D, ldir(D)); if (!D.tr) { D.tr = trailNew(sx, sy, -8, 1, 6); D.tr.vt = LINE_VT; }
-    if (hang && D.tr.p.length) { trailTick(D.tr); D.hang = 1; return; }
-    if (D.hang && D.tr.p.length) { const [L, cx, cy] = slackPts(D, sx, sy); for (let i = 1; i < 24; i++) { const u = i / 24, v = 1 - u; D.tr.p.push([v * v * L[0] + 2 * v * u * cx + u * u * sx, v * v * L[1] + 2 * v * u * cy + u * u * sy, 0, 0]); } }
-    D.hang = 0; trailTick(D.tr, sx, sy, .8); }
-  function slackDraw(ctx, D, X, Y, ex, ey, a, w) { const L = D.tr.p[D.tr.p.length - 1], lx = X(L[0]), ly = Y(L[1]), gy = Y(-8);
-    ctx.save(); ctx.strokeStyle = lineCol(); ctx.globalAlpha = a; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo((lx + ex) / 2, Math.min(gy, Math.max(ly, ey) + .35 * Math.abs(ex - lx)), ex, ey); ctx.stroke(); ctx.restore(); }
+  // THE LINE AS A REAL THREAD (build 440, owner: "how line plays out when drone attacks still doesn't seem right"): the patches of builds 343
+  // to 411 (a cone holding it up near the drone, a slack loop drawn and then frozen into points) made kinks, a stiff loop that dropped as a
+  // stripe and tangles. Now the line is a chain of short links with weight: each link falls under gravity against air drag (a hair-thin glass
+  // thread drifts down, about 1.8 m/s at most), lies on the field with friction, and no link may stretch longer than its length. The spool
+  // holds the end: line pays out ONLY as the drone flies away from it; while the drone hangs, patrols or aims (hang) nothing leaves the
+  // spool and the line hangs from it, slack down to where it lies (builds 357, 389, 411). Level 2 only; Level 1 keeps trailTick.
+  const ROPE_L = 14, ROPE_G = .28, ROPE_D = .93, ROPE_IT = 6, ROPE_GY = -8, ROPE_MAX = 700;
+  function ropeNew(sx, sy) { const p = [];      // as trailNew: laid back the way it came (to the right), down to the field and along it
+    for (let i = 90; i >= 1; i--) { const x = sx + i * ROPE_L, y = Math.min(ROPE_GY, sy + 4.6 * i); p.push([x, y, x, y, y >= ROPE_GY ? 1 : 0]); } return { p }; }
+  function ropeTick(T, sx, sy, hang) { const P = T.p, L = ROPE_L; if (!P.length) return; const pin = sx != null;
+    if (pin && !hang) { let q = P[P.length - 1], dx = sx - q[0], dy = sy - q[1], d = Math.hypot(dx, dy);      /* pay out only what the drone's own flight pulled away */
+      while (d > L && P.length < ROPE_MAX + 60) { const nx = q[0] + dx / d * L, ny = q[1] + dy / d * L; q = [nx, ny, nx, ny, 0]; P.push(q); dx = sx - nx; dy = sy - ny; d = Math.hypot(dx, dy); } }
+    for (const q of P) { if (q[4]) { q[2] = q[0]; q[3] = q[1]; continue; }      /* lying on the field: friction holds it */
+      const vx = (q[0] - q[2]) * ROPE_D, vy = (q[1] - q[3]) * ROPE_D; q[2] = q[0]; q[3] = q[1]; q[0] += vx; q[1] += vy + ROPE_G;
+      if (q[1] >= ROPE_GY) { q[1] = ROPE_GY; q[4] = 1; q[2] = q[0]; q[3] = q[1]; } }
+    for (let it = 0; it < ROPE_IT; it++) {
+      if (pin) { const q = P[P.length - 1], dx = q[0] - sx, dy = q[1] - sy, d = Math.hypot(dx, dy); if (d > L) { q[0] = sx + dx / d * L; q[1] = sy + dy / d * L; } }
+      for (let k = P.length - 2; k >= 0; k--) { const a = P[k], b = P[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); if (d <= L) continue;
+        const wa = a[4] ? .12 : 1, wb = b[4] ? .12 : 1, f = (d - L) / d / (wa + wb);
+        a[0] += dx * f * wa; a[1] += dy * f * wa; b[0] -= dx * f * wb; b[1] -= dy * f * wb; } }
+    for (const q of P) { if (q[1] > ROPE_GY) q[1] = ROPE_GY; if (q[4] && q[1] < ROPE_GY - 1.5) q[4] = 0; }      /* pulled up off the field: it hangs and falls again */
+    if (P.length > ROPE_MAX) P.splice(0, P.length - ROPE_MAX); }
+  function lineTick(D, hang) { const [sx, sy] = spoolAt(D, ldir(D)); if (!D.tr) D.tr = ropeNew(sx, sy); ropeTick(D.tr, sx, sy, hang); }
   // THE FILMED GROUND BURSTS (build 405, owner: "something new", "starting with a point of light because the drone's small"): four drone strikes
   // filmed in ONE paid clip on a flat backdrop in this level's tones and cut out by their difference from it (sources/drone-burst/), one sheet each,
   // 8 pictures a second; each ends (fades) where it would have run into its neighbour in the clip, and the code smoke takes over from there.
@@ -1176,7 +1191,6 @@ const SL = (() => {
       const [ex, ey] = quad(ctx, x, y, z, tilt, tone(.18 + .25 * look.mist), down, D.ph === 'lock' || D.ph === 'dive', caught ? 1 : ldir(D));
       if (caught) { const P = SNAG_PT(), px = X(P.x), py = Y(P.y);      // caught: from the spool up over the fork (the rest of its line hangs from there and lies back along its way)
         ctx.save(); ctx.strokeStyle = lineCol(); ctx.globalAlpha = .6; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo((ex + px) / 2 + 6, Math.max(ey, py) + 10, px, py); ctx.stroke(); ctx.restore(); }
-      else if (D.hang && D.tr && D.tr.p.length) { trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * z)); slackDraw(ctx, D, X, Y, ex, ey, a, Math.max(.8, 1.1 * z)); }      /* build 389, every drone since build 411: hanging, the line lies slack from where it lies up to the spool */
       else trailDraw(ctx, D.tr, X, Y, ex, ey, lineCol(), a, Math.max(.8, 1.1 * z)); }
     // THE BLASTS (build 306, owner: "can we work on explosion?"): a flash at the point and a faint one over everything; a fountain of earth
     // thrown up in a narrow cone, each clod flying under gravity and trailing a streak, falling back; a low dust ring running out along the
@@ -1995,8 +2009,7 @@ const SL = (() => {
     // BUILD 98: the drone over the fields (a small quadcopter side on, as in Level 1), in the dark tone of the near things
     if (drone) { const D = drone, x = X(D.x), y = Y(D.y), k = z, a = .6 * (D.ph === 'leave' ? 1 - smooth(200, 320, D.t) : 1);
       if (x > -60 && x < VW + 60) { const [ex, ey] = fpvDrone(ctx, x, y, k, D.rot || 0, ldir(D), css(tone(.18 + .25 * look.mist)), { light: Math.sin(G.t / 9) > 0 });      // build 287: its lean is its flight; its line the one it laid
-        if (D.hang && D.tr && D.tr.p.length) { trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * k)); slackDraw(ctx, D, X, Y, ex, ey, a, Math.max(.8, 1.1 * k)); }
-        else trailDraw(ctx, D.tr, X, Y, ex, ey, lineCol(), a, Math.max(.8, 1.1 * k)); }
+        trailDraw(ctx, D.tr, X, Y, ex, ey, lineCol(), a, Math.max(.8, 1.1 * k)); }
       else trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * k)); }
     // --- the mirror: the near picture upside down under the water line, in thin strips that wander more the nearer they are ---
     const wx0 = Math.max(0, X(WATER_L));
