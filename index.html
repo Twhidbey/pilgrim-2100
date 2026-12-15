@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 436 · Dec 15 2026</div>
+  <div id="build">build 437 · Dec 15 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -340,16 +340,19 @@ const GEST = {
 // returns the pictures to lay over his standing picture, each [picture, its META, how solid], or null (his standing picture alone)
 // build 310: a gesture comes up over the standing picture in its first three pictures; when it ends, or another takes over during its settle,
 // its last picture is HELD and dissolves away over about .4 s (it popped back in a fifth of a second)
+/* build 437 (owner: "the first friends motions are too dramatic - can we scale the amount he moved animately down"): Ply's gestures (he speaks first) go only GEST_AMP of the way toward their peak and come back down the same pictures, over the gesture's own time; the big man's play whole */
+const GEST_AMP = { ply: .45 };      /* rises to its (smaller) peak at the same moment as the full one, so it still lands on its word, then eases back to rest */
+function gestPic(gm, g, frac) { if (gm !== YMG_META) return Math.floor(g.f); const pk = Math.round(g.n * .35), top = pk * GEST_AMP.ply, f = Math.min(g.f, g.n - 1); let v; if (f < pk) v = f * GEST_AMP.ply; else { const u = (f - pk) / Math.max(1, g.n - 1 - pk); v = top * (1 - u * u * (3 - 2 * u)); } v = Math.max(0, Math.min(g.n - 2, v)); return frac ? v : Math.round(v); }
 function talkPic(w, pack, meta, who, gp, gm) {
   if (!pack.ready) return null;
   const k = w.tk || (w.tk = { f: 0, t: G.t }), step = Math.max(0, Math.min(6, G.t - k.t)) * .2; k.t = G.t;
   const on = SPK && SPK.who === who && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2, N = meta.frames;
   if (gp && gp.ready) {
     if (on && k.spk !== SPK) { k.spk = SPK; k.cues = GEST[SPK.txt] || null; k.ci = 0; if (k.cues) k.f = 0; }
-    if (on && k.cues) { const c = k.cues[k.ci]; if (c && AC.currentTime - SPK.t0 >= c[0] && (!k.g || k.g.f >= k.g.tl)) { if (k.g) k.old = { i: k.g.s + Math.floor(k.g.f), a: 1 }; const sg = gm.seg[c[1]]; k.g = { s: sg[0], n: sg[1], tl: sg[2], f: 0 }; k.ci++; } }
-    if (k.g) { k.g.f += step; if (k.g.f >= k.g.n) { k.old = { i: k.g.s + k.g.n - 1, a: 1 }; k.g = null; } }
+    if (on && k.cues) { const c = k.cues[k.ci]; if (c && AC.currentTime - SPK.t0 >= c[0] && (!k.g || k.g.f >= k.g.tl)) { if (k.g) k.old = { i: k.g.s + gestPic(gm, k.g), a: 1 }; const sg = gm.seg[c[1]]; k.g = { s: sg[0], n: sg[1], tl: sg[2], f: 0 }; k.ci++; } }
+    if (k.g) { k.g.f += step; if (k.g.f >= k.g.n) { k.old = { i: k.g.s + gestPic(gm, { ...k.g, f: k.g.n - 1 }), a: 1 }; k.g = null; } }
     if (k.old) { k.old.a -= step / 5; if (k.old.a <= 0) k.old = null; }
-    if (k.g || k.old) { const L = []; if (k.old) L.push([gp[k.old.i], gm, k.old.a * k.old.a * (3 - 2 * k.old.a)]); if (k.g) L.push([gp[k.g.s + Math.floor(k.g.f)], gm, Math.min(1, (k.g.f + .5) / 3)]); return L; }
+    if (k.g || k.old) { const L = []; if (k.old) L.push([gp[k.old.i], gm, k.old.a * k.old.a * (3 - 2 * k.old.a)]); if (k.g) L.push([gp[k.g.s + gestPic(gm, k.g)], gm, Math.min(1, (k.g.f + .5) / 3)]); return L; }      /* (a blend of two pictures left a ghost hand: each picture whole) */
     if (on && k.cues) return null;
   }
   if (on) { k.f += step; if (k.f >= N) k.f -= N; k.back = k.f < N * .4; }
@@ -1689,12 +1692,11 @@ function pick(home) {
   if (kind === 'fr1' || kind === 'fr2' || kind === 'fr3') {      // build 194: scene 5's three choices; every branch rejoins the talk
     choiceEl.className = ''; document.body.classList.remove('talking'); document.getElementById('chThird').style.display = 'none'; G.choiceKind = null;
     const beat = (n, f) => { G.state = 'wait'; later(n, f); };
-    if (kind === 'fr1') { const on = () => beat(30, () => talk(FR_WAR, () => offer('fr2', 'I can\'t. This city will perish.', '...Just for tonight?', '(shake your head)')));
+    if (kind === 'fr1') { const on = () => beat(30, () => talk(FR_WAR, () => offer('fr2', 'I can\'t. This city will perish.', '(shake your head)')));
       if (home === true) talk(FR1_A, on); else if (home === false) talk(FR1_B, on); else beat(90, () => talk(FR1_C, on)); }
     else if (kind === 'fr2') { const on = () => beat(40, () => talk(FR_FINE, () => offer('fr3', 'I\'ve seen the light. I can\'t stop now.', 'Come with me.', '(walk on)')));
       if (home === true) talk(FR2_A, on);
-      else if (home === false) talk(FR2_B, () => { G.gloomTo = 1; beat(170, () => talk(FR2_B2, () => { G.gloomTo = 0; on(); })); });      // he nearly goes back: the light dims, a long pause, then no
-      else beat(60, () => talk(FR2_C, on)); }
+      else beat(60, () => talk(FR2_C, on)); }      /* build 437 (owner: "remove the 'just for tonight' option in conversation - he dosen't waver here"): two answers, the line or a shake of the head; "...Just for tonight?" and its dimming are out: do not bring back */
     else { if (home === true) talk(FR3_A, friendsGo);
       else if (home === false) talk(FR3_B, () => { try { localStorage.setItem('pp-ply', 'wavered'); } catch (e) {} friendsGo(); });      // Ply wavered: kept for a later level
       else beat(40, () => talk(FR3_C, friendsGo)); }
@@ -2748,7 +2750,7 @@ function drawWorld() {
   ctx.fillStyle = grad;
   for (const fl of FLOCKS) if (fl.lv === 'road' && !fl.away && on(fl.x)) for (const b of fl.b) birdSit(ctx, fl.x + b.dx, fl.y + 1, b.s, b.f);
   { const lc = layerCol(.7), rc = [0, 1].map(i => mix(gcol[i], lc[i], ROAD_LIFT)); ctx.fillStyle = hGrad(ctx, rc[0], rc[1], 1, 1, cam); ctx.fillRect(cam - 20, GY, VW + 40, VH - GY); ctx.fillStyle = grad; }      /* build 187: the road a step lighter than the ink of the people on it (ROAD_LIFT of the way to the pavement's tone), still the darkest ground */
-  for (const t of TUFTS) if (t.x > cam - 30 && t.x < cam + VW + 30) for (const p of t.shapes) ctx.fill(p);
+  /* build 437 (owner: "no grass on ground in city part"): the tufts of grass along the road's edge are no longer drawn (TUFTS kept, unused): do not bring back */
   // rings on the wet road, where a foot, a finger or a raindrop lands. They are circles lying on the ground, so by the
   // perspective rule a ring at height y is flattened to (y - HORIZON) / 1320 of its width, and nearer rings are bigger
   ctx.lineWidth = 1.2;
@@ -2830,7 +2832,7 @@ function drawWorld() {
     else if (pa > .01 && (EVS.ready || EVA.ready)) { if (!G.evan.pt && EVS.ready) drawFrame(EVS[Math.floor(G.evan.st) % EVS_META.frames], EVS_META, G.evan.x - cam, GY, 1, pa); else drawFrame(EVA[atTime(EVA_META, t)], EVA_META, G.evan.x - cam, GY, 1, pa); } }
   // a walker: his walking frame, with his standing pose dissolving over it when he has stopped (first the standing pose
   // comes in on top, then the walking one goes: the background never shows through him)
-  const walker = (w, fr, meta, stIm, stMeta, face, a, tk) => { const st = w.st || 0; if (st < 1) drawFrame(fr, meta, w.x - cam, GY, face, a * (st < .5 ? 1 : 2 * (1 - st))); if (st > 0) { const tf = tk && st > .99 ? talkPic(w, tk[0], tk[1], tk[2], tk[3], tk[4]) : null, as = a * (st < .5 ? 2 * st : 1); if (!tf || tf[tf.length - 1][2] < 1) drawFrame(stIm, stMeta, w.x - cam, GY, w.face || 1, as); if (tf) for (const l of tf) if (l[0]) drawFrame(l[0], l[1], w.x - cam, GY, w.face || 1, as * l[2]); } };      // build 263: a standing man who is speaking shows his talking move (tk: [pack, meta, his speaker's name])      // build 64: a standing man may face either way
+  const walker = (w, fr, meta, stIm, stMeta, face, a, tk) => { const st = w.st || 0; if (st < 1) drawFrame(fr, meta, w.x - cam, GY, face, a * (st < .5 ? 1 : 2 * (1 - st))); if (st > 0) { const tf = tk && st > .99 ? talkPic(w, tk[0], tk[1], tk[2], tk[3], tk[4]) : null, as = a * (st < .5 ? 2 * st : 1); if (!tf || !tf.some(l => l[2] >= 1)) drawFrame(stIm, stMeta, w.x - cam, GY, w.face || 1, as); if (tf) for (const l of tf) if (l[0]) drawFrame(l[0], l[1], w.x - cam, GY, w.face || 1, as * l[2]); } };      // build 263: a standing man who is speaking shows his talking move (tk: [pack, meta, his speaker's name])      // build 64: a standing man may face either way
   TALKM = talkMove(O);
   const shove = G.obst && G.obst.push != null;      // build 133: both men in the shove video
   if (shove) drawFrame(BMP[Math.min(BMP_META.frames - 1, Math.floor(G.obst.push / 5))], BMP_META, P.x + BMP_PG - cam, GY - 1, 1, G.obst.al ?? 1, CHR_K * BMP_K);
