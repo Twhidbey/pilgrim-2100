@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 437 · Dec 15 2026</div>
+  <div id="build">build 438 · Dec 15 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3651,7 +3651,7 @@ function wakeEyes(then) {
         const warmU = ease(cl((t - 6000 - VERSE_EXTRA / 2) / 1500)), mixc = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u));
         lines.forEach((l, k) => { let x = cx - (l.reduce((a, j) => a + wid[j], 0) + sp * (l.length - 1)) / 2;
           for (const j of l) { const hi = HI(ws[j]); c.globalAlpha = va; c.font = F(IT(ws[j]));
-            if (hi) { const col = mixc([222, 217, 206], [255, 214, 150], warmU); c.fillStyle = `rgb(${col})`; c.shadowColor = `rgba(255,190,110,${.45 * warmU})`; c.shadowBlur = vf * .5 * warmU; } else { c.fillStyle = 'rgb(222,217,206)'; c.shadowBlur = 0; }
+            if (hi) { const col = mixc([222, 217, 206], [240, 216, 172], warmU); c.fillStyle = `rgb(${col})`; c.shadowColor = `rgba(255,200,130,${.2 * warmU})`; c.shadowBlur = vf * .35 * warmU;      /* build 438 (owner: "make the pilgrims glow much more subtle"): a pale warm gold (was 255,214,150) and a faint glow (.2, was .45) */ } else { c.fillStyle = 'rgb(222,217,206)'; c.shadowBlur = 0; }
             c.fillText(ws[j], x, cy + k * lh); c.shadowBlur = 0; x += wid[j] + sp; } });
         c.globalAlpha = va * .5; c.font = F(false).replace(`${vf}px`, `${vf * .78}px`); c.textAlign = 'center'; c.fillStyle = 'rgb(222,217,206)'; c.fillText(VERSE[1], cx, cy + lines.length * lh + lh * .25);
         c.restore(); } }
