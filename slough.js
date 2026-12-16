@@ -1049,13 +1049,13 @@ const SL = (() => {
       // shows up"): it comes up behind him and HANGS, aiming, the ground round him glowing, until the child taps the ground; then it dives and
       // bursts ahead of him as he throws himself flat (nothing throws him down that the child did not do)
       if (!A.go && (A.over || (A.over = t > 60 && A.x < hx - 180))) { F.lesson = true; if (G.hint !== 'lesson' && !F.lessonSaid && G.cap <= 0 && !G.capQ.length) { G.hint = 'lesson'; words('', 'Tap the ground to drop flat!', 'cap hint'); document.body.classList.add('capped'); F.lessonSaid = 1; }      /* the scene runs in 'auto', where hint() keeps quiet, so the message is put up directly */      /* build 416 (owner: "when he first dodges the first drone, there's no message about touching the ground"): said once it hangs over him (tried each tick until no line is being spoken) */      /* build 348 (owner: "the first drone should fly over high in the air and then hit ground on other side of him once he ducks"): it waits once it has crossed high over him */ if (!F.lessonHint) { F.lessonHint = 1; hint('dive', 'Tap the ground to drop flat.'); }
-        if (F.tapped) { F.tapped = false; F.lesson = false; clearHint('lesson'); A.go = t; A.far = A.x < hx ? 340 : -340;      /* build 442 (owner: "it should hit a little further away from him"): 340, was 190 */      /* it dives over him and strikes the ground on his far side */ F.duckTo = 1; F.tapDown = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; F.dropT = G.t; clearHint('dive'); diveCue(); } }
+        if (F.tapped) { F.tapped = false; F.lesson = false; clearHint('lesson'); A.go = t; { const bt = COVERS.find(c => c.kind === 'tree'), d = bt ? bt.x - hx : 0; A.far = bt && Math.abs(d) > 230 && Math.abs(d) < 900 ? d : A.x < hx ? 340 : -340; }      /* build 444 (owner: "after the explosion, the bush should be on fire - think Moses"): it strikes beside the bare tree, which takes fire */      /* build 442 (owner: "it should hit a little further away from him"): 340, was 190 */      /* it dives over him and strikes the ground on his far side */ F.duckTo = 1; F.tapDown = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; F.dropT = G.t; clearHint('dive'); diveCue(); } }
       if (!A.boom) {
         if (!A.over) quadFly(A, hx - 300, -560, { vmax: 9, kp: .03 });      // in from the right, high over his head
         else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -500, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
         else quadFly(A, hx + A.far, 10, { vmax: 17, kp: .12, kv: .2, amax: .9, down: 12, lean: 1.15, lift: .09 });
         lineTick(A, A.over && !A.go);      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
-        if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true, 0); if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
+        if (A.go && (A.y >= -22 || t > A.go + 130)) { A.boom = t; blast(A.x, true, 0); { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { ropeTick(o.tr, null); o.a -= .006; }      /* build 440: let go, the whole thread falls to the field and lies there a while */ F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
@@ -1159,6 +1159,48 @@ const SL = (() => {
   function blast(x, miss, q) { burstLoad(); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
   // build 442 (owner: "explosion sound should be louder"): its own sound, made in code, louder than the far rifle crack it borrowed: a hard crack,
   // the blast's body, a deep thump with its octave above (a phone's speaker gives little under about 400 Hz), and a long rumble rolling off
+  // THE BUSH ON FIRE (build 444, owner: "After the explosion, the bush should be on fire - think Moses and the burning bush"): the first strike
+  // lands beside the bare tree and it takes fire, and goes on burning, and is not burnt up: its dark branches stay whole under the flames, no
+  // smoke, no ash, nothing falls. Flames sit along its upper branches (their points read from the tree's own drawing, oak()), each a soft tongue
+  // of light ADDED, flickering in its own time and leaning a little with the wind; a warm glow round it and a soft pool on the ground; a few
+  // sparks rising slowly. It catches from the side nearest the strike and spreads over about two seconds. A quiet fire's breath in the sound.
+  let BUSHPTS = null, FLAME = null, BUSHSND = null;
+  function bushPts(c) { if (BUSHPTS && BUSHPTS.seed === c.seed) return BUSHPTS; const tr = oak(c.seed, false, 4); let H = 0; for (const p of tr) for (const q of p) H = Math.min(H, q[1]);
+    const pts = []; let i = 0; for (const p of tr) for (const [x, y, w] of p) { if (y < H * .3 && w > .9 && (i++ % 4 === 0)) pts.push([x * c.s, y * c.s, Math.max(1, w * c.s)]); }
+    const keep = pts.filter((q, j) => j % Math.max(1, Math.round(pts.length / 60)) === 0); return BUSHPTS = { seed: c.seed, pts: keep, H: -H * c.s }; }      /* about 44 tongues along its branches */
+  let FLAMEB = null;
+  // a flame's tongue: round at its foot, pointed at its tip with a little S, filled hot at the foot and fading out up the tip; drawn small and
+  // stretched up so its edge is soft (build 444)
+  function tongue(cols, core) { const c = mk(40, 100), k = c.getContext('2d'), sm = mk(20, 50), q = sm.getContext('2d'); q.scale(.5, .5);
+    q.beginPath(); q.moveTo(20, 97); q.bezierCurveTo(core ? 9 : 3, 92, core ? 10 : 2, 62, core ? 15 : 10, 44); q.bezierCurveTo(16, 28, 26, 22, 21, 3); q.bezierCurveTo(30, 22, core ? 32 : 39, 50, core ? 30 : 37, 72); q.bezierCurveTo(35, 90, 28, 97, 20, 97); q.closePath();
+    const g = q.createLinearGradient(0, 100, 0, 0); cols.forEach(([o, col]) => g.addColorStop(o, col)); q.fillStyle = g; q.fill();
+    k.imageSmoothingEnabled = true; k.drawImage(sm, 0, 0, 40, 100); return c; }
+  function flameBody() { return FLAMEB || (FLAMEB = tongue([[0, 'rgba(255,190,90,.95)'], [.35, 'rgba(240,120,40,.85)'], [.7, 'rgba(200,70,25,.45)'], [1, 'rgba(150,40,15,0)']])); }      /* laid ON (added light alone is lost against the pale dusk sky) */
+  function flameSprite() { return FLAME || (FLAME = tongue([[0, 'rgba(255,240,190,.95)'], [.5, 'rgba(255,190,90,.6)'], [1, 'rgba(255,150,60,0)']], 1)); }      /* its hot core, ADDED */
+  // the tongues themselves, drawn on the land's own layer right after the tree, so he walks IN FRONT of the fire (build 444)
+  function bushFlames(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B || !CTREES[B.c.seed]) return; const c = B.c, g = bankY(c.x) + 4, P = bushPts(c), sp = Math.max(0, G.t - B.t0), T = G.t / 6, nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3);
+    ctx.save();
+    const F = flameSprite(), FB = flameBody(), side = B.side == null ? (B.side = Math.sign((FLD.atk && FLD.atk.x || c.x) - c.x) || 1) : B.side;
+    P.pts.forEach(([x, y, w], i) => { const reach = clamp((sp - 20 - 80 * (.5 - side * x / (P.H * .9 + 1))) / 50); if (reach <= 0) return;      /* catches from the strike's side */
+      const f = nz(T + i * .37, i * 1.3), rs = .5 + .75 * (((Math.sin(i * 91.7) * 4375.85) % 1 + 1) % 1), h = (30 + 40 * f) * rs * (.75 + .25 * Math.min(1, w / 3)) * reach * z, wd = h * .4, sx = X(c.x + x), sy = Y(g + y) + 3 * z, lean = (nz(T * 1.6 + i, i * .7) - .5) * h * .5 - h * .08;      /* its tip flickers to and fro, leaning a little with the wind */
+      ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0, -lean / Math.max(1, h), 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = (.4 + .35 * f) * (.7 + .3 * Math.min(1, rs)) * reach; ctx.drawImage(FB, -wd / 2, -h * .88, wd, h);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (.35 + .3 * f) * reach; ctx.drawImage(F, -wd * .28, -h * .5, wd * .56, h * .58); ctx.restore(); });
+    ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+  function drawBush(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B) return; const c = B.c, g = bankY(c.x) + 4, bx = X(c.x), P = bushPts(c);
+    const sp = Math.max(0, G.t - B.t0); if (bx < -600 * z || bx > VW + 600 * z) { bushSound(0); return; }
+    const on = smooth(0, 120, sp), nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3), T = G.t / 6;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    { const gy = Y(g - P.H * .55), r = (220 + 20 * nz(T * .3, 1)) * z, gg = ctx.createRadialGradient(bx, gy, 0, bx, gy, r); gg.addColorStop(0, `rgba(255,170,90,${.14 * on})`); gg.addColorStop(.5, `rgba(240,120,50,${.05 * on})`); gg.addColorStop(1, 'rgba(200,80,30,0)'); ctx.fillStyle = gg; ctx.fillRect(bx - r, gy - r, 2 * r, 2 * r); }      /* the glow round it */
+    { const gy = Y(g), r = 340 * z; ctx.save(); ctx.translate(bx, gy); ctx.scale(1, .16); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, r); gg.addColorStop(0, `rgba(255,160,80,${.22 * on})`); gg.addColorStop(1, 'rgba(255,140,60,0)'); ctx.fillStyle = gg; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.restore(); }      /* its light on the ground */
+    for (let i = 0; i < 9; i++) { const life = 220, ph = ((G.t + i * 53) % life) / life, x0 = P.pts[(i * 7) % P.pts.length]; if (!x0) break;      /* sparks, rising slowly and going out */
+      const sx = X(c.x + x0[0] - 30 * ph), sy = Y(g + x0[1] - 260 * ph) + Math.sin(ph * 9 + i) * 4 * z; ctx.globalAlpha = on * (1 - ph) * .8; ctx.fillStyle = 'rgba(255,200,120,1)'; ctx.fillRect(sx, sy, 1.6 * z + .6, 1.6 * z + .6); }
+    ctx.restore(); ctx.globalAlpha = 1;
+    bushSound(on * clamp(1 - Math.abs(bx - VW / 2) / (VW * 1.2))); }
+  function bushSound(v) { if (typeof AC === 'undefined' || !AC || !NOISE) return; try {
+      if (!BUSHSND) { if (v <= 0) return; const r = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; r.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .7; g.gain.value = 0;
+        r.connect(f); f.connect(g); g.connect(SFXG); r.start(); BUSHSND = { g, r }; }
+      const t = AC.currentTime, G2 = BUSHSND.g.gain; G2.cancelScheduledValues(t); G2.setValueAtTime(G2.value, t); G2.linearRampToValueAtTime(muted ? 0 : .09 * v * (.7 + .3 * Math.random()), t + .05); G2.linearRampToValueAtTime(0, t + .45); } catch (e) {} }      /* each frame holds it up; when frames stop calling (another place, another level) it dies away by itself */
   function blastSound() { if (typeof AC === 'undefined' || !AC || muted || !NOISE) return; try { const t = AC.currentTime;
       const nz = (at, dur, f0, f1, v, type) => { const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = type; fl.frequency.setValueAtTime(f0, at); fl.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .006); g.gain.exponentialRampToValueAtTime(.0008, at + dur); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(at, Math.random()); r.stop(at + dur + .05); };
       const os = (at, dur, f0, f1, v) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .01); g.gain.exponentialRampToValueAtTime(.0008, at + dur); o.connect(g); g.connect(SFXG); o.start(at); o.stop(at + dur + .05); };
@@ -1176,7 +1218,7 @@ const SL = (() => {
     if (!FLD) return; const land = tone(.065);
     // build 332: the snag tree is no longer drawn (the first drone bursts ahead of him since build 312; two bare trees stood together at the start)
     for (const c of COVERS) { if (c.x + 300 < x0 || c.x - 300 > x1) continue; const g = bankY(c.x) + 4;
-      if (c.kind === 'tree' && CTREES[c.seed]) putTree(n, CTREES[c.seed], c.x, g, c.s);
+      if (c.kind === 'tree' && CTREES[c.seed]) { putTree(n, CTREES[c.seed], c.x, g, c.s); if (FLD.bush && FLD.bush.c === c) bushFlames(n, x => x, y => y, 1); }
       else if (c.kind === 'barn' && NSHED_IN) { const W = SHED_W, H = W * NSHED_IN.height / NSHED_IN.width; n.drawImage(NSHED_IN, c.x - W / 2, g + 6 - H, W, H); } }
     { const c = COVERS.find(q => q.kind === 'mech'); if (NMECH && NMECH.back && c.x + 2600 > x0 && c.x - 2600 < x1) { n.save(); n.translate(c.x, bankY(c.x) + 14); putTree(n, { ...NMECH, c: NMECH.back }, 0, 0, MECH_S); n.restore(); } }      // build 337: the far legs, behind him
     // build 332 (review: "fibre lines cross in front of the near shed"): the lines of drones gone on are laid here, on the land's own layer, so the
@@ -2047,6 +2089,7 @@ const SL = (() => {
     if (ph === 'plain' && FLD) { const on = FLD.lesson ? 1 : FLD.glowT && G.t - FLD.glowT < 900 && FLD.pass && (FLD.pass.ph === 'lock' || FLD.pass.ph === 'dive') ? 1 : 0; FLD.glowA = (FLD.glowA || 0) + (on - (FLD.glowA || 0)) * .05;
       if (FLD.glowA > .01) { const a = FLD.glowA * (.4 + .18 * Math.sin(G.t / 22)); ctx.save(); ctx.translate(X(C2.x), Y((C2.y || 0) + 4)); ctx.scale(z, z * .1);
         const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 420); gr.addColorStop(0, css(LIGHT, a)); gr.addColorStop(.5, css(LIGHT, a * .45)); gr.addColorStop(1, css(LIGHT, 0)); ctx.fillStyle = gr; ctx.fillRect(-420, -420, 840, 840); ctx.restore(); } }
+    if (ph === 'plain') drawBush(ctx, X, Y, z);
     if (ph === 'plain') drawFieldDrones(ctx, X, Y, z);
     // BUILD 98: the drone over the fields (a small quadcopter side on, as in Level 1), in the dark tone of the near things
     if (drone) { const D = drone, x = X(D.x), y = Y(D.y), k = z, a = .6 * (D.ph === 'leave' ? 1 - smooth(200, 320, D.t) : 1);
