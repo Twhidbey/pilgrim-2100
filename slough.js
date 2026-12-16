@@ -86,7 +86,7 @@ const SL = (() => {
   // build 299 (owner: "water should be about twice to three times as long too (so boat can actually run)"): the far bank is WIDEN 3334 off
   // (was 1200) and the rescue SW 700 further out; the mire's mud and pools keep their old extent (BANK_MUD, the old far bank, so the baked
   // mud pictures still fit), and beyond them lies open water the boat runs across
-  const WIDEN = 3334, BANK0 = -160 + WIDEN, HOME0 = -1010, BANK_MUD = 1040, SW = 700;      // build 86 (owner: "The space between shores should be much longer"): 1200, was 520
+  const WIDEN = 5334, BANK0 = -160 + WIDEN, HOME0 = -1010, BANK_MUD = 1040, SW = 100;      /* build 447 (owner: "The swim can be shorter but the ride in the boat much longer"): the rescue 600 nearer the near bank (SW 100, was 700) and the far bank 2000 further (WIDEN 5334, was 3334): the swim about half, the ride about twice */      // build 86 (owner: "The space between shores should be much longer"): 1200, was 520
                         // where each bank meets the water
   const WU = u => HOME0 + u * (BANK_MUD - HOME0);      // a place a fraction u of the way across (the pools were laid out in fractions of the old width)
   const poolT = (x, yy) => { const w = smooth(WU(.282), WU(.923), x); return .86 - .52 * w - .13 * (1 - w) * smooth(30, 90, yy); };      // build 257: near the home bank a few pools open in the foreground too (the mud under the men stays mud)
@@ -169,7 +169,7 @@ const SL = (() => {
   // lift it backs slowly (FERRY) until its stern lies against the far bank; when he goes on his way it leaves, bow first.
   const BOAT_IN = 680, BOAT_T = 600,      // build 337 (owner: "can boat move a little slower. and start a little slower"): 600 ticks in (was 460), eased in at the start
     BOW = -132, STERN = 418,      // build 76: the bow left of where he climbs aboard
-    FERRY = BANK0 + 12 - (HX + MIR * BOW), FERRY_T = 1000;      // build 337 (owner: "can boat move a little slower. and start a little slower"): 1000 ticks, eased in and out more gently (smoother), with the crossing's three lines
+    FERRY = BANK0 + 12 - (HX + MIR * BOW), FERRY_T = 2300;      /* build 447: about 38 s, was 1000 ticks */      // build 337 (owner: "can boat move a little slower. and start a little slower"): 1000 ticks, eased in and out more gently (smoother), with the crossing's three lines
          // build 332 (review: about 30 s with no words and no control after the haul; the owner's new moment is to go here): half (was 1100); build 299: bow first to the far bank, a long run (was 600 ticks)
   let boatOff = 0, boatV = 0, ferryT = 0, leaveT = 0, motor = null;
   const inBoat = x => help && x > HX + boatOff + Math.min(MIR * BOW, MIR * STERN) + 10 && x < HX + boatOff + Math.max(MIR * BOW, MIR * STERN) - 2;
