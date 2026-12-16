@@ -1049,7 +1049,7 @@ const SL = (() => {
       // shows up"): it comes up behind him and HANGS, aiming, the ground round him glowing, until the child taps the ground; then it dives and
       // bursts ahead of him as he throws himself flat (nothing throws him down that the child did not do)
       if (!A.go && (A.over || (A.over = t > 60 && A.x < hx - 180))) { F.lesson = true; if (G.hint !== 'lesson' && !F.lessonSaid && G.cap <= 0 && !G.capQ.length) { G.hint = 'lesson'; words('', 'Tap the ground to drop flat!', 'cap hint'); document.body.classList.add('capped'); F.lessonSaid = 1; }      /* the scene runs in 'auto', where hint() keeps quiet, so the message is put up directly */      /* build 416 (owner: "when he first dodges the first drone, there's no message about touching the ground"): said once it hangs over him (tried each tick until no line is being spoken) */      /* build 348 (owner: "the first drone should fly over high in the air and then hit ground on other side of him once he ducks"): it waits once it has crossed high over him */ if (!F.lessonHint) { F.lessonHint = 1; hint('dive', 'Tap the ground to drop flat.'); }
-        if (F.tapped) { F.tapped = false; F.lesson = false; clearHint('lesson'); A.go = t; A.far = A.x < hx ? 190 : -190;      /* it dives over him and strikes the ground on his far side */ F.duckTo = 1; F.tapDown = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; F.dropT = G.t; clearHint('dive'); diveCue(); } }
+        if (F.tapped) { F.tapped = false; F.lesson = false; clearHint('lesson'); A.go = t; A.far = A.x < hx ? 340 : -340;      /* build 442 (owner: "it should hit a little further away from him"): 340, was 190 */      /* it dives over him and strikes the ground on his far side */ F.duckTo = 1; F.tapDown = 1; F.pose = { k: 'drop', t: 0, sp: 2.5 }; F.dropT = G.t; clearHint('dive'); diveCue(); } }
       if (!A.boom) {
         if (!A.over) quadFly(A, hx - 300, -560, { vmax: 9, kp: .03 });      // in from the right, high over his head
         else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -500, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
@@ -1081,7 +1081,7 @@ const SL = (() => {
       if (Pz.ph === 'sweep') quadFly(Pz, 0, -470, { vx: -6, vmax: 7 });
       else if (Pz.ph === 'lock') quadFly(Pz, C2.x + 40, -430, { vmax: 6, kp: .05, kv: .14, amax: .2 });
       else if (Pz.ph === 'wait') quadFly(Pz, C2.x + 60, -440, { vmax: 5, kp: .04 });
-      else if (Pz.ph === 'dive') quadFly(Pz, Pz.miss ? C2.x - 200 : C2.x - 75, -8, { vmax: 10, kp: .09, kv: .22, amax: .45, down: 6, lean: 1.15, lift: .09 });
+      else if (Pz.ph === 'dive') quadFly(Pz, Pz.miss ? C2.x - 340 : C2.x - 150, -8, { vmax: 10, kp: .09, kv: .22, amax: .45, down: 6, lean: 1.15, lift: .09 });
       lineTick(Pz, Pz.ph === 'lock' || Pz.ph === 'wait');      /* build 411: hanging over him to aim, it pays out no line, as the first drone */
       if (Pz.ph === 'sweep') {
         if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap the ground as it dives.'); } }
@@ -1150,11 +1150,20 @@ const SL = (() => {
   // build 441 (owner: "explosion looks too low resolution. we should maybe do one explosion well before making multiple"): ONE strike filmed
   // LARGE (sources/drone-burst/burst-big.mp4, cut-burst-big.py), about three times the detail: two smoke sheets (4 by 8 pictures each) and
   // one glow sheet (light on black, ADDED); the fast first 1.5 s at 12 pictures a second, the slow smoke after at 6 (TIMES in ticks)
+  const DUSK_R = 1100;      // build 442: how far from a cover the dark has let go again
+  let BOOMC = null;      // build 442: the strike drawn here first, to be put in the scene's own light
   const BOOM = { t: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390, 400],
-    tw: 854, th: 478, cols: 4, per: 32, sheets: ['l2-boom-0', 'l2-boom-1'], ox: 476, oy: 476, k: 1.05, im: [], glow: null };      // k: world units a sheet pixel (about .75 a filmed pixel: the cloud about 400 units tall, a little under twice his height)
+    tw: 854, th: 478, cols: 4, per: 32, sheets: ['l2-boom-0', 'l2-boom-1'], ox: 476, oy: 476, k: .86, im: [], glow: null };      /* build 442 (owner: "make it slightly smaller"): .86, was 1.05 */      // k: world units a sheet pixel (about .75 a filmed pixel: the cloud about 400 units tall, a little under twice his height)
   function burstLoad() { if (BOOM.asked) return; BOOM.asked = true; BOOM.sheets.forEach((nm, q) => { const im = new Image(); im.onload = () => { BOOM.im[q] = im; }; im.src = 'assets/' + nm + '.webp?v=' + PACK_V; });
     const g = new Image(); g.onload = () => { BOOM.glow = g; }; g.src = 'assets/l2-boom-glow.webp?v=' + PACK_V; }
-  function blast(x, miss, q) { burstLoad(); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); if (typeof farCrack === 'function') { farCrack(); setTimeout(() => farCrack(true), 60); } }
+  function blast(x, miss, q) { burstLoad(); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
+  // build 442 (owner: "explosion sound should be louder"): its own sound, made in code, louder than the far rifle crack it borrowed: a hard crack,
+  // the blast's body, a deep thump with its octave above (a phone's speaker gives little under about 400 Hz), and a long rumble rolling off
+  function blastSound() { if (typeof AC === 'undefined' || !AC || muted || !NOISE) return; try { const t = AC.currentTime;
+      const nz = (at, dur, f0, f1, v, type) => { const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = type; fl.frequency.setValueAtTime(f0, at); fl.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .006); g.gain.exponentialRampToValueAtTime(.0008, at + dur); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(at, Math.random()); r.stop(at + dur + .05); };
+      const os = (at, dur, f0, f1, v) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .01); g.gain.exponentialRampToValueAtTime(.0008, at + dur); o.connect(g); g.connect(SFXG); o.start(at); o.stop(at + dur + .05); };
+      nz(t, .14, 4200, 1300, 1.1, 'bandpass'); nz(t + .01, 1.1, 2400, 260, 1.3, 'lowpass'); os(t, .7, 110, 38, 1.0); os(t, .55, 440, 150, .45);
+      nz(t + .12, 2.6, 900, 110, .55, 'lowpass'); nz(t + .55, 1.6, 600, 140, .22, 'lowpass'); } catch (e) {} }
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
   function drawFieldsFront(n, x0, x1) { if (!FLD) return;
     for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? Math.max(NMECH.c.width / NMECH.k * MECH_S * .6, fibReach(NMECH, 71) * MECH_S) + 300 : 700; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
@@ -1208,8 +1217,24 @@ const SL = (() => {
       if (BI) { const M = BOOM, T = M.t, N = T.length; let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;      /* the filmed strike, each picture dissolving into the next */
         const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, w = M.tw * M.k * z, h = M.th * M.k * z, x0 = bx - M.ox * M.k * z, y0 = by + 16 * z - M.oy * M.k * z;      /* its foot sunk a little into the field */
         const put = (f, al, g) => { if (f < 0 || f >= N || al <= .01) return; const im = g ? M.glow : M.im[Math.floor(f / M.per)], i = g ? f : f % M.per; ctx.globalAlpha = al; ctx.drawImage(im, (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, x0, y0, w, h); };
-        if (t < T[N - 1] + 30) { const out = 1 - smooth(T[N - 1], T[N - 1] + 30, t); put(f0, out); put(f0 + 1, fr * out);      /* the smoke and earth, laid over */
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(f0, (1 - fr) * out, 1); put(f0 + 1, fr * out, 1); ctx.restore(); ctx.globalAlpha = 1; } } }      /* the fire and the flash: light, ADDED */
+        if (t < T[N - 1] + 30) { const out = 1 - smooth(T[N - 1], T[N - 1] + 30, t);
+          // build 442 (owner: "blend the explosion esp tie in the shadows"): the smoke and earth drawn apart first and darkened by the dusk
+          // where it stands (darker on the left, away from the light, and in a cover's shade), more so as the fire dies; laid in a little
+          // see-through; its foot sunk in the field's dark ground mist; and while it burns its light falls on the field round it
+          const W = Math.ceil(w), H = Math.ceil(h); if (!BOOMC || BOOMC.width < W || BOOMC.height < H) BOOMC = mk(Math.max(W, BOOMC ? BOOMC.width : 0), Math.max(H, BOOMC ? BOOMC.height : 0));
+          const k = BOOMC.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, W, H);
+          const putk = (f, al) => { if (f < 0 || f >= N || al <= .01) return; const i = f % M.per; k.globalAlpha = al; k.drawImage(M.im[Math.floor(f / M.per)], (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, 0, 0, W, H); };
+          putk(f0, 1); putk(f0 + 1, fr);
+          const sx = clamp(bx / VW), dk = (FLD.dusk || 0) * (sx < .5 ? lerp(.42, .24, sx / .5) : sx < .85 ? lerp(.24, .08, (sx - .5) / .35) : .06), cv = covered(b.x) ? .18 : 0;
+          k.globalCompositeOperation = 'source-atop'; k.globalAlpha = 1; const tg = k.createLinearGradient(0, 0, 0, H); const da = clamp(.12 + dk * 1.1 + cv + .14 * smooth(40, 200, t));
+          tg.addColorStop(0, css(DARK, da * .8)); tg.addColorStop(.75, css(DARK, da)); tg.addColorStop(1, css(tone(.1), Math.min(1, da + .35))); k.fillStyle = tg; k.fillRect(0, 0, W, H);
+          ctx.globalAlpha = .9 * out; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, W, H); ctx.globalAlpha = 1;
+          { const y0m = Y(-60), y1m = Y(14), gm = ctx.createLinearGradient(0, y0m, 0, y1m), cm = tone(.1); gm.addColorStop(0, css(cm, 0)); gm.addColorStop(.6, css(cm, .45 * out)); gm.addColorStop(1, css(cm, .7 * out));      /* its foot in the ground mist, fading out to the sides */
+            ctx.save(); ctx.beginPath(); ctx.ellipse(bx, Y(-20), w * .34, (y1m - y0m) * 1.2, 0, 0, 7); ctx.clip(); ctx.fillStyle = gm; ctx.fillRect(bx - w * .4, y0m, w * .8, y1m - y0m); ctx.restore(); }
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(f0, (1 - fr) * out, 1); put(f0 + 1, fr * out, 1);      /* the fire and the flash: light, ADDED */
+          const lg = 1 - smooth(4, 60, t); if (lg > .01) { const r = 520 * z, gy = by - 30 * z, g = ctx.createRadialGradient(bx, 0, 0, bx, 0, r); g.addColorStop(0, css([255, 196, 130], .3 * lg)); g.addColorStop(.4, css([255, 180, 120], .1 * lg)); g.addColorStop(1, css([255, 170, 110], 0));      /* its light on the field and into the shadows round it */
+            ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.save(); ctx.translate(0, gy); ctx.scale(1, .55); ctx.fillRect(bx - r, -r, 2 * r, 2 * r); ctx.restore(); }
+          ctx.restore(); ctx.globalAlpha = 1; } } }
     // his three lights, steady at the top of the picture while the drones are about; one flies up and goes out at each blast beside him
     const show = FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 400 && C2.x < FD_END + 150;
     if (show || FLD.rs) { const sx = i => VW / 2 + (i - 1) * 24, sy = 24;
@@ -1992,10 +2017,18 @@ const SL = (() => {
     // the one light: a low pale glow on the right, where the drones come from. The REAL cover only (the shed and the harvester, the two things that
     // hide him) throws a long soft shadow left through the mist, away from that light; stepping into it he darkens with it, so hidden and seen
     // read at a glance. Bare trees throw none (they hide nothing). It eases out as the fields hand over to the flood.
-    if (ph === 'plain') { const fa = (1 - smooth(-2700, -1500, C2.x)) * (1 - smooth(-1500, -900, C2.x)); if (fa > .01) {
+    // build 442 (owner: "it's gotten a bit too dark overall - maybe light and dark back and forth more"): the dusk lighter, and it swings with
+    // where he is, never with the clock: out in the open between covers the light comes back (exposed, seen), and it closes in dark round the
+    // shed and the harvester (hidden), over a long walk each way (DUSK_R), so the picture breathes light, dark, light as he goes cover to cover
+    if (ph === 'plain') { const fa0 = (1 - smooth(-2700, -1500, C2.x)) * (1 - smooth(-1500, -900, C2.x)); let nc = 0;
+      for (const c of COVERS) if (c.kind === 'barn' || c.kind === 'mech') nc = Math.max(nc, 1 - smooth(250, DUSK_R, Math.abs(C2.x - c.x)));
+      const fa = fa0 * (.42 + .58 * nc), op = fa0 * (1 - nc); if (FLD) FLD.dusk = fa;
+      if (op > .01) { ctx.globalCompositeOperation = 'screen'; const g = ctx.createLinearGradient(0, 0, VW, 0); g.addColorStop(0, css(LIGHT, .03 * op)); g.addColorStop(1, css(LIGHT, .11 * op)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }      /* the open: a pale lift, stronger toward the light */
+      if (fa > .01) {
         { const g = ctx.createLinearGradient(0, 0, VW, 0); g.addColorStop(0, css(DARK, .42 * fa)); g.addColorStop(.5, css(DARK, .24 * fa)); g.addColorStop(.85, css(DARK, .08 * fa)); g.addColorStop(1, css(DARK, .03 * fa)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
-        { const g = ctx.createLinearGradient(0, 0, 0, hor); g.addColorStop(0, css(DARK, .3 * fa)); g.addColorStop(1, css(DARK, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, hor); }
-        { ctx.globalCompositeOperation = 'screen'; const gx = VW * 1.02, gy = hor - 20 * z, g = ctx.createRadialGradient(gx, gy, 0, gx, gy, VW * .55); g.addColorStop(0, css(LIGHT, .26 * fa)); g.addColorStop(.5, css(LIGHT, .08 * fa)); g.addColorStop(1, css(LIGHT, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
+        { const g = ctx.createLinearGradient(0, 0, 0, hor); g.addColorStop(0, css(DARK, .3 * fa)); g.addColorStop(1, css(DARK, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, hor); } }
+      if (fa0 > .01) {
+        { ctx.globalCompositeOperation = 'screen'; const gx = VW * 1.02, gy = hor - 20 * z, g = ctx.createRadialGradient(gx, gy, 0, gx, gy, VW * .55); g.addColorStop(0, css(LIGHT, (.2 + .14 * (1 - nc)) * fa0)); g.addColorStop(.5, css(LIGHT, .08 * fa0)); g.addColorStop(1, css(LIGHT, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
         { const D = 10, w = Math.ceil(VW / D), h = Math.ceil(VH / D); if (!SHADE || SHADE.width !== w || SHADE.height !== h) SHADE = mk(w, h);      /* the shadows drawn small and stretched up: every edge soft */
           const k = SHADE.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, w, h); k.setTransform(1 / D, 0, 0, 1 / D, 0, 0); k.fillStyle = css(DARK);
           const poly = (pts, a) => { k.globalAlpha = a; k.beginPath(); pts.forEach(([x, y], q) => q ? k.lineTo(X(x), Y(y)) : k.moveTo(X(x), Y(y))); k.closePath(); k.fill(); };
@@ -2008,7 +2041,7 @@ const SL = (() => {
               if (X(r) < -40 || X(l - L) > VW + 40) continue; any = true;
               for (const f of [.25, .5, .72]) { const tp = belly + (g - belly) * f; poly([[l + hw * .2, tp], [r - hw * .05, tp], [r - hw * .15, g + 4], [l + hw * .1, g + 4]], .11); }      /* the shade under its belly, pooling toward the ground between its legs, where he hides */
               for (const f of [1, .6]) { const tp = belly + (g - belly) * .55; poly([[l + hw * .3, tp], [l + hw * .1, tp], [l - L * f, g + 4], [l + hw * .45, g + 4]], .13); } } }
-          if (any) { ctx.globalAlpha = fa; ctx.imageSmoothingEnabled = true; ctx.drawImage(SHADE, 0, 0, w * D, h * D); ctx.globalAlpha = 1; } } } }
+          if (any) { ctx.globalAlpha = fa0; ctx.imageSmoothingEnabled = true; ctx.drawImage(SHADE, 0, 0, w * D, h * D); ctx.globalAlpha = 1; } } } }
     // build 341 (owner: "we highlight ground first time drone shows up"): while the first drone waits, and once after a restart while a drone
     // has him, the ground round him glows softly, slowly breathing: a flat pale pool of light over the dark ground mist, no ring, no box
     if (ph === 'plain' && FLD) { const on = FLD.lesson ? 1 : FLD.glowT && G.t - FLD.glowT < 900 && FLD.pass && (FLD.pass.ph === 'lock' || FLD.pass.ph === 'dive') ? 1 : 0; FLD.glowA = (FLD.glowA || 0) + (on - (FLD.glowA || 0)) * .05;
