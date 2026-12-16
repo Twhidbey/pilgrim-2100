@@ -108,7 +108,7 @@ const SL = (() => {
   // steps after he stood up his feet were in the air beyond the land's end. The bank now has that short face, standing
   // where the video's bank stood, at its full height by HOME0 + 15
   const hum = x => x > BANK0 ? smooth(BANK0 + 230, BANK0 + 480, x) * (4 + 16 * bankN(x * .0045, 9)) : smooth(HOME0 - 160, HOME0 - 380, x) * (3 + 12 * bankN(x * .0045, 3));
-  const START = -6900, FALL_X = -760, PLI_FALL = -840, END_X = 470 + WIDEN;      // build 368 (owner: "you can shorten walking path too"): START was -2750, END_X 660
+  const START = -8300,      /* build 446 (owner: "move shed and harvester down like one screen length"): the start, the first drone and the burning tree a screen (1400) further back, so the shed and harvester come a screen later; was -6900 */ FALL_X = -760, PLI_FALL = -840, END_X = 470 + WIDEN;      // build 368 (owner: "you can shorten walking path too"): START was -2750, END_X 660
   // the plain's light follows how far he has come (gold at the start, mist by the bog); shared by the walk and the skip link
   const PLAIN_GOLD = x => 1 - smooth(-2050, -1050, x), PLAIN_MIST = x => smooth(-1950, -950, x);      // build 279 (owner: "the transition to barn part is quite abrupt"): the gold and the mist turn over twice the walk (were -1640..-1100, -1560..-1000)      // build 396: the plain a third shorter (START was -2100)
   const ROAD_STOP = HOME0 - 20;      // build 98: where he stops at the water's edge (scene 2)
@@ -954,11 +954,11 @@ const SL = (() => {
   // build 299 (owner: "the drone dodge part needs to be about twice as long"): START -6900 (was -4700); two sheds and two harvesters to hide by.
   // Cover is only what really hides him (owner: "hide behind harvester legs, or behind shed (shed should be 'filled in' to count). trees are not
   // filled in enough"): the sheds (walls now, drawn in front of him) and the harvesters' legs; the bare trees are only on the way.
-  const FD_ATK = -6640, SNAG_X = -6330, FD_END = HOME0 - 20 - 410;      // build 325 (owner: "he should be vulnerable to attack from drones until he's at waters edge... but no drone should come when he's within ten feet or so"): the passes run on to about 3 m (410 units) short of the water's edge (were -2450, build 306)      // build 306 (owner: "once we see bog, no drone should appear till were at waters edge then it shows up and we run in"): the passes end before the bog comes into view (was -1720)
+  const FD_ATK = -8040, SNAG_X = -7730, FD_END = HOME0 - 20 - 410;      // build 325 (owner: "he should be vulnerable to attack from drones until he's at waters edge... but no drone should come when he's within ten feet or so"): the passes run on to about 3 m (410 units) short of the water's edge (were -2450, build 306)      // build 306 (owner: "once we see bog, no drone should appear till were at waters edge then it shows up and we run in"): the passes end before the bog comes into view (was -1720)
   // build 305 (owner: "only one harvester and one shed... a lot of open ground is fine")
   // build 321 (owner: "can you move shed and trees further from mech"): the harvester spans about -4700 to -2700; the shed and the next tree a good walk clear of it
   // build 332 (review): the first tree a little clear of the shed; a restart mark (kind 'mark', nothing drawn) between the harvester and the next tree
-  const COVERS = [{ x: -6250, w: 150, kind: 'tree', seed: 23, s: .62 }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
+  const COVERS = [{ x: -7650, w: 150, kind: 'tree', seed: 23, s: .62 }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
     { x: -1500, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
   let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FSUN = null, FZ = 1, SHADE = null;      // SHADE: build 441's small canvas for the covers' soft shadows
@@ -1073,7 +1073,7 @@ const SL = (() => {
    
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      F.quiet++; if (!F.started && C2.x > COVERS[0].x - 30) { F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or tap the ground just as it dives.'); }      // the first: as he comes under the first tree
+      F.quiet++; if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or tap the ground just as it dives.'); }      // the first: as he comes under the first tree
       else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx + VW / 2 / cam.z + 700, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
     const Pz = F.pass;
     if (Pz) { Pz.t++;
