@@ -163,9 +163,13 @@ const L3 = (() => {
         mistBand(H * .60, H * .07, .55);
         layer(F1, '#8b8f9c', '#7c808e', { n: 2600, h: 2.6, w: .4, depth: 60, blow: 1 }, 501);
         mistBand(H * .62, H * .05, .45);
-        layer(FJ, '#7f7a75', '#74706b', { n: 1400, h: 2.2, w: .4, depth: 60, grain: 1 }, 509);
-        mistBand(H * .665, H * .05, .5);
-        layer(F2, '#655f5a', '#47423e', { n: 2200, h: 6, w: .45, depth: 55, logs: 5 }, 502);
+        layer(FJ, '#5f6577', '#565c6e', { n: 1400, h: 2.2, w: .4, depth: 60, grain: 1 }, 509);
+        mistBand(H * .665, H * .05, .05);      // build 450 (owner: "make that pale strip a more varied layer of fog rising off ground"): a thin even band, and over it fog lifting off the valley floor in uneven wisps, some low and wide, some climbing in soft plumes, warm like the haze
+        soft(q => { const r = rngL(611);
+          for (let i = 0; i < 150 * W / 960; i++) { const x = r() * W, lift = .3 + 1.6 * Math.pow(nD(x * .0035 + 7), 2), base = H * (.64 + r() * .05), rx = 12 + r() * 34 + 20 * lift, hh = (8 + r() * 26) * lift, a = (.05 + r() * .11) * (.5 + .7 * nE(x * .006 + 2));
+            const cy = base - hh * .5, g2 = q.createRadialGradient(x, cy, 0, x, cy, rx); g2.addColorStop(0, `rgba(184,171,150,${a})`); g2.addColorStop(.55, `rgba(184,171,150,${a * .4})`); g2.addColorStop(1, 'rgba(184,171,150,0)');
+            q.save(); q.translate(x, cy); q.scale(1, Math.max(.25, hh / rx)); q.translate(-x, -cy); q.fillStyle = g2; q.fillRect(x - rx, cy - rx, rx * 2, rx * 2); q.restore(); } }, 4);
+        layer(F2, '#5b5550', '#433e3a', { n: 2200, h: 6, w: .45, depth: 55, logs: 5 }, 502);
         // the living forest fills the middle ridge's lower slopes; the burn lies above it, the border torn into upright fingers
         const r = rngL(733), live = x => nE(x * .004 + 41); c.fillStyle = '#524c47';
         for (let x = 0; x <= W; x++) { const a = clamp((.62 - live(x)) / .2); let top = F2(x) + a * 70 * (.7 + .3 * nD(x * .04 + 5));
