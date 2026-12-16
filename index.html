@@ -277,7 +277,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 444 · Dec 16 2026</div>
+  <div id="build">build 445 · Dec 16 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2923,7 +2923,7 @@ function drawWorld() {
 const ITEM_X = 20, ITEM_Y = 18;
 const TRAY = (() => { const t = document.createElement('div'); t.id = 'tray';
   t.innerHTML = '<button id="trBook" aria-label="His Bible"><svg viewBox="0 0 44 44"><rect x="14.5" y="12.5" width="15" height="19"/><path d="M18 12.5v19M21.5 18.5h5"/></svg></button>'
-    + '<button id="trWhistle" aria-label="The whistle"><svg viewBox="0 0 44 44"><g transform="translate(23 22) scale(1.05)"><path d="M-1.5-4.6H9.5V-.6H2.6A5.6 5.6 0 1 1 -1.5-4.6z"/><circle cx="-3" cy="1" r="1.4"/><circle cx="-9.6" cy="-3.6" r="1.7"/></g></svg></button>'
+    + '<button id="trWhistle" aria-label="The whistle"><img data-src="assets/whistle.webp" alt="" style="width:30px;height:auto;display:block;margin:auto"></button>'
     + '<button id="trRoll" aria-label="The slip"><svg viewBox="0 0 44 44"><path d="M15.5 14l2-1 2 1.2 2-1 2 .9 2-1.1 2 1 1.5-.6V30.5l-1.6.9-2-1-2 1.1-2-1-2 1-2-.9-1.9.8zM18 19h8.5M18 22.5h7M18 26h8"/></svg></button>';
   stage.appendChild(t);
   t.querySelector('#trBook').onclick = e => { e.stopPropagation(); KS.book(); };
@@ -2942,7 +2942,7 @@ function scrapIcon(c) {      // build 153: Phillip's slip, a small torn scrap wi
 // the water again, blow that."); it floats up into the tray, for later (the river at the end of the road). A touch on it in the
 // tray only reminds him (a side message); kept on the device (pp-whistle) and in the tray from Level 3 on.
 // THE CHILDREN'S CRAYON DRAWING (owner, Dec 10 2026: "the sun on the tank can remind pilgrim of a crayon drawing his children did"):
-// drawn in code once, a child's picture in wax crayon on a folded sheet: a big yellow sun with many uneven rays, a house (no
+// drawn in code once, a child's picture in wax crayon on a folded sheet: a big yellow sun with many uneven rays, (build 445) a city (no
 // panes in its window: nothing that reads as a cross), and the six of them holding hands in a row, arms slanting down (never
 // level). Waxy: every stroke laid three times with a wobble, then the paper's tooth knocked out of it. Returns a data URL.
 let CRAYON_URL = null;
@@ -2972,24 +2972,16 @@ function crayonDrawing() {
   for (let i = 0; i < 9; i++) { const t = i / 9 * 6.283 + .2 + .12 * Math.sin(i * 2.3), l0 = SR * 1.3, l1 = SR * (1.75 + .3 * Math.sin(i * 1.7)); line([[SX + l0 * Math.cos(t), SY + l0 * Math.sin(t)], [SX + l1 * Math.cos(t + .05), SY + l1 * Math.sin(t + .05)]], '#efb21a', 7); }
   line(Array.from({ length: 9 }, (_, i) => { const a = .5 + i / 8 * 2.14; return [SX + SR * .42 * Math.cos(a), SY + SR * .05 + SR * .42 * Math.sin(a)]; }), '#c9781a', 5);
   for (const ex of [-1, 1]) line([[SX + ex * SR * .32 - 2, SY - SR * .18], [SX + ex * SR * .32 + 2, SY - SR * .18 + 1]], '#c9781a', 7);
-  // the house: a brown box, a red roof, a door, one round window
-  scribble(70, 250, 230, 398, '#ef9a3a', 10, poly([[72, 252], [228, 252], [228, 396], [72, 396]])); line([[70, 398], [70, 250], [230, 250], [230, 398]], '#d9622b', 7);
-  scribble(56, 162, 244, 252, '#d24b35', 9, poly([[58, 252], [150, 164], [242, 252]])); line([[56, 252], [150, 162], [244, 252]], '#b23526', 8);
-  scribble(130, 320, 172, 398, '#c8362a', 7, poly([[131, 321], [171, 321], [171, 397], [131, 397]])); line([[130, 398], [130, 320], [172, 320], [172, 398]], '#a82e22', 6);
-  ring(198, 286, 15, '#c8362a', 6); scribble(184, 272, 212, 300, '#f2c21b', 5, circ(198, 286, 13));
-  // the six of them, holding hands: a dad, a mum in a dress, three boys and a girl; arms slant down to the next hand
-  const F = [[285, 1.0, '#c8362a', 0], [338, .93, '#e0502f', 1], [386, .62, '#d9622b', 0], [424, .55, '#e8a314', 0], [460, .58, '#c8362a', 1], [494, .48, '#e07a1c', 0]], G0 = 398;
-  const hands = [];
-  for (const [x, h, col, dress] of F) { const top = G0 - 150 * h, hy = top + 26 * h, neck = top + 26 * h * .9, hip = G0 - 62 * h, hand = hip - 22 * h;
-    ring(x, top + 13 * h, 13 * h, col, 6, 16);
-    if (dress) { scribble(x - 26 * h, neck, x + 26 * h, hip, col, 6, poly([[x, neck], [x - 24 * h, hip], [x + 24 * h, hip]])); line([[x, neck], [x - 24 * h, hip], [x + 24 * h, hip], [x, neck]], col, 6); }
-    else line([[x, neck], [x, hip]], col, 6);
-    line([[x - 3, hip], [x - 16 * h, G0 - 4]], col, 6); line([[x + 3, hip], [x + 16 * h, G0 - 4]], col, 6);
-    hands.push([x, neck + 8 * h, hand, h]); }
-  for (let i = 0; i < hands.length; i++) { const [x, sy, hy] = hands[i];
-    if (i === 0) line([[x, sy], [x - 26, hy + 14]], F[i][2], 6);
-    if (i === hands.length - 1) line([[x, sy], [x + 24, hy + 14]], F[i][2], 6);
-    if (i < hands.length - 1) { const [x2, sy2, hy2] = hands[i + 1], mx = (x + x2) / 2, my = Math.max(hy, hy2) + 6; line([[x, sy], [mx, my]], F[i][2], 6); line([[x2, sy2], [mx, my]], F[i + 1][2], 6); } }
+  // build 445 (owner: "Maybe the child drawing can be a city and a sun"): the city under the sun, as a child draws it: towers of many
+  // heights side by side in red and orange wax, coloured in, flat or stepped tops (no spire, no needle, no crossbar on any roof), rows
+  // of little yellow windows, each its own square with plain wax between (never a cross of panes), a few left dark
+  const TOW = [[34, 92, 210, '#c8362a', 0], [130, 70, 300, '#e0502f', 1], [204, 84, 170, '#d9622b', 0], [292, 60, 255, '#c8362a', 2], [356, 96, 130, '#e8822a', 0], [456, 74, 220, '#e0502f', 1], [534, 76, 160, '#c8362a', 0]];
+  for (const [x0, w, h, col, top] of TOW) { const x1 = x0 + w, y1 = 398, y0 = y1 - h, st = top === 1 ? 26 : 0;
+    const shape = top === 1 ? [[x0, y1], [x0, y0 + st], [x0 + w * .22, y0 + st], [x0 + w * .22, y0], [x1 - w * .22, y0], [x1 - w * .22, y0 + st], [x1, y0 + st], [x1, y1]]
+      : top === 2 ? [[x0, y1], [x0, y0 + 18], [x1, y0], [x1, y1]] : [[x0, y1], [x0, y0], [x1, y0], [x1, y1]];
+    scribble(x0, y0, x1, y1, col, 9, poly(shape)); line(shape, col, 7);
+    for (let wy = y0 + st + 24; wy < y1 - 26; wy += 30) for (let wx = x0 + 14; wx < x1 - 22; wx += 24) { if (rnd() < .22) continue;
+      scribble(wx, wy, wx + 11, wy + 13, '#f2c21b', 4, poly([[wx, wy], [wx + 11, wy], [wx + 11, wy + 13], [wx, wy + 13]])); } }
   // the paper's tooth knocked out of the wax
   k.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 14000; i++) { k.globalAlpha = .25 + .5 * rnd(); k.fillRect(rnd() * W, rnd() * H, .8 + rnd(), .8 + rnd() * .6); }
   k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1;
@@ -3010,7 +3002,11 @@ function drawMemory(c) { const f = G.crayon; if (!f || f.t < 0) return; if (!CRA
   const a = Math.min(1, f.t / 40) * (1 - Math.max(0, Math.min(1, (f.t - 270) / 60))), w = Math.min(VW * .46, VH * .62 * 4 / 3), h = w * .75, k = .97 + .03 * Math.min(1, f.t / 300), x = VW * .5, y = VH * .44;
   c.save(); c.globalAlpha = a * .45; const g = c.createRadialGradient(x, y, h * .3, x, y, w * .9); g.addColorStop(0, 'rgba(8,8,12,1)'); g.addColorStop(1, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
   c.globalAlpha = a * .93; c.translate(x, y); c.rotate(-.025); c.scale(k, k); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 18; c.drawImage(CRAYON_IM, -w / 2, -h / 2, w, h); c.restore(); }
-function whistleIcon(c) { c.beginPath(); c.moveTo(-1.5, -4.6); c.lineTo(9.5, -4.6); c.lineTo(9.5, -.6); c.lineTo(2.6, -.6); c.arc(-3, 1, 5.6, -.29, -1.32 + 2 * Math.PI, false); c.closePath(); c.stroke(); c.beginPath(); c.arc(-3, 1, 1.4, 0, 7); c.stroke(); c.beginPath(); c.arc(-9.6, -3.6, 1.7, 0, 7); c.stroke(); }      // a plain sports whistle side on: round chamber, straight mouthpiece, a ring for its cord
+// build 445: the boatman's whistle PAINTED (sources/whistle/gen-whistle.py, one 2K picture, cut free by cut-whistle.py; assets/whistle.webp,
+// 640 px wide, fetched once Level 2 begins); drawn centred on (x, y), w wide. Until it is in, nothing is drawn (build 406: no stand-ins).
+let WHISTLE_IM = null;
+function whistlePic(c, x, y, w, a = 1, rot = 0) { if (!WHISTLE_IM) { WHISTLE_IM = new Image(); WHISTLE_IM.src = 'assets/whistle.webp?v=' + PACK_V; } if (!WHISTLE_IM.complete || !WHISTLE_IM.naturalWidth) return;
+  const h = w * WHISTLE_IM.naturalHeight / WHISTLE_IM.naturalWidth; c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.drawImage(WHISTLE_IM, -w / 2, -h / 2, w, h); c.restore(); }
 function flight(c, f, tx, ty, icon) { const u = Math.max(0, Math.min(1, f.t / 90)), e = u * u * (3 - 2 * u), x = lerp(f.x, tx, e), y = lerp(f.y, ty, e) - Math.sin(Math.PI * e) * 46, k = lerp(1.7, 1, e);
   c.save(); c.globalAlpha = .95 * (1 - e * e * .6); c.translate(x, y); c.scale(k, k); icon(c); c.restore(); }
 function drawItems() {
@@ -3018,14 +3014,13 @@ function drawItems() {
   { const port = document.body.classList.contains('portrait'), c = ctx;      // build 393: a found thing's flight up into the tray
     c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round';
     drawMemory(c);
-    if (G.whistle && G.whistle.t <= 170 && levelNo() === 2) { const W = G.whistle, cx = VW * .5, cy = VH * .42;      // build 443 (owner: "I didn't see whistle?"): held up large in the middle as he gives it, then up into the tray
-      if (W.t < 80) { const a = Math.min(1, W.t / 18); c.save(); c.globalAlpha = a * .5; const g = c.createRadialGradient(cx, cy, 10, cx, cy, 120); g.addColorStop(0, 'rgba(8,8,12,1)'); g.addColorStop(1, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(cx - 130, cy - 130, 260, 260);
-        c.globalAlpha = a; c.lineWidth = 1.3; c.translate(cx, cy); c.scale(4.2, 4.2); whistleIcon(c); c.restore(); }
-      else flight(c, { t: (W.t - 80) * 90 / 90, x: cx, y: cy }, port ? ITEM_X + 108 : ITEM_X + 66, port ? -30 : ITEM_Y + 10, (q) => { q.save(); const k = 1 + 3.2 * Math.max(0, 1 - (W.t - 80) / 90); q.scale(k, k); whistleIcon(q); q.restore(); }); }
+    if (G.whistle && G.whistle.t <= 170 && levelNo() === 2) { const W = G.whistle, cx = VW * .5, cy = VH * .42, big = Math.min(VW * .34, 320), tx = port ? ITEM_X + 108 : ITEM_X + 66, ty = port ? -30 : ITEM_Y + 10;      // build 443: held up large in the middle as he gives it, then up into the tray; build 445: the PAINTED whistle (owner: "It's just an icon then?", "Let's have Google make one")
+      if (W.t < 80) { const a = Math.min(1, W.t / 18); c.save(); c.globalAlpha = a * .5; const g = c.createRadialGradient(cx, cy, 10, cx, cy, big * .75); g.addColorStop(0, 'rgba(8,8,12,1)'); g.addColorStop(1, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(cx - big, cy - big, 2 * big, 2 * big); c.restore(); whistlePic(c, cx, cy, big, a, -.08); }
+      else { const u = Math.min(1, (W.t - 80) / 90), e = u * u * (3 - 2 * u); whistlePic(c, lerp(cx, tx, e), lerp(cy, ty, e) - Math.sin(Math.PI * e) * 46, lerp(big, 28, e), 1, lerp(-.08, 0, e)); } }
     c.restore(); }
   // build 114: held upright the tray is the row of buttons above the picture (#tray); only the slip's flight up out of the picture is drawn
   if (document.body.classList.contains('portrait')) {
-    TRAY.classList.toggle('roll', !!(G.roll && G.roll.t > 90)); TRAY.classList.toggle('whistle', hasWhistle());
+    TRAY.classList.toggle('roll', !!(G.roll && G.roll.t > 90)); TRAY.classList.toggle('whistle', hasWhistle()); if (hasWhistle()) { const im = TRAY.querySelector('#trWhistle img'); if (im && !im.src) im.src = im.dataset.src; }
     if (G.roll && G.roll.t <= 90) { const c = ctx, u = Math.min(1, G.roll.t / 90), e = u * u * (3 - 2 * u), x = lerp(G.roll.x, ITEM_X + 58, e), y = lerp(G.roll.y, -30, e) - Math.sin(Math.PI * e) * 46, k = lerp(1.7, 1, e);
       c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = .95 * (1 - e * e); c.translate(x, y); c.scale(k, k);
       scrapIcon(c); c.restore(); }
@@ -3040,7 +3035,7 @@ function drawItems() {
     c.globalAlpha = lerp(.95, quiet, e); c.translate(x, y); c.scale(k, k);
     scrapIcon(c);      // the roll
   }
-  if (hasWhistle()) { c.restore(); c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = quiet; c.translate(ITEM_X + 66, ITEM_Y + 10); whistleIcon(c); }      // build 393: the boatman's whistle
+  if (hasWhistle()) { c.restore(); c.save(); whistlePic(c, ITEM_X + 66, ITEM_Y + 10, 28, Math.min(1, quiet + .3), 0); }      // build 393: the boatman's whistle; build 445: the painted one, small
   c.restore();
 }
 // Perspective guides (?lines in the address): the horizon, each level's ground line with a man-high mark standing on it
@@ -4042,7 +4037,7 @@ function loadLate() {
 })();
 </script>
 <script src="level1.js?v=59"></script>
-<script src="slough.js?v=125"></script>
+<script src="slough.js?v=126"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
