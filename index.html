@@ -277,7 +277,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 449 · Dec 16 2026</div>
+  <div id="build">build 450 · Dec 16 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2923,7 +2923,7 @@ function drawWorld() {
 const ITEM_X = 20, ITEM_Y = 18;
 const TRAY = (() => { const t = document.createElement('div'); t.id = 'tray';
   t.innerHTML = '<button id="trBook" aria-label="His Bible"><svg viewBox="0 0 44 44"><rect x="14.5" y="12.5" width="15" height="19"/><path d="M18 12.5v19M21.5 18.5h5"/></svg></button>'
-    + '<button id="trWhistle" aria-label="The whistle"><img data-src="assets/whistle.webp" alt="" style="width:30px;height:auto;display:block;margin:auto"></button>'
+    + '<button id="trWhistle" aria-label="The whistle"><img data-src="assets/whistle.webp?v=2" alt="" style="width:30px;height:auto;display:block;margin:auto"></button>'
     + '<button id="trRoll" aria-label="The slip"><svg viewBox="0 0 44 44"><path d="M15.5 14l2-1 2 1.2 2-1 2 .9 2-1.1 2 1 1.5-.6V30.5l-1.6.9-2-1-2 1.1-2-1-2 1-2-.9-1.9.8zM18 19h8.5M18 22.5h7M18 26h8"/></svg></button>';
   stage.appendChild(t);
   t.querySelector('#trBook').onclick = e => { e.stopPropagation(); KS.book(); };
@@ -3005,7 +3005,7 @@ function drawMemory(c) { const f = G.crayon; if (!f || f.t < 0) return; if (!CRA
 // build 445: the boatman's whistle PAINTED (sources/whistle/gen-whistle.py, one 2K picture, cut free by cut-whistle.py; assets/whistle.webp,
 // 640 px wide, fetched once Level 2 begins); drawn centred on (x, y), w wide. Until it is in, nothing is drawn (build 406: no stand-ins).
 let WHISTLE_IM = null;
-function whistlePic(c, x, y, w, a = 1, rot = 0) { if (!WHISTLE_IM) { WHISTLE_IM = new Image(); WHISTLE_IM.src = 'assets/whistle.webp?v=' + PACK_V; } if (!WHISTLE_IM.complete || !WHISTLE_IM.naturalWidth) return;
+function whistlePic(c, x, y, w, a = 1, rot = 0) { if (!WHISTLE_IM) { WHISTLE_IM = new Image(); WHISTLE_IM.src = 'assets/whistle.webp?v=2';      /* build 450: cropped closer and darkened */ } if (!WHISTLE_IM.complete || !WHISTLE_IM.naturalWidth) return;
   const h = w * WHISTLE_IM.naturalHeight / WHISTLE_IM.naturalWidth; c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.drawImage(WHISTLE_IM, -w / 2, -h / 2, w, h); c.restore(); }
 function flight(c, f, tx, ty, icon) { const u = Math.max(0, Math.min(1, f.t / 90)), e = u * u * (3 - 2 * u), x = lerp(f.x, tx, e), y = lerp(f.y, ty, e) - Math.sin(Math.PI * e) * 46, k = lerp(1.7, 1, e);
   c.save(); c.globalAlpha = .95 * (1 - e * e * .6); c.translate(x, y); c.scale(k, k); icon(c); c.restore(); }
