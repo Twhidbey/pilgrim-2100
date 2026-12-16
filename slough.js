@@ -174,15 +174,85 @@ const SL = (() => {
   let boatOff = 0, boatV = 0, ferryT = 0, leaveT = 0, motor = null;
   const inBoat = x => help && x > HX + boatOff + Math.min(MIR * BOW, MIR * STERN) + 10 && x < HX + boatOff + Math.max(MIR * BOW, MIR * STERN) - 2;
   const standY = x => inBoat(x) ? DECK : bankY(x);
-  function motorSet(v) {      // a small outboard far off: a low buzz, beating a little, through a soft filter; v 0..1
-    if (!audio() || typeof SFXG === 'undefined') return;
-    if (!motor) { const o = AC.createOscillator(), o2 = AC.createOscillator(), lp = AC.createBiquadFilter(), am = AC.createGain(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
-      o.type = 'sawtooth'; o.frequency.value = 52; o2.type = 'square'; o2.frequency.value = 104.6; lp.type = 'lowpass'; lp.frequency.value = 340; lp.Q.value = .8;
-      lfo.frequency.value = 13; lg.gain.value = .35; am.gain.value = .65; lfo.connect(lg); lg.connect(am.gain);
-      o.connect(lp); o2.connect(lp); lp.connect(am); am.connect(g); g.gain.value = 0; g.connect(SFXG); o.start(); o2.start(); lfo.start(); motor = { g, o, o2 }; }
-    const now = AC.currentTime; motor.g.gain.setTargetAtTime(.08 * v, now, .5);      // build 337 (owner: "motor could be a little louder"): .08 (was .05)
-    motor.o.frequency.setTargetAtTime(44 + 14 * v, now, .4); motor.o2.frequency.setTargetAtTime(89 + 28 * v, now, .4);
+  // THE OUTBOARD (build 448, owner: "how can we make boat ride more realistic - sounds, wake, etc?"; an agent's study): a small two-cylinder
+  // two-stroke fires twice a turn: idle about 1100 rpm (37 Hz), under way about 4800 (160 Hz). Its voice is a sawtooth at that firing rate
+  // heard through two cowling resonances (700 Hz and 1.8 kHz: a phone's speaker carries those, the old 52 Hz buzz under a 340 Hz filter it
+  // did not); the exhaust's bark is noise beating at the firing rate, deep at idle (putt-putt), shallower under way (a buzz); a soft low
+  // burble for headphones; a lumpy idle from two slow wobbles. v: throttle 0..1 (0 = off); sp: the boat's speed 0..1 (the load)
+  function motorSet(v, sp = 0) {
+    if (!audio() || typeof SFXG === 'undefined' || !NOISE) return;
+    if (!motor) { const o = AC.createOscillator(), b1 = AC.createBiquadFilter(), b2 = AC.createBiquadFilter(), eg = AC.createGain(), nz = AC.createBufferSource(), ng = AC.createGain(), nb = AC.createBiquadFilter(),
+        am = AC.createOscillator(), amg = AC.createGain(), bl = AC.createBiquadFilter(), bg = AC.createGain(), w1 = AC.createOscillator(), w1g = AC.createGain(), w2 = AC.createOscillator(), w2g = AC.createGain(), g = AC.createGain();
+      let out = g; try { const pn = AC.createStereoPanner(); pn.pan.value = -.2; g.connect(pn); out = pn; } catch (e) {}
+      o.type = 'sawtooth'; o.frequency.value = 37; b1.type = 'bandpass'; b1.frequency.value = 700; b1.Q.value = 1.5; b2.type = 'bandpass'; b2.frequency.value = 1800; b2.Q.value = 2; eg.gain.value = .55;
+      o.connect(b1); o.connect(b2); b1.connect(eg); b2.connect(eg); eg.connect(g);
+      nz.buffer = NOISE; nz.loop = true; nb.type = 'bandpass'; nb.frequency.value = 1100; nb.Q.value = .8; ng.gain.value = .5; am.type = 'square'; am.frequency.value = 37; amg.gain.value = .45; am.connect(amg); amg.connect(ng.gain);
+      nz.connect(nb); nb.connect(ng); ng.connect(g); bl.type = 'lowpass'; bl.frequency.value = 450; bg.gain.value = .6; nz.connect(bl); bl.connect(bg); bg.connect(g);
+      w1.frequency.value = .7; w1g.gain.value = 1.4; w1.connect(w1g); w1g.connect(o.frequency); w1g.connect(am.frequency); w2.frequency.value = 1.9; w2g.gain.value = .8; w2.connect(w2g); w2g.connect(o.frequency); w2g.connect(am.frequency);
+      g.gain.value = 0; out.connect(SFXG); [o, nz, am, w1, w2].forEach(q => q.start()); motor = { g, o, am, amg, ng, w1g, w2g, v: 0, f: 0 }; }
+    const now = AC.currentTime, on = v > .001, f = on ? (1100 + 3700 * Math.min(1, v) * (.82 + .18 * sp)) / 30 : 0;
+    if (Math.abs(f - motor.f) > motor.f * .01 || on !== (motor.v > .001)) { motor.f = f; if (on) { motor.o.frequency.setTargetAtTime(f, now, .25); motor.am.frequency.setTargetAtTime(f, now, .25);
+        const lump = lerp(.04, .015, Math.min(1, v)) * f; motor.w1g.gain.setTargetAtTime(lump * .6, now, .3); motor.w2g.gain.setTargetAtTime(lump * .4, now, .3); motor.amg.gain.setTargetAtTime(lerp(.48, .2, Math.min(1, v)), now, .3); } }
+    if (Math.abs(v - motor.v) > .01) { motor.v = v; motor.g.gain.setTargetAtTime(on ? .1 * (.4 + .6 * Math.min(1, v)) : 0, now, on ? .3 : .08); }      // was .08 at full, a buzz the phone could not carry
   }
+  // THE WATER AND THE HULL (build 448): a rush of water along the hull growing with speed; slow lapping when it idles or glides; a slap on the
+  // aluminium as the bow comes down on the chop (and drops of spray with it); the gear's clunk, the motor cut (a sputter and a cough), the bow
+  // grinding into the mud of the far bank
+  let wsnd = null;
+  function waterSet(sp, lap) { if (!audio() || typeof SFXG === 'undefined' || !NOISE) return;
+    if (!wsnd) { const r = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(), l = AC.createBiquadFilter(), lg = AC.createGain(); r.buffer = NOISE; r.loop = true; b.type = 'bandpass'; b.frequency.value = 900; b.Q.value = .7; g.gain.value = 0;
+      l.type = 'lowpass'; l.frequency.value = 700; lg.gain.value = 0; r.connect(b); b.connect(g); g.connect(SFXG); r.connect(l); l.connect(lg); lg.connect(SFXG); r.start(); wsnd = { g, lg }; }
+    const now = AC.currentTime; wsnd.g.gain.setTargetAtTime(.09 * Math.pow(Math.max(0, sp), 1.5), now, .2); wsnd.lg.gain.setTargetAtTime(.035 * lap * (.5 + .5 * Math.random()), now, .25); }
+  function boatFx(k, v = 1) { if (!audio() || typeof SFXG === 'undefined' || !NOISE) return; try { const t = AC.currentTime;
+      const nz = (at, dur, f0, f1, vol, type, q = 1) => { const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, at); fl.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .005); g.gain.exponentialRampToValueAtTime(.0006, at + dur); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(at, Math.random()); r.stop(at + dur + .05); };
+      const tn = (at, dur, f, vol) => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .004); g.gain.exponentialRampToValueAtTime(.0006, at + dur); o.connect(g); g.connect(SFXG); o.start(at); o.stop(at + dur + .05); };
+      if (k === 'slap') { nz(t, .06, 700, 300, .22 * v, 'bandpass', 1.2); if (Math.random() < .5) { tn(t, .22, 310, .035 * v); tn(t, .16, 820, .02 * v); tn(t, .1, 1450, .012 * v); } }
+      else if (k === 'gear') { tn(t, .12, 95, .14); nz(t, .03, 3000, 1800, .1, 'bandpass', 2); tn(t + .01, .08, 1200, .02); }
+      else if (k === 'cut') { nz(t, .12, 900, 400, .1, 'bandpass'); nz(t + .18, .1, 800, 350, .07, 'bandpass'); nz(t + .4, .25, 1400, 300, .09, 'lowpass'); }
+      else if (k === 'ground') { nz(t, .7, 1200, 400, .16, 'bandpass', .9); for (let i = 0; i < 7; i++) nz(t + .05 + Math.random() * .5, .03, 2500, 1500, .05, 'bandpass', 2); }
+    } catch (e) {} }
+  // THE CROSSING'S PLAN (build 448): no longer one fixed ease but a throttle and a speed worked out once over the crossing: into gear and
+  // puttering off; opened up (the bow lifts, the motor flares); a cruise; throttled back to a troll while they talk (as boatmen do to talk);
+  // opened up again; near the bank throttle off, a glide on the water's drag, the motor cut, the bow slides onto the mud. The position is the
+  // speed summed and scaled to land exactly at FERRY. FT(u): [where, throttle], u = ferryT / FERRY_T
+  const FPLAN = (() => { const N = 600, sp = u => smooth(0, .07, u) * (1 - .55 * smooth(.04, .1, u) * (1 - smooth(.3, .37, u))) * (1 - smooth(.8, 1, u) * (2 - smooth(.8, 1, u))) + .002,
+      th = u => u < .006 ? 0 : (.15 + .85 * smooth(.012, .05, u)) * (1 - .62 * smooth(.035, .08, u) * (1 - smooth(.28, .33, u))) * (1 - smooth(.78, .81, u)), P = [0];
+    for (let i = 1; i <= N; i++) P.push(P[i - 1] + sp((i - .5) / N)); return { P: P.map(q => q / P[N]), th, N }; })();
+  const FT = u => { u = clamp(u); const i = u * FPLAN.N, a = Math.floor(i), b = Math.min(FPLAN.N, a + 1); return [lerp(FPLAN.P[a], FPLAN.P[b], i - a), FPLAN.th(u)]; };
+  // THE BOAT ON THE WATER (build 448): it sits and moves: trim (the stern squats and the bow lifts as it takes the throttle, overshooting once
+  // and settling), a little heave and pitch on the chop growing with speed, and once it stops its own wake catches it up and rocks it.
+  // Pivot about six tenths back toward the stern, at the waterline. BM is read when the boat and the two men are drawn
+  const BM = { pitch: 0, pv: 0, heave: 0, v: 0, acc: 0, thr: 0, slapT: 0, rockAt: -1, on: false };
+  function boatMotion(dv, thr) { const acc = dv - BM.v; BM.acc = acc; BM.v = dv; BM.thr = thr;
+    const V = clamp(dv / 3), trim = .03 * V * Math.max(thr, .3) + .9 * Math.max(0, acc) - .35 * Math.max(0, -acc);
+    BM.pv += (trim - BM.pitch) * .006; BM.pv *= .93; BM.pitch += BM.pv;
+    if (BM.rockAt > 0 && G.t >= BM.rockAt) { BM.pv -= .0025 * MIR; BM.rockAt = -1; }      // its wake arrives
+    const tt = G.t / 60, ch = .25 + .75 * V; BM.chop = ch * (.004 * Math.sin(tt * 4.83) + .003 * Math.sin(tt * 2.99 + 1) + .002 * Math.sin(tt * 1.85 + 2)); BM.heave = ch * (1.1 * Math.sin(tt * 3.1 + .5) + .6 * Math.sin(tt * 1.7));
+    if (V > .25 && G.t > BM.slapT) { BM.slapT = G.t + (24 + Math.random() * 48) / (.4 + V); boatFx('slap', .5 + .5 * V); for (let i = 0; i < 3; i++) drop(HX + boatOff + MIR * BOW + MIR * (10 + Math.random() * 20), 0, -MIR * (.6 + Math.random()) * V, -(1 + Math.random() * 1.4) * V); } }
+  // THE WAKE (build 448): the stern's places kept as it goes (one every 4 ticks); drawn side on as a Kelvin wake's near arm running back and
+  // toward us at its 19.5 degrees (squashed by the low view), with short crest dashes along it; the prop's white wash churning just behind
+  // the transom and lingering foam along the track, all fading with age. (The old long dark churn slab is no longer laid for the motor.)
+  let WAKE = [], FOAM = null;
+  function foamPics() { if (FOAM) return FOAM; FOAM = [0, 1, 2].map(k => { const c = mk(256, 40), q = c.getContext('2d'), R = rngS(91 + k);
+      for (let i = 0; i < 110; i++) { const x = 8 + Math.pow(R(), .6) * 238, y = 20 + (R() - .5) * 14 * (x / 256 + .25), r = 2.5 + R() * 6 * (.3 + x / 256), a = (.25 + .6 * R()) * (.15 + .85 * x / 256);
+        const g = q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,' + a + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = g; q.fillRect(x - r, y - r, 2 * r, 2 * r); }
+      q.globalCompositeOperation = 'destination-in'; const v = q.createLinearGradient(0, 0, 0, 40); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(.35, 'rgba(0,0,0,1)'); v.addColorStop(.65, 'rgba(0,0,0,1)'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(0, 0, 256, 40);
+      const hz = q.createLinearGradient(0, 0, 256, 0); hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(.3, 'rgba(0,0,0,1)'); hz.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = hz; q.fillRect(0, 0, 256, 40);      /* no edge anywhere: soft above, below and at its far end */
+      return c; }); return FOAM; }
+  function drawWake(ctx, X, z, wl) { if (!help || (!WAKE.length && !(BM.v > .1))) return; const st = HX + boatOff + MIR * STERN, foam = css(tone(.92)), dk = css(DARK);
+    WAKE = WAKE.filter(w => G.t - w.t < 420); const pts = WAKE.map(w => { const age = G.t - w.t, sp = Math.min(260, age * w.v * .354); return { x: X(w.x), y: wl + (3 + sp * .26) * z, a: (1 - age / 420) * smooth(0, 30, age) * Math.min(1, w.v / 1.6) }; });
+    if (pts.length > 1) { ctx.lineCap = 'round';      /* the arm: short separate crests in echelon, each a dark trough and its lit edge, batched by age into four paths */
+      for (const [col, dy, lw, ak] of [[dk, 0, 1.4 * z + .4, .24], [foam, 1.5 * z, 1 * z + .3, .32]]) { ctx.strokeStyle = col; ctx.lineWidth = lw;
+        for (let bkt = 0; bkt < 4; bkt++) { ctx.beginPath(); let any = 0, am = 0; for (let i = bkt; i < pts.length; i += 4) { const p = pts[i]; if (p.a < .02) continue; any = 1; am += p.a; if (i % 2 && Math.sin(i * 7.1) > .2) continue; const L = (15 + 9 * Math.sin(i * 2.3)) * z;
+            ctx.moveTo(p.x - MIR * L * .5, p.y + dy - .8 * z); ctx.quadraticCurveTo(p.x, p.y + dy - 1.3 * z, p.x + MIR * L * .5, p.y + dy + .9 * z); }
+          if (any) { ctx.globalAlpha = ak * Math.min(1, am / Math.max(1, Math.ceil(pts.length / 4))) * 1.4; ctx.stroke(); } } } }
+    const F = foamPics(); for (let i = 0; i < WAKE.length; i += 2) { const w = WAKE[i], age = G.t - w.t, a = (1 - smooth(0, 300, age)) * Math.min(1, w.v / 2) * .22; if (a < .01) continue; const r = (16 + age * .08) * z; ctx.globalAlpha = a; ctx.drawImage(F[i % 3], 0, 0, 256, 40, X(w.x) - r, wl - r * .1, 2 * r, r * .5); }      /* foam lingering on the track */
+    const W = clamp(BM.v / 2.2) * Math.max(.25, BM.thr); if (W > .02) { const L = 420 * W * z, sx = X(st), f = G.t / 7;      /* the prop's wash, churning behind the transom */
+      for (let k = 0; k < 2; k++) { ctx.globalAlpha = W * (.42 + .18 * Math.sin(f + k * 2)); ctx.save(); ctx.translate(sx, wl); ctx.scale(-MIR, 1); ctx.drawImage(F[(Math.floor(f / 3) + k) % 3], 0, 0, 256, 40, -L, -8 * z, L + 12 * z, 18 * z); ctx.restore(); } }      /* strongest at the transom, thinning behind */
+    if (BM.v > .4) { const bx = X(HX + boatOff + MIR * BOW), V = clamp(BM.v / 3); ctx.globalAlpha = .5 * V; ctx.strokeStyle = foam; ctx.lineWidth = 1.6;      /* the bow wave: a bright lip at the forefoot, running back along the waterline */
+      ctx.beginPath(); ctx.moveTo(bx - MIR * 6 * z, wl - (3 + 4 * V) * z); ctx.quadraticCurveTo(bx + MIR * 14 * z, wl - 1 * z, bx + MIR * 70 * z * V, wl + 3 * z); ctx.stroke();
+      ctx.globalAlpha = .35 * V; ctx.drawImage(F[0], 0, 0, 256, 40, Math.min(bx, bx + MIR * 120 * z), wl - 4 * z, 120 * z, 10 * z); }
+    ctx.globalAlpha = 1; }
   const clipHelp = xs => MIR > 0 ? { x0: xs } : { x1: xs }, clipPil = xs => MIR > 0 ? { x1: xs } : { x0: xs };      // build 299: the boatman's side of the haul and the pilgrim's, either way round
   // THE PAINTED BOAT (build 299, owner: "boat should have motor and should be image generated (spend 0.15)"): one picture, an old aluminium
   // jon boat with an outboard, side on, bow right (sources/boat/, assets/boat.webp), toned once to the near things' dark by multiplying so its
@@ -705,7 +775,7 @@ const SL = (() => {
 
   // the picture behind the title page when Level 2 is the child's level (build 119): the oak over the bog, nobody in it
   function title() {
-    build(); preload(); SL.show = true; ph = 'plain'; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); pli = null; fogH = 0; steps = []; rings = []; motes = [];
+    build(); preload(); SL.show = true; ph = 'plain'; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; pli = null; fogH = 0; steps = []; rings = []; motes = [];
     Object.assign(cam, { cx: -240, z: .6, wl: 392 }); Object.assign(look, { mist: .55, veil: 0, gold: .12, disc: 1, sky: .5 });
   }
   function start() {
@@ -725,7 +795,7 @@ const SL = (() => {
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
     alone = true;      // build 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle ... that simplifies level two"): he always leaves at the barricade, so Level 2 is always the traveler alone (the young man's Level 2 code is kept, unused)
     pli = alone ? null : { x: START - 80, y: 0, face: 1, anim: 0, alpha: 1, sink: 0, mode: 'follow', px: START - 80, stop: { t: 50, x0: START - 80 - 72.5 * CHR_K, cx: START } };      // he starts standing (his stop video's breathing part)      // he starts standing (his stop video's breathing part)
-    prints = []; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
+    prints = []; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
     motes = [...Array(LAST.length)].map((_, i) => ({ ox: -30 - Math.random() * 50, oy: -112 - Math.random() * 40, x: START, y: -150, tw: Math.random() * 6, i }));
     // BUILD 98, THE DROWNED ROAD (scene 2): a line of leaning marker posts runs along the road from the plain, down into the
     // flood and on out across it to the far bank, showing where the road still is, under the water. The steps are the posts:
@@ -1496,10 +1566,15 @@ const SL = (() => {
       // build 417: Help tells of the slough's history first (a memory of the labourers in the mire), then Christian looks back
       // as the lights find the steps (Help's line of the steps), then "Go on your way", and Help goes
       if (C2.done >= 1 && ph === 'drawn' && G.state === 'play' && !saying()) { ph = 'ferry'; ferryT = 0; }
-    } else if (ph === 'ferry') {
+    }
+    if (wsnd && ph !== 'ferry') waterSet(0, help && !help.gone && ['look', 'hist', 'onway', 'on'].includes(ph) ? .45 : 0);      // build 448: the lapping goes on by the bank while the boat is there
+    if (ph === 'ferry') {
       // build 65: the boat backs slowly to the far bank with the two of them standing in it (eased in and out), the motor low
       if (help && RISE.ready && NEWR() && (help.back ?? 0) < BACK_WALK + BACK_SIT) { help.back = (help.back ?? 0) + 1; } else ferryT++;      // build 325: he goes back to the motor and sits first
-      const fu = clamp(ferryT / FERRY_T), o = FERRY * fu * fu * fu * (fu * (6 * fu - 15) + 10), dv = o - boatOff; boatOff = o; C2.x += dv; motorSet(ferryT > 0 && fu < 1 ? Math.min(1, .3 + 1.2 * Math.sin(Math.PI * fu)) * smooth(0, 40, ferryT) : 0);
+      const fu = clamp(ferryT / FERRY_T), [fp, thr] = FT(fu), o = FERRY * fp, dv = o - boatOff; boatOff = o; C2.x += dv;      /* build 448: the crossing by its plan (FPLAN), not one fixed ease */
+      const run = ferryT > 0 && fu < .845; if (ferryT === 1) boatFx('gear'); if (fu >= .845 && !help.cut) { help.cut = 1; boatFx('cut'); } if (fu >= .995 && !help.grounded) { help.grounded = 1; boatFx('ground'); BM.rockAt = G.t + 70; }
+      motorSet(run ? Math.max(.06, thr) : (ferryT === 0 && help && help.back > BACK_WALK ? .06 : 0), clamp(dv / 3)); waterSet(clamp(dv / 3), 1 - clamp(dv / 1.5)); boatMotion(dv, thr);
+      if (ferryT % 4 === 0 && dv > .3) WAKE.push({ x: HX + boatOff + MIR * STERN, t: G.t, v: dv });
       if (ferryT === 60 && help && !help.histSaid) { help.histSaid = true; talk(HIST, () => {}); }      // build 337: the owner's crossing exchange
       if (ferryT % 9 === 0 && dv > .2) rings.push({ x: HX + boatOff + MIR * STERN, y: 0, t: 0, k: .9 });
       if (ferryT % 10 === 0 && dv > .2) churns.push({ x: HX + boatOff + MIR * STERN, a: .75, slow: 1 });      // build 305 (owner: "we can have some muddy texture in water after boat moves right"): the motor stirs up the mud behind it, settling over some seconds
@@ -1685,7 +1760,7 @@ const SL = (() => {
       MUFF.frequency.setTargetAtTime(20000, now, .3);
       creakG.gain.setTargetAtTime(ph === 'stuck' && want ? .03 : 0, now, .08); creakO.frequency.setTargetAtTime(48 + 14 * Math.sin(G.t / 13), now, .1);
       // build 335: no bird chirps (owner: no birds anywhere)
-      if (typeof sfxLoop === 'function') sfxLoop('bog-bubbles', ['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help', 'drawn', 'ferry', 'hist'].includes(ph) ? .06 * (1 - .5 * (lift ? clamp(lift.t / 236) : 0)) : 0);      // build 337 (owner: "the mud sloshing is a little loud"): the suck .18 (was .32), the plop .24 (was .4), these bubbles .06 (was .09); build 491: slow bubbles under the mire
+      if (typeof sfxLoop === 'function') sfxLoop('bog-bubbles', ['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help', 'drawn', 'hist'].includes(ph) ? .06 * (1 - .5 * (lift ? clamp(lift.t / 236) : 0)) : 0);      // build 337 (owner: "the mud sloshing is a little loud"): the suck .18 (was .32), the plop .24 (was .4), these bubbles .06 (was .09); build 491: slow bubbles under the mire
     }
   }
   // a footfall in the water: rings, a slosh, and the next note of the tune
@@ -1864,7 +1939,8 @@ const SL = (() => {
     { const dk = inV(.55, .95); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
         SHRUBS.forEach((h, i) => { const s = z * h.p * .72 * h.sc * (h.b.n || 1), gx = (h.x - cx * h.p) * z + VW / 2, gy = hor + (wl - hor) * (h.p - .3) / .7 + 2 * s;
           const rr = i % 3 === 0 ? Math.max(260, 30 + s * fibReach(h.b, 300 + i)) : 260; if (gx < -rr || gx > VW + rr) return;
-          putTree(ctx, h.b, gx, gy, s); if (i % 3 === 0) drapeLines(ctx, h.b, 300 + i, gx, gy, s, h.tn, discX, lightCol, disc, cx, P); });      // build 332 (review: "lines sagging off both sides like tent ropes"): one tree in three carries fibre, one line over it and one long and low
+          if (help && !help.gone && ['ferry', 'look', 'hist', 'onway'].includes(ph)) { const b0 = X(HX + boatOff + Math.min(MIR * BOW, MIR * STERN)), b1 = X(HX + boatOff + Math.max(MIR * BOW, MIR * STERN)), d = Math.max(b0 - gx, gx - b1, 0) / z; ctx.globalAlpha = dk * smooth(20, 160, d); }      /* build 448: a little tree passing behind the hull looked to stand in the boat: it fades out there */
+          putTree(ctx, h.b, gx, gy, s); ctx.globalAlpha = dk; if (i % 3 === 0) drapeLines(ctx, h.b, 300 + i, gx, gy, s, h.tn, discX, lightCol, disc, cx, P); });      // build 332 (review: "lines sagging off both sides like tent ropes"): one tree in three carries fibre, one line over it and one long and low
         fibres(ctx, P, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } }
     // --- everything near, painted apart so the water can mirror it: banks, oak, people, steps, lights ---
     const n = nearC.getContext('2d'); n.setTransform(1, 0, 0, 1, 0, 0); n.clearRect(0, 0, nearC.width, nearC.height);
@@ -1922,6 +1998,9 @@ const SL = (() => {
       }
     }
     // Help: he comes out of the mist on the far bank, steps to the edge, kneels and holds out his hand
+    // build 448: the boat and whoever is in it pitch and heave together on the water (BM), about a point six tenths back toward the stern
+    const boatOn = help && !help.gone && ['ferry', 'look', 'hist', 'onway', 'on'].includes(ph); if (boatOn && ph !== 'ferry') boatMotion(0, 0);
+    n.save(); if (boatOn) { const px = HX + boatOff + MIR * (BOW + .6 * (STERN - BOW)), pa = BM.pitch + BM.chop; n.translate(px, BM.heave); n.rotate(-MIR * pa); n.translate(-px, 0); }
     TALKM = null;
     const vt = mv ? mv.t : 0, lt = lift ? lift.t : -1, mixIn = lift ? clamp(lt / 3.2) : 0, talkH = talkMove(H), talkC = talkMove(PG);
     if (ph === 'drawn' || ph === 'ferry' || ph === 'hist' || ph === 'look' || ph === 'onway' || ph === 'on') {
@@ -1960,6 +2039,7 @@ const SL = (() => {
     if (ph === 'plain') drawFieldsFront(n, x0, x1);      // build 299: the sheds' walls in front of him
     // build 65: the boat's hull in front of whoever is in it (it hides their legs below the gunwale, as a boat's side does)
     if (help && !help.gone) drawBoat(n, HX + boatOff, help.boatGo ? 1 - smooth(560, 880, help.boatGo) : 1, land);
+    n.restore();      // build 448: the boat's pitch and heave
     // the lights he gathered
     // FEET IN THE SOFT GROUND (owner, build 114: feet "floating above ground a little - maybe sink them in a bit", and
     // the idea of "mud prints or feet sinking slightly in mud"): the land's own edge is laid again over the bottom of
@@ -2148,7 +2228,7 @@ const SL = (() => {
       for (let sx = Math.floor(wx0 / bw) * bw; sx < VW; sx += bw) {
         const x = (sx + bw / 2 - VW / 2) / z + cx;
         let ch = 0;
-        for (const c of churns) { const u = (x - c.x) / 75; if (u > -2.6 && u < 2.6) ch = Math.max(ch, Math.min(1, c.a * 2.2) * Math.exp(-u * u)); }      // the strongest one counts (summed, many churns made a flat slab with hard ends)
+        for (const c of churns) { if (c.slow) continue; const u = (x - c.x) / 75; if (u > -2.6 && u < 2.6) ch = Math.max(ch, Math.min(1, c.a * 2.2) * Math.exp(-u * u)); }      // the strongest one counts (summed, many churns made a flat slab with hard ends)
         if (ch > .01) mudCh.push([sx, Math.pow(ch, 1.4)]);
       }
       ctx.globalAlpha = 1;
@@ -2213,6 +2293,7 @@ const SL = (() => {
     // half of every ring ---
     // build 203 (owner: "the grey circles (shadows) below Christian and pliable don't look right"): the churned patch only a faint, shallow darkening at the surface
     if (mudGd) { ctx.fillStyle = mudGd; for (const [sx, a] of mudCh) { ctx.globalAlpha = a * .35; ctx.fillRect(sx, wl, 5, 16 * z); } ctx.globalAlpha = 1; }
+    if (['ferry', 'look', 'hist', 'onway', 'on'].includes(ph)) drawWake(ctx, X, z, wl);      // build 448: the boat's wake
     ripples(true);
     ctx.setTransform(S * z, 0, 0, S * z, S * (VW / 2 - cx * z), S * wl);
     // (3) THE FEARS (build 381): the dark mist (see darkMist)
