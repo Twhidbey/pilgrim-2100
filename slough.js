@@ -862,6 +862,7 @@ const SL = (() => {
   //  (5) what has been under stays dark and wet (FIG_WET in figure(): Christian when he heaves up and after the lift,
   //      Pliable as he climbs out), drying very slowly.
   // ============================================================
+  const MUD_BAND = false;      // build 451: the heaped mud band round the figures at the surface is not drawn (it read as a grey ring in the flood)
   const FX0 = HOME0 - 30, FD = 3, FN = Math.ceil((BANK0 + 40 - FX0) / FD), fh = new Float32Array(FN), fv = new Float32Array(FN);
   const fAt = x => { const u = (x - FX0) / FD, i = Math.floor(u); return i < 0 || i >= FN - 1 ? 0 : lerp(fh[i], fh[i + 1], u - i); };
   // push the surface at x: amt raises (or, negative, lowers) it in a soft hump sig wide
@@ -2098,13 +2099,13 @@ const SL = (() => {
       ctx.lineCap = 'butt';
       for (const r of rings) {
         const u = r.t / 150, cxr = X(r.x), cyr = wl + 1 + r.y * z, a0 = far ? Math.PI : 0, a1 = far ? 2 * Math.PI : Math.PI;
-        const wet = wetAt(r.x);      // build 132: in mud a slow dark swell; the more water there is, the quicker, wider and brighter the ring
+        const wet = MUD_BAND ? wetAt(r.x) : 1;      // build 451: the level is all flood water now: every ring a water ripple, a thin light line with no dark trough (the dark mud trough read as a grey ring round him); build 132: in mud a slow dark swell; the more water there is, the quicker, wider and brighter the ring
         // build 310 (owner: "mud still acts little water - needs more viscosity"): in mud a ring is one slow, thick, dull swell that
         // eases to a stop close to where it began (u ** .45), with hardly any sheen; the second ring and the bright lip only in water
         const vis = 1 - smooth(.25, .75, wet), ue = lerp(u, Math.pow(u, .45), vis), n = wet > .4 ? 2 : 1;
         for (let i = 1; i <= n; i++) { const rx = (14 + i * 18 + ue * lerp(18, 78, wet)) * z * r.k, ry = rx * .08, a = (1 - u) * (1 - i * .28) * (far ? .82 : 1);
-          ctx.lineWidth = lerp(3.4, 2.4 * (1 - .45 * wet), 1 - vis); ctx.strokeStyle = css(DARK, .36 * a * (1 - .5 * wet)); ctx.beginPath(); ctx.ellipse(cxr, cyr, rx, ry, 0, a0, a1); ctx.stroke();
-          ctx.lineWidth = 1; ctx.strokeStyle = css(LIGHT, (.24 + .4 * wet) * a * (1 - .8 * vis)); ctx.beginPath(); ctx.ellipse(cxr, cyr + 1.9, rx, ry, 0, a0, a1); ctx.stroke(); }
+          ctx.lineWidth = lerp(3.4, 2.4 * (1 - .45 * wet), 1 - vis); if (MUD_BAND) { ctx.strokeStyle = css(DARK, .36 * a * (1 - .5 * wet)); ctx.beginPath(); ctx.ellipse(cxr, cyr, rx, ry, 0, a0, a1); ctx.stroke(); }
+          ctx.lineWidth = 1; ctx.strokeStyle = css(LIGHT, (.24 + .4 * wet) * a * (1 - .8 * vis) * (MUD_BAND ? 1 : .45));      /* build 451: a quiet ripple */ ctx.beginPath(); ctx.ellipse(cxr, cyr + 1.9, rx, ry, 0, a0, a1); ctx.stroke(); }
       }
       if (far) ctx.restore(); };
     if (ph !== 'plain') threadsNow();
@@ -2326,7 +2327,9 @@ const SL = (() => {
       // drawn as ONE shape on its own canvas (bandC), then faded along its length by a one-row picture of how much it
       // shows at each place (profC): narrow strips side by side showed as a comb
       const MUDK = mix(tone(.1), fig, .3), xa = Math.max(HOME0 + 12, cx - VW / 2 / z - 10), xb = Math.min(BANK0 - 4, cx + VW / 2 / z + 10), st = 2;
-      if (xb > xa) {
+      // build 451 (owner: "Can you remove semicircle of grey under traveler as he swims on darkening landscape"): the mud collar and heaped
+      // surface band read as a flat grey ring round him in the flood (Level 2 is all water now, no mud): not drawn (MUD_BAND)
+      if (MUD_BAND && xb > xa) {
         const N = Math.ceil((xb - xa) / st) + 1, tops = new Float32Array(N), al = new Uint8ClampedArray(N * 4); let any = false;
         for (let k = 0; k < N; k++) { const x = xa + k * st, [c, p] = coll(x), h = fAt(x); tops[k] = -(h + c);
           const a = clamp(p * .95 + Math.abs(h) * .22) * Math.max(1 - .75 * wetAt(x), p * .9) * smooth(HOME0 + 12, HOME0 + 70, x) * (1 - smooth(BANK0 - 60, BANK0 - 4, x)); /* build 385: fades out against each bank (a flat slab with a hard edge stood against the home bank) */ al[k * 4 + 3] = 255 * a; if (a > .02) any = true; }
