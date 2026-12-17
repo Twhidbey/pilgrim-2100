@@ -1323,13 +1323,13 @@ const SL = (() => {
     // THE BLASTS (build 306, owner: "can we work on explosion?"): a flash at the point and a faint one over everything; a fountain of earth
     // thrown up in a narrow cone, each clod flying under gravity and trailing a streak, falling back; a low dust ring running out along the
     // ground; a column of smoke that rises, slows, spreads and drifts with the wind; a dark scorched patch left on the field. PG: no fire, no pieces.
-    for (const b of FLD.blasts) { const bx = X(b.x), by = Y(0), t = b.t, R = (i) => ((Math.sin(i * 12.9898 + b.x * .01) * 43758.5453) % 1 + 1) % 1, earth = mix(tone(.08), [70, 55, 40], .35);
+    for (const b of FLD.blasts) { const bx = X(b.x), by = Y(bankY(b.x) + 4), t = b.t,      /* build 462 (owner: "Explosion is too low - please raise slightly off ground"): on the field's own surface where he stands (bankY + 4), not the water line below it */ R = (i) => ((Math.sin(i * 12.9898 + b.x * .01) * 43758.5453) % 1 + 1) % 1, earth = mix(tone(.08), [70, 55, 40], .35);
       const blob = (x, y, r, col, a) => { if (a <= .005 || r <= .5) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(col, a)); g.addColorStop(.55, css(col, a * .55)); g.addColorStop(1, css(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); };
       blob(bx, by + 2 * z, (70 + 40 * smooth(0, 20, t)) * z, tone(.05), .55 * (1 - smooth(200, 300, t)));      // the scorched patch (flattened by its own small height)
       if (t < 5) { ctx.fillStyle = css(LIGHT, .22 * (1 - t / 5)); ctx.fillRect(0, 0, VW, VH); }
       const BI = BOOM.im[0] && BOOM.im[1] && BOOM.glow;      /* build 441: the one filmed strike plays its whole length; until its pictures are in nothing is drawn for it (build 406: never a stand-in) */
       if (BI) { const M = BOOM, T = M.t, N = T.length; let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;      /* the filmed strike, each picture dissolving into the next */
-        const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, w = M.tw * M.k * z, h = M.th * M.k * z, x0 = bx - M.ox * M.k * z, y0 = by + 16 * z - M.oy * M.k * z;      /* its foot sunk a little into the field */
+        const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, w = M.tw * M.k * z, h = M.th * M.k * z, x0 = bx - M.ox * M.k * z, y0 = by + 3 * z - M.oy * M.k * z;      /* its foot just into the field (build 462: was 16 below the water line, sunk too deep) */
         const put = (f, al, g) => { if (f < 0 || f >= N || al <= .01) return; const im = g ? M.glow : M.im[Math.floor(f / M.per)], i = g ? f : f % M.per; ctx.globalAlpha = al; ctx.drawImage(im, (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, x0, y0, w, h); };
         if (t < T[N - 1] + 30) { const out = 1 - smooth(T[N - 1], T[N - 1] + 30, t);
           // build 442 (owner: "blend the explosion esp tie in the shadows"): the smoke and earth drawn apart first and darkened by the dusk
