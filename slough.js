@@ -380,6 +380,14 @@ const SL = (() => {
     c.beginPath(); for (const p of tree) if (p[0][2] > 2 && p[0][1] < -30) { c.moveTo(p[0][0] + p[0][2] / 2, p[0][1]); c.arc(p[0][0], p[0][1], p[0][2] / 2, 0, 7); } c.fill();
   }
   // Trees are baked once into pictures (a tree is thousands of ribbons; drawing them every frame would be slow)
+  // build 512 (owner: "When the bomb hits it should wrinkle and trim the bush quite a bit"): the tree the first strike lands by, as it is after
+  // the blast: every twig thinner than BURN_T of its trunk stripped away (each path cut where it thins past that, so nothing is left hanging),
+  // and its limbs kinked, more the further from the foot (a smooth field of position, so joins stay joined); the flames sit on what is left
+  const BURN_T = .085, BURN_A = 6;
+  function burntOak(seed) { const tr = oak(seed, false, 4); let wm = 0, H = 0; for (const p of tr) for (const [x, y, w] of p) { wm = Math.max(wm, w); H = Math.min(H, y); } H = -H || 1;
+    const T = wm * BURN_T, out = []; for (const p of tr) { const q = []; for (const [x, y, w] of p) { if (w < T) break; const d = Math.min(1, Math.hypot(x, y) / H), A = BURN_A * d * d; q.push([x + A * Math.sin(y * .11 + x * .07 + seed), y + A * .55 * Math.cos(x * .09 - y * .05 + seed * .3), w]); } if (q.length >= 2) out.push(q); }
+    return out; }
+  const CTREES_B = {};
   function bakeTree(tree, col, k) {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const p of tree) for (const [x, y, w] of p) { x0 = Math.min(x0, x - w); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y - w); y1 = Math.max(y1, y + w); }
@@ -1052,7 +1060,7 @@ const SL = (() => {
   // before that, it sees him lying there, keeps its aim and dives at him; only real cover hides him early
   const LIVES = 2;
   function fdReset() { FLD = { atk: null, pass: null, quiet: 0, started: false, caught: 0, duckTo: 0, pose: null, lock: false, hinted: 0, downed: null, lives: LIVES, restarts: 0, blasts: [], olds: [], lost: null, rs: null, tapped: false, lastCover: null };
-    if (!SNAG && typeof oak === 'function') { SNAG = bakeTree(oak(29, false, 4), tone(.05), 1); for (const c of COVERS) if (c.kind === 'tree') CTREES[c.seed] = bakeTree(oak(c.seed, false, 4), tone(.06), 1); } }
+    if (!SNAG && typeof oak === 'function') { SNAG = bakeTree(oak(29, false, 4), tone(.05), 1); for (const c of COVERS) if (c.kind === 'tree') CTREES[c.seed] = bakeTree(oak(c.seed, false, 4), tone(.06), 1); CTREES_B[COVERS[0].seed] = bakeTree(burntOak(COVERS[0].seed), tone(.05), 1); } }
   // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
   // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
   { const im = new Image(); im.onload = () => {      // build 299: the harvester painting (sources/harvester/, assets/mech-near.webp); build 305: dark and soft (darkPic); build 306: full size, loaded with the level's script so it is ready long before it is seen
@@ -1154,10 +1162,10 @@ const SL = (() => {
     { const BB = F.bush;
       if (BB && !F.hg && ph === 'plain' && G.state === 'play' && !F.lock && !F.pass && !F.duckTo && !F.pose && PTN.ready && G.t > BB.t0 + 120 && C2.x > BB.c.x + 190 && C2.x < BB.c.x + 620) { F.hg = 1; C2.hg = { i: 0, st: 'in', t: 0 }; F.lock = true; G.state = 'auto'; }
       const H = C2.hg; if (H) { const N1 = PTN.length - 1; H.t++; if (H.st !== 'say' && G.state === 'play') G.state = 'auto';
-        if (H.st === 'in') { H.i = Math.min(N1, H.i + .3); if (H.i >= N1) { H.st = 'look'; H.t = 0; } }
+        if (H.st === 'in') { H.i = Math.min(1, H.i + 1 / 7); if (H.i >= 1) { H.st = 'look'; H.t = 0; } }
         else if (H.st === 'look' && H.t >= 24) { H.st = 'say'; talk(HOLY, () => { G.state = 'auto'; H.st = 'stay'; H.t = 0; }); }
         else if (H.st === 'stay' && H.t >= 45) H.st = 'out';
-        else if (H.st === 'out') { H.i = Math.max(0, H.i - .32); if (H.i <= 0) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; } } } }
+        else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; } } } }
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
     // explode next to you ... if three do, you have to start over"; of the two agents' designs, chosen: "hide and dive only", three lives
     // with a restart at the last cover, a soft blast "yes", no shooting or throwing). From the first cover on a drone comes over from behind
@@ -1291,7 +1299,7 @@ const SL = (() => {
   // of light ADDED, flickering in its own time and leaning a little with the wind; a warm glow round it and a soft pool on the ground; a few
   // sparks rising slowly. It catches from the side nearest the strike and spreads over about two seconds. A quiet fire's breath in the sound.
   let BUSHPTS = null, FLAME = null, BUSHSND = null;
-  function bushPts(c) { if (BUSHPTS && BUSHPTS.seed === c.seed) return BUSHPTS; const tr = oak(c.seed, false, 4); let H = 0; for (const p of tr) for (const q of p) H = Math.min(H, q[1]);
+  function bushPts(c) { if (BUSHPTS && BUSHPTS.seed === c.seed) return BUSHPTS; const tr = burntOak(c.seed);      /* build 511: on the stripped tree */ let H = 0; for (const p of tr) for (const q of p) H = Math.min(H, q[1]);
     const pts = []; let i = 0; for (const p of tr) for (const [x, y, w] of p) { if (y < H * .18 && w > .55 && (i++ % 3 === 0)) pts.push([x * c.s, y * c.s, Math.max(1, w * c.s)]); }
     const keep = pts.filter((q, j) => j % Math.max(1, Math.round(pts.length / 110)) === 0);      /* build 498 (owner: "a little more flame, but smaller, spread out, and maybe a little more variety"): about 110 tongues, from lower down the crown and out along thinner branches (were about 44) */ return BUSHPTS = { seed: c.seed, pts: keep, H: -H * c.s }; }      /* about 44 tongues along its branches */
   let FLAMEB = null;
@@ -1402,7 +1410,7 @@ const SL = (() => {
     if (!FLD) return; const land = tone(.065);
     // build 332: the snag tree is no longer drawn (the first drone bursts ahead of him since build 312; two bare trees stood together at the start)
     for (const c of COVERS) { if (c.x + 300 < x0 || c.x - 300 > x1) continue; const g = bankY(c.x) + 4 + (c.dy || 0);
-      if (c.kind === 'tree' && CTREES[c.seed]) { putTree(n, CTREES[c.seed], c.x, g, c.s); if (FLD.bush && FLD.bush.c === c) bushFlames(n, x => x, y => y, 1); }
+      if (c.kind === 'tree' && CTREES[c.seed]) { putTree(n, (FLD.bush && FLD.bush.c === c && CTREES_B[c.seed]) || CTREES[c.seed], c.x, g, c.s); if (FLD.bush && FLD.bush.c === c) bushFlames(n, x => x, y => y, 1); }
       else if (c.kind === 'barn' && NSHED_IN) { const W = SHED_W, H = W * NSHED_IN.height / NSHED_IN.width; n.drawImage(NSHED_IN, c.x - W / 2, g + 6 - H, W, H); } }
     { const c = COVERS.find(q => q.kind === 'mech'); if (NMECH && NMECH.back && c.x + 2600 > x0 && c.x - 2600 < x1) { n.save(); n.translate(c.x, bankY(c.x) + 14); putTree(n, { ...NMECH, c: NMECH.back }, 0, 0, MECH_S); n.restore(); } }      // build 337: the far legs, behind him
     // build 332 (review: "fibre lines cross in front of the near shed"): the lines of drones gone on are laid here, on the land's own layer, so the
@@ -2816,7 +2824,9 @@ const SL = (() => {
     if (alpha <= 0) return;
     if (C2.seat && SITP.length && SUPP.length) { const S0 = C2.seat, up = S0.up != null, P = up ? SUPP : SITP, f = Math.min(P.length - 1, Math.floor((up ? S0.up : S0.t) / SIT_TPF));      // build 461: sitting down, seated, standing up
       figure(n, 'chr0', P[f], up ? SUP_META : SIT_META, C2.x, C2.y, C2.face, fig, false, alpha * C2.alpha); return; }
-    if (C2.hg && PTN.ready) { const i = clamp(Math.round(C2.hg.i), 0, PTN.length - 1); figure(n, 'chr0', PTN[i], PTN_META, C2.x, C2.y, 1, fig, false, alpha * C2.alpha); return; }      // build 510: turned to the burning bush (Level 1's head-first turn: its picture 0 faces right, its last faces left)
+    if (C2.hg && PTN.ready) { const u = clamp(C2.hg.i), N1 = PTN.length - 1, a = alpha * C2.alpha;      /* build 512 (owner: "He should face bush not viewer when he turns"): no longer through the turn's front-facing middle; a quick melt from his profile facing right (picture 0) to his profile facing left (the last), toward the tree */
+      if (PTN.dxc == null) { const mid = im => { const c = mk(im.width, im.height), k = c.getContext('2d'); k.drawImage(im, 0, 0); const d = k.getImageData(0, 0, im.width, im.height).data; let sx = 0, sw = 0; for (let y = Math.floor(im.height * .6); y < im.height; y += 2) for (let x = 0; x < im.width; x++) { const w = d[(y * im.width + x) * 4 + 3]; sx += w * x; sw += w; } return sw ? sx / sw : im.width / 2; }; PTN.dxc = (mid(PTN[0]) - mid(PTN[N1])) * CHR_K; }      /* the two profiles' legs on one centre (the pack lies on opposite sides), so the pivot happens in one place */
+      if (u < 1) figure(n, 'chr0', PTN[0], PTN_META, C2.x, C2.y, 1, fig, false, a * Math.min(1, 2 * (1 - u))); if (u > 0) figure(n, 'turn', PTN[N1], PTN_META, C2.x + PTN.dxc, C2.y, 1, fig, false, a * Math.min(1, 2 * u)); return; }      // build 510: turned to the burning bush (Level 1's head-first turn: its picture 0 faces right, its last faces left)
     if (C2.tv && TURN.length) {      // his real turn; in the mire it comes in and goes out over his floundering
       const u = C2.tv.t / (TURN.length - 1), ta = C2.y > 2 ? smooth(0, .2, u) * (1 - smooth(.8, 1, u)) : 1;
       // build 121 (owner: "turning looks clunky"): the turn has only four pictures a second, so each one now melts into the next
