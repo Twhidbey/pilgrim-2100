@@ -468,6 +468,7 @@ const L3 = (() => {
     c.beginPath(); c.moveTo(w * .3, -w * .25); c.quadraticCurveTo(-L * .5, -w * .45 - 6, -L, -w * .55 - 12); c.lineTo(-L, w * .15 - 12); c.quadraticCurveTo(-L * .5, w * .3 - 6, w * .3, w * .2); c.closePath(); c.fill(); return (SHADOW = o); };
   const shade = (rgb, k) => { const v = rgb.match(/\d+/g).map(Number), d = [59, 50, 46]; return `rgb(${v.map((c, i) => Math.round(c + (d[i] - c) * k)).join(',')})`; };      // a colour mixed toward the shadowed ground's #3b322e
   const groundAt = y => { const t = clamp(y / GY); return t < .55 ? ramp(PD().ground.slice(0, 2), t / .55) : ramp(PD().ground.slice(1), (t - .55) / .45); };
+  let TRUNK_WARM = false;
   function stampTrunk(c, x, ry, w, h, k, mirror, col, fade) {      // one painted trunk, its body w wide, h tall, its foot at (x, ry), toned for its depth
     // ROOTED (owner: "the burnt trees roots need to blend into ground more... they look like they're just floating over colored air"): the
     // foot is sunk a little into the slope and its last stretch fades into the ground's own colour there, and a little ash lies drifted
@@ -477,6 +478,7 @@ const L3 = (() => {
     const S = BAKE_K, o = document.createElement('canvas'); o.width = Math.max(1, Math.ceil(dw * S)); o.height = Math.max(1, Math.ceil(dh * S)); const q = o.getContext('2d');
     q.save(); if (mirror) { q.translate(o.width, 0); q.scale(-1, 1); } q.drawImage(pics().trunks, bx, by, bw, bh, 0, 0, o.width, o.height); q.restore();
     q.globalCompositeOperation = 'source-atop'; q.fillStyle = col; q.globalAlpha = fade; q.fillRect(0, 0, o.width, o.height);
+    if (TRUNK_WARM) { const wg = q.createLinearGradient(o.width * .45, 0, o.width, 0); wg.addColorStop(0, 'rgba(214,168,110,0)'); wg.addColorStop(1, 'rgba(214,168,110,.16)'); q.globalAlpha = 1; q.fillStyle = wg; q.fillRect(0, 0, o.width, o.height); }      // build 458 (the art director's review): a faint warm touch on the side toward the low far light, on the ride only
     // the fade into the ground runs in narrow strips, each ending a little higher or lower, so the foot meets the ash on a ragged line
     q.globalAlpha = 1; const jr = rngL(Math.round(x * 13 + ry * 7)), sw = Math.max(2, o.width / 9);
     for (let sx0 = 0; sx0 < o.width; sx0 += sw) { const gl = (dh - 3 * sx - sink + (jr() - .5) * Math.min(6, w * .6)) * S, gg = q.createLinearGradient(0, gl - fadeH * S, 0, gl);
@@ -506,7 +508,7 @@ const L3 = (() => {
   
   const rngOuter = rngL;
   function paintDown(part, W, mode = 'down') {
-    const up = mode === 'south', S = LOOK[mode] || {}, rngL = sd => rngOuter(sd + (S.seed || 0));      // the walk UP to Paradise: the mountain ahead on the right, close and high; the meadow and the shelter at the END
+    const up = mode === 'south', S = LOOK[mode] || {}, rngL = sd => rngOuter(sd + (S.seed || 0)); TRUNK_WARM = !up;      // the walk UP to Paradise: the mountain ahead on the right, close and high; the meadow and the shelter at the END
     const EXT = !up && part === 'near' ? NEAR_EXT : 0;      // build 433: the ride's near hillside painted NEAR_EXT taller, above the top of the picture, so it can be slid down to follow the road (nearSlices)
     const H = VH, cv = document.createElement('canvas'); cv.width = Math.ceil(W * BAKE_K); cv.height = Math.ceil((H + EXT) * BAKE_K);
     const c = cv.getContext('2d'); c.scale(BAKE_K, BAKE_K); c.translate(0, EXT); const HOR = H * .70;
@@ -569,6 +571,7 @@ const L3 = (() => {
       ridge(.23, 40, .0026, 11, '#8b8f9c', 'rgba(124,128,142,.45)', 626, 260);      // far folds high up, seen through the hillside's shallow gaps
       ridge(.26, 46, .003, 47, '#7d808c', 'rgba(104,107,116,.5)', 627, 240);
       ridge(.29, 50, .0034, 67, '#797b83', 'rgba(101,103,109,.5)', 628, 230);
+      if (!up) mist(H * .27, H * .09, .3);      // build 458 (the art director's review): the far folds seen through the hillside's saddles lifted paler into the haze, so the dips read as distance
       const RH = x => H * .62 + (H * .315 + (nD(x * .0025 + 71) - .5) * 80 + (nE(x * .009 + 13) - .5) * 14 + H * .16 * sstep(W - 420, W - 60, x) - H * .62) * open(x);
       mist(H * .40, H * .06, .3);
       g = c.createLinearGradient(0, H * .25, 0, H * .7); g.addColorStop(0, '#7c7d82'); g.addColorStop(1, '#696a6e'); fill(RH, g);
@@ -1163,9 +1166,9 @@ const L3 = (() => {
     const dc = cam - WX.lastCam; WX.lastCam = cam; const jump = Math.abs(dc) > 400;
     const want = Math.round(520 * WX.k);
     while (WX.flakes.length < want) { const z = Math.random(), d = z < .5 ? .12 : z < .85 ? .3 : .6;      // far, middle, near
-      WX.flakes.push({ x: Math.random() * (VW + 200) - 100, y: Math.random() * VH - (WX.flakes.length > want - 3 ? 0 : 0), d, v: (.35 + Math.random() * .4) * (.6 + d), s: d === .6 ? 3.2 + Math.random() * 2.4 : d === .3 ? 2.1 + Math.random() * 1.4 : 1.3 + Math.random() * 1, ph: Math.random() * 7 }); }
+      WX.flakes.push({ x: Math.random() * (VW + 200) - 100, y: Math.random() * VH - (WX.flakes.length > want - 3 ? 0 : 0), d, v: (.35 + Math.random() * .4) * (.6 + d), s: d === .6 ? 3.2 + Math.random() * 2.4 : d === .3 ? 2.1 + Math.random() * 1.4 : 1.3 + Math.random() * 1, ph: Math.random() * 7, sh: Math.floor(Math.random() * 8), rot: Math.random() * 7, spin: (Math.random() - .5) * .06, tb: .02 + Math.random() * .05, tp: Math.random() * 7 }); }
     if (WX.flakes.length > want) WX.flakes.length = want;
-    for (const f of WX.flakes) { if (!jump) f.x -= dc * f.d; f.x += Math.sin(G.t / 80 + f.ph) * .3 - .5 * f.d; f.y += f.v;
+    for (const f of WX.flakes) { if (!jump) f.x -= dc * f.d; f.rot += f.spin; f.tp += f.tb; const fl = Math.cos(f.tp); f.x += Math.sin(G.t / 80 + f.ph) * .3 - .5 * f.d + fl * .35 * f.d; f.y += f.v * (.55 + .45 * Math.abs(fl));      // build 458: a flake flutters as it tumbles, drifting sideways and falling slower while it lies flat
       if (f.y > VH + 6) { f.y = -6; f.x = Math.random() * (VW + 200) - 100; } if (f.x < -110) f.x += VW + 220; if (f.x > VW + 110) f.x -= VW + 220; }
   }
   function drawHaze(c) {      // while the ash falls the land behind is dimmer and greyer, most up high
@@ -1175,19 +1178,22 @@ const L3 = (() => {
   }
   const VENT = 520, VENT_D = () => depthOf(place, 'near');      // a vent every so often on the hillside, in the near layer's own coordinates
   const NEAR_FOOT = GY - 112, NEAR_EXT = 200;      // build 429: the trunks' feet in the near bake
+  const nearSlide = x => clamp(Math.min(VH * (.5 + .25 * x / VW), sy(cam + x + 4) - 75) - NEAR_FOOT, -NEAR_EXT, NEAR_EXT);      // build 458: how far the hillside is slid down at screen x (nearSlices), for anything that stands on it
   function nearSlices(c, im, hd, hw, u, y, w, h) {      // build 429 (owner: "have the trees follow the contour of the road"): the hillside laid in 8 px columns, each stretched so the trunks' feet follow the road's line on the screen (the trunks stay upright)
     const y0 = GY, wrap = !!WRAP[place];      // build 431 (owner: "Base of trunks shouldn't hit road later - space should be uniform"): measured from the road itself, not from where he is, so the gap above the cut stays the same wherever the camera sits
     const piece = (src, sx, sw, dx, s) => c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, src.height, dx, y - NEAR_EXT + s, sw + .5, h);      // build 433 (owner: "Yes shift for sure - that's more realistic"): each column SLID by the road's height there, never stretched, so every tree keeps its painted shape
-    for (let x = 0; x < VW; x += 8) { const v = u + x, s = clamp(Math.min(VH * (.5 + .25 * x / VW), sy(cam + x + 4) - 75) - NEAR_FOOT, -NEAR_EXT, NEAR_EXT);      /* build 434 (owner: "the up and down doesn't need to be tied to the contours of the road so tightly. Imagine a line going diagonally from approximately midway on the left side to approximately 3/4 down on the right side"): the trunks' feet on that steady diagonal, kept clear of the cut bank where the road comes up close */
+    for (let x = 0; x < VW; x += 8) { const v = u + x, s = nearSlide(x);      /* build 434 (owner: "the up and down doesn't need to be tied to the contours of the road so tightly. Imagine a line going diagonally from approximately midway on the left side to approximately 3/4 down on the right side"): the trunks' feet on that steady diagonal, kept clear of the cut bank where the road comes up close */
       if (hd && v < hw) { const sw = Math.min(8, hw - v); piece(hd, v, sw, x, s); if (sw < 8) piece(im, 0, 8 - sw, x + sw, s); continue; }
       const sx = wrap ? (((v - hw) % w) + w) % w : v, sw = Math.min(8, w - sx); if (sw > 0) piece(im, sx, sw, x, s); if (wrap && sw < 8) piece(im, 0, 8 - sw, x + Math.max(0, sw), s); } }
+  const bx0 = (i, u) => i * VENT + hsh(i + 41) * VENT * .8 - u;
   function drawSteam(c) {
     if (!RIDING() || place === 'down') return; const im = puffPic(), u = cam * VENT_D(), t = G.t;
     c.save();
     for (let i = Math.floor((u - 200) / VENT); i <= Math.floor((u + VW + 260) / VENT); i++) {
       if (hsh(i * 1.7 + 5) < .4) continue;      // some places have no vent
-      const bx = i * VENT + hsh(i + 41) * VENT * .8 - u, by = 210 + hsh(i + 77) * 150, big = .55 + hsh(i + 91) * .7, life = 260 + hsh(i + 13) * 120, N = 9;
-      for (let k = 0; k < N; k++) { const a = ((t + k * life / N + hsh(i) * life) % life) / life;      // each puff's age, 0 to 1
+      const bx = i * VENT + hsh(i + 41) * VENT * .8 - u, by = 210 + hsh(i + 77) * 150 + nearSlide(clamp(bx0(i, u), 0, VW - 1)),      /* build 458 (fix): the vent moves with the slid hillside, so its plume stays on the slope */ big = .55 + hsh(i + 91) * .7, life = 260 + hsh(i + 13) * 120, N = 9;
+      const vy = Math.min(by, NEAR_FOOT + nearSlide(clamp(bx, 0, VW - 1)) - 40);      // never below the trunks' feet
+      for (let k = 0; k < N; k++) { const by = vy, a = ((t + k * life / N + hsh(i) * life) % life) / life;      // each puff's age, 0 to 1
         const r = (14 + a * 90) * big, x = bx - Math.pow(a, 1.4) * 120 * big + Math.sin(a * 5 + i) * 6, y = by - a * 190 * big;
         c.globalAlpha = Math.min(1, a * 6) * Math.pow(1 - a, 1.6) * .75 * (1 - WX.k * .3);
         c.drawImage(im, x - r, y - r * .8, r * 2, r * 1.6); } }
@@ -1211,10 +1217,26 @@ const L3 = (() => {
         g.addColorStop(0, 'rgba(132,114,106,.9)'); g.addColorStop(.5, 'rgba(132,114,106,.5)'); g.addColorStop(1, 'rgba(132,114,106,0)'); c.fillStyle = g; c.fillRect(mx - 84, -84, 168, 168); c.restore(); }
       c.restore(); }
   }
-  function drawFlakes(c) { c.save();
-    for (const f of WX.flakes) { c.fillStyle = f.d === .6 ? 'rgba(44,39,39,.78)' : f.d === .3 ? 'rgba(66,60,60,.68)' : 'rgba(92,86,86,.55)';      /* build 432 (owner: "Is the flying ash still there??"; "Yes that'd be good"): charcoal flecks, bigger and a few more, so they read against the pale ash slope */
-      if (f.d !== .12) { c.beginPath(); c.arc(f.x, f.y, f.s, 0, 7); c.fill(); } else c.fillRect(f.x, f.y, f.s, f.s); }
-    c.restore(); }
+  // build 458 (owner: "The ash should be more realistic- not ball's"): falling ash from a burned forest is flakes, not drops: thin torn
+  // scraps of char, irregular, darker in the middle with a paler ash-grey rim, tumbling as they fall (seen flat they show their face,
+  // edge on they are a sliver). Eight torn shapes drawn once; each flake turns slowly and tumbles (its width the cosine of its tumble).
+  // The farthest are only soft grey specks.
+  let FLK = null;
+  const flakePics = () => { if (FLK) return FLK; FLK = []; const r = rngL(4581);
+    for (let k = 0; k < 8; k++) { const o = document.createElement('canvas'); o.width = o.height = 40; const q = o.getContext('2d'), n = 7 + Math.floor(r() * 5), pts = [];
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (r() - .5) * .5, rr = 9 + r() * 9 * (i % 2 ? .7 : 1); pts.push([20 + Math.cos(a) * rr * 1.2, 20 + Math.sin(a) * rr * (.5 + r() * .3)]); }
+      const path = () => { q.beginPath(); pts.forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); q.closePath(); };
+      path(); q.fillStyle = 'rgb(126,120,116)'; q.fill();      // the pale ash rim
+      q.save(); q.translate(20, 20); q.scale(.72, .66); q.translate(-20, -20); path(); q.fillStyle = 'rgb(40,36,35)'; q.fill(); q.restore();      // the char in the middle
+      q.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 3; i++) { q.beginPath(); q.arc(20 + (r() - .5) * 26, 20 + (r() - .5) * 14, 1.5 + r() * 3, 0, 7); q.fill(); }      // a torn notch or a hole here and there
+      FLK.push(o); }
+    return FLK; };
+  function drawFlakes(c) { const pics = flakePics(); c.save();
+    for (const f of WX.flakes) {
+      if (f.d === .12) { c.globalAlpha = .45; c.fillStyle = 'rgb(96,90,88)'; c.fillRect(f.x, f.y, f.s * .9, f.s * .6); continue; }      // far off: a fine grey speck
+      const L = f.d === .6 ? f.s * 4.6 : f.s * 3.8, w = Math.max(.18, Math.abs(Math.cos(f.tp)));      // its width as it tumbles: face on, then edge on
+      c.globalAlpha = f.d === .6 ? .88 : .7; c.setTransform(DPR, 0, 0, DPR, f.x * DPR, f.y * DPR); c.rotate(f.rot); c.scale(1, w); c.drawImage(pics[f.sh], -L / 2, -L / 2, L, L); }
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); c.restore(); }
   function setPlaceKeep(x) { P.x = x; P.face = 1; P.stand = { t: QUIET[0], st: 0 }; P.vx = 0; P.sp = null; }
   // THE TURN ROAD (build 331; the look still's, owner Dec 8: "I like old road"): where the car stops, a wide smooth road leaves his narrow
   // one and winds away south into the foothills toward the mountain, the easier-looking way (rule 8), lost among the trees of the near
