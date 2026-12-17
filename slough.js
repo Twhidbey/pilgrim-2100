@@ -1243,6 +1243,7 @@ const SL = (() => {
   // starts, unpacked (decode) and drawn once off screen before they count as in, so the first strike is drawn the tick the drone meets the ground
   function burstLoad() { if (BOOM.asked) return; BOOM.asked = true;
     const warm = im => { try { const c = mk(8, 8), k = c.getContext('2d'); k.drawImage(im, 0, 0, 8, 8); } catch (e) {} };
+    if (!BOOMC) BOOMC = mk(760, 430); if (!BOOM.bl) BOOM.bl = mk(100, 60);      /* build 498: the strike's working canvases made now, not in the frame of the first strike (a hitch on a phone) */
     const get = (src, put) => { const im = new Image(); im.onload = () => { const done = () => { warm(im); put(im); }; if (im.decode) im.decode().then(done, done); else done(); }; im.src = src; };
     BOOM.sheets.forEach((nm, q) => get('assets/' + nm + '.webp?v=' + PACK_V, im => { BOOM.im[q] = im; }));
     get('assets/l2-boom-glow.webp?v=' + PACK_V, im => { BOOM.glow = im; }); }
@@ -1272,8 +1273,8 @@ const SL = (() => {
   // sparks rising slowly. It catches from the side nearest the strike and spreads over about two seconds. A quiet fire's breath in the sound.
   let BUSHPTS = null, FLAME = null, BUSHSND = null;
   function bushPts(c) { if (BUSHPTS && BUSHPTS.seed === c.seed) return BUSHPTS; const tr = oak(c.seed, false, 4); let H = 0; for (const p of tr) for (const q of p) H = Math.min(H, q[1]);
-    const pts = []; let i = 0; for (const p of tr) for (const [x, y, w] of p) { if (y < H * .3 && w > .9 && (i++ % 4 === 0)) pts.push([x * c.s, y * c.s, Math.max(1, w * c.s)]); }
-    const keep = pts.filter((q, j) => j % Math.max(1, Math.round(pts.length / 60)) === 0); return BUSHPTS = { seed: c.seed, pts: keep, H: -H * c.s }; }      /* about 44 tongues along its branches */
+    const pts = []; let i = 0; for (const p of tr) for (const [x, y, w] of p) { if (y < H * .18 && w > .55 && (i++ % 3 === 0)) pts.push([x * c.s, y * c.s, Math.max(1, w * c.s)]); }
+    const keep = pts.filter((q, j) => j % Math.max(1, Math.round(pts.length / 110)) === 0);      /* build 498 (owner: "a little more flame, but smaller, spread out, and maybe a little more variety"): about 110 tongues, from lower down the crown and out along thinner branches (were about 44) */ return BUSHPTS = { seed: c.seed, pts: keep, H: -H * c.s }; }      /* about 44 tongues along its branches */
   let FLAMEB = null;
   // a flame's tongue: round at its foot, pointed at its tip with a little S, filled hot at the foot and fading out up the tip; drawn small and
   // stretched up so its edge is soft (build 444)
@@ -1309,15 +1310,15 @@ const SL = (() => {
       body.push(sb); core.push(sc); }
     return FLAMES = { body, core }; }
   // the tongues themselves, drawn on the land's own layer right after the tree, so he walks IN FRONT of the fire (build 444)
-  function bushFlames(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B || !CTREES[B.c.seed]) return; const c = B.c, g = bankY(c.x) + 4, P = bushPts(c), sp = Math.max(0, G.t - B.t0), T = G.t / 6, nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3);
+  function bushFlames(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B || !CTREES[B.c.seed]) return; const c = B.c, g = bankY(c.x) + 4, P = bushPts(c), sp = Math.max(0, G.t - B.t0), T = G.t / 10, nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3);
     ctx.save();
     const F = flameSprite(), FB = flameBody(), side = B.side == null ? (B.side = Math.sign((FLD.atk && FLD.atk.x || c.x) - c.x) || 1) : B.side;
     P.pts.forEach(([x, y, w], i) => { const reach = clamp((sp - 20 - 80 * (.5 - side * x / (P.H * .9 + 1))) / 50); if (reach <= 0) return;      /* catches from the strike's side */
-      const f = nz(T + i * .37, i * 1.3), rs = .5 + .75 * (((Math.sin(i * 91.7) * 4375.85) % 1 + 1) % 1), h = (30 + 40 * f) * rs * (.75 + .25 * Math.min(1, w / 3)) * reach * z, wd = h * .4, sx = X(c.x + x), sy = Y(g + y) + 3 * z, lean = (nz(T * 1.6 + i, i * .7) - .5) * h * .5 - h * .08;      /* its tip flickers to and fro, leaning a little with the wind */
-      const FA = flameFrames(), fi = Math.floor(G.t * (.32 + .12 * rs) + i * 7.3) % FL_N, H2 = h * .9, W2 = H2 * FL_W / FL_H * 1.15;      /* build 476: its own place and pace in the loop */
-      ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0, -lean * .5 / Math.max(1, h), 1, 0, 0);
+      const r1 = ((Math.sin(i * 91.7) * 4375.85) % 1 + 1) % 1, r2 = ((Math.sin(i * 37.3) * 2917.13) % 1 + 1) % 1, f = nz(T + i * .37, i * 1.3), rs = .35 + .8 * r1 * r1, h = (22 + 31 * f) * rs * (.75 + .25 * Math.min(1, w / 3)) * reach * z,      /* build 498: smaller, and of many sizes, mostly small licks with a few taller tongues */ wd = h * .4, sx = X(c.x + x), sy = Y(g + y) + 3 * z, lean = (nz(T * 1.6 + i, i * .7) - .5) * h * .5 - h * .08;      /* its tip flickers to and fro, leaning a little with the wind */
+      const FA = flameFrames(), fi = Math.floor(G.t * (.15 + .1 * r2) + i * 7.3) % FL_N, H2 = h * .9, W2 = H2 * FL_W / FL_H * (.8 + .7 * r2), mir = r1 > .5 ? -1 : 1;      /* build 498: flickers at about half the old pace; each its own width, some mirrored */      /* build 476: its own place and pace in the loop */
+      ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0, -lean * .5 / Math.max(1, h), 1, 0, 0); ctx.scale(mir, 1);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = (.5 + .25 * f) * (.7 + .3 * Math.min(1, rs)) * reach; ctx.drawImage(FA.body[fi], -W2 / 2, -H2 * .94, W2, H2);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (.28 + .15 * f) * reach; ctx.drawImage(FA.core[fi], -W2 / 2, -H2 * .94, W2, H2); ctx.restore(); });
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (.22 + .12 * f) * reach; ctx.drawImage(FA.core[fi], -W2 / 2, -H2 * .94, W2, H2); ctx.restore(); });
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   function drawBush(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B) return; const c = B.c, g = bankY(c.x) + 4, bx = X(c.x), P = bushPts(c);
     const sp = Math.max(0, G.t - B.t0); if (bx < -600 * z || bx > VW + 600 * z) { bushSound(0); return; }
@@ -1412,7 +1413,7 @@ const SL = (() => {
   // build 483 (owner: "Need drone hit to match sound - still delay"): the clip now STARTS at its fourth picture, where the fire is already up (the first
   // three are a thin streak and two dark pictures, about a quarter second before the fireball filled out after the bang), and a hot flash sits on
   // the ground point itself for the first sixth of a second (pass 1), so the eye sees the hit on the same frame as the crack
-  const blastTc = t => 15 + (t < 8 ? t * 1.6 : 12.8 + (t - 8) * .85);      /* build 489 (owner: "the explosion itself can slow down a little bit once it has that initial bang"): the bang at 1.6 times, then the fire and smoke at .85 */
+  const blastTc = t => t < 6 ? 25 + t * 2.5 : 40 + (t - 6) * .85;      /* build 498 (owner: "there seems to be a lag ... it should seem like boom"): the clip's fire is a third of its peak at T 15 and full only at T 30 to 40 (measured), so it now starts at T 25 and races to T 40 in the 6 ticks before the touch (PRE_T): at the touch the fire is at its height; then .85 for the smoke */      /* build 489 (owner: "the explosion itself can slow down a little bit once it has that initial bang"): the bang at 1.6 times, then the fire and smoke at .85 */
   function blastAt(b, X, Y, z) { const M = BOOM, T = M.t, N = T.length, t = blastTc(b.t); let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;
     const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, wind = -.22 * Math.max(0, t - 60), lift = .1 * Math.max(0, t - 150), grow = 1 + Math.max(0, t - 200) / 900;
     const bx = X(b.x + wind), by = Y(bankY(b.x) + 4) - lift * z, w = M.tw * M.k * z * grow, h = M.th * M.k * z * grow;
