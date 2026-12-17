@@ -1236,7 +1236,7 @@ const SL = (() => {
   const DUSK_R = 1100;      // build 442: how far from a cover the dark has let go again
   let BOOMC = null;      // build 442: the strike drawn here first, to be put in the scene's own light
   const BOOM = { t: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390, 400],
-    tw: 854, th: 478, cols: 4, per: 32, sheets: ['l2-boom-0', 'l2-boom-1'], ox: 476, oy: 476, k: .86, im: [], glow: null };      /* build 442 (owner: "make it slightly smaller"): .86, was 1.05 */      // k: world units a sheet pixel (about .75 a filmed pixel: the cloud about 400 units tall, a little under twice his height)
+    tw: 854, th: 478, cols: 4, per: 32, sheets: ['l2-boom-0', 'l2-boom-1'], ox: 476, oy: 476, k: 1, im: [], glow: null };      /* build 442 (owner: "make it slightly smaller"): .86, was 1.05 */      // k: world units a sheet pixel (about .75 a filmed pixel: the cloud about 400 units tall, a little under twice his height)
   // build 473 (owner: "The drone impact still doesn't create explosion right away"): the sheets (2.3 MB) were fetched only when the first drone came, and a
   // phone unpacks a big picture the first time it is drawn, so the strike's pictures could come late while its sound played on time: now fetched as the level
   // starts, unpacked (decode) and drawn once off screen before they count as in, so the first strike is drawn the tick the drone meets the ground
@@ -1250,11 +1250,11 @@ const SL = (() => {
   // it had all but stopped; now a dive is its own flight: it goes straight at its aim point on the field, gathering speed all the way (to about twice
   // its old top speed), nose down along its path, and it bursts the tick it meets the field (diveHit)
   function diveFly(D, ax) { const gy = bankY(ax) + 4, dx = ax - D.x, dy = gy - D.y, d = Math.hypot(dx, dy) || 1;
-    D.dsp = Math.min(22, (D.dsp == null ? Math.max(3, Math.hypot(D.vx || 0, D.vy || 0)) : D.dsp) + .75);
+    D.dsp = Math.min(14, (D.dsp == null ? Math.max(3, Math.hypot(D.vx || 0, D.vy || 0)) : D.dsp) + .45);      /* build 489 (owner: "doesn't need to be so fast"): 14, was 22 */
     const k = d < 60 ? .12 : .35; D.vx = (D.vx || 0) + (dx / d * D.dsp - (D.vx || 0)) * k; D.vy = (D.vy || 0) + (dy / d * D.dsp - (D.vy || 0)) * k;
     D.x += D.vx; D.y += D.vy; const want = Math.max(-1.15, Math.min(1.15, Math.atan2(D.vx, Math.abs(D.vy) + 6))); D.rot = (D.rot || 0) + (want - (D.rot || 0)) * .3;
     const f = D.vx > 1.2 ? 1 : D.vx < -1.2 ? -1 : (D.fd || 1); D.fd = f; if (D.yaw == null) D.yaw = f; D.yaw += Math.max(-.08, Math.min(.08, f - D.yaw)); }
-  const diveHit = D => D.y >= bankY(D.x) - 2;
+  const diveHit = D => D.y + Math.max(0, D.vy || 0) + 14 >= bankY(D.x);      /* build 489 (owner: "the animation almost needs to start as it's hitting the ground"): it bursts on the frame its spool would touch the field, not the frame after its middle has reached it */
   function blast(x, miss, q) { burstLoad(); (FLD.scars = FLD.scars || []).push(x); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
   // build 442 (owner: "explosion sound should be louder"): its own sound, made in code, louder than the far rifle crack it borrowed: a hard crack,
   // the blast's body, a deep thump with its octave above (a phone's speaker gives little under about 400 Hz), and a long rumble rolling off
@@ -1405,7 +1405,7 @@ const SL = (() => {
   // build 483 (owner: "Need drone hit to match sound - still delay"): the clip now STARTS at its fourth picture, where the fire is already up (the first
   // three are a thin streak and two dark pictures, about a quarter second before the fireball filled out after the bang), and a hot flash sits on
   // the ground point itself for the first sixth of a second (pass 1), so the eye sees the hit on the same frame as the crack
-  const blastTc = t => 15 + t * 1.6;
+  const blastTc = t => 15 + (t < 8 ? t * 1.6 : 12.8 + (t - 8) * .85);      /* build 489 (owner: "the explosion itself can slow down a little bit once it has that initial bang"): the bang at 1.6 times, then the fire and smoke at .85 */
   function blastAt(b, X, Y, z) { const M = BOOM, T = M.t, N = T.length, t = blastTc(b.t); let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;
     const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, wind = -.22 * Math.max(0, t - 60), lift = .1 * Math.max(0, t - 150), grow = 1 + Math.max(0, t - 200) / 900;
     const bx = X(b.x + wind), by = Y(bankY(b.x) + 4) - lift * z, w = M.tw * M.k * z * grow, h = M.th * M.k * z * grow;
