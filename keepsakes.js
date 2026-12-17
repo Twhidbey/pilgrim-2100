@@ -474,13 +474,14 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
   const autoLabel = () => { const b = menu.querySelector('[data-auto] b'); if (b) b.textContent = AUTOW ? '- on' : '- off'; const s = menu.querySelector('[data-snd] b'); if (s) s.textContent = muted ? '- off' : '- on'; const w = menu.querySelector('[data-words] b'); if (w) w.textContent = document.body.classList.contains('nowords') ? '- off' : '- on'; };
   const curLv = () => levelNo();      // build 229: the engine works it out in one place (levelNo in index.html)
   const darkOn = () => { try { return localStorage.getItem('pp-dark') === '1'; } catch (e) { return false; } };
-  // the page: every level a line; under the level he is in, its moments so far as chapter lines (all of them in the editor)
+  // the page: every level a line; build 500 (owner: "remove links on book with written moments"): the moments are no longer
+  // written under the level for the child (a link goes straight to one, ?level=N&m=name); only in the editor, all of them
   function renderMenu() {
     const lv = curLv(), ps = (MO.POINTS[lv - 1] || [0, 0, [['', () => false]]])[2], all = typeof ED !== 'undefined' && ED.on, far = all ? ps.length - 2 : Math.max(MO.reached(lv), MO.here()), now = MO.here();
     let h = '';
     NAMES.forEach((n, i) => { if (i >= 3) return;      // build 85: the levels not yet redone are not offered; build 326: Level 3 (the 2100 telling) is
       h += `<button class="kl${i + 1 === lv ? ' here' : ''}" ${i + 1 === lv ? '' : `data-go="${i + 1}"`}><i>${ROMAN[i]}</i><span>${n}</span></button>`;
-      if (i + 1 === lv) h += '<div class="km">' + ps.map((p, j) => j > far || j === ps.length - 1 || (/^[67] /.test(p[0]) && !darkOn()) ? '' : `<button data-m="${j}"${j === now ? ' class="now"' : ''}><span>${p[2] || p[0]}</span></button>`).join('') + '</div>'; });
+      if (i + 1 === lv && all) h += '<div class="km">' + ps.map((p, j) => j > far || j === ps.length - 1 || (/^[67] /.test(p[0]) && !darkOn()) ? '' : `<button data-m="${j}"${j === now ? ' class="now"' : ''}><span>${p[2] || p[0]}</span></button>`).join('') + '</div>'; });
     menu.querySelector('.klv').innerHTML = h;
     // in his hand: every piece of writing on the note shaken letter by letter, as on the title's note (SCRAWL, index.html)
     if (window.SCRAWL) for (const el of menu.querySelectorAll('.kh, .kl > span, .km button > span, .kfoot span')) window.SCRAWL(el, .8);
