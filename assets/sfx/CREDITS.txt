@@ -56,8 +56,6 @@ tank-moving.mp3 (build 167: the tank moving in Level 1)
   "Tank moving SFX" (Pixabay), supplied by the owner; made mono, a 20 s loop.
   Pixabay Content License (https://pixabay.com/service/license-summary/)
 
-field-blast.mp3 (build 466: Level 2, a drone's charge bursting in the field)
-  Layered from "Chunky Explosion" by Joth, OpenGameArt.org, https://opengameart.org/content/chunky-explosion
-  and bang_09 from "25 CC0 bang / firework SFX" by rubberduck, https://opengameart.org/content/25-cc0-bang-firework-sfx
-  Licence: CC0 (public domain)
-  Changes: layered, shaped, EQ'd for phone speakers, a made fall of earth and valley echo added, limited.
+field-blast.mp3 (build 467: Level 2, a drone's charge bursting in the field)
+  The sound track of our own paid strike clip (sources/drone-burst/burst-big.mp4, made for this game with Google's gemini-omni video model).
+  Changes: trimmed to 4.2 s from its onset, faded, EQ'd for phone speakers, levelled to -13 LUFS.

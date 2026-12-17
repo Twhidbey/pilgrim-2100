@@ -1273,6 +1273,8 @@ const SL = (() => {
       if (!BUSHSND) { if (v <= 0) return; const r = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; r.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .7; g.gain.value = 0;
         r.connect(f); f.connect(g); g.connect(SFXG); r.start(); BUSHSND = { g, r }; }
       const t = AC.currentTime, G2 = BUSHSND.g.gain; G2.cancelScheduledValues(t); G2.setValueAtTime(G2.value, t); G2.linearRampToValueAtTime(muted ? 0 : .09 * v * (.7 + .3 * Math.random()), t + .05); G2.linearRampToValueAtTime(0, t + .45); } catch (e) {} }      /* each frame holds it up; when frames stop calling (another place, another level) it dies away by itself */
+  // build 467 (owner: "Burst big sounds good"): the blast is the strike clip's OWN sound (Google's video model recorded it with sources/drone-burst/burst-big.mp4,
+  // the very clip the strike is cut from), trimmed, EQ'd for a phone, -13 LUFS; build 466's CC0 layering kept in sources/drone-burst/sound/.
   // build 466 (owner: "need generated sound effect"; a sound designer's study): a REAL recorded blast, layered from CC0 recordings (a crack, the body
   // of a chunky explosion), earth falling back and the valley answering made in code, EQ'd to carry on a phone (assets/sfx/field-blast.mp3,
   // sources/drone-burst/sound/); until it has loaded, a rebuilt synth (a crack, a soft-clipped thump, the whump of earth, the roar, grit, echoes)
