@@ -1429,7 +1429,15 @@ const L3 = (() => {
     const cam0 = cam; VW = VW0 / z; cam = RIDING() ? cam - (VW - VW0) * .2 : clamp(cam - (VW - VW0) * .36, 0, PLACE.south.len - VW);
     try { drawScene(z); } finally { VW = VW0; cam = cam0; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
   }
-  function drawScene(z) {
+  // THE FIGURES' LOOK (build 481, owner: "the characters seem to washed out"; chose C, "just level 3 for now - can we bring in some color too?"):
+  // each figure's own picture laid over itself once more, so his darks go deep as the car's and his lights stay (FIG_LOOK in drawFrame),
+  // a warm edge on the side toward the light ahead, and on the road east each his own muted colour in place of one grey: the traveler
+  // a worn olive canvas, the professor the cool slate of his car, Phillip a warm umber. Off the road east, in the ash, they stay grey.
+  const LOOK3 = { road: { rim: [240, 206, 156, .55], side: 1 }, south: { rim: [214, 200, 186, .3], side: 1 } };
+  const HUE3 = { pg: hex('#76705a'), st: hex('#5e6573'), ph: hex('#6f5d50') };
+  const hue3 = k => { if (place === 'road') FIG_TINT = HUE3[k]; };
+  function drawScene(z) { const t0 = FIG_TINT; FIG_LOOK = RIDING() ? null : LOOK3[place] || null; try { drawScene0(z); } finally { FIG_LOOK = null; FIG_TINT = t0; } }
+  function drawScene0(z) {
     const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
     const b = bakePlace(place), ext = VH * (1 - z) / z; UPX = ext;
     for (const part of ['far', 'mid', 'near']) { const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
@@ -1460,15 +1468,15 @@ const L3 = (() => {
     let g = c.createLinearGradient(0, RT - 14, 0, RT); g.addColorStop(0, 'rgba(64,58,52,0)'); g.addColorStop(1, south ? 'rgba(72,66,58,.9)' : 'rgba(64,58,52,.9)'); c.fillStyle = g; c.fillRect(0, RT - 14, VW, 14);
     { const v = b.verge, off = (cam % 1920 + 1920) % 1920; c.drawImage(v, -off, RT - 28); c.drawImage(v, 1920 - off, RT - 28); }
     if (place === 'road' && TURN_ROAD) { drawFarRoad(c); drawFarCar(c); drawTurn(c); }      // build 331; build 336, 342: the far road and the car on it
-    g = c.createLinearGradient(0, RT, 0, RB); g.addColorStop(0, south ? '#a99e8e' : '#a59a8a'); g.addColorStop(1, south ? '#8a7f70' : '#867b6c'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT);
+    g = c.createLinearGradient(0, RT, 0, RB); g.addColorStop(0, south ? '#a99e8e' : '#8b8071'); g.addColorStop(1, south ? '#8a7f70' : '#6f6558');      /* build 481: the road east a step darker, so it does not glare under the deeper figures (owner: "the very light ground feels incongruous to their shade") */ c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT);
     g = c.createLinearGradient(0, RB, 0, VH); g.addColorStop(0, south ? '#3b3430' : '#332d29'); g.addColorStop(1, '#191513'); c.fillStyle = g; c.fillRect(0, RB, VW, VH - RB);
     if (!south) { g = c.createLinearGradient(VW * .4, 0, VW, 0); g.addColorStop(0, 'rgba(240,210,160,0)'); g.addColorStop(1, 'rgba(240,210,160,.2)'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT); }
     if (place === 'south') drawDoor(c);
     // people and the car, far to near: the car is beyond him on the road (he walks on its near side)
-    if (stg.behind) drawStranger(c);      // build 331: on the car's far side
+    hue3('st'); if (stg.behind) drawStranger(c);      // build 331: on the car's far side
     drawCar(c, car.x - cam);
-    if (!stg.behind) drawStranger(c); drawPhillip(c);
-    if (!(south && (ph === 'drive' || ph === 'arrive' || ph === 'veil'))) drawChristian(P.x - cam, GY, P.face, 1);
+    hue3('st'); if (!stg.behind) drawStranger(c); hue3('ph'); drawPhillip(c);
+    hue3('pg'); if (!(south && (ph === 'drive' || ph === 'arrive' || ph === 'veil'))) drawChristian(P.x - cam, GY, P.face, 1);
     // ash flakes
     c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s);
   }

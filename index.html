@@ -277,7 +277,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 481 · Dec 17 2026</div>
+  <div id="build">build 482 · Dec 17 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1927,7 +1927,8 @@ function drawChristian(x, y, face, alpha) {
   drawFrame(b.im, b.meta, x, y, b.face, alpha * (k < .5 ? 1 : 2 * (1 - k))); drawFrame(im, meta, x, y, face, alpha * (k < .5 ? 2 * k : 1));
 }
 // one video frame: the grey painting multiplied by the weather's tint on a small canvas, cut back to the figure's shape
-let NO_PATCH = false, FIG_TINT = null;      // FIG_TINT (build 233): set by a level that lights its figures itself (runner.js); null keeps Level 1's light      // build 124: no ground patch under a figure that is off the ground (him on the tank)
+let NO_PATCH = false, FIG_TINT = null, FIG_LOOK = null;      // FIG_LOOK (build 481, Level 3 only): { rim: [r, g, b, a], side: 1 }: the figure's own picture laid over itself once more (his darks deeper, his lights kept) and a warm edge on the side toward the light; set by a level round its own drawing, null everywhere else
+      // FIG_TINT (build 233): set by a level that lights its figures itself (runner.js); null keeps Level 1's light      // build 124: no ground patch under a figure that is off the ground (him on the tank)
 function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.people) return;      // sy: a still picture's slow breath (it grows and sinks a hair from the feet)
   if (!im) return;
   const w = im.width * K, h = im.height * K;
@@ -1936,7 +1937,12 @@ function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.pe
   const wm = warm(x / VW), tint = FIG_TINT || mix(mix(PAL.hazeC, PAL.nearC, .8), mix(PAL.hazeW, PAL.nearW, .8), wm);      // FIG_TINT: a level's own light on its figures (build 233, the runner)
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
   c.drawImage(im, 0, 0, W, H);
-  c.globalCompositeOperation = 'multiply'; c.fillStyle = css(tint); c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'multiply'; if (FIG_LOOK) c.drawImage(im, 0, 0, W, H); c.fillStyle = css(tint); c.fillRect(0, 0, W, H);
+  if (FIG_LOOK && FIG_LOOK.rim) {           // build 481: the light ahead catches his edge on that side (the picture is not yet turned: face decides which side)
+    const [r, gg, bb, ra] = FIG_LOOK.rim, side = FIG_LOOK.side * face > 0 ? W : 0, g = c.createLinearGradient(side, 0, side ? W * .66 : W * .34, 0);
+    g.addColorStop(0, `rgba(${r},${gg},${bb},${ra})`); g.addColorStop(.45, `rgba(${r},${gg},${bb},${ra * .25})`); g.addColorStop(1, `rgba(${r},${gg},${bb},0)`);
+    c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
   if (RIM) {                                 // light from his own door catches the side of him that is toward it
     const side = RIM.dir * face < 0 ? 0 : W, g = c.createLinearGradient(side, 0, side ? W * .62 : W * .38, 0);
     g.addColorStop(0, css(PAL.win, .5 * RIM.a)); g.addColorStop(.4, css(PAL.win, .14 * RIM.a)); g.addColorStop(1, css(PAL.win, 0));
@@ -4074,7 +4080,7 @@ function loadLate() {
 <script src="editor.js?v=666"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
-<script src="level3.js?v=66"></script>
+<script src="level3.js?v=67"></script>
 <script src="arrange.js?v=1"></script>
 </body>
 </html>
