@@ -978,8 +978,8 @@ const L3 = (() => {
   const flareK = t => t < 9 ? t / 9 : Math.exp(-(t - 9) / 55) + .35 * Math.exp(-(((t - 70) / 12) ** 2));      // build 428: up in .15 s, dying over about 2.5 s, one faint after-pulse
   function drawSmoke(c, RT) {      // build 430 (owner: "If it becomes less Smokey as we ride down hill that'd be cool"): the smoke hangs thick high on the mountain and thins as he rides down, to a quarter by the last stretch
     const k = place === 'd2' ? clamp(P.x / PLACE.d2.len) : 1, m = .65 * (1 - .75 * k), [hr, hg, hb, ha] = PD().haze; if (m < .01) return;
-    c.save(); c.beginPath(); c.moveTo(-8, -8); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, RT(x) + 30); c.lineTo(VW + 8, -8); c.closePath(); c.clip();
-    const g = c.createLinearGradient(0, 0, 0, GY - 60); g.addColorStop(0, `rgba(${hr},${hg},${hb},${ha * m})`); g.addColorStop(.6, `rgba(${hr},${hg},${hb},${ha * .4 * m})`); g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`); c.fillStyle = g; c.fillRect(0, 0, VW, GY); c.restore(); }
+    c.save(); c.beginPath(); c.moveTo(-8, -8 - UPX); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, RT(x) + 30); c.lineTo(VW + 8, -8 - UPX); c.closePath(); c.clip();      // build 481: from above the opened sky too (UPX), so no line where the picture's top was
+    const g = c.createLinearGradient(0, 0, 0, GY - 60); g.addColorStop(0, `rgba(${hr},${hg},${hb},${ha * m})`); g.addColorStop(.6, `rgba(${hr},${hg},${hb},${ha * .4 * m})`); g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`); c.fillStyle = g; c.fillRect(0, -UPX, VW, GY + UPX); c.restore(); }
   function drawFlare(c, RT) {      // build 428 (owner: "Red flare looks nice"; a colour reviewer: no steady glint, a second warm light against the far light; an event only): the eruption behind him, off the left, lights the slope and trunks ember red for a moment; the banks and he stay out of it
     const k = R.flareT < 240 ? flareK(R.flareT) : 0; if (k < .01) return;
     c.save(); c.beginPath(); c.moveTo(-8, -8); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, RT(x) + 30); c.lineTo(VW + 8, -8); c.closePath(); c.clip(); c.globalCompositeOperation = 'lighter';
@@ -1208,17 +1208,22 @@ const L3 = (() => {
   function drawHaze(c) {      // while the ash falls the land behind is dimmer and greyer, most up high
     if (WX.k < .01) return; const g = c.createLinearGradient(0, 0, 0, GY + 40);
     g.addColorStop(0, `rgba(150,140,142,${.42 * WX.k})`); g.addColorStop(.6, `rgba(166,156,156,${.26 * WX.k})`); g.addColorStop(1, `rgba(170,160,160,${.08 * WX.k})`);
-    c.fillStyle = g; c.fillRect(0, 0, VW, GY + 40);
+    c.fillStyle = g; c.fillRect(0, -UPX, VW, GY + 40 + UPX);
   }
   const VENT = 520, VENT_D = () => depthOf(place, 'near');      // a vent every so often on the hillside, in the near layer's own coordinates
+  let UPX = 0;      // build 481: how far above the picture's top the drawn-back camera sees (drawScene's ext)
   const NEAR_FOOT = GY - 112, NEAR_EXT = 200;      // build 429: the trunks' feet in the near bake
   const nearSlide = x => clamp(Math.min(VH * (.5 + .25 * x / VW), sy(cam + x + 4) - 75) - NEAR_FOOT, -NEAR_EXT, NEAR_EXT);      // build 458: how far the hillside is slid down at screen x (nearSlices), for anything that stands on it
-  function nearSlices(c, im, hd, hw, u, y, w, h) {      // build 429 (owner: "have the trees follow the contour of the road"): the hillside laid in 8 px columns, each stretched so the trunks' feet follow the road's line on the screen (the trunks stay upright)
+  function nearSlices(c, im, hd, hw, u, y, w, h, ext) {      // build 429 (owner: "have the trees follow the contour of the road"): the hillside laid in 8 px columns, each stretched so the trunks' feet follow the road's line on the screen (the trunks stay upright)
     const y0 = GY, wrap = !!WRAP[place];      // build 431 (owner: "Base of trunks shouldn't hit road later - space should be uniform"): measured from the road itself, not from where he is, so the gap above the cut stays the same wherever the camera sits
     const piece = (src, sx, sw, dx, s) => c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, src.height, dx, y - NEAR_EXT + s, sw + .5, h);      // build 433 (owner: "Yes shift for sure - that's more realistic"): each column SLID by the road's height there, never stretched, so every tree keeps its painted shape
     for (let x = 0; x < VW; x += 8) { const v = u + x, s = nearSlide(x);      /* build 434 (owner: "the up and down doesn't need to be tied to the contours of the road so tightly. Imagine a line going diagonally from approximately midway on the left side to approximately 3/4 down on the right side"): the trunks' feet on that steady diagonal, kept clear of the cut bank where the road comes up close */
       if (hd && v < hw) { const sw = Math.min(8, hw - v); piece(hd, v, sw, x, s); if (sw < 8) piece(im, 0, 8 - sw, x + sw, s); continue; }
-      const sx = wrap ? (((v - hw) % w) + w) % w : v, sw = Math.min(8, w - sx); if (sw > 0) piece(im, sx, sw, x, s); if (wrap && sw < 8) piece(im, 0, 8 - sw, x + Math.max(0, sw), s); } }
+      const sx = wrap ? (((v - hw) % w) + w) % w : v, sw = Math.min(8, w - sx); if (sw > 0) piece(im, sx, sw, x, s); if (wrap && sw < 8) piece(im, 0, 8 - sw, x + Math.max(0, sw), s); }
+    const top = y - NEAR_EXT, M = 260; if (!(ext > 0)) return;      // build 481 (owner: "The sky above looks like a band - can we extend trees up in to smoke?"): drawn back, the forest carries on up above the bake, its top band laid again MIRRORED upward, so every trunk runs on without a seam into the smoke
+    for (let x = 0; x < VW; x += 8) { const v = u + x, s = nearSlide(x), t0 = top + s; if (t0 < -VH) continue;
+      let src = im, sx = wrap ? (((v - hw) % w) + w) % w : v; if (hd && v < hw) { src = hd; sx = v; } const sw = Math.min(8, (src === hd ? hw : w) - sx); if (sw <= 0) continue;
+      c.save(); c.translate(0, 2 * t0); c.scale(1, -1); c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, M * BAKE_K, x, t0, sw + .5, M); c.restore(); } }
   const bx0 = (i, u) => i * VENT + hsh(i + 41) * VENT * .8 - u;
   function drawSteam(c) {
     if (!RIDING() || place === 'down') return; const im = puffPic(), u = cam * VENT_D(), t = G.t;
@@ -1426,18 +1431,18 @@ const L3 = (() => {
   }
   function drawScene(z) {
     const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
-    const b = bakePlace(place), ext = VH * (1 - z) / z;
+    const b = bakePlace(place), ext = VH * (1 - z) / z; UPX = ext;
     for (const part of ['far', 'mid', 'near']) { const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
       const hd = WRAP[place] && b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;
-      if (part === 'near' && RIDING()) { nearSlices(c, im, hd, hw, u, y, w, h); continue; }
+      if (part === 'near' && RIDING()) { nearSlices(c, im, hd, hw, u, y, w, h, ext); continue; }
       if (!WRAP[place]) { c.drawImage(im, -u, y, w, h); continue; }      // the wrapping stretch: its head first, then the land round and round
       if (hd && u < hw) c.drawImage(hd, -u, y, hw, h);
       if (u + VW > hw) { let x = hw - u; if (x < -w) x = ((x % w) + w) % w - w; for (; x < VW; x += w) if (x + w > 0) c.drawImage(im, x, y, w, h); } }
     if (RIDING()) { drawSteam(c); drawHaze(c); drawRoadDown(c);
       if (ext > 0) {      // build 479: above the hillside, opened by the camera easing back: the lahar's own smoke, rolling, the hillside's top melting into it (no line)
-        const D = 170, g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#3a3432'); g.addColorStop(k, 'rgba(64,58,55,.92)'); g.addColorStop(k + (1 - k) * .5, 'rgba(78,71,67,.45)'); g.addColorStop(1, 'rgba(90,82,78,0)');
+        const D = 170, g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, 'rgba(58,52,50,.96)'); g.addColorStop(k * .45, 'rgba(62,56,53,.72)'); g.addColorStop(k, 'rgba(68,62,58,.4)'); g.addColorStop(k + (1 - k) * .5, 'rgba(78,71,67,.15)'); g.addColorStop(1, 'rgba(90,82,78,0)');      // build 481: thin low down, so the trunks fade up into it
         c.fillStyle = g; c.fillRect(0, -ext, VW, ext + D);
-        for (let i = 0; i < 14; i++) { const x = ((i * 137 + G.t * .25 * (1 + (i % 3) * .3)) % (VW + 300)) - 150, y = -8 + 30 * Math.sin(i * 1.7) , r = 70 + (i * 37) % 60, bg = c.createRadialGradient(x, y, 0, x, y, r);
+        for (let i = 0; i < 14; i++) { const x = ((i * 137 + G.t * .25 * (1 + (i % 3) * .3)) % (VW + 300)) - 150, y = -ext * .55 + 30 * Math.sin(i * 1.7) , r = 70 + (i * 37) % 60, bg = c.createRadialGradient(x, y, 0, x, y, r);
           bg.addColorStop(0, 'rgba(66,60,57,.55)'); bg.addColorStop(1, 'rgba(66,60,57,0)'); c.fillStyle = bg; c.save(); c.translate(x, y); c.scale(1.7, .6); c.translate(-x, -y); c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); } }      // laid over the slope's own haze (drawHaze, drawSmoke), which begins at the old top of the picture
       drawWrecks(c); drawTrack(c); drawRocks(c); drawLahar(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
