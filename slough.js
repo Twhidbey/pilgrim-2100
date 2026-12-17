@@ -59,7 +59,7 @@ const SL = (() => {
   const STEPS = [];      // the lights settle on the posts' tops: shown, not said
   const WHO = [[BT, 'People call me when they need help.']];      // build 299, the owner's words      // choice 3
   const CLOSE = [[PG, 'That was close.']];      // build 299 (owner: "when first drone passes: 'that was close'")
-  const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (typeof giveWhistle === 'function') giveWhistle(VW * .5, VH * .55); }], [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
+  const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (help) help.give = 0; if (typeof giveWhistle === 'function') giveWhistle(VW * .5, VH * .55); }], [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
   const ALL = [...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...BACK, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
 
   // one patch of mud seen edge-on: a long flat shape with a wavy top and bottom (build 293's far mud, used near and far)
@@ -144,6 +144,10 @@ const SL = (() => {
   // help-rise.pack, 96 pictures at 12 a second, in game facing): seated at the stern, his hand on the painted tiller's grip, as the boat comes
   // in; it stops, he lets go, stands and walks forward to where the kneel begins (its last picture is KNEEL[0]). Drawn at (HX, the water).
   const RISE_META = { ax: 737.4, ground: 350.1 }, RISE_FROM = 12;
+  // build 461 (owner: "animation of pilgrim sitting and then standing back up"; "include boatmen whistle give"): one green-screen clip of three
+  // figures (sources/boat-sit/: still.png 15 cents, sit.mp4 56 cents, cut-sit.py): he sits down on the boat's middle bench for the crossing,
+  // stands up as it glides in, and the seated boatman holds out the whistle as he gives it. 49 pictures each at 12 a second (5 ticks a picture)
+  const SITP = [], SUPP = [], WHIS = [], SIT_META = { ax: 101, ground: 285 }, SUP_META = { ax: 101.5, ground: 285 }, WHIS_META = { ax: 726.4, ground: 292.1 }, SIT_TPF = 5;
   // build 325 (owner: "boatman needs to sit lower in boat and go back to engine before he drives to shore"): seated he sits SEAT_DY lower,
   // easing to his true height as he stands (RISE frames 25 to 45); after the haul, before the boat moves, he walks back to the stern on his
   // own clip's walking frames (40 to 75) mirrored about BACK_W, turns and sits again on its standing-up frames played back (40 to 12)
@@ -645,7 +649,7 @@ const SL = (() => {
   // line, top = how high the bank stands in the video (pack pixels), end = where his feet are in the last frame. Without the pack
   // he wades to his own bank and rises out of the water as he walks into the mist.
   function preload() {
-    if (!loading) loading = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('help-rise', RISE).catch(() => {}), loadPack('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
+    if (!loading) loading = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('help-rise', RISE).catch(() => {}), loadPack('pilgrim-sit', SITP).catch(() => {}), loadPack('pilgrim-standup', SUPP).catch(() => {}), loadPack('help-whistle', WHIS).catch(() => {}), loadPack('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loading;
   }
   // the middle of Pliable in a frame of his climbing video (measured once per frame, on a small copy), to mirror him about himself
@@ -786,7 +790,7 @@ const SL = (() => {
     // the last words ended; a finger only walks him if it went down after that) still held Level 1's clock, thousands
     // of ticks ahead, so no finger counted until the clock caught up. Keys were never affected, so the tests passed.
     G.calm = 0;
-    C2.rt = 0; C2.sp = null; C2.sw = 0; C2.rf = null; C2.handGo = false; C2.whoAsked = false; whoT = 0; C2.tv = null; C2.fy = null; C2.md = null; C2.rq0 = null; C2.q = 0; C2.hf = null; C2.hb = 0; C2.reachGo = false; C2.handT = 0; C2.tr = false; C2.tp = 0; C2.trF = 27; drops = []; churns = []; fReset(); strings = []; RECS = {}; for (const k in MS) delete MS[k]; C2.D = 0;
+    C2.seat = null; C2.rt = 0; C2.sp = null; C2.sw = 0; C2.rf = null; C2.handGo = false; C2.whoAsked = false; whoT = 0; C2.tv = null; C2.fy = null; C2.md = null; C2.rq0 = null; C2.q = 0; C2.hf = null; C2.hb = 0; C2.reachGo = false; C2.handT = 0; C2.tr = false; C2.tp = 0; C2.trF = 27; drops = []; churns = []; fReset(); strings = []; RECS = {}; for (const k in MS) delete MS[k]; C2.D = 0;
     ph = 'plain'; Object.assign(C2, { x: START, y: bankY(START) + 4, face: 1, anim: 12, alpha: 1, sink: 0, reach: 0, stand: 1, sd: 0, st: 0, faceA: 1, done: 0 });      // build 306 (owner: "when we first see pilgrim his legs are wide apart ... make sure he's standing when he's not being moved"): QUIET[0] is the old stand's clock; for the 2100 man it put him on his start clip's last frame, mid stride
     // build 69 (owner: "alone in level 2 if he doesn't get joined"): if the young man stayed in town at the end of Level 1
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
@@ -1565,11 +1569,15 @@ const SL = (() => {
       // as the lights find the steps (Help's line of the steps), then "Go on your way", and Help goes
       if (C2.done >= 1 && ph === 'drawn' && G.state === 'play' && !saying()) { ph = 'ferry'; ferryT = 0; }
     }
+    if (C2.seat) { if (C2.seat.up == null) C2.seat.t++; else if (++C2.seat.up >= SUPP.length * SIT_TPF) C2.seat = null; }      // build 461: sitting, seated, standing
+    if (help && help.give != null) { help.give++; if (help.give > WHIS.length * SIT_TPF * 2 + 150) help.give = null; }      // build 461: the whistle held out, held, and the arm back down
     if (wsnd && ph !== 'ferry') waterSet(0, help && !help.gone && ['look', 'hist', 'onway', 'on'].includes(ph) ? .45 : 0);      // build 448: the lapping goes on by the bank while the boat is there
     if (ph === 'ferry') {
       // build 65: the boat backs slowly to the far bank with the two of them standing in it (eased in and out), the motor low
       if (help && RISE.ready && NEWR() && (help.back ?? 0) < BACK_WALK + BACK_SIT) { help.back = (help.back ?? 0) + 1; } else ferryT++;      // build 325: he goes back to the motor and sits first
       const fu = clamp(ferryT / FERRY_T), [fp, thr] = FT(fu), o = FERRY * fp, dv = o - boatOff; boatOff = o; C2.x += dv;      /* build 448: the crossing by its plan (FPLAN), not one fixed ease */
+      if (!C2.seat && SITP.length && SUPP.length && help && (help.back ?? 0) > BACK_WALK * .3) C2.seat = { t: 0 };      /* build 461: he sits down on the middle bench as the boatman goes back to the motor */
+      if (C2.seat && C2.seat.up == null && ferryT >= FERRY_T - 170) C2.seat.up = 0;      /* and stands as it glides in, up by the time it touches */
       const run = ferryT > 0 && fu < .845; if (ferryT === 1) boatFx('gear'); if (fu >= .845 && !help.cut) { help.cut = 1; boatFx('cut'); } if (fu >= .995 && !help.grounded) { help.grounded = 1; boatFx('ground'); BM.rockAt = G.t + 70; }
       motorSet(run ? Math.max(.06, thr) : (ferryT === 0 && help && help.back > BACK_WALK ? .06 : 0), clamp(dv / 3)); waterSet(clamp(dv / 3), 1 - clamp(dv / 1.5)); boatMotion(dv, thr);
       if (ferryT % 4 === 0 && dv > .3) WAKE.push({ x: HX + boatOff + MIR * STERN, t: G.t, v: dv });
@@ -2022,6 +2030,8 @@ const SL = (() => {
         if (!(help && help.gone)) {
           if (ph !== 'drawn' && RISE.ready && help && help.back != null) { const t = help.back, f = backFrame(t), im = RISE[Math.round(f)];
             if (t < BACK_WALK) figure(n, 'help', im, RISE_META, HX + boatOff + BACK_W, seatDy(f), -1, fig, false, hgo);      // walking back, mirrored
+            else if (help.give != null && WHIS.length) { const N = WHIS.length, g = help.give / SIT_TPF, wf = g < N ? g : g < N + 30 ? N - 1 : Math.max(0, 2 * N + 30 - g);      /* build 461: he holds out the whistle, holds it there, and his arm comes back */
+              TALKM = talkH; figure(n, 'help', WHIS[Math.min(N - 1, Math.floor(wf))], WHIS_META, HX + boatOff, SEAT_DY, 1, fig, false, hgo); }
             else { TALKM = talkH; figure(n, 'help', im, RISE_META, HX + boatOff, seatDy(f), 1, fig, false, hgo); } }      // sitting at the tiller (and seated from then on)
           else { TALKM = talkH; RCLIP = clipHelp(HX + boatOff + MIR * HAUL_SPLIT); figure(n, 'help', HAUL[HAUL_END], META.res, HX + boatOff, 0, MIR, fig, false, d * hgo); RCLIP = null; } }
       } else FIG_WET = liftWet(LIFT.length - 1); if (!NEWR() && d < 1) figure(n, 'lift', LIFT[LIFT.length - 1], META.lift, HX, HY(), 1, fig, true, 1 - d); FIG_WET = null;
@@ -2653,6 +2663,8 @@ const SL = (() => {
   // Christian: walking (cut at the water line while he is in it), reaching up to Help, or standing on sound ground
   function drawChr(n, fig, alpha) {
     if (alpha <= 0) return;
+    if (C2.seat && SITP.length && SUPP.length) { const S0 = C2.seat, up = S0.up != null, P = up ? SUPP : SITP, f = Math.min(P.length - 1, Math.floor((up ? S0.up : S0.t) / SIT_TPF));      // build 461: sitting down, seated, standing up
+      figure(n, 'chr0', P[f], up ? SUP_META : SIT_META, C2.x, C2.y, C2.face, fig, false, alpha * C2.alpha); return; }
     if (C2.tv && TURN.length) {      // his real turn; in the mire it comes in and goes out over his floundering
       const u = C2.tv.t / (TURN.length - 1), ta = C2.y > 2 ? smooth(0, .2, u) * (1 - smooth(.8, 1, u)) : 1;
       // build 121 (owner: "turning looks clunky"): the turn has only four pictures a second, so each one now melts into the next
@@ -2735,5 +2747,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();
