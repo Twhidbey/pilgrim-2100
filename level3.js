@@ -1000,6 +1000,56 @@ const L3 = (() => {
     if (RIDING()) return;
     g = c.createLinearGradient(0, hi - 18, 0, VH); g.addColorStop(0, PD().below); g.addColorStop(1, '#191513'); c.fillStyle = g;
     c.beginPath(); for (const x of top) c.lineTo(x, RB(x)); c.lineTo(VW + st, VH); c.lineTo(-st, VH); c.closePath(); c.fill();
+    if (place === 'south') trackSide(c, RT, RB);
+  }
+  // THE TRACK UP TO THE MONASTERY (build 488, owner: "the road just kind of goes right up to there. It'd be nice to have like kind of a little
+  // side on the road or something, some sort of bumpiness ... like it's part of a mountain, and not just a flat road, boom, there's the
+  // mountain, there's the monastery"): an old mountain track worn into the slope. Its edges are ragged (ash slumped over its top edge, its
+  // lower edge broken). Two faint ruts run along it. Stones lie along its uphill side, more and bigger as it climbs, and near the lodge a
+  // bank of scree rises off the slope toward its stone foot, boulders half sunk in it. Everything is placed by the world's x, so it holds
+  // still as the camera moves. Stones are a handful of shapes drawn once, lit from the right (the light ahead), each with a soft
+  // shadow under it.
+  let ROCKS = null;
+  const rockPics = () => { if (ROCKS) return ROCKS; ROCKS = []; const r = rngL(7713);
+    for (let k = 0; k < 9; k++) { const o = document.createElement('canvas'); o.width = 96; o.height = 64; const q = o.getContext('2d'), n = 5 + Math.floor(r() * 3), pts = [], fl = .45 + r() * .4;
+      for (let i = 0; i < n; i++) { const a = Math.PI + (i + (i && i < n - 1 ? (r() - .5) * .7 : 0)) / (n - 1) * Math.PI, rr = .6 + r() * .4; pts.push([48 + Math.cos(a) * 44 * rr, 58 + Math.sin(a) * 54 * fl * rr]); }      // a broken, angular top, flat underneath
+      pts[0][1] = pts[n - 1][1] = 58;
+      q.beginPath(); pts.forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); q.closePath();
+      let g = q.createLinearGradient(80, 8, 14, 60); g.addColorStop(0, '#8c857b'); g.addColorStop(.5, '#5f5850'); g.addColorStop(1, '#2e2825'); q.fillStyle = g; q.fill(); q.save(); q.clip();
+      const m = Math.floor(n / 2), cx = pts[m][0] - 6 + r() * 6;      // its face toward the light ahead, a flat lit plane
+      q.beginPath(); q.moveTo(cx, 60); for (let i = m; i < n; i++) q.lineTo(pts[i][0], pts[i][1]); q.closePath(); q.fillStyle = 'rgba(178,170,158,.42)'; q.fill();
+      q.strokeStyle = 'rgba(40,34,31,.45)'; q.lineWidth = 1.2; for (let i = 0; i < 3; i++) { const x = 20 + r() * 56; q.beginPath(); q.moveTo(x, 58 - 52 * fl * (.5 + r() * .5)); q.lineTo(x + (r() - .5) * 18, 58); q.stroke(); }      // a crack or two
+      g = q.createLinearGradient(0, 60, 0, 50); g.addColorStop(0, 'rgba(130,122,113,.6)'); g.addColorStop(1, 'rgba(130,122,113,0)'); q.fillStyle = g; q.fillRect(0, 48, 96, 16);      // ash drifted against its foot
+      q.restore(); ROCKS.push(o); }
+    return ROCKS; };
+  function trackSide(c, RT, RB) {
+    const L = monX() + 640, ph = (wx, k) => hsh(Math.floor(wx / 6) * 1.37 + k);
+    // ragged edges: the slope's ash slumped over the track's top edge, and its lower edge broken into the dark below
+    const gc = PD().ground[0];
+    c.fillStyle = gc; c.beginPath(); c.moveTo(-8, RT(-8) - 2);
+    for (let x = -8; x <= VW + 8; x += 6) { const wx = x + cam; c.lineTo(x, RT(x) + 1 + 4 * ph(wx, 1) * ph(wx, 2) + 2.5 * Math.sin(wx * .021)); }
+    c.lineTo(VW + 8, RT(VW + 8) - 3); c.closePath(); c.fill();
+    c.fillStyle = PD().below; c.beginPath(); c.moveTo(-8, RB(-8) + 4);
+    for (let x = -8; x <= VW + 8; x += 6) { const wx = x + cam; c.lineTo(x, RB(x) - 2 - 4 * ph(wx, 3) * ph(wx, 4) - 2 * Math.sin(wx * .017)); }
+    c.lineTo(VW + 8, RB(VW + 8) + 4); c.closePath(); c.fill();
+    // two faint ruts worn along it
+    c.strokeStyle = 'rgba(70,63,57,.2)'; c.lineWidth = 1.6;
+    for (const f of [.35, .7]) { c.beginPath(); for (let x = -8; x <= VW + 8; x += 10) { const wx = x + cam, y = RT(x) + (RB(x) - RT(x)) * f + 1.2 * Math.sin(wx * .013 + f * 9); x === -8 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
+    // the scree bank rising off the slope toward the lodge's stone foot
+    const bank = wx => { const t = clamp((wx - (L - 760)) / 760); return t * t * (3 - 2 * t) * 70 * (1 + .12 * Math.sin(wx * .03)); };
+    if (L - 760 < cam + VW && L + 40 > cam) { const x0 = Math.max(-8, L - 760 - cam), x1 = Math.min(VW + 8, L + 40 - cam);
+      const g = c.createLinearGradient(0, GY - 90, 0, GY); g.addColorStop(0, '#7d766d'); g.addColorStop(1, '#5d564f'); c.fillStyle = g;
+      c.beginPath(); c.moveTo(x0, RT(x0) + 2); for (let x = x0; x <= x1; x += 6) c.lineTo(x, RT(x) - bank(x + cam) + 3 * (ph(x + cam, 5) - .5)); c.lineTo(x1, RT(x1) + 2); c.closePath(); c.fill(); }
+    // the stones: one place in every 46 px of the track's world x may hold one; more and bigger toward the lodge, the biggest on the bank
+    const im = rockPics(), from = DROP_X - 300;
+    for (let i = Math.floor((cam - 120) / 46); i <= Math.floor((cam + VW + 120) / 46); i++) { const wx0 = i * 46; if (wx0 < from || wx0 > L + 20) continue;
+      const near = clamp((wx0 - from) / (L - from)), h1 = hsh(i * 2.11 + 7); if (h1 > .25 + .6 * near) continue;
+      for (let j = 0; j < (near > .75 ? 2 : 1); j++) { const h2 = hsh(i * 3.7 + j * 11), h3 = hsh(i * 5.3 + j * 17), wx = wx0 + h2 * 40, x = wx - cam;
+        const onBank = bank(wx), up = onBank > 4 ? h3 * onBank : h3 * h3 * 16, size = (10 + 34 * h2 * h2 * (.4 + near)) * (onBank > 4 ? 1.3 : 1) * (1 - up / 260);
+        const y = RT(x) - up + 2, p = im[(i * 7 + j) % im.length], w = size * 2, hh = size * 1.33;
+        const sg = c.createRadialGradient(x - w * .1, y, 0, x - w * .1, y, w * .7); sg.addColorStop(0, 'rgba(40,34,31,.35)'); sg.addColorStop(1, 'rgba(40,34,31,0)');      // its soft shadow, falling left from the light ahead
+        c.save(); c.fillStyle = sg; c.translate(x - w * .15, y); c.scale(1, .22); c.beginPath(); c.arc(0, 0, w * .7, 0, 7); c.fill(); c.restore();
+        c.globalAlpha = 1 - up / 200; c.drawImage(p, x - w / 2, y - hh * .92, w, hh); c.globalAlpha = 1; } }
   }
   // THE ROADSIDE (build 418, owner: "tree trunks aren't appropriate ... we're kind of in that gap between the trees with Pilgrim, so
   // we're not going to see trees between us and Pilgrim. We're going to just see dirt ... maybe some ash, maybe some like burnt grass ...
@@ -1484,7 +1534,7 @@ const L3 = (() => {
       drawWrecks(c); drawTrack(c); drawRocks(c); drawLahar(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
-      if (ext > 0) { const g = c.createLinearGradient(0, -ext, 0, 380), k = ext / (ext + 380); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, 'rgba(43,43,52,.55)'); g.addColorStop(1, 'rgba(43,43,52,0)'); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + 382); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge
+      if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(43,43,52,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(43,43,52,0)'); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
       c.save(); c.translate(0, dy); drawDoor(c); c.restore();
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
