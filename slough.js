@@ -59,9 +59,10 @@ const SL = (() => {
   const STEPS = [];      // the lights settle on the posts' tops: shown, not said
   const WHO = [[BT, 'People call me when they need help.']];      // build 299, the owner's words      // choice 3
   const CLOSE = [[PG, 'That was close.']];
+  const HOLY = [[PG, 'This is holy ground.']];      // build 510 (owner: "When he walks past burning bush can he turn and face it a brief moment and whisper to himself 'this is holy ground'")
   const COMETO = [[PG, '...I\'m still here.']];      // build 486 (owner chose it): coming to, lying flat, after a strike knocked him down      // build 299 (owner: "when first drone passes: 'that was close'")
   const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (help) help.give = 0; if (typeof giveWhistle === 'function') giveWhistle(VW * .5, VH * .55); }], [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
-  const ALL = [...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...BACK, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
+  const ALL = [...HOLY, ...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...BACK, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
 
   // one patch of mud seen edge-on: a long flat shape with a wavy top and bottom (build 293's far mud, used near and far)
   function wavy(c, sx, gy, w, hUp, hDn, s) {
@@ -798,7 +799,7 @@ const SL = (() => {
     // of ticks ahead, so no finger counted until the clock caught up. Keys were never affected, so the tests passed.
     G.calm = 0;
     C2.seat = null; C2.rt = 0; C2.sp = null; C2.sw = 0; C2.rf = null; C2.handGo = false; C2.whoAsked = false; whoT = 0; C2.tv = null; C2.fy = null; C2.md = null; C2.rq0 = null; C2.q = 0; C2.hf = null; C2.hb = 0; C2.reachGo = false; C2.handT = 0; C2.tr = false; C2.tp = 0; C2.trF = 27; drops = []; churns = []; fReset(); strings = []; RECS = {}; for (const k in MS) delete MS[k]; C2.D = 0;
-    ph = 'plain'; Object.assign(C2, { x: START, y: bankY(START) + 4, face: 1, anim: 12, alpha: 1, sink: 0, reach: 0, stand: 1, sd: 0, st: 0, faceA: 1, done: 0 });      // build 306 (owner: "when we first see pilgrim his legs are wide apart ... make sure he's standing when he's not being moved"): QUIET[0] is the old stand's clock; for the 2100 man it put him on his start clip's last frame, mid stride
+    ph = 'plain'; Object.assign(C2, { x: START, y: bankY(START) + 4, face: 1, anim: 12, alpha: 1, sink: 0, reach: 0, stand: 1, sd: 0, st: 0, faceA: 1, done: 0, hg: null });      // build 306 (owner: "when we first see pilgrim his legs are wide apart ... make sure he's standing when he's not being moved"): QUIET[0] is the old stand's clock; for the 2100 man it put him on his start clip's last frame, mid stride
     // build 69 (owner: "alone in level 2 if he doesn't get joined"): if the young man stayed in town at the end of Level 1
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
     alone = true;      // build 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle ... that simplifies level two"): he always leaves at the barricade, so Level 2 is always the traveler alone (the young man's Level 2 code is kept, unused)
@@ -1147,6 +1148,16 @@ const SL = (() => {
     for (const o of F.olds) { ropeTick(o.tr, null); o.a -= .006; }      /* build 440: let go, the whole thread falls to the field and lies there a while */ F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
     if (F.atkUp && G.t >= F.atkUp && F.lock && !F.pass) { F.lock = false; F.atkUp = -1; G.state = 'play'; G.calm = 0; talk(CLOSE, () => {}); }      // build 341: he stays down (his own drop) until the child holds
+    // HOLY GROUND (build 510, owner: "When he walks past burning bush can he turn and face it a brief moment and whisper to himself 'this is holy
+    // ground'"): once, just past the burning tree, he stops, turns his head and then himself back toward it (Level 1's head-first turn), whispers
+    // the line, stands a moment, and turns back to the road; the child's hold is set aside meanwhile, then he walks on as before
+    { const BB = F.bush;
+      if (BB && !F.hg && ph === 'plain' && G.state === 'play' && !F.lock && !F.pass && !F.duckTo && !F.pose && PTN.ready && G.t > BB.t0 + 120 && C2.x > BB.c.x + 190 && C2.x < BB.c.x + 620) { F.hg = 1; C2.hg = { i: 0, st: 'in', t: 0 }; F.lock = true; G.state = 'auto'; }
+      const H = C2.hg; if (H) { const N1 = PTN.length - 1; H.t++; if (H.st !== 'say' && G.state === 'play') G.state = 'auto';
+        if (H.st === 'in') { H.i = Math.min(N1, H.i + .3); if (H.i >= N1) { H.st = 'look'; H.t = 0; } }
+        else if (H.st === 'look' && H.t >= 24) { H.st = 'say'; talk(HOLY, () => { G.state = 'auto'; H.st = 'stay'; H.t = 0; }); }
+        else if (H.st === 'stay' && H.t >= 45) H.st = 'out';
+        else if (H.st === 'out') { H.i = Math.max(0, H.i - .32); if (H.i <= 0) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; } } } }
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
     // explode next to you ... if three do, you have to start over"; of the two agents' designs, chosen: "hide and dive only", three lives
     // with a restart at the last cover, a soft blast "yes", no shooting or throwing). From the first cover on a drone comes over from behind
@@ -1555,6 +1566,7 @@ const SL = (() => {
         else if (C2.sd == null) { if (fr0 === 28 || fr0 === 1 || !STD.length) C2.sd = fr0 === 28 ? 0 : STAND_FROM_1; else v = MAXV; }
       }
       if (C2.run || C2.frun) { C2.sd = null; C2.sp = null; C2.ra = (C2.ra || 0) + v / (PR_META.vpx * CHR_K); }
+      if (C2.hg) { v = 0; C2.frun = false; C2.run = false; }      // build 510: still while he faces the burning tree
       C2.x += v;
       if (nw && C2.sp != null) { C2.sp += v / PW_STEP; if (C2.sp >= PST_END) { C2.anim = PST_JOIN + (C2.sp - PST_END); C2.sp = null; } }
       else C2.anim = stepAnim(C2.anim, v, wkStep(), WM);
@@ -1860,7 +1872,7 @@ const SL = (() => {
     // --- the camera draws back in the mire, and the look follows the story: gold on the plain, mist and grey in the bog ---
     let t, p = clamp((C2.x - FALL_X) / (STUCK_X - FALL_X));
     if (ph === 'plain') { const f = smooth(-1650, FALL_X, C2.x);      // build 279: the camera's swing ahead of him begins earlier and goes slower (was -1350)
-      t = { cx: lerp(C2.x + 150, -470, f), z: lerp(1, .8, f), wl: lerp(440, 392, f) }; }
+      t = { cx: lerp(C2.x + 150, -470, f), z: lerp(1, .8, f), wl: lerp(440, 392, f) }; if (C2.hg) t.cx -= 230; }      // build 510: facing the burning tree, the camera eases back to hold both
     // build 299 (owner: "when drones are attacking we should zoom out (similar to level 1) so the drone can be 'high' in the sky"): while a
     // drone is coming or overhead the camera eases back (to .7) and the ground sinks a little, so the drone has sky to be high in
     if (ph === 'plain' && t) { const F = FLD, dn = F && ((F.atk && !F.atk.done && F.atk.t > 0) || F.pass) ? 1 : 0; FZ += (lerp(1, .7, dn) - FZ) * .012; t.z *= FZ; t.wl += (1 - FZ) * 70; }
@@ -2804,6 +2816,7 @@ const SL = (() => {
     if (alpha <= 0) return;
     if (C2.seat && SITP.length && SUPP.length) { const S0 = C2.seat, up = S0.up != null, P = up ? SUPP : SITP, f = Math.min(P.length - 1, Math.floor((up ? S0.up : S0.t) / SIT_TPF));      // build 461: sitting down, seated, standing up
       figure(n, 'chr0', P[f], up ? SUP_META : SIT_META, C2.x, C2.y, C2.face, fig, false, alpha * C2.alpha); return; }
+    if (C2.hg && PTN.ready) { const i = clamp(Math.round(C2.hg.i), 0, PTN.length - 1); figure(n, 'chr0', PTN[i], PTN_META, C2.x, C2.y, 1, fig, false, alpha * C2.alpha); return; }      // build 510: turned to the burning bush (Level 1's head-first turn: its picture 0 faces right, its last faces left)
     if (C2.tv && TURN.length) {      // his real turn; in the mire it comes in and goes out over his floundering
       const u = C2.tv.t / (TURN.length - 1), ta = C2.y > 2 ? smooth(0, .2, u) * (1 - smooth(.8, 1, u)) : 1;
       // build 121 (owner: "turning looks clunky"): the turn has only four pictures a second, so each one now melts into the next
@@ -2890,5 +2903,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, hg: C2.hg && C2.hg.st, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();
