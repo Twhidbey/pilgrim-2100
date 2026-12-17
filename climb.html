@@ -30,14 +30,16 @@ function build() {
 }
 function size() { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; }
 addEventListener('resize', size); size();
-fetch('assets/climb/route.json?v=4').then(r => r.json()).then(j => {
+fetch('assets/climb/route.json?v=5').then(r => r.json()).then(j => {
   M = j; for (const [n, p] of Object.entries(M.pieces)) pics[n] = p.tiles.map(([fn, h]) => { const im = new Image(); im.src = 'assets/climb/' + fn; return { im, h }; });
   build(); camY = 0; requestAnimationFrame(frame);
 });
 // THE CLIMBERS (stick figures, standing in for the painted clips): the plan's stances (route.json 'stances', made by plan-limbs.py) move ONE
 // limb at a time, hands and feet always on holds the plan found on the rock. Hold to climb: the traveler goes on from stance to stance and
 // the camera follows him; the professor climbs the same holds a little ahead. Drag to look; holding again brings the camera back to him.
-let prog = 0, follow = true;
+let prog = 0, follow = true, restT = 0, restDone = new Set(), now = 0;
+const RESTS = () => (M.rests && M.rests[String(loops)]) || [];
+const restAt = i => RESTS().find(r => r[0] === i);   // [stance, the hand that hangs free]
 const ST = () => M.stances[String(loops)];
 function stanceAt(t) {                                         // t counts stances; the moving limb lifts off and swings to its next hold
   const S = ST(), i = Math.max(0, Math.min(S.length - 1, Math.floor(t))), j = Math.min(S.length - 1, i + 1), f = Math.max(0, Math.min(1, t - i));
@@ -66,13 +68,23 @@ function drawClimber(L, toS, k, col, pack) {                   // L: [LH, RH, LF
 }
 function frameClimb(dt, k, viewH, toS) {
   const S = ST();
-  if (hold && !drag) { prog = Math.min(S.length - 1, prog + dt * .0016); follow = true; }
-  const me = stanceAt(prog), myY = me.reduce((a, q) => a + q[1], 0) / 4;
+  now += dt;
+  if (restT > 0) restT -= dt;                                   // resting on a ledge: about two seconds, whether held or not
+  else if (hold && !drag) {
+    let nx = Math.min(S.length - 1, prog + dt * .0016);
+    const r = RESTS().find(r => r[0] > prog && r[0] <= nx && !restDone.has(r[0]));
+    if (r) { nx = r[0]; restDone.add(r[0]); restT = 2200; }
+    prog = nx; follow = true;
+  }
+  const me = stanceAt(prog), myR = restAt(Math.round(prog));
+  if (myR && Math.abs(prog - Math.round(prog)) < .02) me[myR[1]][0] += Math.sin(now / 160) * 5;   // shaking out the free arm
+  const myY = me.reduce((a, q) => a + q[1], 0) / 4;
   if (follow) camY += ((myY - viewH * .42) - camY) * Math.min(1, dt * .004);
   if (showRoute) {                                             // the next holds: hands gold rings, feet blue rings
     const Lc = M.line && M.line[String(loops)];                     // the crack line the plan climbs (faint)
     if (Lc) { cx.strokeStyle = 'rgba(255,240,210,.35)'; cx.lineWidth = 2; cx.setLineDash([6, 6]); cx.beginPath(); Lc.forEach((p, i) => { const q = toS(p); i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); cx.stroke(); cx.setLineDash([]); }
     for (let i = Math.ceil(prog); i < Math.min(S.length, Math.ceil(prog) + 12); i++) for (let q = 0; q < 4; q++) {
+      const rr = restAt(i); if (rr && rr[1] === q) continue;      // a hanging hand holds nothing
       const [x, y] = toS([S[i][2 * q], S[i][2 * q + 1]]); cx.strokeStyle = q < 2 ? 'rgba(255,207,122,.75)' : 'rgba(143,208,255,.75)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, Math.max(4, 6 * k), 0, 7); cx.stroke();
     }
   }
@@ -100,8 +112,8 @@ function frame(t) {
 const btn = (id, f) => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); f(e.target); });
 btn('bRoute', b => { showRoute = !showRoute; b.classList.toggle('on', showRoute); });
 btn('bHolds', b => { showHolds = !showHolds; b.classList.toggle('on', showHolds); });
-btn('bLoops', () => { const f = prog / Math.max(1, ST().length); loops = loops % 3 + 1; build(); prog = f * ST().length; follow = true; });
-btn('bBottom', () => { prog = 0; follow = true; camY = 0; }); btn('bTop', () => { prog = ST().length - 1; follow = true; camY = total; });
+btn('bLoops', () => { const f = prog / Math.max(1, ST().length); loops = loops % 3 + 1; build(); restDone.clear(); restT = 0; prog = f * ST().length; follow = true; });
+btn('bBottom', () => { restDone.clear(); restT = 0; prog = 0; follow = true; camY = 0; }); btn('bTop', () => { restT = 0; prog = ST().length - 1; follow = true; camY = total; });
 for (const b of document.querySelectorAll('#bar button')) for (const ev of ['pointerdown', 'touchstart']) b.addEventListener(ev, e => e.stopPropagation());
 cv.addEventListener('pointerdown', e => { hold = true; drag = { y: e.clientY, cam: camY, moved: false }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 8) drag.moved = true; if (drag.moved) { follow = false; camY = drag.cam + dy * (M.w / innerWidth); } });
