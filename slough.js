@@ -1278,7 +1278,7 @@ const SL = (() => {
   // build 466 (owner: "need generated sound effect"; a sound designer's study): a REAL recorded blast, layered from CC0 recordings (a crack, the body
   // of a chunky explosion), earth falling back and the valley answering made in code, EQ'd to carry on a phone (assets/sfx/field-blast.mp3,
   // sources/drone-burst/sound/); until it has loaded, a rebuilt synth (a crack, a soft-clipped thump, the whump of earth, the roar, grit, echoes)
-  function blastSound() { if (typeof sfxPlay === 'function' && sfxPlay('field-blast', 1, 1)) return; blastSynth(); }
+  function blastSound() { if (typeof SFXB !== 'undefined' && SFXB['field-blast'] && typeof audio === 'function' && audio()) { fxPlay(SFXB['field-blast'], 0, 1, 0); return; } blastSynth(); }      /* build 469: played at once, at its own level, no added echo (its own rumble is the echo) */
   function blastSynth(k = 1) { if (typeof AC === 'undefined' || !AC || muted || !NOISE) return; try {
       const t = AC.currentTime + .01, R = Math.random;
       // one bus for the blast: a compressor makes it loud without clipping; a lowpassed delay line is the valley answering
@@ -1347,7 +1347,10 @@ const SL = (() => {
   // right and dark on its left, pulled toward the horizon's silver low down, its belly lit by the fire while it burns, its top thinning as it
   // ages, its flat filmed floor dissolved; a soft dust skirt rolls out along the ground (no clipped oval: do not bring back); the wind takes it
   // to the left, it lifts and spreads, hands over to three soft code puffs, and leaves a dark scar on the field. No camera shake.
-  function blastAt(b, X, Y, z) { const M = BOOM, T = M.t, N = T.length, t = b.t; let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;
+  // build 469 (owner: "should happen instant drone hits ground and should go faster"): the clip's clock (blastTc): its first picture is the flash, the
+  // next two dark (the fire not yet up), so those pass in 3 ticks and the fire is there at once; after that the whole strike plays 1.6 times as fast
+  const blastTc = t => t < 3 ? t * 5 : 15 + (t - 3) * 1.6;
+  function blastAt(b, X, Y, z) { const M = BOOM, T = M.t, N = T.length, t = blastTc(b.t); let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;
     const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, wind = -.22 * Math.max(0, t - 60), lift = .1 * Math.max(0, t - 150), grow = 1 + Math.max(0, t - 200) / 900;
     const bx = X(b.x + wind), by = Y(bankY(b.x) + 4) - lift * z, w = M.tw * M.k * z * grow, h = M.th * M.k * z * grow;
     return { M, T, N, t, f0, fr, bx, by, bx0: X(b.x), by0: Y(bankY(b.x) + 4), w, h, x0: bx - M.ox * M.k * z * grow, y0: by + 3 * z - M.oy * M.k * z * grow,
@@ -1356,9 +1359,9 @@ const SL = (() => {
     if (!FLD) return; const BI = BOOM.im[0] && BOOM.im[1] && BOOM.glow;      /* build 441: until its pictures are in nothing is drawn for it (build 406: never a stand-in) */
     const soft = (cx, cy, rx, ry, col, al) => { if (al <= .005 || rx <= .5) return; const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, css(col, al)); g.addColorStop(.6, css(col, al * .45)); g.addColorStop(1, css(col, 0)); ctx.save(); ctx.translate(cx, cy); ctx.scale(rx, ry); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); };
     if (pass === 0) for (const sx of FLD.scars || []) { const x = X(sx), y = Y(bankY(sx) + 4); if (x < -200 || x > VW + 200) continue; soft(x, y + 1 * z, 80 * z, 13 * z, tone(.05), .5); soft(x, y, 40 * z, 7 * z, tone(.03), .45); }      /* the scar left on the field, flat */
-    for (const b of FLD.blasts) { const t = b.t;
+    for (const b of FLD.blasts) { const t = blastTc(b.t);
       if (pass === 0) soft(X(b.x), Y(bankY(b.x) + 4) + 2 * z, (90 + 50 * smooth(0, 20, t)) * z, (16 + 6 * smooth(0, 20, t)) * z, tone(.04), .5 * (1 - smooth(200, 320, t)));      /* the fresh scorch, flattened */
-      if (pass === 1 && t < 14) { const fl = 1 - smooth(0, 14, t), r = VW * .8, gy = Y(bankY(b.x)) - 120 * z, g = ctx.createRadialGradient(X(b.x), gy, 0, X(b.x), gy, r); g.addColorStop(0, css([255, 236, 210], .3 * fl)); g.addColorStop(.35, css([240, 228, 210], .14 * fl)); g.addColorStop(1, css([240, 228, 210], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }      /* the flash from its point, on the sky's underside and the mist, not a flat sheet */
+      if (pass === 1 && b.t < 14) { const fl = 1 - smooth(0, 14, b.t), r = VW * .8, gy = Y(bankY(b.x)) - 120 * z, g = ctx.createRadialGradient(X(b.x), gy, 0, X(b.x), gy, r); g.addColorStop(0, css([255, 236, 210], .3 * fl)); g.addColorStop(.35, css([240, 228, 210], .14 * fl)); g.addColorStop(1, css([240, 228, 210], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }      /* the flash from its point, on the sky's underside and the mist, not a flat sheet */
       if (!BI) continue; const A = blastAt(b, X, Y, z), { M, N, f0, fr, bx, by, w, h, x0, y0, out, fire, age, flick } = A;
       if (pass === 0) {
         if (t < 480) { const D2 = 2, W = Math.ceil(w / D2), H = Math.ceil(h / D2); if (!BOOMC || BOOMC.width < W || BOOMC.height < H) BOOMC = mk(Math.max(W, BOOMC ? BOOMC.width : 0), Math.max(H, BOOMC ? BOOMC.height : 0));
