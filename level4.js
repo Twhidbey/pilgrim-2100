@@ -117,7 +117,7 @@ const L4 = (() => {
   function alarm() { if (!audio()) return; sweep(880, 1320, .35, .05, true); sweep(880, 1320, .35, .05, true, .45); }      // seen: a far whoop from the fortress, high enough for a phone
   // ---------- state ----------
   function fresh() {
-    return { t: 0, gust: { ph: 'calm', t: 0, next: 420 }, sq: 0, beam: { x: CUT0 + 300, a: 1 }, heli: { x: CUT0 + 900, vx: 0, face: -1, yaw: Math.PI, tgt: CUT1 - 200, door: 0, tilt: 0 }, lie: null, caught: null, tries: 0, sawThere: false, atTree: false,
+    return { t: 0, gust: { ph: 'calm', t: 0, next: 420 }, sq: 0, beam: { x: CUT0 + 300, a: 1, d: .15, lat: CUT0 + 900, ph: 'far', t: 0, next: 260 }, glare: 0, heli: { x: CUT0 + 900, vx: 0, face: -1, yaw: Math.PI, tgt: CUT1 - 200, door: 0, tilt: 0 }, lie: null, caught: null, tries: 0, sawThere: false, atTree: false,
       windSaid: false, door: { ph: 'none', t: 0, knocks: 0, hatch: 0, open: 0, fade: 0 }, inside: null, endT: 0 };
   }
   // ---------- the traveler walks and runs by the engine's own pictures ----------
@@ -187,10 +187,27 @@ const L4 = (() => {
     const ax = going ? clamp((tx - H.x) * .0009 - H.vx * .03, -.03 * fast, .03 * fast) : -H.vx * .05;
     H.vx = clamp(H.vx + ax, -1.9 * fast, 1.9 * fast); H.x += H.vx;
     H.tilt += (H.vx * .06 - H.tilt) * .05;
-    if (st.door.ph === 'shut' || st.door.ph === 'inside') { H.door++; B.x += (DOOR - 40 + Math.sin(H.door * .05) * 60 - B.x) * .1; B.a = 1; return; }
-    if (st.caught) { B.x += (P.x - B.x) * .2; B.a = 1; return; }
-    B.x = clamp(H.x + Math.cos(H.yaw) * 140 + Math.sin(st.t * .021) * 240, CUT0 - 200, CUT1);
+    beamTick(H, B);
+  }
+  // THE SWEEP IN DEPTH (owner: "the light kind of swings away into the darkness far away and then toward us, lighting up everything, almost
+  // blinding us and silhouetting the pilgrim, and then away back into the rainy background, and not just side to side"). The helicopter is
+  // far off and the light's aim has a DEPTH, B.d: 0 far away (a small dim spot up on the far wood), .6 on the path where he walks, .85 on the
+  // ground right in front of us, 1 pointing straight at us (the glare). It wanders far for a few seconds ('far'), swings toward us ('come',
+  // about 2 s, its pool running down the hill and growing), blinds us a moment ('glare'), and swings back into the rain ('go'). B.lat is
+  // where along the hill it aims; coming toward us it comes to where he is. B.x is the pool's place along the hill.
+  const D_PATH = .6;
+  function beamTick(H, B) {
+    if (st.door.ph === 'shut' || st.door.ph === 'inside') { H.door++; B.lat += (DOOR - 40 + Math.sin(H.door * .05) * 60 - B.lat) * .1; B.d += (D_PATH - B.d) * .1; B.a = 1; B.x = B.lat; st.glare = 0; return; }
+    if (st.caught) { B.lat += (P.x - B.lat) * .2; B.d += (D_PATH - B.d) * .2; B.a = 1; B.x = B.lat; st.glare *= .9; return; }
+    B.t++;
+    if (B.ph === 'far') { B.d += (.12 + .1 * Math.sin(st.t * .013) - B.d) * .04; B.lat += (clamp(H.x + Math.sin(st.t * .009) * 380, CUT0 - 300, CUT1 + 200) - B.lat) * .02;
+      if (B.t > B.next && st.atTree) { B.ph = 'come'; B.t = 0; } }
+    else if (B.ph === 'come') { B.d = Math.min(1, B.d + .0065); B.lat += (P.x + 40 - B.lat) * .035; if (B.d >= 1) { B.ph = 'glare'; B.t = 0; } }
+    else if (B.ph === 'glare') { if (B.t > 45) { B.ph = 'go'; B.t = 0; } }
+    else if (B.ph === 'go') { B.d = Math.max(.12, B.d - .011); B.lat += (H.x + Math.cos(H.yaw) * 300 - B.lat) * .02; if (B.d <= .12) { B.ph = 'far'; B.t = 0; B.next = 240 + Math.floor(Math.random() * 200); } }
+    B.x = B.lat;
     B.a = 1 - .78 * st.sq;      // the squall's rain hides the beam
+    st.glare = clamp((B.d - .8) / .2) * B.a;
   }
   let rotor = null;
   function heliBed() {      // the rotor's chop: noise in a band a phone carries, beaten at the blades' pace, and a thin turbine whine
@@ -206,6 +223,11 @@ const L4 = (() => {
   function heliSound(off) { const r = heliBed(); if (!r) return; const d = Math.abs(st.heli.x - P.x), k = off ? 0 : (1 - .45 * st.sq) / (1 + d / 700);
     r.g.gain.setTargetAtTime(.22 * k, AC.currentTime, .3); }
   function heliOff() { if (rotor) { try { rotor.g.gain.setTargetAtTime(0, AC.currentTime, .2); const r = rotor; setTimeout(() => { try { r.s.stop(); r.lfo.stop(); r.wh.stop(); r.g.disconnect(); } catch (e) {} }, 800); } catch (e) {} rotor = null; } }
+  // seen: standing in the pool as it crosses the path, or upright in the glare when it points at us
+  function beamSees() { const B = st.beam; if (B.a <= .6) return false; if (st.glare > .55) return true; const pl = poolOf(B.d); return Math.abs(B.d - D_PATH) < .1 && Math.abs(B.x - P.x) < pl.rx * .75; }
+  // the pool's offset below the path (up on the far wood when far, down toward us when near), its size and brightness, for a depth d
+  function poolOf(d) { const k = d <= D_PATH ? d / D_PATH : 0, n = d > D_PATH ? Math.min(1, (d - D_PATH) / .25) : 0, e = k * k * (3 - 2 * k);
+    return d <= D_PATH ? { dy: lerp(-105, 0, e), sc: lerp(.3, 1, k), a: .3 + .7 * k, rx: 70 * lerp(.3, 1, k) } : { dy: lerp(0, 170, n), sc: lerp(1, 3.2, n), a: 1, rx: 70 * lerp(1, 3.2, n) }; }
   const onCut = () => P.x > CUT0 + 10 && P.x < CUT1 + 10;
   function seen() {
     if (st.lie) { st.lie = null; poseChange(8, true); }
@@ -312,7 +334,7 @@ const L4 = (() => {
       if (!st.sawThere && P.x > THERE) { st.sawThere = true; caption(L4_WORDS.there); }
       if (!st.atTree && P.x >= TREE - .5) { st.atTree = true; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Hold to run. Let go to lie flat.'); }
       if (st.atTree && !st.windSaid && st.gust.ph === 'squall' && st.gust.t > 20 && P.x < CUT0) { st.windSaid = true; caption(L4_WORDS.wind); }
-      if (onCut() && !hidden() && Math.abs(st.beam.x - P.x) < 68 && st.beam.a > .6) seen();
+      if (onCut() && !hidden() && beamSees()) seen();
       if (onCut() && st.tries === 0 && st.sq > .6) { remember('wait', 'wind'); st.tries = -1; }
       if (P.x >= STAND - .5 && !st.lie) { P.run = false; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.ph = 'knock'; st.door.t = 0; hint('l4', 'Touch the door to knock.'); }
     }
@@ -380,7 +402,7 @@ const L4 = (() => {
     // the traveler
     const a = 1 - st.door.fade;
     if (a > 0) { if (P.x > CUT0 - 60 && P.x < CUT0 + 120) { const lg = c.createRadialGradient(P.x - cam, sy(P.x) - 70, 0, P.x - cam, sy(P.x) - 70, 120); lg.addColorStop(0, 'rgba(110,118,146,.24)'); lg.addColorStop(1, 'rgba(110,118,146,0)'); c.fillStyle = lg; c.fillRect(P.x - cam - 120, sy(P.x) - 190, 240, 240); }
-      const lit = st.caught ? .9 : 0; FIG_TINT = lit ? mix(C.fig, [210, 218, 240], .6) : C.fig;
+      const lit = st.caught ? .9 : 0; FIG_TINT = lit ? mix(C.fig, [210, 218, 240], .6) : st.glare > .02 ? mix(C.fig, [8, 9, 14], .85 * st.glare) : C.fig;      // in the glare he stands black against it
       if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a); }
     trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12');
     for (const x of CPS.slice(1)) boulder(c, x + 46);
@@ -412,25 +434,29 @@ const L4 = (() => {
     q.putImageData(im, 0, 0); return c; }
   function searchlight(c) {
     const B = st.beam, H = st.heli; if (mode !== 'out' || !GUNSIL || B.a < .03) return;
-    const [sx, syy] = heliPt(H, GUN.lamp[0], GUN.lamp[1]), tx = B.x - cam, ty = sy(B.x), a = B.a, w = 58;
-    if ((sx < -300 && tx < -100) || (sx > VW + 300 && tx > VW + 100)) return;
-    const L = Math.hypot(tx - sx, ty - syy), ang = Math.atan2(ty - syy, tx - sx), L2 = L * 1.3;
-    c.save(); c.beginPath(); c.moveTo(-10, -10); for (let x = -10; x <= VW + 26; x += 16) c.lineTo(x, sy(x + cam) + 2); c.lineTo(VW + 26, -10); c.closePath(); c.clip();
-    c.globalCompositeOperation = 'lighter'; c.translate(sx, syy); c.rotate(ang); c.globalAlpha = a;
-    if (!CONE) CONE = coneTex(); c.drawImage(CONE, 0, -w * 1.3, L2, w * 2.6);
-    c.restore();
+    const [sx, syy] = heliPt(H, GUN.lamp[0], GUN.lamp[1]), pl = poolOf(B.d), a = B.a, g = st.glare;
+    const tx = B.x - cam, ty = sy(B.x) + pl.dy, hill = -Math.atan2(hAt(B.x + 40) - hAt(B.x - 40), 80);      // the pool lies along the slope of the hill under it
+    const rx = pl.rx, ry = rx * .28;
+    if (!((sx < -300 && tx < -300) || (sx > VW + 300 && tx > VW + 300))) {
+      // the cone, from the lamp out to the pool, its far end as wide as the pool: far off a thin dim shaft, coming at us a great widening fan
+      const L = Math.hypot(tx - sx, ty - syy), ang = Math.atan2(ty - syy, tx - sx), L2 = L * 1.25, hw = rx * 1.05 / .8 * 1.25 / 1.3;
+      c.save(); c.globalCompositeOperation = 'lighter'; c.translate(sx, syy); c.rotate(ang); c.globalAlpha = a * (.45 + .55 * pl.a);
+      if (!CONE) CONE = coneTex(); c.drawImage(CONE, 0, -hw * 1.3, L2, hw * 2.6); c.restore();
+      // the pool, tilted to the hill
+      if (B.d < .95) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(tx, ty + 3); c.rotate(hill); c.scale(rx * 1.15, ry * 1.15); const p = c.createRadialGradient(0, 0, 0, 0, 0, 1); p.addColorStop(0, `rgba(228,234,252,${(.42 * a * pl.a).toFixed(3)})`); p.addColorStop(.55, `rgba(205,216,242,${(.17 * a * pl.a).toFixed(3)})`); p.addColorStop(1, 'rgba(200,214,240,0)'); c.fillStyle = p; c.fillRect(-1, -1, 2, 2); c.restore();
+        c.save(); c.globalCompositeOperation = 'lighter'; const h = c.createRadialGradient(tx, ty - rx * .4, 0, tx, ty - rx * .4, rx * 1.6); h.addColorStop(0, `rgba(200,212,240,${(.08 * a * pl.a).toFixed(3)})`); h.addColorStop(1, 'rgba(200,212,240,0)'); c.fillStyle = h; c.fillRect(tx - rx * 1.6, ty - rx * 2, rx * 3.2, rx * 3.2); c.restore(); }      // lit rain round its foot
+    }
+    // the lamp, and the GLARE as it points at us: a bloom that swells over the whole picture and a wash of light (he is drawn black after this)
     c.save(); c.globalCompositeOperation = 'lighter';
-    { const rx = w * 1.15 * (1 + .7 * Math.abs(Math.cos(ang))), ry = w * .3, px = tx + Math.cos(ang) * w * .25;      // the pool on the ground
-      c.save(); c.translate(px, ty + 3); c.scale(rx, ry); const p = c.createRadialGradient(0, 0, 0, 0, 0, 1); p.addColorStop(0, `rgba(228,234,252,${(.42 * a).toFixed(3)})`); p.addColorStop(.55, `rgba(205,216,242,${(.17 * a).toFixed(3)})`); p.addColorStop(1, 'rgba(200,214,240,0)'); c.fillStyle = p; c.fillRect(-1, -1, 2, 2); c.restore(); }
-    { const h = c.createRadialGradient(tx, ty - w * .4, 0, tx, ty - w * .4, w * 1.6); h.addColorStop(0, `rgba(200,212,240,${(.09 * a).toFixed(3)})`); h.addColorStop(1, 'rgba(200,212,240,0)'); c.fillStyle = h; c.fillRect(tx - w * 1.6, ty - w * 2, w * 3.2, w * 3.2); }      // lit rain round its foot
-    { const lg = c.createRadialGradient(sx, syy, 0, sx, syy, 30); lg.addColorStop(0, `rgba(244,247,255,${(.85 * a + .1).toFixed(3)})`); lg.addColorStop(.15, `rgba(230,236,252,${(.3 * a + .04).toFixed(3)})`); lg.addColorStop(.5, `rgba(225,232,250,${(.06 * a).toFixed(3)})`); lg.addColorStop(1, 'rgba(220,228,250,0)'); c.fillStyle = lg; c.fillRect(sx - 30, syy - 30, 60, 60); }      // the lamp
+    { const R0 = 30 + 760 * g, lg = c.createRadialGradient(sx, syy, 0, sx, syy, R0); lg.addColorStop(0, `rgba(244,247,255,${(.85 * a + .1).toFixed(3)})`); lg.addColorStop(.12, `rgba(230,236,252,${(.3 * a + .04 + .38 * g).toFixed(3)})`); lg.addColorStop(.5, `rgba(225,232,250,${(.06 * a + .2 * g).toFixed(3)})`); lg.addColorStop(1, 'rgba(220,228,250,0)'); c.fillStyle = lg; c.fillRect(sx - R0, syy - R0, R0 * 2, R0 * 2); }
+    if (g > .01) { c.fillStyle = `rgba(205,214,240,${(.24 * g).toFixed(3)})`; c.fillRect(0, 0, VW, VH); }
     c.restore();
   }
   // the far wood behind the cut, laid in 8 px slices that each stand on the ground under them (the hill is too long for one bake to fit)
   function drawWood(c, wb) { for (let x = 0; x < VW; x += 8) { const wx = x + cam, u = x + cam * WB_D; if (u >= wb.width) break; c.drawImage(wb, u, 0, 8, VH, x, sy(wx) - GY - (wx > CUT0 ? 12 : 0), 8, VH); } }
   // lying flat, dropping or getting up, tilted to the hill under him
   function drawLying(c, a) { const Lp = st.lie, x = P.x - cam, y = sy(P.x) + 2, ang = -Math.atan2(hAt(P.x + 40) - hAt(P.x - 40), 80);
-    c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; if (!st.caught) FIG_TINT = mix(C.fig, [8, 9, 14], .3);      // flat in the wet grass, a step darker
+    c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; if (!st.caught) FIG_TINT = mix(C.fig, [8, 9, 14], .3 + .6 * st.glare);      // flat in the wet grass, a step darker
     if (Lp.k === 'up') drawFrame(GUP[Math.min(GUP.length - 1, Math.floor(Lp.t / 5))], UP_META, x + UP_DX * CHR_K, y, 1, a);
     else drawFrame(DRP[Lp.k === 'down' ? DRP.length - 1 : Math.min(DRP.length - 1, Math.floor(Lp.t / 5))], DROP_META, x, y, 1, a);
     FIG_TINT = t0; c.restore(); }
@@ -492,7 +518,7 @@ const L4 = (() => {
   }
   function rain(c) {      // driven left to right; a heavy sheet in the squall
     const n = 160 + Math.floor(380 * st.sq), r = rng(st.t % 6 + 1), sl = .55 - .15 * st.sq, len = 12 + 20 * st.sq;
-    c.strokeStyle = `rgba(175,185,210,${(.12 + .1 * st.sq).toFixed(3)})`; c.lineWidth = .8; c.beginPath();
+    c.strokeStyle = `rgba(${175 + 50 * st.glare | 0},${185 + 45 * st.glare | 0},${210 + 35 * st.glare | 0},${(.12 + .1 * st.sq + .35 * st.glare).toFixed(3)})`; c.lineWidth = .8; c.beginPath();      // the glare lights the rain
     for (let i = 0; i < n; i++) { const x = (r() * (VW + 300) + st.t * 9) % (VW + 300) - 200, y = (r() * VH + st.t * 6) % VH, l = len * (.6 + r() * .8); c.moveTo(x, y); c.lineTo(x + l * (1 - sl * .3), y + l * sl); } c.stroke();
     const g = st.gust; if (g.ph === 'warn' || st.sq > .05) {      // the gust as a pale veil sweeping across from the left
       const k = g.ph === 'warn' ? clamp(g.t / 110) : 1, vx = g.ph === 'warn' ? -400 + k * (VW + 400) : VW, vg = c.createLinearGradient(vx - 500, 0, vx, 0);
