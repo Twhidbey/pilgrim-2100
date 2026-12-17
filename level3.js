@@ -401,25 +401,32 @@ const L3 = (() => {
     TALKM = talkMove(PH); drawFrame(PHS[Math.floor(phl.st) % PHS.length], PHS_META, phl.x - cam, GY, phl.face, phl.a); TALKM = null;
   }
   // ---------- the steel door at the mountain's foot: a concrete wall into the slope, one light above the door, two bikes ----------
+  // THE MONASTERY (Dec 17 2026, owner: "Design monastery but we never see keeper"; "built into mt too .. have to zoom out to see it"; then "mirror
+  // it - some doesn't fit with rainier mt - should almost be lodge look", "too unrealistic painted instead of realistic", "That looks fantastic !",
+  // "Put it in please"): a REALISTIC old national-park mountain lodge grown into the volcano's cliff, the cliff on the right toward Rainier (one 4K
+  // picture from words, sources/level3/monastery/lodge.png, gen-lodge.py; cut by cut-lodge.py), in place of build 329's concrete shelter: dark
+  // timber halls on a fieldstone base, steep ash-grey roofs and dormers, a plain timber bell tower, a stone stair from the left, one arched door at
+  // its foot under one cold lamp; no crosses. The door true size (about 2.4 m); the camera draws back as he walks up to show it (`monZoom`). Nobody
+  // is seen. The onion-domed paintings (monastery.png, monastery-v1.png) are out: do not bring back.
+  const MON = { w: 2337, h: 1282, door: [1780, 1254], lamp: [1779, 1018] };
+  let monIm = null;
+  const monX = () => DOOR_X + .55 * M - MON.door[0];      // its left edge in the world: its door where the old door stood
   function drawDoor(c) {
-    const x0 = WALL_X - cam, wW = 520, wH = 3.4 * M, top = GY + 4 - wH;
-    if (x0 > VW + 60 || x0 + wW < -60) return;
-    // the slope heaped over the wall's top and down its ends: the shelter dug into the mountain's foot
-    { const gm = c.createLinearGradient(0, top - 40, 0, GY + 6); gm.addColorStop(0, '#7f786f'); gm.addColorStop(1, '#564c40'); c.fillStyle = gm; } c.beginPath(); c.moveTo(x0 - 160, GY + 6);      // the meadow's ash heaped over it c.quadraticCurveTo(x0 - 40, top - 10, x0 + 40, top - 26); c.lineTo(x0 + wW - 20, top - 34); c.quadraticCurveTo(x0 + wW + 120, top - 30, x0 + wW + 260, GY + 6); c.closePath(); c.fill();
-    let g = c.createLinearGradient(0, top, 0, GY); g.addColorStop(0, '#6f6a66'); g.addColorStop(1, '#55504c');      // old concrete, darkened by the burn
-    c.fillStyle = g; c.fillRect(x0, top, wW, wH + 4);
-    c.strokeStyle = 'rgba(70,64,60,.35)'; c.lineWidth = 1; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(x0 + i * wW / 4, top); c.lineTo(x0 + i * wW / 4, GY + 4); c.stroke(); }
-    c.fillStyle = 'rgba(40,34,30,.35)'; c.fillRect(x0, top, wW, 6); { const ga = c.createLinearGradient(0, top, 0, top + (GY - top) * .5); ga.addColorStop(0, 'rgba(190,180,170,.22)'); ga.addColorStop(1, 'rgba(190,180,170,0)'); c.fillStyle = ga; c.fillRect(x0, top, wW, (GY - top) * .5); }      // ash settled along its top
-    // the door: 1.1 by 2.2 m of dull steel, set in a darker frame
-    const dx = DOOR_X - cam, dw = 1.1 * M, dh = 2.2 * M;
-    c.fillStyle = '#3a3634'; c.fillRect(dx - 6, GY + 4 - dh - 6, dw + 12, dh + 6);
-    g = c.createLinearGradient(dx, 0, dx + dw, 0); g.addColorStop(0, '#57524f'); g.addColorStop(1, '#47423f'); c.fillStyle = g; c.fillRect(dx, GY + 4 - dh, dw, dh);
-    c.fillStyle = '#2c2826'; c.fillRect(dx + dw - 16, GY + 4 - dh * .5, 8, 3);
-    // the one light over it: a dim yellow lamp, its glow a soft pool on the wall (it flickers when he knocks)
-    const lx = dx + dw / 2, ly = GY + 4 - dh - 26, a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
-    g = c.createRadialGradient(lx, ly, 0, lx, ly, 70); g.addColorStop(0, `rgba(200,220,245,${.3 * a})`); g.addColorStop(1, 'rgba(200,220,245,0)'); c.fillStyle = g; c.fillRect(lx - 70, ly - 70, 140, 140);
-    c.fillStyle = '#2c2826'; c.fillRect(lx - 9, ly - 6, 18, 5);
-    g = c.createRadialGradient(lx, ly + 1, 0, lx, ly + 1, 6); g.addColorStop(0, `rgba(235,244,255,${a})`); g.addColorStop(1, 'rgba(210,228,250,0)'); c.fillStyle = g; c.fillRect(lx - 6, ly - 5, 12, 12);
+    if (!monIm) { monIm = new Image(); monIm.src = 'assets/l3-monastery.webp?v=' + PACK_V; }
+    const x0 = monX() - cam, top = GY + 6 - MON.door[1];
+    if (x0 > VW + 60 || x0 + MON.w < -60) return;
+    if (monIm.complete && monIm.naturalWidth) {
+      c.drawImage(monIm, x0, top, MON.w, MON.h);
+      // where the track still climbs, under its left part, the cliff's foot carried down to the slope (the meadow is level only from 3550)
+      const sy0 = sy(WALL_X), foot = top + MON.door[1] - 30;
+      for (let wx = Math.max(monX() + 660, cam - 8); wx < Math.min(3560, cam + VW + 8); wx += 8) {
+        const drop = sy(wx) - sy0; if (drop < 1) continue; const sx = wx - monX();
+        c.drawImage(monIm, sx, MON.door[1] - 46, 8, 16, wx - cam, foot, 8.5, drop + 22); }
+    }
+    { const f = GY + 6, g = c.createLinearGradient(0, f - 230, 0, f); g.addColorStop(0, 'rgba(188,176,162,0)'); g.addColorStop(1, 'rgba(188,176,162,.55)'); c.fillStyle = g; c.fillRect(x0 + 660, f - 230, MON.w - 660, 230); }      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
+    // the one cold lamp over the door (painted), breathing a soft glow; it flickers when he knocks
+    const lx = monX() + MON.lamp[0] - cam, ly = top + MON.lamp[1], a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
+    let g = c.createRadialGradient(lx, ly, 0, lx, ly, 60); g.addColorStop(0, `rgba(200,220,245,${.22 * a})`); g.addColorStop(1, 'rgba(200,220,245,0)'); c.fillStyle = g; c.fillRect(lx - 60, ly - 60, 120, 120);
     // the two bikes leaning on the wall: the old bicycle (its painting), and a dirt bike in the wall's shadow (drawn in code)
     const bi = pics().bicycle;
     if (bi.complete && bi.naturalWidth) { const bw = 1.75 * M, bh = bw * bi.height / bi.width, bx = WALL_X + 430 - cam;
@@ -1388,9 +1395,18 @@ const L3 = (() => {
       if (x < -60 || x > VW + 60 || y < F3ROAD(x + cam * DEPTH.near) + 4) continue;
       c.fillStyle = `rgb(${150 + e * 14},${145 + e * 12},${134 + e * 10})`; c.beginPath(); c.ellipse(x, y, w, Math.max(.8, w * .16), 0, 0, 7); c.fill(); }
   }
+  // THE CAMERA DRAWS BACK FOR THE MONASTERY (Dec 17, owner: "have to zoom out to see it"): on the walk up, as he nears it, the picture is drawn
+  // at a smaller scale (from 1 to .5, the whole lodge to its bell tower in view, then in to .75 at the door for the knock and Phillip), its foot held at the bottom, more sky above
+  // and more of the meadow to the right; the far layer's top carried up into the sky it opens.
+  const monZoom = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .5 * smooth(WALL_X - 1900, WALL_X - 900, P.x) + .25 * smooth(DOOR_STOP - 380, DOOR_STOP - 10, P.x);
   function draw() {
-    const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const b = bakePlace(place);
+    const z = monZoom(); if (z > .999) return drawScene(1);
+    const cam0 = cam; VW = VW0 / z; cam = clamp(cam - (VW - VW0) * .36, 0, PLACE.south.len - VW);
+    try { drawScene(z); } finally { VW = VW0; cam = cam0; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  }
+  function drawScene(z) {
+    const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
+    const b = bakePlace(place), ext = VH * (1 - z) / z;
     for (const part of ['far', 'mid', 'near']) { const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
       const hd = WRAP[place] && b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;
       if (part === 'near' && RIDING()) { nearSlices(c, im, hd, hw, u, y, w, h); continue; }
@@ -1400,6 +1416,7 @@ const L3 = (() => {
     if (RIDING()) { drawSteam(c); drawHaze(c); drawRoadDown(c); drawWrecks(c); drawTrack(c); drawRocks(c); drawLahar(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
+      if (ext > 0) { const g = c.createLinearGradient(0, -ext, 0, 380), k = ext / (ext + 380); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, 'rgba(43,43,52,.55)'); g.addColorStop(1, 'rgba(43,43,52,0)'); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + 382); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
       c.save(); c.translate(0, dy); drawDoor(c); c.restore();
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
