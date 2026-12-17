@@ -383,9 +383,9 @@ const SL = (() => {
   // build 512 (owner: "When the bomb hits it should wrinkle and trim the bush quite a bit"): the tree the first strike lands by, as it is after
   // the blast: every twig thinner than BURN_T of its trunk stripped away (each path cut where it thins past that, so nothing is left hanging),
   // and its limbs kinked, more the further from the foot (a smooth field of position, so joins stay joined); the flames sit on what is left
-  const BURN_T = .085, BURN_A = 6;
+  const BURN_T = .13, BURN_A = 6, BURN_LEAN = -.23;      // build 514 (owner: "The branches should be shorter and it should be tilted"): cut at .13 (was .085), and the whole tree leans about 13 degrees left, away from the side the drones come from, pivoting on its foot
   function burntOak(seed) { const tr = oak(seed, false, 4); let wm = 0, H = 0; for (const p of tr) for (const [x, y, w] of p) { wm = Math.max(wm, w); H = Math.min(H, y); } H = -H || 1;
-    const T = wm * BURN_T, out = []; for (const p of tr) { const q = []; for (const [x, y, w] of p) { if (w < T) break; const d = Math.min(1, Math.hypot(x, y) / H), A = BURN_A * d * d; q.push([x + A * Math.sin(y * .11 + x * .07 + seed), y + A * .55 * Math.cos(x * .09 - y * .05 + seed * .3), w]); } if (q.length >= 2) out.push(q); }
+    const T = wm * BURN_T, out = []; for (const p of tr) { const q = []; for (const [x, y, w] of p) { if (w < T) break; const d = Math.min(1, Math.hypot(x, y) / H), A = BURN_A * d * d; const kx = x + A * Math.sin(y * .11 + x * .07 + seed), ky = y + A * .55 * Math.cos(x * .09 - y * .05 + seed * .3), cs = Math.cos(BURN_LEAN), sn = Math.sin(BURN_LEAN); q.push([kx * cs - ky * sn, kx * sn + ky * cs, w]); } if (q.length >= 2) out.push(q); }
     return out; }
   const CTREES_B = {};
   function bakeTree(tree, col, k) {
