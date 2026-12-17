@@ -71,7 +71,7 @@ const L3 = (() => {
   // ---------- pictures ----------
   const img = src => { const i = new Image(); i.src = src + '?v=' + PACK_V; return i; };
   let PIC = null;
-  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), truckBody: img('assets/l3-truck-body.webp'), truckWheel: img('assets/l3-truck-wheel.webp'), bicycle: img('assets/l3-bicycle.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp'), trunks: img('assets/l3-trunks.webp') }; return PIC; }
+  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), truckBody: img('assets/l3-truck-body.webp'), truckWheel: img('assets/l3-truck-wheel.webp'), bicycle: img('assets/l3-bicycle.webp'), mtb: img('assets/l3-mtb-parked.webp'), mxp: img('assets/l3-mx-parked.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp'), trunks: img('assets/l3-trunks.webp') }; return PIC; }
   const TRUCK = { w: 900, foot: 346, wheels: [[200, 262], [751, 262]], r: 86, len: 5.2 * 1.12 * M }, STR_META = { ax: 80, ground: 516 }, STR_K = 1.86 * M / 520;
   // ---------- the scenery: the look still (sources/level3/look.html), painted once into three sliding layers per place ----------
   function rngL(seed) { return rng(seed); }
@@ -359,7 +359,7 @@ const L3 = (() => {
     c.restore();
   }
   // ---------- people ----------
-  let FIGT = null;
+  let FIGT = null; const PARKT = {};
   // THE STRANGER MOVES (build 331, owner: "go ahead and do the stranger's walk-in gesture ... spend the 56 cents"): two packs cut from one
   // green-screen video of two copies of him (sources/level3/stranger/, recipes stranger-walk and stranger-gesture): his walk, an easy
   // unhurried stride, and his gesture (a quarter turn toward us, an open hand held out low the way he faces, back into his pocket; its
@@ -482,24 +482,13 @@ const L3 = (() => {
     // the one cold lamp over the door (painted), breathing a soft glow; it flickers when he knocks
     const lx = monX() + MON.lamp[0] - cam, ly = top + MON.lamp[1], a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
     let g = c.createRadialGradient(lx, ly, 0, lx, ly, 60); g.addColorStop(0, `rgba(200,220,245,${.22 * a})`); g.addColorStop(1, 'rgba(200,220,245,0)'); c.fillStyle = g; c.fillRect(lx - 60, ly - 60, 120, 120);
-    // the two bikes leaning on the wall: the old bicycle (its painting), and a dirt bike in the wall's shadow (drawn in code)
-    const bi = pics().bicycle;
-    if (bi.complete && bi.naturalWidth) { const bw = 1.75 * M, bh = bw * bi.height / bi.width, bx = WALL_X + 430 - cam;
-      if (!FIGT || FIGT.src !== bi) { const o = document.createElement('canvas'); o.width = bi.width; o.height = bi.height; const q = o.getContext('2d'); q.drawImage(bi, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#7a7570'; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(bi, 0, 0); FIGT = { src: bi, o }; }
-      c.save(); c.translate(bx, GY + 5); c.rotate(-.04); c.drawImage(FIGT.o, -bw / 2, -bh, bw, bh); c.restore(); }
-    { // the dirt bike, side on, facing left: an enduro (wheels .36 m, 1.48 m between the hubs), in the wall's shadow
-      const bx = WALL_X + 250 - cam, y = GY + 5, r = .36 * M, hb = .74 * M, col = '#2a2726'; c.fillStyle = col; c.strokeStyle = col; c.lineJoin = c.lineCap = 'round';
-      const fx = bx - hb, rx = bx + hb, wy = y - r;
-      for (const wx of [fx, rx]) { c.lineWidth = r * .28; c.beginPath(); c.arc(wx, wy, r * .86, 0, 7); c.stroke();
-        c.lineWidth = 2; for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283; c.beginPath(); c.moveTo(wx + Math.cos(a) * r * 1.0, wy + Math.sin(a) * r * 1.0); c.lineTo(wx + Math.cos(a + .1) * r * 1.04, wy + Math.sin(a + .1) * r * 1.04); c.stroke(); }
-        c.lineWidth = 1.4; c.beginPath(); c.arc(wx, wy, r * .14, 0, 7); c.stroke(); }
-      c.lineWidth = 5; c.beginPath(); c.moveTo(fx, wy); c.lineTo(fx + .22 * M, y - 1.02 * M); c.stroke();      // the fork, raked back
-      c.lineWidth = 3; c.beginPath(); c.moveTo(fx + .18 * M, y - 1.06 * M); c.lineTo(fx + .3 * M, y - 1.12 * M); c.stroke();      // the bars
-      c.beginPath(); c.moveTo(rx, wy); c.lineTo(bx + .05 * M, y - .5 * M); c.lineTo(bx - .1 * M, y - .42 * M); c.closePath(); c.lineWidth = 4; c.stroke();      // the swing arm
-      c.beginPath(); c.moveTo(bx - .38 * M, y - .62 * M); c.lineTo(bx + .02 * M, y - .7 * M); c.lineTo(bx + .1 * M, y - .36 * M); c.lineTo(bx - .3 * M, y - .3 * M); c.closePath(); c.fill();      // the engine
-      c.beginPath(); c.moveTo(fx + .2 * M, y - .96 * M); c.quadraticCurveTo(bx - .3 * M, y - 1.0 * M, bx - .1 * M, y - .88 * M);      // the tank and the long flat seat,
-      c.lineTo(rx + .1 * M, y - .92 * M); c.lineTo(rx + .32 * M, y - 1.0 * M); c.lineTo(rx + .2 * M, y - .84 * M); c.lineTo(bx + .1 * M, y - .74 * M); c.lineTo(bx - .4 * M, y - .7 * M); c.closePath(); c.fill();      // the tail swept up behind
-      c.beginPath(); c.moveTo(fx - .16 * M, y - .78 * M); c.quadraticCurveTo(fx, y - .86 * M, fx + .2 * M, y - .8 * M); c.lineTo(fx + .16 * M, y - .76 * M); c.quadraticCurveTo(fx, y - .8 * M, fx - .16 * M, y - .78 * M); c.fill(); }      // the front mudguard
+    // the two bikes left by the wall (owner, Dec 17 2026: "We need to do new bike now too"): the old full-suspension mountain bike, and
+    // the motocross bike he will ride down, in the wall's shadow facing left; both paintings in colour, held back to the place's light
+    for (const [k, x, len, face] of [['mtb', WALL_X + 430, 1.75, 1], ['mxp', WALL_X + 250, 1.92, -1]]) { const im = pics()[k]; if (!im.complete || !im.naturalWidth) continue;
+      if (!PARKT[k]) { const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d'); q.drawImage(im, 0, 0);
+        q.globalCompositeOperation = 'saturation'; q.fillStyle = 'rgba(128,128,128,.6)'; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'multiply'; q.fillStyle = k === 'mxp' ? '#8f8a84' : '#a8a199'; q.fillRect(0, 0, o.width, o.height);
+        q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); PARKT[k] = o; }
+      const bw = len * M, bh = bw * im.height / im.width; c.save(); c.translate(x - cam, GY + 5); c.rotate(-.02 * face); c.scale(face, 1); c.drawImage(PARKT[k], -bw / 2, -bh, bw, bh); c.restore(); }
   }
   // ---------- the traveler's walk: the runner's walking core, slower as the pack grows heavier ----------
   function walk(dir, limit) {
@@ -757,9 +746,29 @@ const L3 = (() => {
     packs: { ride: [-214.9, -378.2], race: [-214.9, -378.2], mount: [-326.9, -370.1], push: [-184.9, -388.1], spill: [-390.8, -354.1] } };
   const BK = CHR_K / 2;      // the painting's px to the game's (2 to a pack px)
   const BP = { ride: [], mount: [], push: [], spill: [], race: [] }, BM = { ride: { ax: 216, ground: 351 }, mount: { ax: 260, ground: 351 }, push: { ax: 217, ground: 351 }, spill: { ax: 303, ground: 351 }, race: { ax: 216, ground: 351 } };
-  let bikesAsked = false;
-  function loadBikes() { if (bikesAsked) return; bikesAsked = true; pics(); for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
-  const bikesIn = () => BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready && BP.race.ready;
+  // THE MOTOCROSS BIKE (owner, Dec 17 2026: "Yeah, let's do a dirt bike"; chose the motocross bike, size B; "Yeah let's do it" to cutting
+  // it in): ONE colour clip of him and the bike together on magenta (sources/level3/motocross/, recipe pilgrim-mx): 0..17 the Bible tucked
+  // away and a step up, 18..44 swinging on, a kick-start, seated; 48..72 riding, leaning forward; 74..84 sitting up, the near boot down;
+  // 86..95 the boot up and leaning into the ride. The bike is in every picture (held still to the clip's first frame, its 18% zoom undone);
+  // only its spokes are drawn, in code, behind the picture, turned by the distance it rolls. The exhaust and the engine are in code. No
+  // walking it: in the loose ash he stalls, a boot down, and paddles it back to the stones; the last rise he rides up.
+  let MOTO = true; const MXP = [], MXM = { ax: 235, ground: 318, frames: 96 };
+  const MX = { foot: 312.5, front: [389.4, 262.2, 38.1, 9], rear0: [192, 262.9, 34.2, 8], rear1: [177, 264.2, 34.2, 8] };      // pack px: hub x, y, spoke length, hub radius
+  const mxRear = f => { const t = sstep(31, 42, f); return MX.rear0.map((v, i) => v + (MX.rear1[i] - v) * t); };
+  const MXREF = f => (mxRear(f)[0] + MX.front[0]) / 2;      // the picture's point that sits on P.x: halfway between the hubs
+  const MXR = () => MOTO ? 50.2 * CHR_K : BIKE.tyre * BK;      // the rolling radius in game px (the front tyre's)
+  // a move between two of his places on the bike; each pair played the way that reads (MOTO) or the bicycle's mount clip as before
+  function mClip(a, b, then, rate = .2) {
+    if (!MOTO) return clipTo('mount', { start: 0, beside: 24, seated: SIT, down: DOWN }[a], { start: 0, beside: 24, seated: SIT, down: DOWN }[b], then, rate);
+    if (a === 'start') return clipTo('mx', 0, 45, then, .2);
+    if (b === 'down') { fadeFrom(); return clipTo('mx', 76, 84, then, rate); }
+    if (a === 'down' && b === 'beside') return clipTo('mx', 84, 84, then, rate);
+    if (a === 'beside' && R.mode === 'mount') return clipTo('mx', 36, 45, then, .2);      // a fresh start at a milepost: the last of swinging on
+    fadeFrom(); return clipTo('mx', 86, 95, then, rate);      // the boot up, leaning into the ride
+  }
+  const bikesAsked = {};
+  function loadBikes() { const k0 = MOTO ? 'mx' : 'bi'; if (bikesAsked[k0]) return; bikesAsked[k0] = true; pics(); if (MOTO) loadPack('pilgrim-mx', MXP).catch(() => {}); else for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
+  const bikesIn = () => MOTO ? MXP.ready : BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready && BP.race.ready;
   const BTINT = {}, RIDE_TINT = '#6c6966';      // on the ride he and the bicycle are toned a neutral grey, to sit in the ash (owner: "tint him grey")
   function bikeTint(k) { const im = pics()[k]; if (!im.complete || !im.naturalWidth) return null; if (BTINT[k]) return BTINT[k];
     const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d'); q.drawImage(im, 0, 0);
@@ -804,11 +813,13 @@ const L3 = (() => {
   // too"; sources/level3/bike/video-race.py, recipe pilgrim-bike-race): him and the bicycle as one picture; 48..62 he sits up as he slows
   // and puts his near boot down, 62..82 the boot comes up and he stands on the pedals for two hard pumps, then rides on
   const R_SLOW = 48, R_DOWN = 62, R_GO = 82;
-  function raceStart() { R.mode = 'brake'; clipTo('race', R_DOWN, R_GO, () => { fadeFrom(); R.clip = null; R.mode = 'ride'; R.rf = 21; R.pump = 30; }, .3); R.clip.go = 'start'; }
+  function raceStart() { R.mode = 'brake'; if (MOTO) { fadeFrom(); clipTo('mx', 86, 95, () => { fadeFrom(); R.clip = null; R.mode = 'ride'; R.pump = 30; }, .3); R.clip.go = 'start'; return; } clipTo('race', R_DOWN, R_GO, () => { fadeFrom(); R.clip = null; R.mode = 'ride'; R.rf = 21; R.pump = 30; }, .3); R.clip.go = 'start'; }
   function pumpOff() { R.clip = null; R.mode = 'ride'; R.rf = 60; R.pump = 60; R.v = Math.max(R.v, 1.6); }
   function fadeFrom() { const p = ridePose(); if (p) R.fade = { p, t: 0, n: 10 }; }
   function ridePose() {      // [pack, meta, picture] of him now
     if (R.clip) return [R.clip.k, Math.round(R.clip.f)];
+    if (MOTO) { if (R.mode === 'ride' || R.mode === 'brake' || R.mode === 'push' || R.mode === 'top') { const t = (R.mt || 0) % 48; return ['mx', 48 + Math.floor(t < 24 ? t : 48 - t)]; }      // riding: back and forth through 48..72, so it never jumps
+      return ['mx', R.mode === 'stop' || R.mode === 'back' ? 84 : 0]; }
     if (R.mode === 'ride' || R.mode === 'brake') return ['ride', Math.floor(R.rf)];
     if (R.mode === 'stop') return ['race', R_DOWN];
     if (R.mode === 'push' || R.mode === 'back' || R.mode === 'top') return ['push', Math.floor(R.pf)];
@@ -818,7 +829,7 @@ const L3 = (() => {
     loadBikes(); setPlace('d2', RIDE_FROM); R.lb = 0; lahReset(); ph = 'ride'; G.state = 'wait'; rocksReset(); Object.assign(RK, { lives: 2, lost: null, mile: { place: 'd2', x: RIDE_FROM } });
     Object.assign(R, { camY: gAt(RIDE_FROM), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 300, tick: 0, flareT: 999, flareN: 0, flareBoom: 0 });
     ash.k = .55; heavyK = 1; FIG_TINT = hex(RIDE_TINT);
-    clipTo('mount', 0, SIT, () => { pumpOff(); play(); hint('l3', 'Hold to ride. Let go to slow down.'); }, .3);
+    mClip('start', 'seated', () => { pumpOff(); play(); hint('l3', 'Hold to ride. Let go to slow down.'); }, .3);
   }
   function puff(x, y, n, big) { for (let i = 0; i < n; i++) R.puffs.push({ x: x + (Math.random() - .5) * 40 * big, y: y - Math.random() * 10, r: (8 + Math.random() * 14) * big, vx: (Math.random() - .3) * .6, vy: -.15 - Math.random() * .3, a: .5, t: 0 }); }
   // build 376 (owner: "i think we should remove spills and have some other element here"): no falls. In the loose ash his front wheel
@@ -826,7 +837,7 @@ const L3 = (() => {
   function spill(i) {
     R.spilled[i] = 1; R.mode = 'brake'; G.state = 'wait'; clearHint('l3'); R.v = 0; fadeFrom();
     puff(P.x + 40, sy(P.x + 40) + R.lineY, 6, .9); hiss(420, .7, .05, .8, 'lowpass');
-    clipTo('mount', SIT, DOWN, () => wait(25, () => { fadeFrom(); clipTo('mount', DOWN, 24, () => { fadeFrom(); R.clip = null; R.mode = 'back'; R.pf = 52; R.backTo = P.x - 120; }); }));
+    mClip('seated', 'down', () => wait(25, () => { fadeFrom(); mClip('down', 'beside', () => { fadeFrom(); R.clip = null; R.mode = 'back'; R.pf = 52; R.backTo = P.x - 120; }); }));
   }
   const NEXT_STRETCH = { d2: 'down' };
   const RIDING = () => place === 'down' || !!LEG(place);
@@ -881,9 +892,9 @@ const L3 = (() => {
   function rockHit(q) {      // build 376: no fall: a near miss: he brakes hard and stops with a boot down as the stone rolls across just ahead; a light goes out
     q.hit = 1; RK.lives--; RK.lost = { t: 0 }; R.mode = 'brake'; G.state = 'wait'; clearHint('l3'); R.v = 0; fadeFrom();
     hiss(2600, .9, .05, .45); hiss(700, .6, .04, .5, 'lowpass');      // the tyres skid on grit
-    clipTo('mount', SIT, DOWN, () => wait(30, () => {
+    mClip('seated', 'down', () => wait(30, () => {
       if (RK.lives <= 0) { R.mode = 'out'; veil(() => restartAtMile(), 900, 500); return; }
-      clipTo('mount', DOWN, SIT, () => { R.v = 0; pumpOff(); play(); }, QUICK_R); }));
+      mClip('down', 'seated', () => { R.v = 0; pumpOff(); play(); }, QUICK_R); }));
   }
   // a jump from the menu straight onto the ride (owner, Dec 10: "can we make links for bike ride in jump to menu"): on the bicycle at a
   // stretch's milepost, as if he had come back to it, the car way remembered as taken
@@ -891,13 +902,13 @@ const L3 = (() => {
   // starts to draw back, as if he came by the professor's car (way 'car', so Phillip at the door says the car-way lines)
   function jumpMon(x = 1650) { way = 'car'; remember('way', 'car'); clearHint('l3'); setPlace('south', x); car.on = false; stg.a = stg.to = 0; phl.a = phl.to = 0;
     L.heavy = x >= HEAVY_X ? 1 : 0; L.wrong = x >= WRONG_X ? 1 : 0; ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }
-  function jumpRide(p, x) { if (p === 'd1') p = 'd2'; way = 'car'; enterRide(); clearHint('l3'); RK.mile = { place: p, x }; restartAtMile(); }
+  function jumpRide(p, x) { if (p === 'd1') p = 'd2'; way = 'car'; MOTO = true; enterRide(); clearHint('l3'); RK.mile = { place: p, x }; restartAtMile(); }
   function restartAtMile() {
     const m = RK.mile; for (const k in bakes) if (k !== BK_OF(m.place) && k !== 'road' && !POOL.includes(k)) delete bakes[k];
     setPlace(m.place, m.x); RK.lives = 2; RK.lost = null; lahReset();
     for (const q of RK.rocks[m.place] || []) if (q.x > m.x) Object.assign(q, { st: 'wait', t: 0 });
     Object.assign(R, { camY: gAt(m.x), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, fade: null, dis: null, fork: place === 'down' ? -1 : R.fork, puffs: [] });
-    clipTo('mount', 24, SIT, () => { pumpOff(); play(); hint('l3', ROCKS_ON ? 'Watch the slope. Dust means a stone is coming.' : 'Hold to ride. Let go to slow down.'); }, .3);
+    mClip('beside', 'seated', () => { pumpOff(); play(); hint('l3', ROCKS_ON ? 'Watch the slope. Dust means a stone is coming.' : 'Hold to ride. Let go to slow down.'); }, .3);
   }
   function drawRocks(c) {
     for (const m of MILES_AT[place] || []) { const x = m - cam + 30; if (x < -20 || x > VW + 20) continue; const y = sy(m + 30) - 6;      // an old stone milepost on the road's far edge
@@ -938,11 +949,12 @@ const L3 = (() => {
     if (R.clip && R.clip.k === 'race') return;      // the race clip's stop and start move him themselves
     const onStones = !R.line && rough(x), near = place === 'down' ? PUSH_X - x : 1e9;
     const sl = (gAt(x + 20) - gAt(x - 20)) / 40;
-    let vmax = 2.8 * ((R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 22) * (1 + .5 * clamp((sl - .09) / .05));      /* half as fast again on the steep runs (owner, Dec 10) */      /* even faster (owner, Dec 10: "he can go even faster") */      /* the steep runs carry him faster (owner: "faster", "more downhill") */ if (near < 420) vmax = Math.min(vmax, .4 + near / 420 * 3);      // twice as fast (owner, Dec 10)
+    let vmax = 2.8 * ((R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 22) * (1 + .5 * clamp((sl - .09) / .05));      /* half as fast again on the steep runs (owner, Dec 10) */      /* even faster (owner, Dec 10: "he can go even faster") */      /* the steep runs carry him faster (owner: "faster", "more downhill") */ if (near < 420 && !MOTO) vmax = Math.min(vmax, .4 + near / 420 * 3);      // twice as fast (owner, Dec 10)
     if (R.pump > 0) R.pump--;
     if (want && R.mode === 'ride') R.v += R.v < vmax ? (R.pump > 0 ? .14 : .06) : -.12; else { R.pump = 0; R.v = Math.max(0, R.v - Math.max(.16, .22 - sl * .25)); }      // he brakes hard: about a second from full speed
-    P.x += R.v; R.spin += R.v / (BIKE.tyre * BK);
+    P.x += R.v; R.spin += R.v / MXR();
     // his legs: pedal while he gets going, coast above a calm turn a second, stand on the pedals over the stones; every change at a join
+    if (MOTO) R.mt = (R.mt || 0) + .2 * (.6 + clamp(R.v / 10, 0, 1.2));      // the ride's pictures quicker with speed
     const want3 = (R.pump > 0 && want) || (onStones && R.v > .5) ? 'stand' : want && R.v < 7 ? 'pedal' : 'coast', f = R.rf, pr = .2 * clamp(R.v / 4, 1, 1.8);      // pedalling quicker with speed
     if (want3 === 'stand') { const sr = R.pump > 0 ? .45 : .2; R.rf = f < 72 ? f + sr : (R.dir = (f >= 95 ? -1 : f <= 72 ? 1 : R.dir || 1), f + sr * R.dir); }
     else if (f >= 60) R.rf = f - (R.v > 3 ? .45 : .2);      // back down onto the saddle
@@ -953,8 +965,10 @@ const L3 = (() => {
     if (--R.boomT <= 0) { R.boomT = 520 + Math.random() * 300; if (++R.flareN % 3 === 0) { R.flareT = 0; R.flareBoom = 40; } else boom(.45); }      /* build 428: every third breath of the mountain is an eruption: its red light first, its boom two thirds of a second later */
     R.flareT++; if (R.flareBoom && --R.flareBoom === 0) boom(.9);
     R.idle = want ? 0 : (R.idle || 0) + 1;
-    if (R.mode === 'ride' && !want && R.v < 3.5 && near > 30) { fadeFrom(); R.mode = 'brake'; clipTo('race', R_SLOW, R_DOWN, () => { R.clip = null; R.mode = 'stop'; R.v = 0; }, .3); R.clip.go = 'stop'; }      // slowing, he sits up and puts a boot down
-    if (near <= 30 && R.v < .5 && R.mode === 'ride') { R.v = 0; R.mode = 'brake'; G.state = 'wait'; fadeFrom(); clipTo('mount', SIT, 24, () => { fadeFrom(); R.clip = null; R.mode = 'push'; R.pf = 0; play(); hint('l3', 'The last rise. Hold to walk the bicycle up.'); }); }
+    if (R.mode === 'ride' && !want && R.v < 3.5 && near > 30) { fadeFrom(); R.mode = 'brake'; clipTo(MOTO ? 'mx' : 'race', MOTO ? 74 : R_SLOW, MOTO ? 84 : R_DOWN, () => { R.clip = null; R.mode = 'stop'; R.v = 0; }, .3); R.clip.go = 'stop'; }      // slowing, he sits up and puts a boot down
+    if (MOTO && place === 'down' && P.x >= RIDE_END && R.mode === 'ride' && G.state === 'play') { R.mode = 'top'; G.state = 'wait'; engineOff();      // the last rise ridden up: the road, and he walks on east
+      veil(() => { setPlace('road', BACK_X); FIG_TINT = hex('#6b6966'); phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; ash.k = .3; heavyK = 1; ph = 'back'; play(); }, 700, 600); }
+    if (!MOTO && near <= 30 && R.v < .5 && R.mode === 'ride') { R.v = 0; R.mode = 'brake'; G.state = 'wait'; fadeFrom(); clipTo('mount', SIT, 24, () => { fadeFrom(); R.clip = null; R.mode = 'push'; R.pf = 0; play(); hint('l3', 'The last rise. Hold to walk the bicycle up.'); }); }
   }
   function rideUpdate(want) {
     if (!DOWN_TRUNKED && bakes[BK_OF(place)] && pics().trunks.complete && pics().trunks.naturalWidth) { delete bakes[BK_OF(place)]; for (const k in PRE) delete PRE[k]; }
@@ -967,22 +981,61 @@ const L3 = (() => {
     if (!bikesIn()) return;
     if (R.clip) { const c = R.clip, d = Math.sign(c.to - c.f) || 1;
       const pf = c.f; c.f += (c.rate || .2) * d; if ((d > 0 && c.f >= c.to) || (d < 0 && c.f <= c.to)) { c.f = c.to; const t = c.then; c.then = null; if (t) t(); }
-      if (c.k === 'race') { if (c.go === 'stop') R.v = Math.max(0, R.v - .12); else R.v = Math.min(10, R.v + .16); P.x += R.v; R.spin += R.v / (BIKE.tyre * BK); }
-      if (c.k === 'spill') { if (pf < 12) { R.v *= .9; P.x += R.v; R.spin += R.v / (BIKE.tyre * BK); }
+      if (c.k === 'race' || (c.k === 'mx' && c.go)) { if (c.go === 'stop') R.v = Math.max(0, R.v - .12); else R.v = Math.min(10, R.v + .16); P.x += R.v; R.spin += R.v / MXR(); }
+      if (c.k === 'spill') { if (pf < 12) { R.v *= .9; P.x += R.v; R.spin += R.v / MXR(); }
         if (pf < 14 && c.f >= 14) { puff(P.x + 20, sy(P.x + 20) + R.lineY, 9, 1.3); sweep(70, 34, .5, .07, false); hiss(420, .7, .07, .9, 'lowpass'); } } }
     if (R.mode === 'stop' && want) raceStart();      // the boot up, two hard pumps, and off
-    if (R.mode === 'back') {      // he walks the bicycle back a little, out of the loose ash, down onto the stones
-      R.pf -= .2; if (R.pf < 33) R.pf += 20; const dx = .2 * 9.5 * CHR_K; P.x -= dx; R.spin -= dx / (BIKE.tyre * BK); R.line = 0;
+    if (R.mode === 'back' && MOTO) {      // a boot down, he paddles the bike back out of the loose ash onto the stones
+      const dx = .55; P.x -= dx; R.spin -= dx / MXR(); R.line = 0;
+      if (P.x <= R.backTo) { R.mode = 'brake'; mClip('down', 'seated', () => { R.v = 0; pumpOff(); play(); }); } }
+    else if (R.mode === 'back') {      // he walks the bicycle back a little, out of the loose ash, down onto the stones
+      R.pf -= .2; if (R.pf < 33) R.pf += 20; const dx = .2 * 9.5 * CHR_K; P.x -= dx; R.spin -= dx / MXR(); R.line = 0;
       if (P.x <= R.backTo) { fadeFrom(); R.mode = 'brake'; clipTo('mount', 24, SIT, () => { R.v = 0; pumpOff(); play(); }); } }
     if (R.mode === 'push') {      // the last rise, walked: the push clip by distance, a whole stride 33..52; let go and he stops feet together
       const rest = Math.abs(R.pf - 40) < .25 || Math.abs(R.pf - 50) < .25;
       if (want || (R.pf > 0 && R.pf < 33) || !rest) { if (want) clearHint('l3'); const pf = R.pf; R.pf += .2; if (R.pf >= 53) R.pf -= 20;
-        if (pf >= 20) { const dx = .2 * 9.5 * CHR_K; P.x += dx; R.spin += dx / (BIKE.tyre * BK); } }
+        if (pf >= 20) { const dx = .2 * 9.5 * CHR_K; P.x += dx; R.spin += dx / MXR(); } }
       if (P.x >= RIDE_END && G.state === 'play') { R.mode = 'top'; G.state = 'wait';      // the road: he leaves the bicycle and walks on east
         veil(() => { setPlace('road', BACK_X); FIG_TINT = hex('#6b6966'); phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; ash.k = .3; heavyK = 1; ph = 'back'; play(); }, 700, 600); } }      // back on the road: the road's dusk light on him again
+    if (MOTO) { R.eng = R.mode !== 'top' && R.mode !== 'out' && !(R.mode === 'mount' && R.clip && R.clip.f < 40); engineSet(R.eng, R.v); }      // the kick-start catches at about picture 40
     rideTick(want); lahTick();
   }
+  // the motocross bike drawn: its spokes (code, behind), then his picture with the bike in it, pitched with the stones under each tyre;
+  // a soft puff of exhaust now and then while the engine runs (the clip's own puffs were pinked by the magenta screen)
+  function drawMoto(c) {
+    if (!MXP.ready) return;
+    const [, f0] = ridePose(), f = clamp(f0, 0, MXP.length - 1), K = CHR_K, ref = MXREF(f), rear = mxRear(f), fr = MX.front;
+    const x = P.x - cam, rearX = P.x + (rear[0] - ref) * K, frontX = P.x + (fr[0] - ref) * K;
+    const hr = R.line ? 0 : bump(rearX), hf = R.line ? 0 : bump(frontX), pitch = Math.atan2(sy(frontX) + hf - sy(rearX) - hr, frontX - rearX), lift = (hr + hf) / 2;
+    const footY = sy(P.x) + 4 + R.lineY + lift;
+    c.save();
+    c.fillStyle = 'rgba(20,14,18,.35)'; c.beginPath(); c.ellipse(x + 8, sy(P.x + 8) + 5 + R.lineY, 66, 3, Math.atan(slopeAt(P.x)) * .9, 0, 7); c.fill();
+    c.translate(x, footY); c.rotate(pitch);
+    c.strokeStyle = 'rgba(52,47,46,.75)'; c.lineWidth = .7;
+    for (const [hx, hy, L, hub] of [rear, fr]) { const cx = (hx - ref) * K, cy = (hy - MX.foot) * K; c.beginPath();
+      for (let i = 0; i < 18; i++) { const an = R.spin + i / 18 * Math.PI * 2, tw = (i % 2 ? .12 : -.12); c.moveTo(cx + Math.cos(an + tw) * hub * K, cy + Math.sin(an + tw) * hub * K); c.lineTo(cx + Math.cos(an) * L * K, cy + Math.sin(an) * L * K); }
+      c.stroke(); }
+    const him = (p, al) => { const im = MXP[clamp(p[1], 0, MXP.length - 1)]; drawFrame(im, MXM, (MXM.ax - ref) * K, (MXM.ground - MX.foot) * K - FEET_SINK, 1, al); };
+    const np = NO_PATCH; NO_PATCH = true; him(ridePose(), 1); if (R.fade && R.fade.p[0] === 'mx') him(R.fade.p, Math.pow(1 - R.fade.t / R.fade.n, 2) * .85); NO_PATCH = np;
+    c.restore();
+    if (R.eng && (R.tick % Math.max(5, Math.round(22 - R.v * 2)) === 0)) { const ex = P.x + (150 - ref) * K, ey = footY + (205 - MX.foot) * K; R.puffs.push({ x: ex - 4, y: ey, r: 3 + R.v * .3, vx: -.5 - R.v * .25, vy: -.12, a: .32, t: 0 }); }
+    for (const p of R.puffs) { const g = c.createRadialGradient(p.x - cam, p.y, 0, p.x - cam, p.y, p.r); g.addColorStop(0, `rgba(176,160,160,${p.a})`); g.addColorStop(1, 'rgba(176,160,160,0)'); c.fillStyle = g; c.fillRect(p.x - cam - p.r, p.y - p.r, p.r * 2, p.r * 2); }
+  }
+  // THE ENGINE, in code: a two-stroke's buzz, its body in the band a phone carries (a sawtooth through a bandpass round 300 to 900 Hz with
+  // speed), a low thump under it for headphones, a little rasp; it idles when he is stopped and dies when he gets off the bike
+  let ENG = null;
+  function engineSet(on, v) {
+    if (!audio()) return;
+    if (!ENG && on) { const o = AC.createOscillator(), o2 = AC.createOscillator(), bp = AC.createBiquadFilter(), lp = AC.createBiquadFilter(), g = AC.createGain(), g2 = AC.createGain();
+      o.type = 'sawtooth'; o2.type = 'square'; bp.type = 'bandpass'; bp.Q.value = 1.4; lp.type = 'lowpass'; lp.frequency.value = 180;
+      o.connect(bp); bp.connect(g); o2.connect(lp); lp.connect(g2); g.connect(SFXG); g2.connect(SFXG); g.gain.value = 0; g2.gain.value = 0; o.start(); o2.start(); ENG = { o, o2, bp, g, g2 }; }
+    if (!ENG) return; const t = AC.currentTime, k = on ? 1 : 0, f = 34 + v * 5.5;
+    ENG.o.frequency.setTargetAtTime(f * 2, t, .12); ENG.o2.frequency.setTargetAtTime(f, t, .12); ENG.bp.frequency.setTargetAtTime(300 + v * 60, t, .15);
+    ENG.g.gain.setTargetAtTime(k * (.035 + v * .004), t, .15); ENG.g2.gain.setTargetAtTime(k * .05, t, .2);
+  }
+  const engineOff = () => { R.eng = false; engineSet(false, 0); };
   function drawRide(c) {
+    if (MOTO) return drawMoto(c);
     const fr = bikeTint('bikeFrame'), wh = bikeTint('bikeWheels'); if (!fr || !wh || !bikesIn()) return;
     const x = P.x - cam, k = BK, ry = BIKE.hubs[0][0], rearX = P.x + (BIKE.hubs[0][0] - BIKE.ax) * k, frontX = P.x + (BIKE.hubs[1][0] - BIKE.ax) * k;
     const down = R.clip && R.clip.k === 'spill';
@@ -1224,8 +1277,9 @@ const L3 = (() => {
     if (k === 'ask4') { const then = () => talk(L3_WORDS.door, () => asked('ask5', ['The dirt bike.', 'The bicycle.'])); i === 1 ? (G.state = 'wait', wait(110, () => talk(L3_WORDS.ask4[1], then))) : talk(L3_WORDS.ask4[i === 0 ? 0 : 2], then); return; }
     if (k === 'ask5') {      // the ride down is still to come (steps 2 and 3): under a veil he is back on the road east
       remember('bike', i === 0 ? 'dirt' : 'bicycle');      // (two ways only: a third answer cannot come)
-      if (i !== 0) { loadBikes(); talk(L3_WORDS.ask5[1], () => { ph = 'veil'; G.state = 'wait'; veil(() => { phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; enterRide(); }, 700, 600); }); return; }      // build 292: the bicycle, the ride down
-      talk(L3_WORDS.ask5[0], () => { ph = 'veil'; G.state = 'wait'; veil(() => { setPlace('road', BACK_X); phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; ash.k = .3; heavyK = 1; ph = 'back'; play(); }, 700, 600); });      // the dirt bike's clips are not made yet: a veil back to the road
+      MOTO = i === 0; loadBikes();      // the dirt bike: the motocross (build 515); the bicycle: the old grey ride until the mountain bike's clip is made
+      { talk(L3_WORDS.ask5[i], () => { ph = 'veil'; G.state = 'wait'; veil(() => { phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; enterRide(); }, 700, 600); }); return; }      // build 292: the bicycle, the ride down
+
     }
   }
   function finish(title) {
@@ -1235,7 +1289,7 @@ const L3 = (() => {
     document.getElementById('on2').style.display = 'none';
   }
   function update() {
-    travColour(true);
+    travColour(true); if (R.eng && !RIDING()) engineOff();
     if (timer && G.t >= timer.at) { const f = timer.f; timer = null; f(); }
     phl.a += (phl.to - phl.a) * .04; phl.st += .4; stg.a += (stg.to - stg.a) * .06; stTick();
     if (door.flick > 0) door.flick--;
@@ -1579,7 +1633,7 @@ const L3 = (() => {
   const LOOK3 = { road: { rim: [240, 206, 156, .55], side: 1, desat: .5, deep: false, tint: '#c9bdab' }, south: { rim: [214, 200, 186, .3], side: 1, desat: .6, deep: false, tint: '#bab3aa' } };
   // build 484 (owner: "Individual diff coloring doesn't make sense"): ONE colour for everyone, the dusk's own warm light on them all; a colour per figure is out: do not bring back
   const hue3 = () => {};      // build 493: one light for all of them, set with the look
-  function drawScene(z) { const t0 = FIG_TINT; FIG_LOOK = RIDING() ? null : LOOK3[place] || null; if (FIG_LOOK && FIG_LOOK.tint) FIG_TINT = hex(FIG_LOOK.tint); try { drawScene0(z); } finally { FIG_LOOK = null; FIG_TINT = t0; } }
+  function drawScene(z) { const t0 = FIG_TINT; FIG_LOOK = RIDING() ? (MOTO ? LOOK3.south : null) : LOOK3[place] || null; if (FIG_LOOK && FIG_LOOK.tint) FIG_TINT = hex(FIG_LOOK.tint); try { drawScene0(z); } finally { FIG_LOOK = null; FIG_TINT = t0; } }
   function drawScene0(z) {
     const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
     const b = bakePlace(place), ext = VH * (1 - z) / z; UPX = ext;
@@ -1629,7 +1683,7 @@ const L3 = (() => {
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { colourOff: () => travColour(false), car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
+  Object.assign(L, { colourOff: () => { travColour(false); if (R.eng) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();
