@@ -243,6 +243,14 @@ function fenceRun() {
 function climbTick() {
   if (P.climbWait && !P.turnV && P.face > 0) { P.climbWait = false; poseChange(10); P.x = climbX(0); P.climb = { i: 0 }; }      /* build 254: on the climb's own spot, wherever his stopping steps left him */
   const C = P.climb; if (!C || !CLB.ready) return;
+  // Dec 17 2026 (the reviewer: the level's last minute ran with nothing for the child to do; owner chose "Hold to climb"): after his
+  // first few steps (which break into the sentry's line by themselves) he goes up only while the child holds, as he walks; on the crest he
+  // stands and prays by himself (pictures 100 to 158); then he goes down only while held. Let go and he waits where he is; after a
+  // moment of quiet a side message says what to do. The sentry's lines are keyed to the climb's pictures, so they keep their order.
+  const hand = held() || keys.r, gated = (C.i >= 8 && C.i < 100) || C.i >= 158;
+  if (gated && !hand) { C.idle = (C.idle || 0) + 1; if (C.idle > 70 && G.cap <= 0 && !G.capQ.length && G.hint !== 'climb') { G.hint = 'climb'; words('', C.i < 100 ? 'Hold to climb.' : 'Hold to climb down.', 'cap hint'); document.body.classList.add('capped'); } }
+  else { C.idle = 0; if (G.hint === 'climb') clearHint('climb'); }
+  const stall = gated && !hand;
   G.capGo = true;      /* build 328 (owner: "the guard doesn't tell him to stop until after he's disappeared. We need to tell him to stop when he's just starting to climb"): the sentry's words are said as he climbs, not held until the level's end */
   const N = CLB.length, D = CLB_META.down;
   if (C.i >= FALL[0] && C.i < FALL[1]) {      // build 148: the drop, under gravity
@@ -250,7 +258,7 @@ function climbTick() {
     let k = 0; while (k < CLB_FEET.length - 2 && CLB_FEET[k + 1] > h) k++;
     C.i = FALL[0] + k; C.dy = h - CLB_FEET[k];
     if (C.ft >= FALL[2]) { C.i = FALL[1]; C.dy = 0; }
-  } else { C.dy = 0; if (C.pr && !C.prDone && !saying()) C.prDone = G.t; const held = C.i >= 140 && C.i < 156 && !(C.prDone && G.t - C.prDone > 30); C.i = Math.min(N - 1, C.i + (held ? .035 : C.i >= 100 && C.i < 158 ? .14 : .2)); }      /* build 423 (owner chose the slower take 3 of the two warnings recorded together): near the end of the look up he all but stops until the prayer has been said and half a second more, so he never starts down while praying */      /* build 421 (owner: "Christian can kind of be standing looking up, like contemplating his prayer"): his look up on the crest (pictures 100 to 158) at .7 of the videos' pace, so two beats of quiet and the prayer both fit before he starts down */      // at the videos' own pace (12 pictures a second)
+  } else { C.dy = 0; if (C.pr && !C.prDone && !saying()) C.prDone = G.t; const held = C.i >= 140 && C.i < 156 && !(C.prDone && G.t - C.prDone > 30); C.i = Math.min(N - 1, C.i + (stall ? 0 : held ? .035 : C.i >= 100 && C.i < 158 ? .14 : .2)); }      /* build 423 (owner chose the slower take 3 of the two warnings recorded together): near the end of the look up he all but stops until the prayer has been said and half a second more, so he never starts down while praying */      /* build 421 (owner: "Christian can kind of be standing looking up, like contemplating his prayer"): his look up on the crest (pictures 100 to 158) at .7 of the videos' pace, so two beats of quiet and the prayer both fit before he starts down */      // at the videos' own pace (12 pictures a second)
   /* the order (owner, Dec 8 2026: "the last lines aren't timed right. he starts to go over wall. then guard tells him to stop, then guard raising rifle ... then pilgrim ignores and goes over, then 'he's a dead man'"): he is a second into the climb when the sentry says "Get down."; only then the rifle comes up (it takes about four seconds to level); "...Get down." with the rifle on him as he gains the top; he stands, looks up, climbs down the far side; and once he is GONE, a beat, "He's a dead man.", and the rifle comes down */
   if (!C.dn1 && C.i > 2) { C.dn1 = true; caption(SN_DOWN); }      /* build 402 (owner: "move the first stop to right as he starts to climb"): "Stop." as his first step goes up (was a second in); the carbine starts up just after it (picture 16, was 30); "Stop, or I'll shoot." (1.8 s) from picture 70, about 5.8 s in, so it is said before he gains the top at about picture 100 and before his prayer (102) */
   if (!C.aim && C.i > 16 && C.dn1 && !G.capQ.includes(SN_DOWN[0])) {      /* build 419: the carbine comes up only once "Hey. What are you doing?" has begun */ C.aim = true; G.sentryAim = { t: 0, face: -1 }; }
@@ -1592,6 +1600,12 @@ function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
   const DY = UP.dy;      // the deck's underside on the screen
+  if (part === 'pool') {      // Dec 17 2026 (the reviewer: Phillip's legs faded away into the lamp's pool while the traveler's boots stood solid): the flat pool of lamplight on the road is laid BEFORE the figures, so it lights the ground they stand on and never washes through their feet
+    const lx = UP.lamp - cam, fl = .9 + .1 * Math.sin(G.t * .07) * Math.sin(G.t * .013), on = Math.sin(G.t * .21) > -.985 ? 1 : .35; if (lx < -200 || lx > VW + 200) return;
+    c.globalCompositeOperation = 'screen';
+    c.save(); c.translate(lx, GY + 6); c.scale(190, 16); const pool = c.createRadialGradient(0, 0, 0, 0, 0, 1); pool.addColorStop(0, `rgba(255,190,110,${.34 * fl * on})`); pool.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = pool; c.fillRect(-1, -1, 2, 2); c.restore();
+    c.globalCompositeOperation = 'source-over'; return;
+  }
   // build 151 (owner: "make underpass supports more realistic esp how they interact with ground"): the far rows stand behind the
   // highway's embankment (SCN[2]) and are drawn before it ('far', from the layers' loop), so the bank hides their feet and the piers
   // rise out of it, each foot following the bank's ridge just inside it.
@@ -1655,10 +1669,10 @@ function underpass(cam, part) {
     c.fillStyle = `rgba(255,244,214,${(.5 + .5 * fl * on).toFixed(3)})`; c.beginPath(); c.ellipse(fx + 1.5, fy + 6.6, 3.6, 1.6, 0, 0, 7); c.fill();      // its hot core
     c.strokeStyle = col(1.1); c.lineWidth = .7; c.globalAlpha = .7; c.beginPath(); for (const k of [-3.5, 6.5]) { c.moveTo(fx + k, fy + 5.5); c.quadraticCurveTo(fx + k + .3, fy + 10.5, fx + 1.5 + (k - 1.5) * .35, fy + 10.8); } c.stroke(); c.globalAlpha = 1;      // the wire guard over the bowl
     c.globalCompositeOperation = 'screen';
-    { c.save(); c.beginPath(); c.rect(lx - 120, DY - 40, 240, 40); c.clip(); const w = c.createRadialGradient(fx, DY, 0, fx, DY, 110); w.addColorStop(0, `rgba(255,190,110,${.3 * a})`); w.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = w; c.fillRect(lx - 120, DY - 40, 240, 40); c.restore(); }      // the deck's underside warmed round it
+    { c.save(); c.beginPath(); c.rect(lx - 140, DY - 40, 280, 40); c.clip(); c.translate(fx, DY); c.scale(1, .3); const w = c.createRadialGradient(0, 0, 0, 0, 0, 115); w.addColorStop(0, `rgba(255,190,110,${.3 * a})`); w.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = w; c.fillRect(-140, -134, 280, 134); c.restore(); }      // the deck's underside warmed round it; Dec 17 2026 (the reviewer: it showed as a box with hard sides and top): a flat oval that is gone before any edge
     const h1 = c.createRadialGradient(fx + 1.5, fy + 7, 0, fx + 1.5, fy + 7, 60); h1.addColorStop(0, `rgba(255,196,120,${a})`); h1.addColorStop(1, 'rgba(255,196,120,0)'); c.fillStyle = h1; c.fillRect(fx - 60, fy - 53, 120, 120);
     // (no beam in the air: light lies flat on the ground)
-    c.save(); c.translate(lx, GY + 6); c.scale(190, 16); const pool = c.createRadialGradient(0, 0, 0, 0, 0, 1); pool.addColorStop(0, `rgba(255,190,110,${.34 * fl * on})`); pool.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = pool; c.fillRect(-1, -1, 2, 2); c.restore();
+    // (the pool on the road is drawn before the figures, part 'pool')
     c.globalCompositeOperation = 'source-over';
   }
 }

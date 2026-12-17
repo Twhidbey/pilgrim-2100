@@ -277,7 +277,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 476 · Dec 17 2026</div>
+  <div id="build">build 477 · Dec 17 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -989,6 +989,17 @@ function pair(cool, warmer, off, q, A, y0 = 0, y1 = VH) {
   if (A > .999) { strip(cool, off, q, 0, cv.width, 1, y0, y1); for (const s of SEG) if (s[2] > .004) strip(warmer, off, q, s[0], s[1], s[2], y0, y1); ctx.globalAlpha = 1; return; }
   for (const s of SEG) { const w = s[2]; strip(warmer, off, q, s[0], s[1], A * w / (1 - A * (1 - w)), y0, y1); strip(cool, off, q, s[0], s[1], A * (1 - w), y0, y1); }
   ctx.globalAlpha = 1;
+}
+// Dec 17 2026 (the reviewer, owner: yes): the sky's gold laid in ONE smooth blend, not in the weather's 28 px strips (they showed as
+// faint vertical steps where blue turns to gold, from the port on): the gold sky is copied once into a small picture of its own size,
+// cut by a soft left-to-right ramp that follows warm() exactly, and laid over the rain sky in one call; made again only when the
+// weather has moved (clearAt changes slowly as he walks), so most frames just draw it
+let SGC = null, SGK = -1, SGS = null;
+function smoothGold(GD) {
+  const k = Math.round(clearAt * 2000); if (!SGC || SGS !== skyGold) { SGC = mk(skyGold.width, skyGold.height); SGK = -1; SGS = skyGold; }
+  if (k !== SGK) { SGK = k; const c = SGC.getContext('2d'), W = SGC.width; c.globalCompositeOperation = 'copy'; c.drawImage(skyGold, 0, 0); c.globalCompositeOperation = 'destination-in';
+    const g = c.createLinearGradient(0, 0, W, 0); for (let i = 0; i <= 64; i++) g.addColorStop(i / 64, `rgba(0,0,0,${warm(i / 64).toFixed(4)})`); c.fillStyle = g; c.fillRect(0, 0, W, SGC.height); c.globalCompositeOperation = 'source-over'; }
+  ctx.globalAlpha = 1; ctx.drawImage(SGC, 0, 0, SGC.width, GD / DPR / 2, 0, 0, cv.width, GD);
 }
 // vignette and paper grain, baked into one picture that darkens the finished frame a little
 let finishC;
@@ -2693,7 +2704,7 @@ function drawWorld() {
   // sky
   const GD = Math.round((GY + 2) * DPR);
   if (!SKIP.sky) { ctx.drawImage(skyRain, 0, 0, 480, GD / DPR / 2, 0, 0, cv.width, GD);
-  fade(skyGold, 0, .5, w => w, 0, GY + 2); }
+  smoothGold(GD); }
   // zoomed out (see draw()): the sky above the old top edge is the sky's own top row, softened and stretched up (the
   // sky there is one smooth gradient, so it matches); the washes and the vignette below reach up over it too (TOPY)
   const TOPY = -OYD / DPR;
@@ -2831,6 +2842,7 @@ function drawWorld() {
   ctx.restore();
   drawTank(cam, 'road');      // build 111: the tank way: the tank on the road, in front of the barricade, coming out of and going back in through the gate
   edgeGlow();      // build 141: the far light past the right edge, laid over the scenery and BEHIND the people (drawn after them it washed the sentry pale at the edge); strong enough to come through the vignette
+  underpass(cam, 'pool');      // Dec 17 2026: the lamp's pool on the road, over the road and under the people
   // the people
   TALKM = talkMove(E);
   if (Math.abs(G.evan.x - cam - VW / 2) < VW) { const t = G.evan.pt ? (G.evan.pt < 239 ? G.evan.pt : 212 + 27 * (.5 + .5 * Math.sin(G.t / 50))) : G.evan.idle || 0; const pa = 1 - (G.phFade || 0);
@@ -2858,7 +2870,7 @@ function drawWorld() {
   TALKM = talkMove(C);
   if (!fenceBehind() && !(P.mount && drawMount(cam))) drawClimber(cam, shove);
  RIM = null; TALKM = null;
-  drumPair(cam);      // build 119: the old drums by the road, in front of him
+  if (G.tank && G.tank.pOn) drumPair(cam);      // build 119: the old drums by the road, in front of him; Dec 17 2026 (the reviewer, owner: yes): drawn only for the shelved tank way, so no black drums stand before the tank
   // birds in the air
   ctx.lineCap = 'round'; ctx.strokeStyle = css(mix(gcol[0], gcol[1], warm(.5)), .9);
   for (const f of G.flyers) {
@@ -2897,7 +2909,7 @@ function drawWorld() {
     const y = s.y + Math.sin(G.t / 26 + s.ph) * 4, tw = .82 + .18 * Math.sin(G.t / 11 + s.ph * 3);
     glow(x, y, 54, .5 * tw * s.a); glow(x, y, 17, s.a);
   }
-  if (G.state !== 'title' && !(G.train && G.train.pOn) && !(G.tank && G.tank.pOn)) glow(P.x - cam, GY - 84, 210 + G.got * 2.2, (.1 + Math.min(.2, G.got * .0045)) * dim * (1 - intoGate(P.x)));   // the warmth he carries
+  if (G.state !== 'title' && !(G.train && G.train.pOn) && !(G.tank && G.tank.pOn)) glow(P.x - cam, GY - 84, 210 + G.got * 2.2, (.1 + Math.min(.2, G.got * .0045)) * dim * (1 - intoGate(P.x)) * (1 - .55 * smooth(UP.a - 40, UP.a + 160, P.x) * (1 - smooth(UP.b - 160, UP.b + 40, P.x))) * (G.carryK = (G.carryK ?? 1) + ((P.climb || P.overFence ? 0 : 1) - (G.carryK ?? 1)) * .03));   // the warmth he carries; Dec 17 2026: under the underpass's deck it is not half as strong (the reviewer: it read as him glowing in the dark, art rule 6); and (the reviewer: a pale oval was left on the heap where he started up): it fades out as he climbs and is gone once he is over
   for (const m of G.motes) { const x = m.x - cam, tw = (.75 + .25 * Math.sin(G.t / 9 + m.tw)) * (m.a ?? 1); glow(x, m.y, 26, .5 * tw * dim); glow(x, m.y, 8.5, tw * dim); }
   for (const g of G.glints) { const x = g.x - cam * g.par, a = Math.sin(Math.PI * g.t / 56); glow(x, g.y, 34, .6 * a); glow(x, g.y, 12, .8 * a); }      // build 102: a soft round glint only (its four-pointed star of lines read as a cross)
   for (const t of G.taps) { ctx.globalAlpha = .5 * (1 - t.t / 26); ctx.strokeStyle = '#fff3d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.x, t.y, 6 + t.t * 1.3, 0, 6.2832); ctx.stroke(); }
@@ -3134,6 +3146,7 @@ stage.addEventListener('pointerdown', e => {
   }
   // (build 237) Level 3's wide picture of the mountain answers touches while the story runs by itself
   if (HL.on && G.state === 'auto') { HL.touch(sx, sy); return; }
+  if (G.state === 'wait' && P.climb) { downs.set(e.pointerId, G.t); return; }      // Dec 17 2026: hold to climb the heap
   if (G.state !== 'play') return;
   downs.set(e.pointerId, G.t); const NL = newLevelOn(); if (NL) NL.touch(sx, sy); else if (HL.on) HL.touch(sx, sy); else if (SL.on) SL.touch(sx, sy); else if (CR.on) CR.touch(sx, sy); else touchAt(sx, sy);
 });
@@ -3149,7 +3162,7 @@ document.addEventListener('pointerdown', e => {
     else if (!G.act) next();
     return;
   }
-  if (G.state === 'play') downs.set(e.pointerId, G.t);
+  if (G.state === 'play' || (G.state === 'wait' && P.climb)) downs.set(e.pointerId, G.t);      // Dec 17 2026: and hold to climb the heap
 });
 // DROP FLAT IN THE DRONE FIELDS (build 341, owner: "the ducking not being initiated by me feels strange and needs overhaul"; "tap the ground
 // to drop"): a touch on the GROUND (below his waist, or below the picture) drops him. While a drone has him (or the first one waits) it drops
@@ -3246,8 +3259,16 @@ function start() {
   for (const v of [DREAMVID, EYEVID]) if (v && !v.getAttribute('src') && v.dataset.src) try { v.src = v.dataset.src; v.load(); } catch (e) {}      /* build 248 (owner: "when I run back level one it plays old video"): "Walk again" after the opening had let go of its videos (freeOpening) drew the old code-drawn dream; now they are fetched again */
   primeVids();      // build 37: this touch lets the phone play the two videos
   if (quick) { const run = ++runN; G.state = 'wait'; setTimeout(() => { if (run === runN && G.state === 'wait') talk(INTRO, () => { G.state = 'play'; G.idle = 0; }); }, 250); return; }      // build 110: a jump from a menu: no dream, no waking
-  const run = ++runN; G.state = 'wait'; wakeEyes(() => { if (run === runN && G.state === 'wait') talk(INTRO, () => { G.state = 'play'; G.idle = 0; }); });   // his eyes open (build 13), then the story (build 37: no party choice here now)
+  const run = ++runN; G.state = 'wait'; wakeEyes(() => { OPEN_SEEN = true; if (run === runN && G.state === 'wait') talk(INTRO, () => { G.state = 'play'; G.idle = 0; }); });   // his eyes open (build 13), then the story (build 37: no party choice here now)
+  // Dec 17 2026 (the reviewer: the opening is about 35 s before the child can act; owner chose "Touch to skip"): once the opening has been
+  // seen through, a touch while it plays again ("Walk again") goes straight to the street, as a jump from the menu does; the first time
+  // always plays in full
+  if (OPEN_SEEN) { const skip = e => { if (run !== runN || !G.dreaming) { document.removeEventListener('pointerdown', skip, true); return; } e.preventDefault(); e.stopPropagation(); document.removeEventListener('pointerdown', skip, true);
+      const r2 = ++runN; G.dreaming = false; G.bookHold = false; G.opening = null; document.body.classList.remove('dreaming'); const ec = document.getElementById('eyes'); if (ec) { ec.style.display = 'none'; freeOpening(ec); } hush(); { const v = musV.book; if (AC && v && v.g) v.g.gain.setTargetAtTime(0, AC.currentTime, .3); }
+      setTimeout(() => { if (r2 === runN && G.state === 'wait') talk(INTRO, () => { G.state = 'play'; G.idle = 0; }); }, 250); };
+    setTimeout(() => { if (run === runN) document.addEventListener('pointerdown', skip, true); }, 400); }
 }
+let OPEN_SEEN = false;
 // THE DREAM AND THE WAKING. Level 1 opens on black. First the dream (build 14; owner, with two photographs of Seattle's
 // skyline across the water: "city pics for nuclear at start"): the city at dusk across the bay, the needle on the left and
 // the towers gathered to the right, still; then a silent flash behind the towers, every tower black against it; then the
@@ -4042,7 +4063,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=60"></script>
+<script src="level1.js?v=61"></script>
 <script src="slough.js?v=139"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
