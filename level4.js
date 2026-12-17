@@ -442,9 +442,7 @@ const L4 = (() => {
       const L = Math.hypot(tx - sx, ty - syy), ang = Math.atan2(ty - syy, tx - sx), L2 = L * 1.25, hw = rx * 1.05 / .8 * 1.25 / 1.3;
       c.save(); c.globalCompositeOperation = 'lighter'; c.translate(sx, syy); c.rotate(ang); c.globalAlpha = a * (.45 + .55 * pl.a);
       if (!CONE) CONE = coneTex(); c.drawImage(CONE, 0, -hw * 1.3, L2, hw * 2.6); c.restore();
-      // the pool, tilted to the hill
-      if (B.d < .95) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(tx, ty + 3); c.rotate(hill); c.scale(rx * 1.15, ry * 1.15); const p = c.createRadialGradient(0, 0, 0, 0, 0, 1); p.addColorStop(0, `rgba(228,234,252,${(.42 * a * pl.a).toFixed(3)})`); p.addColorStop(.55, `rgba(205,216,242,${(.17 * a * pl.a).toFixed(3)})`); p.addColorStop(1, 'rgba(200,214,240,0)'); c.fillStyle = p; c.fillRect(-1, -1, 2, 2); c.restore();
-        c.save(); c.globalCompositeOperation = 'lighter'; const h = c.createRadialGradient(tx, ty - rx * .4, 0, tx, ty - rx * .4, rx * 1.6); h.addColorStop(0, `rgba(200,212,240,${(.08 * a * pl.a).toFixed(3)})`); h.addColorStop(1, 'rgba(200,212,240,0)'); c.fillStyle = h; c.fillRect(tx - rx * 1.6, ty - rx * 2, rx * 3.2, rx * 3.2); c.restore(); }      // lit rain round its foot
+      // no pool at its end (owner: "The searchlight doesn't need a elliptical end"): the cone simply fades out where it lands
     }
     // the lamp, and the GLARE as it points at us: a bloom that swells over the whole picture and a wash of light (he is drawn black after this)
     c.save(); c.globalCompositeOperation = 'lighter';
