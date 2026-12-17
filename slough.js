@@ -384,7 +384,7 @@ const SL = (() => {
   // build 512 (owner: "When the bomb hits it should wrinkle and trim the bush quite a bit"): the tree the first strike lands by, as it is after
   // the blast: every twig thinner than BURN_T of its trunk stripped away (each path cut where it thins past that, so nothing is left hanging),
   // and its limbs kinked, more the further from the foot (a smooth field of position, so joins stay joined); the flames sit on what is left
-  const BURN_T = .1, BURN_A = 6, BURN_LEAN = -.23, BURN_SQ = .5, BURN_DROP = .4;      // build 514 (owner: "The branches should be shorter and it should be tilted"): cut at .13 (was .085), and the whole tree leans about 13 degrees left, away from the side the drones come from, pivoting on its foot
+  const BURN_T = .055, BURN_A = 6, BURN_LEAN = -.23, BURN_SQ = .5, BURN_DROP = .4;      // build 514 (owner: "The branches should be shorter and it should be tilted"): cut at .13 (was .085), and the whole tree leans about 13 degrees left, away from the side the drones come from, pivoting on its foot
   function burntOak(seed) { const tr = oak(seed, false, 4); let wm = 0, H = 0; for (const p of tr) for (const [x, y, w] of p) { wm = Math.max(wm, w); H = Math.min(H, y); } H = -H || 1;
     const T = wm * BURN_T, out = [], drop = tr.map((p, i) => i > 0 && ((Math.sin((i + 1) * 91.7 + seed * 13.1) * 43758.5) % 1 + 1) % 1 < BURN_DROP);
     for (let i = tr.length - 1; i > 0; i--) if (!drop[i]) { const [sx, sy] = tr[i][0]; tr.forEach((p, j) => { if (drop[j] && j !== i && p.some(([x, y]) => Math.abs(x - sx) < 2.5 && Math.abs(y - sy) < 2.5)) drop[j] = false; }); }      /* a limb that still carries a kept twig stays, so nothing floats */
@@ -1307,7 +1307,7 @@ const SL = (() => {
   let BUSHPTS = null, FLAME = null, BUSHSND = null;
   function bushPts(c) { if (BUSHPTS && BUSHPTS.seed === c.seed) return BUSHPTS; const tr = burntOak(c.seed);      /* build 511: on the stripped tree */ let H = 0; for (const p of tr) for (const q of p) H = Math.min(H, q[1]);
     const pts = []; let i = 0; for (const p of tr) for (const [x, y, w] of p) { if (y < H * .18 && w > .55 && (i++ % 3 === 0)) pts.push([x * c.s, y * c.s, Math.max(1, w * c.s)]); }
-    const keep = pts.filter((q, j) => j % Math.max(1, Math.round(pts.length / 110)) === 0);      /* build 498 (owner: "a little more flame, but smaller, spread out, and maybe a little more variety"): about 110 tongues, from lower down the crown and out along thinner branches (were about 44) */ return BUSHPTS = { seed: c.seed, pts: keep, H: -H * c.s }; }      /* about 44 tongues along its branches */
+    const keep = pts.filter((q, j) => j % Math.max(1, Math.round(pts.length / 55)) === 0);      /* build 520 (owner: "Less and smaller fire - more twigs"): about 55 tongues, was 110 */      /* build 498 (owner: "a little more flame, but smaller, spread out, and maybe a little more variety"): about 110 tongues, from lower down the crown and out along thinner branches (were about 44) */ return BUSHPTS = { seed: c.seed, pts: keep, H: -H * c.s }; }      /* about 44 tongues along its branches */
   let FLAMEB = null;
   // a flame's tongue: round at its foot, pointed at its tip with a little S, filled hot at the foot and fading out up the tip; drawn small and
   // stretched up so its edge is soft (build 444)
@@ -1347,7 +1347,7 @@ const SL = (() => {
     ctx.save();
     const F = flameSprite(), FB = flameBody(), side = B.side == null ? (B.side = Math.sign((FLD.atk && FLD.atk.x || c.x) - c.x) || 1) : B.side;
     P.pts.forEach(([x, y, w], i) => { const reach = clamp((sp - 20 - 80 * (.5 - side * x / (P.H * .9 + 1))) / 50); if (reach <= 0) return;      /* catches from the strike's side */
-      const r1 = ((Math.sin(i * 91.7) * 4375.85) % 1 + 1) % 1, r2 = ((Math.sin(i * 37.3) * 2917.13) % 1 + 1) % 1, f = nz(T + i * .37, i * 1.3), rs = .35 + .8 * r1 * r1, h = (22 + 31 * f) * rs * (.75 + .25 * Math.min(1, w / 3)) * reach * z,      /* build 498: smaller, and of many sizes, mostly small licks with a few taller tongues */ wd = h * .4, sx = X(c.x + x), sy = Y(g + y) + 3 * z, lean = (nz(T * 1.6 + i, i * .7) - .5) * h * .5 - h * .08;      /* its tip flickers to and fro, leaning a little with the wind */
+      const r1 = ((Math.sin(i * 91.7) * 4375.85) % 1 + 1) % 1, r2 = ((Math.sin(i * 37.3) * 2917.13) % 1 + 1) % 1, f = nz(T + i * .37, i * 1.3), rs = .35 + .8 * r1 * r1, h = .62 * (22 + 31 * f) * rs * (.75 + .25 * Math.min(1, w / 3)) * reach * z,      /* build 498: smaller, and of many sizes, mostly small licks with a few taller tongues */ wd = h * .4, sx = X(c.x + x), sy = Y(g + y) + 3 * z, lean = (nz(T * 1.6 + i, i * .7) - .5) * h * .5 - h * .08;      /* its tip flickers to and fro, leaning a little with the wind */
       const FA = flameFrames(), fi = Math.floor(G.t * (.15 + .1 * r2) + i * 7.3) % FL_N, H2 = h * .9, W2 = H2 * FL_W / FL_H * (.8 + .7 * r2), mir = r1 > .5 ? -1 : 1;      /* build 498: flickers at about half the old pace; each its own width, some mirrored */      /* build 476: its own place and pace in the loop */
       ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0, -lean * .5 / Math.max(1, h), 1, 0, 0); ctx.scale(mir, 1);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = (.5 + .25 * f) * (.7 + .3 * Math.min(1, rs)) * reach; ctx.drawImage(FA.body[fi], -W2 / 2, -H2 * .94, W2, H2);
