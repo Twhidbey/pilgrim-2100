@@ -1228,7 +1228,7 @@ const SL = (() => {
     tw: 854, th: 478, cols: 4, per: 32, sheets: ['l2-boom-0', 'l2-boom-1'], ox: 476, oy: 476, k: .86, im: [], glow: null };      /* build 442 (owner: "make it slightly smaller"): .86, was 1.05 */      // k: world units a sheet pixel (about .75 a filmed pixel: the cloud about 400 units tall, a little under twice his height)
   function burstLoad() { if (BOOM.asked) return; BOOM.asked = true; BOOM.sheets.forEach((nm, q) => { const im = new Image(); im.onload = () => { BOOM.im[q] = im; }; im.src = 'assets/' + nm + '.webp?v=' + PACK_V; });
     const g = new Image(); g.onload = () => { BOOM.glow = g; }; g.src = 'assets/l2-boom-glow.webp?v=' + PACK_V; }
-  function blast(x, miss, q) { burstLoad(); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
+  function blast(x, miss, q) { burstLoad(); (FLD.scars = FLD.scars || []).push(x); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
   // build 442 (owner: "explosion sound should be louder"): its own sound, made in code, louder than the far rifle crack it borrowed: a hard crack,
   // the blast's body, a deep thump with its octave above (a phone's speaker gives little under about 400 Hz), and a long rumble rolling off
   // THE BUSH ON FIRE (build 444, owner: "After the explosion, the bush should be on fire - think Moses and the burning bush"): the first strike
@@ -1273,11 +1273,41 @@ const SL = (() => {
       if (!BUSHSND) { if (v <= 0) return; const r = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; r.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .7; g.gain.value = 0;
         r.connect(f); f.connect(g); g.connect(SFXG); r.start(); BUSHSND = { g, r }; }
       const t = AC.currentTime, G2 = BUSHSND.g.gain; G2.cancelScheduledValues(t); G2.setValueAtTime(G2.value, t); G2.linearRampToValueAtTime(muted ? 0 : .09 * v * (.7 + .3 * Math.random()), t + .05); G2.linearRampToValueAtTime(0, t + .45); } catch (e) {} }      /* each frame holds it up; when frames stop calling (another place, another level) it dies away by itself */
-  function blastSound() { if (typeof AC === 'undefined' || !AC || muted || !NOISE) return; try { const t = AC.currentTime;
-      const nz = (at, dur, f0, f1, v, type) => { const r = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; fl.type = type; fl.frequency.setValueAtTime(f0, at); fl.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .006); g.gain.exponentialRampToValueAtTime(.0008, at + dur); r.connect(fl); fl.connect(g); g.connect(SFXG); r.start(at, Math.random()); r.stop(at + dur + .05); };
-      const os = (at, dur, f0, f1, v) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .01); g.gain.exponentialRampToValueAtTime(.0008, at + dur); o.connect(g); g.connect(SFXG); o.start(at); o.stop(at + dur + .05); };
-      nz(t, .14, 4200, 1300, 1.1, 'bandpass'); nz(t + .01, 1.1, 2400, 260, 1.3, 'lowpass'); os(t, .7, 110, 38, 1.0); os(t, .55, 440, 150, .45);
-      nz(t + .12, 2.6, 900, 110, .55, 'lowpass'); nz(t + .55, 1.6, 600, 140, .22, 'lowpass'); } catch (e) {} }
+  // build 466 (owner: "need generated sound effect"; a sound designer's study): a REAL recorded blast, layered from CC0 recordings (a crack, the body
+  // of a chunky explosion), earth falling back and the valley answering made in code, EQ'd to carry on a phone (assets/sfx/field-blast.mp3,
+  // sources/drone-burst/sound/); until it has loaded, a rebuilt synth (a crack, a soft-clipped thump, the whump of earth, the roar, grit, echoes)
+  function blastSound() { if (typeof sfxPlay === 'function' && sfxPlay('field-blast', 1, 1)) return; blastSynth(); }
+  function blastSynth(k = 1) { if (typeof AC === 'undefined' || !AC || muted || !NOISE) return; try {
+      const t = AC.currentTime + .01, R = Math.random;
+      // one bus for the blast: a compressor makes it loud without clipping; a lowpassed delay line is the valley answering
+      const bus = AC.createGain(), comp = AC.createDynamicsCompressor(), out = AC.createGain();
+      comp.threshold.value = -18; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = .002; comp.release.value = .25;
+      const lim = AC.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .1;
+      bus.connect(comp); comp.connect(out); out.gain.value = 2.2 * k; out.connect(lim); lim.connect(SFXG);
+      const send = AC.createGain(), eLp = AC.createBiquadFilter(), eHp = AC.createBiquadFilter(); send.gain.value = .32;
+      eLp.type = 'lowpass'; eLp.frequency.value = 1300; eHp.type = 'highpass'; eHp.frequency.value = 160; bus.connect(send); send.connect(eHp); eHp.connect(eLp);
+      for (const [d, g] of [[.37, .9], [.69, .5], [1.08, .28]]) { const dl = AC.createDelay(2), dg = AC.createGain(); dl.delayTime.value = d * (.92 + .16 * R()); dg.gain.value = g; eLp.connect(dl); dl.connect(dg); dg.connect(comp); }
+      const env = (g, at, v, a, dur) => { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + a); g.gain.exponentialRampToValueAtTime(.0005, at + dur); };
+      const nz = (at, dur, type, f0, f1, q, v, a = .003, dest = bus) => { const r = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); r.buffer = NOISE; f.type = type; f.Q.value = q;
+        f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + dur); env(g, at, v, a, dur); r.connect(f); f.connect(g); g.connect(dest); r.start(at, R() * 1.5); r.stop(at + dur + .05); };
+      // 1. the crack: a hard 30 ms snap high up, the first thing a phone can carry
+      nz(t, .045, 'bandpass', 5200, 2200, .8, 1.4, .001); nz(t, .09, 'highpass', 1800, 900, .7, .7, .001);
+      // 2. the body: a thump falling 210 to 62 Hz, driven through a soft clip so its overtones (420, 630, 840 Hz...) sound on a small speaker
+      const o = AC.createOscillator(), sh = AC.createWaveShaper(), og = AC.createGain(), curve = new Float32Array(1024);
+      for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 4) / Math.tanh(4); } sh.curve = curve;
+      o.type = 'sine'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(62, t + .4); env(og, t, .75, .004, .65);
+      o.connect(sh); sh.connect(og); og.connect(bus); o.start(t); o.stop(t + .8);
+      // 3. the whump of earth heaved up: noise round 250 to 400 Hz
+      nz(t + .005, .7, 'bandpass', 480, 220, 1.1, 1.8, .006);
+      // 4. the roar of the cloud: noise whose top closes from bright to dull over a second and a half
+      nz(t + .01, 1.6, 'lowpass', 3800, 260, .9, 1.0, .01); nz(t + .15, 2.2, 'lowpass', 900, 150, .7, .45, .25);
+      // 5. earth falling back: short clicks of grit and clods, thick at first, thinning out
+      const grit = AC.createBiquadFilter(); grit.type = 'highpass'; grit.frequency.value = 700; grit.connect(bus);
+      for (let i = 0; i < 46; i++) { const at = t + .4 + -Math.log(1 - R() * .97) * .55; if (at > t + 2.5) continue;
+        const v = .35 * (.3 + .7 * R()) * Math.exp(-(at - t - .4) / .9); nz(at, .012 + R() * .03, 'bandpass', 900 + R() * 2600, 700 + R() * 1500, 1.6, v, .001, grit); }
+      nz(t + .45, 1.8, 'bandpass', 1600, 900, .6, .06, .15, grit);
+      setTimeout(() => { try { lim.disconnect(); } catch (e) {} }, 4500);
+    } catch (e) {} }
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
   function drawFieldsFront(n, x0, x1) { if (!FLD) return;
     for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? Math.max(NMECH.c.width / NMECH.k * MECH_S * .6, fibReach(NMECH, 71) * MECH_S) + 300 : 700; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
@@ -1308,6 +1338,60 @@ const SL = (() => {
   // suspending in air but getting laid out by drone's spool"): the line pays out of the spool's rear cap, curves back and down to the
   // field just behind the road, and lies there along the way the drone came (build 287: the line it really laid, trailNew/trailTick/trailDraw in level1.js); it fades once the drone is far on
   const lineCol = () => css(tone(.4 + .2 * look.mist));
+  // THE STRIKE IN TWO PASSES (build 466, owner: "please get some art directors sub agents on problem of syntheses of explosion"; two art
+  // directors' reviews put together): PASS 0, its smoke and earth, is drawn INSIDE the field's layers, before the dark ground mist and the dusk,
+  // so the real mist drifts over its foot as it does over him and the dusk and the covers' shade fall on it; PASS 1, its fire and light, is
+  // laid on after, never dimmed. The smoke is drawn at half size and stretched (soft like the painted world), lit from the low light on the
+  // right and dark on its left, pulled toward the horizon's silver low down, its belly lit by the fire while it burns, its top thinning as it
+  // ages, its flat filmed floor dissolved; a soft dust skirt rolls out along the ground (no clipped oval: do not bring back); the wind takes it
+  // to the left, it lifts and spreads, hands over to three soft code puffs, and leaves a dark scar on the field. No camera shake.
+  function blastAt(b, X, Y, z) { const M = BOOM, T = M.t, N = T.length, t = b.t; let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;
+    const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, wind = -.22 * Math.max(0, t - 60), lift = .1 * Math.max(0, t - 150), grow = 1 + Math.max(0, t - 200) / 900;
+    const bx = X(b.x + wind), by = Y(bankY(b.x) + 4) - lift * z, w = M.tw * M.k * z * grow, h = M.th * M.k * z * grow;
+    return { M, T, N, t, f0, fr, bx, by, bx0: X(b.x), by0: Y(bankY(b.x) + 4), w, h, x0: bx - M.ox * M.k * z * grow, y0: by + 3 * z - M.oy * M.k * z * grow,
+      out: 1 - smooth(300, 480, t), fire: 1 - smooth(20, 150, t), age: smooth(40, 280, t), flick: .85 + .15 * Math.sin(t * .73) * Math.sin(t * .29 + 1) }; }
+  function drawBlasts(ctx, X, Y, z, pass) {
+    if (!FLD) return; const BI = BOOM.im[0] && BOOM.im[1] && BOOM.glow;      /* build 441: until its pictures are in nothing is drawn for it (build 406: never a stand-in) */
+    const soft = (cx, cy, rx, ry, col, al) => { if (al <= .005 || rx <= .5) return; const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, css(col, al)); g.addColorStop(.6, css(col, al * .45)); g.addColorStop(1, css(col, 0)); ctx.save(); ctx.translate(cx, cy); ctx.scale(rx, ry); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); };
+    if (pass === 0) for (const sx of FLD.scars || []) { const x = X(sx), y = Y(bankY(sx) + 4); if (x < -200 || x > VW + 200) continue; soft(x, y + 1 * z, 80 * z, 13 * z, tone(.05), .5); soft(x, y, 40 * z, 7 * z, tone(.03), .45); }      /* the scar left on the field, flat */
+    for (const b of FLD.blasts) { const t = b.t;
+      if (pass === 0) soft(X(b.x), Y(bankY(b.x) + 4) + 2 * z, (90 + 50 * smooth(0, 20, t)) * z, (16 + 6 * smooth(0, 20, t)) * z, tone(.04), .5 * (1 - smooth(200, 320, t)));      /* the fresh scorch, flattened */
+      if (pass === 1 && t < 14) { const fl = 1 - smooth(0, 14, t), r = VW * .8, gy = Y(bankY(b.x)) - 120 * z, g = ctx.createRadialGradient(X(b.x), gy, 0, X(b.x), gy, r); g.addColorStop(0, css([255, 236, 210], .3 * fl)); g.addColorStop(.35, css([240, 228, 210], .14 * fl)); g.addColorStop(1, css([240, 228, 210], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }      /* the flash from its point, on the sky's underside and the mist, not a flat sheet */
+      if (!BI) continue; const A = blastAt(b, X, Y, z), { M, N, f0, fr, bx, by, w, h, x0, y0, out, fire, age, flick } = A;
+      if (pass === 0) {
+        if (t < 480) { const D2 = 2, W = Math.ceil(w / D2), H = Math.ceil(h / D2); if (!BOOMC || BOOMC.width < W || BOOMC.height < H) BOOMC = mk(Math.max(W, BOOMC ? BOOMC.width : 0), Math.max(H, BOOMC ? BOOMC.height : 0));
+          const k = BOOMC.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, BOOMC.width, BOOMC.height);
+          const putk = (f, al) => { if (f < 0 || f >= N || al <= .01) return; const i = f % M.per; k.globalAlpha = al; k.drawImage(M.im[Math.floor(f / M.per)], (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, 0, 0, W, H); };
+          putk(f0, 1); putk(f0 + 1, fr);
+          const sx = clamp(bx / VW), dk = .6 * (FLD.dusk || 0) * (sx < .5 ? lerp(.42, .24, sx / .5) : sx < .85 ? lerp(.24, .08, (sx - .5) / .35) : .06), cv = covered(b.x) ? .11 : 0;      /* the real dusk now falls on it too: 60% of build 442's own darkening */
+          k.globalCompositeOperation = 'source-atop'; k.globalAlpha = 1;
+          { const g = k.createLinearGradient(0, 0, W, 0), dA = clamp(.24 + dk * 1.1 + cv + .14 * age);      /* lit from the low light on the right, dark on the left */
+            g.addColorStop(0, css(DARK, Math.min(.9, dA + .25))); g.addColorStop(.5, css(DARK, dA * .75)); g.addColorStop(.8, css([196, 190, 172], .05)); g.addColorStop(1, css([214, 207, 186], .24 * (1 - 3 * cv))); k.fillStyle = g; k.fillRect(0, 0, W, H); }
+          { const g = k.createLinearGradient(0, 0, 0, H), hz = [178, 175, 166];      /* air between: toward the horizon's silver, most low down */
+            g.addColorStop(0, css(hz, .07)); g.addColorStop(.65, css(hz, .12)); g.addColorStop(1, css(hz, .26)); k.fillStyle = g; k.fillRect(0, 0, W, H); }
+          if (fire > .01) { const cx = M.ox / M.tw * W, cy = H * .97, r = W * .42, g = k.createRadialGradient(cx, cy, 0, cx, cy, r);      /* the fire lighting the smoke's belly */
+            g.addColorStop(0, css([255, 176, 104], .55 * fire * flick)); g.addColorStop(.5, css([230, 150, 96], .18 * fire * flick)); g.addColorStop(1, css([220, 140, 90], 0)); k.fillStyle = g; k.fillRect(0, 0, W, H); }
+          k.globalCompositeOperation = 'destination-out';
+          if (age > .01) { const g = k.createLinearGradient(0, 0, 0, H * .6); g.addColorStop(0, css([0, 0, 0], .55 * age)); g.addColorStop(1, css([0, 0, 0], 0)); k.fillStyle = g; k.fillRect(0, 0, W, H * .6); }      /* its top thinning into the dusk */
+          { const g = k.createLinearGradient(0, H * .84, 0, H); g.addColorStop(0, css([0, 0, 0], 0)); g.addColorStop(1, css([0, 0, 0], .95)); k.fillStyle = g; k.fillRect(0, H * .84, W, H * .16 + 1); }      /* the clip's flat floor dissolved */
+          k.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = .92 * out; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); ctx.globalAlpha = 1; }
+        { const sp = smooth(5, 320, t), q = 1 - smooth(380, 600, t), ear = mix(tone(.12), [92, 78, 62], .3);      /* the dust skirt rolling out along the ground, more to the left with the wind */
+          soft(bx - 30 * sp * z, A.by0 - 8 * z, w * (.28 + .36 * sp), (26 + 14 * sp) * z, ear, .55 * q);
+          soft(bx - 60 * sp * z, A.by0 - (40 + 16 * sp) * z, w * (.42 + .5 * sp), (32 + 22 * sp) * z, mix(tone(.4), [196, 190, 172], .3), .24 * q * (1 - .5 * age)); }
+        if (t > 220) for (let i = 0; i < 3; i++) { const u = clamp((t - 220 - 40 * i) / 380); if (u <= 0) continue;      /* the code smoke carrying on: three soft puffs rising and leaning left, growing and thinning */
+          const px = bx + (-40 + 40 * i - 160 * u) * z, py = A.by0 - (220 + 60 * i + 260 * u) * z, r = (150 + 60 * i + 220 * u) * z, al = .3 * Math.sin(Math.PI * u) * (1 - .25 * i);
+          soft(px, py, r, r * .7, mix(DARK, tone(.35), .45), al); }
+      } else {
+        if (t >= 480) continue; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const put = (f, al) => { if (f < 0 || f >= N || al <= .01) return; ctx.globalAlpha = al; ctx.drawImage(M.glow, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th, M.tw, M.th, x0, y0, w, h); };
+        put(f0, (1 - fr) * out); put(f0 + 1, fr * out);      /* the fire and the flash: light, ADDED */
+        if (fire > .01) { const W = w / 2, H = h / 2, bw = Math.ceil(W / 6), bh = Math.ceil(H / 6); if (!BOOM.bl) BOOM.bl = mk(bw + 4, bh + 4); if (BOOM.bl.width < bw || BOOM.bl.height < bh) { BOOM.bl.width = bw + 4; BOOM.bl.height = bh + 4; } const bk = BOOM.bl.getContext('2d');      /* the fire's bloom, scattered by the smoke and air */
+          bk.globalCompositeOperation = 'source-over'; bk.globalAlpha = 1; bk.clearRect(0, 0, BOOM.bl.width, BOOM.bl.height); bk.drawImage(M.glow, (f0 % M.cols) * M.tw, Math.floor(f0 / M.cols) * M.th, M.tw, M.th, 0, 0, bw, bh);
+          ctx.globalAlpha = .5 * out * fire * smooth(6, 40, t); ctx.drawImage(BOOM.bl, 0, 0, bw, bh, x0 - w * .06, y0 - h * .04, w * 1.12, h * 1.08); }
+        const lg = Math.max(1 - smooth(2, 26, t), .32 * fire * flick); if (lg > .01) { const r = 560 * z, gy = A.by0 - 20 * z, g = ctx.createRadialGradient(A.bx0, 0, 0, A.bx0, 0, r); g.addColorStop(0, css([255, 214, 168], .3 * lg)); g.addColorStop(.4, css([250, 206, 164], .1 * lg)); g.addColorStop(1, css([250, 200, 160], 0));      /* its light on the field, the tree and him, held while the fire burns */
+          ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.translate(0, gy); ctx.scale(1, .5); ctx.fillRect(A.bx0 - r, -r, 2 * r, 2 * r); }
+        ctx.restore(); ctx.globalAlpha = 1; } } }
   function drawFieldDrones(ctx, X, Y, z) {
     if (!FLD) return; const L = [], gy = Y(0) - 8 * z;
     if (FLD.atk && !FLD.atk.done && !FLD.atk.boom) L.push([FLD.atk, false]);
@@ -1320,35 +1404,7 @@ const SL = (() => {
       if (caught) { const P = SNAG_PT(), px = X(P.x), py = Y(P.y);      // caught: from the spool up over the fork (the rest of its line hangs from there and lies back along its way)
         ctx.save(); ctx.strokeStyle = lineCol(); ctx.globalAlpha = .6; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.quadraticCurveTo((ex + px) / 2 + 6, Math.max(ey, py) + 10, px, py); ctx.stroke(); ctx.restore(); }
       else trailDraw(ctx, D.tr, X, Y, ex, ey, lineCol(), a, Math.max(.8, 1.1 * z)); }
-    // THE BLASTS (build 306, owner: "can we work on explosion?"): a flash at the point and a faint one over everything; a fountain of earth
-    // thrown up in a narrow cone, each clod flying under gravity and trailing a streak, falling back; a low dust ring running out along the
-    // ground; a column of smoke that rises, slows, spreads and drifts with the wind; a dark scorched patch left on the field. PG: no fire, no pieces.
-    for (const b of FLD.blasts) { const bx = X(b.x), by = Y(bankY(b.x) + 4), t = b.t,      /* build 462 (owner: "Explosion is too low - please raise slightly off ground"): on the field's own surface where he stands (bankY + 4), not the water line below it */ R = (i) => ((Math.sin(i * 12.9898 + b.x * .01) * 43758.5453) % 1 + 1) % 1, earth = mix(tone(.08), [70, 55, 40], .35);
-      const blob = (x, y, r, col, a) => { if (a <= .005 || r <= .5) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(col, a)); g.addColorStop(.55, css(col, a * .55)); g.addColorStop(1, css(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); };
-      blob(bx, by + 2 * z, (70 + 40 * smooth(0, 20, t)) * z, tone(.05), .55 * (1 - smooth(200, 300, t)));      // the scorched patch (flattened by its own small height)
-      if (t < 5) { ctx.fillStyle = css(LIGHT, .22 * (1 - t / 5)); ctx.fillRect(0, 0, VW, VH); }
-      const BI = BOOM.im[0] && BOOM.im[1] && BOOM.glow;      /* build 441: the one filmed strike plays its whole length; until its pictures are in nothing is drawn for it (build 406: never a stand-in) */
-      if (BI) { const M = BOOM, T = M.t, N = T.length; let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;      /* the filmed strike, each picture dissolving into the next */
-        const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, w = M.tw * M.k * z, h = M.th * M.k * z, x0 = bx - M.ox * M.k * z, y0 = by + 3 * z - M.oy * M.k * z;      /* its foot just into the field (build 462: was 16 below the water line, sunk too deep) */
-        const put = (f, al, g) => { if (f < 0 || f >= N || al <= .01) return; const im = g ? M.glow : M.im[Math.floor(f / M.per)], i = g ? f : f % M.per; ctx.globalAlpha = al; ctx.drawImage(im, (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, x0, y0, w, h); };
-        if (t < T[N - 1] + 30) { const out = 1 - smooth(T[N - 1], T[N - 1] + 30, t);
-          // build 442 (owner: "blend the explosion esp tie in the shadows"): the smoke and earth drawn apart first and darkened by the dusk
-          // where it stands (darker on the left, away from the light, and in a cover's shade), more so as the fire dies; laid in a little
-          // see-through; its foot sunk in the field's dark ground mist; and while it burns its light falls on the field round it
-          const W = Math.ceil(w), H = Math.ceil(h); if (!BOOMC || BOOMC.width < W || BOOMC.height < H) BOOMC = mk(Math.max(W, BOOMC ? BOOMC.width : 0), Math.max(H, BOOMC ? BOOMC.height : 0));
-          const k = BOOMC.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, W, H);
-          const putk = (f, al) => { if (f < 0 || f >= N || al <= .01) return; const i = f % M.per; k.globalAlpha = al; k.drawImage(M.im[Math.floor(f / M.per)], (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, 0, 0, W, H); };
-          putk(f0, 1); putk(f0 + 1, fr);
-          const sx = clamp(bx / VW), dk = (FLD.dusk || 0) * (sx < .5 ? lerp(.42, .24, sx / .5) : sx < .85 ? lerp(.24, .08, (sx - .5) / .35) : .06), cv = covered(b.x) ? .18 : 0;
-          k.globalCompositeOperation = 'source-atop'; k.globalAlpha = 1; const tg = k.createLinearGradient(0, 0, 0, H); const da = clamp(.12 + dk * 1.1 + cv + .14 * smooth(40, 200, t));
-          tg.addColorStop(0, css(DARK, da * .8)); tg.addColorStop(.75, css(DARK, da)); tg.addColorStop(1, css(tone(.1), Math.min(1, da + .35))); k.fillStyle = tg; k.fillRect(0, 0, W, H);
-          ctx.globalAlpha = .9 * out; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, W, H); ctx.globalAlpha = 1;
-          { const y0m = Y(-60), y1m = Y(14), gm = ctx.createLinearGradient(0, y0m, 0, y1m), cm = tone(.1); gm.addColorStop(0, css(cm, 0)); gm.addColorStop(.6, css(cm, .45 * out)); gm.addColorStop(1, css(cm, .7 * out));      /* its foot in the ground mist, fading out to the sides */
-            ctx.save(); ctx.beginPath(); ctx.ellipse(bx, Y(-20), w * .34, (y1m - y0m) * 1.2, 0, 0, 7); ctx.clip(); ctx.fillStyle = gm; ctx.fillRect(bx - w * .4, y0m, w * .8, y1m - y0m); ctx.restore(); }
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(f0, (1 - fr) * out, 1); put(f0 + 1, fr * out, 1);      /* the fire and the flash: light, ADDED */
-          const lg = 1 - smooth(4, 60, t); if (lg > .01) { const r = 520 * z, gy = by - 30 * z, g = ctx.createRadialGradient(bx, 0, 0, bx, 0, r); g.addColorStop(0, css([255, 196, 130], .3 * lg)); g.addColorStop(.4, css([255, 180, 120], .1 * lg)); g.addColorStop(1, css([255, 170, 110], 0));      /* its light on the field and into the shadows round it */
-            ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.save(); ctx.translate(0, gy); ctx.scale(1, .55); ctx.fillRect(bx - r, -r, 2 * r, 2 * r); ctx.restore(); }
-          ctx.restore(); ctx.globalAlpha = 1; } } }
+    drawBlasts(ctx, X, Y, z, 1);      // build 466: the strike's fire and light (its smoke is drawn inside the field's layers, pass 0)
     // his three lights, steady at the top of the picture while the drones are about; one flies up and goes out at each blast beside him
     const show = FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 400 && C2.x < FD_END + 150;
     if (show || FLD.rs) { const sx = i => VW / 2 + (i - 1) * 24, sy = 24;
@@ -2144,6 +2200,7 @@ const SL = (() => {
     // GROUND FOG IN THE DRONE FIELDS (build 299, owner: "put a layer of fog on the ground so he blends in well and explains why drone doesn't see
     // him"): a low layer of mist lying on the fields, about knee high, drifting; standing he is in it to the knee, lying flat he is hidden in it
     // build 306 (owner: "can remove the haze (it's make ground layer be a strip i don't like"): no ground haze; lying flat he still takes its tone (GFOG)
+    if (ph === 'plain') drawBlasts(ctx, X, Y, z, 0);      // build 466: the strike's smoke and earth, under the ground mist and the dusk
     // DARK GROUND MIST IN THE FIELDS (build 323, owner: "there still seems to be light mist on ground can you darken that mist and use it to
     // blend base of mech and cabin into ground and also hide pilgrim slightly when he dives down"): in front of everything near the ground,
     // a soft mist in the ground's own dark tone, thickest at the ground and gone by about a man's height lying flat; two drifting layers of
