@@ -58,9 +58,10 @@ const SL = (() => {
   const HIST = [];      // build 453 (owner: "Remove 4 and 5 and that convo"): the crossing exchange ("Folks have been dumping rock..." / "Then why stay?" / "Somebody has to bring the boat.", build 337) is out: the ride is quiet, the motor and the water only. Do not bring back.
   const STEPS = [];      // the lights settle on the posts' tops: shown, not said
   const WHO = [[BT, 'People call me when they need help.']];      // build 299, the owner's words      // choice 3
-  const CLOSE = [[PG, 'That was close.']];      // build 299 (owner: "when first drone passes: 'that was close'")
+  const CLOSE = [[PG, 'That was close.']];
+  const COMETO = [[PG, '...I\'m still here.']];      // build 486 (owner chose it): coming to, lying flat, after a strike knocked him down      // build 299 (owner: "when first drone passes: 'that was close'")
   const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (help) help.give = 0; if (typeof giveWhistle === 'function') giveWhistle(VW * .5, VH * .55); }], [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
-  const ALL = [...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...BACK, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
+  const ALL = [...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...BACK, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
 
   // one patch of mud seen edge-on: a long flat shape with a wavy top and bottom (build 293's far mud, used near and far)
   function wavy(c, sx, gy, w, hUp, hDn, s) {
@@ -147,6 +148,12 @@ const SL = (() => {
   // build 461 (owner: "animation of pilgrim sitting and then standing back up"; "include boatmen whistle give"): one green-screen clip of three
   // figures (sources/boat-sit/: still.png 15 cents, sit.mp4 56 cents, cut-sit.py): he sits down on the boat's middle bench for the crossing,
   // stands up as it glides in, and the seated boatman holds out the whistle as he gives it. 49 pictures each at 12 a second (5 ticks a picture)
+  // build 486 (owner: "when drone hits if he's not down we should have him fly to ground and screen darken ... then he 'wakes up' a second later
+  // lying on ground and says something"; "Yes, make the clip", about 56 cents): ONE green-screen clip of two copies of him (sources/blast-down/):
+  // the blast knocks him off his feet, flat onto his front (pilgrim-knock, from its 4th picture, where he is first pushed); lying flat he lifts
+  // his head, dazed, and lays it down again (pilgrim-wake). He lands KNOCK_BACK pack px behind where the dive clip leaves him; the waking
+  // picture lies WAKE_DX px right of its own anchor so it falls exactly on the knock's last picture
+  const KNOCKP = [], WAKEP = [], KNOCK_META = { ax: 306, ground: 318 }, WAKE_META = { ax: 306, ground: 357 }, KNOCK0 = 4, WAKE_DX = 56, KNOCK_BACK = 123, KO_DARK = 70, WAKE_SAY = 85;
   const SITP = [], SUPP = [], WHIS = [], SIT_META = { ax: 101, ground: 285 }, SUP_META = { ax: 101.5, ground: 285 }, WHIS_META = { ax: 726.4, ground: 292.1 }, SIT_TPF = 5;
   // build 325 (owner: "boatman needs to sit lower in boat and go back to engine before he drives to shore"): seated he sits SEAT_DY lower,
   // easing to his true height as he stands (RISE frames 25 to 45); after the haul, before the boat moves, he walks back to the stern on his
@@ -649,7 +656,7 @@ const SL = (() => {
   // line, top = how high the bank stands in the video (pack pixels), end = where his feet are in the last frame. Without the pack
   // he wades to his own bank and rises out of the water as he walks into the mist.
   function preload() {
-    if (!loading) loading = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('help-rise', RISE).catch(() => {}), loadPack('pilgrim-sit', SITP).catch(() => {}), loadPack('pilgrim-standup', SUPP).catch(() => {}), loadPack('help-whistle', WHIS).catch(() => {}), loadPack('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
+    if (!loading) loading = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('help-rise', RISE).catch(() => {}), loadPack('pilgrim-sit', SITP).catch(() => {}), loadPack('pilgrim-knock', KNOCKP).catch(() => {}), loadPack('pilgrim-wake', WAKEP).catch(() => {}), loadPack('pilgrim-standup', SUPP).catch(() => {}), loadPack('help-whistle', WHIS).catch(() => {}), loadPack('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loading;
   }
   // the middle of Pliable in a frame of his climbing video (measured once per frame, on a small copy), to mirror him about himself
@@ -1107,6 +1114,9 @@ const SL = (() => {
     if (F.duckTo && (!F.pose || F.pose.k === 'up')) { F.pose = { k: 'drop', t: F.pose ? 40 : 0 }; F.dropT = G.t; }      // build 337: down again while getting up, so an early drop can be mended
     if (F.pose) { const P0 = F.pose; P0.t += P0.k === 'drop' ? (P0.sp || 1) : 1;
       if (P0.k === 'drop' && P0.t >= (DROP_META.frames - 1) * 5) { P0.k = 'down'; P0.t = 0; }
+      if (P0.k === 'knock' && P0.t >= (KNOCKP.length - 1 - KNOCK0) * 5) { P0.k = 'out'; P0.t = 0; }      /* build 486: thrown down; out for a moment in the dark */
+      if (P0.k === 'out' && P0.t >= KO_DARK) { P0.k = 'wake'; P0.t = 0; }
+      if (P0.k === 'wake') { if (P0.t === WAKE_SAY) caption(COMETO); if (P0.t >= (WAKEP.length - 1) * 5) { C2.x -= KNOCK_BACK * CHR_K; P0.k = 'down'; P0.t = 0; F.duckTo = 0; F.hitUp = 0; } }
       if (P0.k === 'down' && !F.duckTo && P0.t > 30) { P0.k = 'up'; P0.t = 0; }
       if (P0.k === 'up' && P0.t >= (UP_META.frames - 1) * 5) { F.pose = null; C2.x += UP_END_DX * CHR_K; C2.sd = 0; C2.sp = null; C2.stand = 1; } }
     F.duck = F.pose ? 1 : 0;
@@ -1164,7 +1174,8 @@ const SL = (() => {
       else if (Pz.ph === 'wait') { if (!F.pose) { Pz.ph = 'lock'; Pz.t = 0; } }
       else if (Pz.ph === 'dive') { const miss = Pz.miss;
         if (Pz.y >= -24 || Pz.t >= DIVE + 90) { /* it reaches the ground (about DIVE ticks) */ blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
-          if (!miss) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1; F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
+          if (!miss) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1;      /* build 486: caught standing, the blast throws him down and the screen goes dark a moment; he comes to lying there */
+            if (!F.pose && KNOCKP.ready && WAKEP.ready && F.lives > 0) { F.pose = { k: 'knock', t: 0 }; F.hitUp = 0; } else F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
       if (Pz && Pz.ph === 'lock' && Pz.t === LOCK - PRE) diveCue();      // build 341: the window opens: one far drum stroke in the music's key, its light flickering
       if (Pz && Pz.ph === 'lock' && Pz.t >= LOCK - PRE && F.tapped) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; }
       if (F.pass && F.pass.ph === 'dive' && (F.tapped || (F.pose && F.dropT >= F.pass.diveT - PRE) || covered(C2.x))) { F.pass.ph = 'leave'; F.pass.t = 0; }      // build 306 (owner: "if we hide as drone comes down, then it goes back up and disappears")
@@ -1455,6 +1466,9 @@ const SL = (() => {
       if (FLD.lost) { const u = smooth(0, 1, FLD.lost.t / 40), fx = lerp(X(FLD.lost.x), sx(FLD.lives), u), fy = lerp(Y(FLD.lost.y), sy, u) - 60 * Math.sin(Math.PI * u); mote(ctx, fx, fy, 3, 1 - smooth(.85, 1, u)); } }
     // three out: the picture goes dark, and comes back with him at the last cover
     if (FLD.rs) { const t = FLD.rs.t, a = t < 70 ? smooth(0, 60, t) : 1 - smooth(80, 140, t); ctx.fillStyle = css(DARK, a); ctx.fillRect(0, 0, VW, VH); }
+    { const P0 = FLD.pose, kn = P0 && P0.k === 'knock' ? (KNOCKP.length - 1 - KNOCK0) * 5 : 0;      /* build 486: knocked down, the picture darkens as he lands, holds a second, and lifts as he comes to */
+      const a = !P0 ? 0 : P0.k === 'knock' ? .9 * smooth(kn - 40, kn, P0.t) : P0.k === 'out' ? .9 : P0.k === 'wake' ? .9 * (1 - smooth(0, 60, P0.t)) : 0;
+      if (a > .01 && !FLD.rs) { ctx.fillStyle = css(DARK, a); ctx.fillRect(0, 0, VW, VH); } }
   }
   // CABLES READY BEFORE THEY ARE SEEN (build 321, owner: "calculate when first cable comes into view so its already generated and doesn't
   // flash in out of nowhere"): the fibre caught over each machine, tree and bush (drapes()) used to be worked out the first time it was
@@ -2778,6 +2792,10 @@ const SL = (() => {
     if (NEWP() && C2.sp != null) { walkIm = PST[Math.min(PST_END, Math.floor(C2.sp))]; walkM = PST_META; }
     if (PR.ready && (((C2.run || C2.frun) && ph === 'plain') || (ph === 'fall' && C2.fallT < 46))) { walkIm = PR[Math.floor(C2.ra || 0) % PR.length]; walkM = PR_META; }      // build 347: still running as he plunges in      // build 276: running from the last drone
     if (ph === 'plain' && FLD && FLD.pose && DROPP.ready && UPP.ready) { const P0 = FLD.pose;      // build 276: flat on the ground under a drone, and up again
+      if (P0.k === 'knock' || P0.k === 'out' || P0.k === 'wake') { const k = P0.k === 'knock' ? smooth(40, (KNOCKP.length - 1 - KNOCK0) * 5, P0.t) : 1;      /* build 486: knocked down, out, coming to */
+        if (P0.k === 'wake') figure(n, 'chr0', WAKEP[Math.min(WAKEP.length - 1, Math.floor(P0.t / 5))], WAKE_META, C2.x + WAKE_DX * CHR_K, C2.y, 1, mix(fig, GFOG(), .6), false, alpha * C2.alpha);
+        else figure(n, 'chr0', KNOCKP[P0.k === 'out' ? KNOCKP.length - 1 : Math.min(KNOCKP.length - 1, KNOCK0 + Math.floor(P0.t / 5))], KNOCK_META, C2.x, C2.y, 1, mix(fig, GFOG(), .6 * k), false, alpha * C2.alpha);
+        return; }
       if (P0.k === 'up') figure(n, 'chr0', UPP[Math.min(UPP.length - 1, Math.floor(P0.t / 5))], UP_META, C2.x + UP_DX * CHR_K, C2.y, 1, fig, false, alpha * C2.alpha);
       else { const k = P0.k === 'down' ? 1 : smooth(0, (DROP_META.frames - 1) * 5, P0.t);
         { n.save(); n.translate(C2.x + 50, C2.y - 22); n.scale(1, .22); const g = n.createRadialGradient(0, 0, 0, 0, 0, 150); g.addColorStop(0, css(tone(.5), .32 * k)); g.addColorStop(.6, css(tone(.5), .14 * k)); g.addColorStop(1, css(tone(.5), 0)); n.fillStyle = g; n.fillRect(-150, -150, 300, 300); n.restore(); }      // build 332 (review: "lying flat on the open field he almost vanishes"): a soft paler patch of ground behind him, so a child can find him
