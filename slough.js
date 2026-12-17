@@ -425,7 +425,7 @@ const SL = (() => {
     c.fillStyle = dk; c.globalAlpha *= .5; for (const x of [-30, 30]) c.fillRect(x - 1.2, -58, 2.4, 58);
     c.restore();
   }
-  let MISTB = null, MISTDK = null;
+  let MISTB = null, MISTDK = null, VEIL = null;      // VEIL: build 454's soft-edged mist bank on the water
   function farMist() { if (FARMIST) return FARMIST; const c = mk(512, 96), k = c.getContext('2d'); let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 46; i++) { const x = rnd() * 512, y = 30 + rnd() * 44, r = 34 + rnd() * 54, a = .1 + rnd() * .13;
       for (const dx of [-512, 0, 512]) { const g = k.createRadialGradient(x + dx, y, 0, x + dx, y, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.save(); k.translate(x + dx, y); k.scale(2.6, .5); k.translate(-x - dx, -y); k.fillRect(x + dx - r, y - r, 2 * r, 2 * r); k.restore(); } }
@@ -1897,6 +1897,19 @@ const SL = (() => {
         for (let i = 0; i < tops.length - 1; i++) { const [x0, y0] = tops[i], [x1, y1] = tops[i + 1]; ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 70 * s, x1, y1); }
         const [xl, yl] = tops[tops.length - 1]; ctx.moveTo(xl, yl); ctx.quadraticCurveTo(xl + 120 * s, yl + 260 * s, xl + 260 * s, gy);      // the last span down into the water
         ctx.stroke(); ctx.restore(); }
+      // A SECOND RUN OF POWER POLES (build 454, owner: "Let's do second row of power lines and bank of mist"): nearer than the first and darker,
+      // passed in the middle of the boat ride: five poles, one-sided brackets only (never a crossarm), each leaning its own way, one snapped
+      // short, the wire sagging span to span, broken at the snapped pole, its loose ends trailing down into the flood. It lets go as the far
+      // bank comes, so the oak arrives alone
+      { const P2 = [[1500, -.03, 1], [1840, .06, 1], [2170, .14, .55], [2500, -.08, 1], [2830, .1, 1]], p = .5, a2 = 1 - smooth(BANK0 - 1900, BANK0 - 1000, C2.x);
+        if (a2 > .01) { for (const [wx, lean, h] of P2) put(wx, p, c => { c.rotate(lean); c.fillRect(-14, -760 * h, 28, 760 * h); if (h === 1) { c.fillRect(14, -690, 64, 11); c.beginPath(); c.arc(76, -697, 12, 0, 7); c.fill(); } else { c.beginPath(); c.moveTo(-14, -760 * h); c.lineTo(-4, -760 * h - 34); c.lineTo(6, -760 * h - 8); c.lineTo(14, -760 * h - 22); c.lineTo(14, -760 * h); c.fill(); } }, .6, a2);      /* the snapped one ends in a splintered top */
+          const s2 = z * p * .9, gy2 = hor + (wl - hor) * p * .55, top = ([wx, lean, h]) => [(wx - cx * p) * z + VW / 2 + Math.sin(lean) * (h === 1 ? 690 : 760 * h) * s2 + (h === 1 ? 76 * s2 : 0), gy2 - Math.cos(lean) * (h === 1 ? 697 : 760 * h) * s2];
+          ctx.save(); ctx.globalAlpha = aV * a2 * .8; ctx.strokeStyle = css(tone(.6)); ctx.lineWidth = Math.max(.7, 7 * s2); ctx.beginPath();
+          for (let i = 0; i < P2.length - 1; i++) { const A = top(P2[i]), B = top(P2[i + 1]); if (P2[i][2] < 1 || P2[i + 1][2] < 1) { const Q = P2[i][2] < 1 ? B : A, dir = P2[i][2] < 1 ? -1 : 1;      /* a span broken at the snapped pole: its loose end hangs into the water */
+              ctx.moveTo(Q[0], Q[1]); ctx.quadraticCurveTo(Q[0] + dir * 90 * s2, Q[1] + 260 * s2, Q[0] + dir * 150 * s2, gy2); continue; }
+            ctx.moveTo(A[0], A[1]); ctx.quadraticCurveTo((A[0] + B[0]) / 2, Math.max(A[1], B[1]) + 80 * s2, B[0], B[1]); }
+          const L = top(P2[P2.length - 1]); ctx.moveTo(L[0], L[1]); ctx.quadraticCurveTo(L[0] + 130 * s2, L[1] + 280 * s2, L[0] + 280 * s2, gy2);      /* the last span down into the flood */
+          ctx.stroke(); ctx.restore(); } }
     } }
     // build 9: the diffuse mist over the far things' feet: two layers drifting against each other
     { const M = farMist(), w = VW * 1.5, h = 120 * z, y = hor - 62 * z; ctx.globalAlpha = .55 + .3 * look.mist;
@@ -2468,6 +2481,18 @@ const SL = (() => {
         const w = VW * 1.5, h = VH * .42, x = lerp(VW + 40, -w - 40, u), a = am * Math.sin(Math.PI * u);
         ctx.globalAlpha = a; ctx.drawImage(M, x, VH * yk - h / 2, w, h); }
       ctx.globalAlpha = 1; }
+    // A BANK OF MIST ON THE WATER (build 454, owner: "bank of mist"): lying still on the flood where the ride is longest, so the boat runs
+    // into it, the far things go, and the far bank and the oak come up out of it as it runs out the other side. Fixed in the world (it is the
+    // boat that moves), soft at both ends and top and bottom (one small baked veil, stretched), never quite hiding the two men; slow folds
+    // drifting inside it so it breathes
+    if (MISTB && ph !== 'plain') { const x0 = X(BANK0 - 2500), x1 = X(BANK0 - 1250); if (x1 > -VW && x0 < 2 * VW) { ctx.setTransform(S, 0, 0, S, 0, 0);
+        if (!VEIL) { VEIL = mk(64, 32); const q = VEIL.getContext('2d'), d = q.createImageData(64, 32), c = tone(.9);
+          for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) { const i = (y * 64 + x) * 4, u = x / 63, v = y / 31, a = smooth(0, .3, u) * (1 - smooth(.7, 1, u)) * smooth(0, .4, v) * (1 - smooth(.8, 1, v)); d.data[i] = c[0]; d.data[i + 1] = c[1]; d.data[i + 2] = c[2]; d.data[i + 3] = 255 * a; }
+          q.putImageData(d, 0, 0); }
+        const e = 300 * z, top = hor - 200 * z, bot = wl + 90 * z, w = x1 - x0 + 2 * e; ctx.imageSmoothingEnabled = true; ctx.globalAlpha = .55; ctx.drawImage(VEIL, x0 - e, top, w, bot - top);
+        for (const [dy, hk, sp, al] of [[-.3, .8, .02, .45], [.1, .6, -.014, .4], [.45, .5, .03, .35]]) { const h = (bot - top) * hk, yy = top + (bot - top) * (.5 + dy * .5) - h / 2, tw = w * .5, off = ((G.t * sp * 60 * z) % tw + tw) % tw;      /* drifting folds inside it */
+          for (let x = x0 - e - tw + off; x < x1 + e; x += tw * .75) { const m = x + tw / 2, fa = smooth(x0 - e, x0 + e, m) * (1 - smooth(x1 - e, x1 + e, m)); if (fa < .01) continue; ctx.globalAlpha = al * fa; ctx.drawImage(MISTB, x, yy, tw, h); } }      /* each fold fades out toward the bank's ends */
+        ctx.globalAlpha = 1; } }
     ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .13; ctx.fillStyle = ctx.createPattern(paper, 'repeat'); ctx.fillRect(0, 0, VW, VH);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     // touches, the ring that shows where to touch, the things he carries
