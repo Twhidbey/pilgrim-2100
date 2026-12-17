@@ -1218,8 +1218,9 @@ const L3 = (() => {
     const y0 = GY, wrap = !!WRAP[place];      // build 431 (owner: "Base of trunks shouldn't hit road later - space should be uniform"): measured from the road itself, not from where he is, so the gap above the cut stays the same wherever the camera sits
     const piece = (src, sx, sw, dx, s) => c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, src.height, dx, y - NEAR_EXT + s, sw + .5, h);      // build 433 (owner: "Yes shift for sure - that's more realistic"): each column SLID by the road's height there, never stretched, so every tree keeps its painted shape
     for (let x = 0; x < VW; x += 8) { const v = u + x, s = nearSlide(x);      /* build 434 (owner: "the up and down doesn't need to be tied to the contours of the road so tightly. Imagine a line going diagonally from approximately midway on the left side to approximately 3/4 down on the right side"): the trunks' feet on that steady diagonal, kept clear of the cut bank where the road comes up close */
-      if (hd && v < hw) { const sw = Math.min(8, hw - v); piece(hd, v, sw, x, s); if (sw < 8) piece(im, 0, 8 - sw, x + sw, s); continue; }
-      const sx = wrap ? (((v - hw) % w) + w) % w : v, sw = Math.min(8, w - sx); if (sw > 0) piece(im, sx, sw, x, s); if (wrap && sw < 8) piece(im, 0, 8 - sw, x + Math.max(0, sw), s); }
+      if (hd && v < hw) { const sw = Math.min(8, hw - v); piece(hd, v, sw, x, s); if (sw < 8) piece(im, 0, 8 - sw, x + sw, s); }
+      else { const sx = wrap ? (((v - hw) % w) + w) % w : v, sw = Math.min(8, w - sx); if (sw > 0) piece(im, sx, sw, x, s); if (wrap && sw < 8) piece(im, 0, 8 - sw, x + Math.max(0, sw), s); }
+    }
     const top = y - NEAR_EXT, M = 260; if (!(ext > 0)) return;      // build 481 (owner: "The sky above looks like a band - can we extend trees up in to smoke?"): drawn back, the forest carries on up above the bake, its top band laid again MIRRORED upward, so every trunk runs on without a seam into the smoke
     for (let x = 0; x < VW; x += 8) { const v = u + x, s = nearSlide(x), t0 = top + s; if (t0 < -VH) continue;
       let src = im, sx = wrap ? (((v - hw) % w) + w) % w : v; if (hd && v < hw) { src = hd; sx = v; } const sw = Math.min(8, (src === hd ? hw : w) - sx); if (sw <= 0) continue;
@@ -1262,7 +1263,7 @@ const L3 = (() => {
   // and snapped trunks, sliding along inside it, assets/l3-lahar-mud.webp); an ash cloud boils up off it and swallows the slope on the left
   // (the painting's billows, assets/l3-lahar-cloud.webp, stamped and rolled); burned trunks just ahead of it lean, fall and are swallowed.
   // A LOOK ONLY for now: it keeps its distance and never reaches him (how it chases him in play is still to be agreed with the owner).
-  const LH = { on: false, x: 0, k: 0, flow: 0, trees: [], nextTree: 0, t: 0, drops: [] }, LH_FROM = 900, LH_H = 350, LH_TAU = 120;      // build 479 (owner: "make [the traveler] about 1/2 his current size relative to lahar"): the flow twice as tall, about two and a half times his height (was 175)
+  const LH = { on: false, x: 0, k: 0, flow: 0, trees: [], logs: [], nextTree: 0, t: 0, drops: [] }, LH_FROM = 900, LH_H = 350, LH_TAU = 120;      // build 479 (owner: "make [the traveler] about 1/2 his current size relative to lahar"): the flow twice as tall, about two and a half times his height (was 175)
   let lhMud = null, lhCloud = null, lhPuff = null, lhBody = null, lhBand = null, lhCrest = null, lhFront = null;
   const ok = im => im && im.complete && im.naturalWidth;
   function puffSprite() {      // a soft pale puff of spray, drawn once: a few overlapping blobs, so it is never a perfect circle
@@ -1270,7 +1271,7 @@ const L3 = (() => {
     for (const [x, y, r, a] of [[64, 66, 52, .55], [46, 58, 30, .5], [82, 54, 34, .45], [60, 80, 26, .4], [76, 76, 24, .35]]) { const g = q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(208,198,186,${a})`); g.addColorStop(.6, `rgba(196,186,174,${a * .45})`); g.addColorStop(1, 'rgba(190,180,170,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128); }
     return cv; }
   const LH_V = 11, LH_NEAR = 95, LH_FAR = 1300;      // build 459 (owner: "Catch up when he slows and disappear when he goes fast"): the flow runs at its own steady pace, LH_V a tick; slower than that he loses ground and it comes up close behind him (never nearer than LH_NEAR, it never reaches him); faster, it falls back out of sight, but never further than LH_FAR, so it is soon back when he slows
-  const lhShift = d => { LH.x += d; LH.nextTree += d; for (const t of LH.trees) t.x += d; };      // the hairpin moves the world under him
+  const lhShift = d => { LH.x += d; LH.nextTree += d; for (const t of LH.trees) t.x += d; for (const l of LH.logs) l.x += d; };      // the hairpin moves the world under him
   // THE LAHAR'S SOUND (build 463, owner: "Give it sounds please"), made in code: one loop of noise through three filters, a deep rumble
   // (most of it below a phone's reach, for headphones), a rushing roar in the band a phone's speaker carries (about 650 Hz), and a
   // gravelly grind above it, all swelling as it comes up behind him and dying away as he outruns it; now and then a boulder knocks over
@@ -1287,21 +1288,42 @@ const L3 = (() => {
   }
   const lahCrack = cl => { if (!audio() || cl < .15) return; hiss(2300, 3, .04 * cl, .12); hiss(1200, 2, .03 * cl, .3, 'bandpass', .05); sweep(320, 90, .5, .035 * cl, false, .05); };      // a burned trunk snapping as it goes over
   const lahSilence = () => { if (LHS && AC) for (const k of ['body', 'rush', 'grind']) LHS[k].gain.setTargetAtTime(0, AC.currentTime, .4); };
-  function lahReset() { Object.assign(LH, { on: false, k: 0, cl: 0, trees: [], t: 0, drops: [] }); lahSilence(); }
+  function newLog(x, v, i, len, a) {      // build 485: a burned trunk caught in the mud: its middle, caked dark, cut once
+    const [bx, by, bw, bh] = TRUNKS[i], tk = pics().trunks, k = len / (bh * .55), o = document.createElement('canvas'); o.width = Math.max(4, Math.ceil(bw * k)); o.height = Math.ceil(len); const q = o.getContext('2d');
+    if (tk.complete && tk.naturalWidth) { q.drawImage(tk, bx, by + bh * .2, bw, bh * .55, 0, 0, o.width, o.height); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(52,44,40,.55)'; q.fillRect(0, 0, o.width, o.height);
+      const g = q.createLinearGradient(0, 0, 0, o.height); for (const [p, al] of [[0, .7], [.12, 0], [.88, 0], [1, .7]]) g.addColorStop(p, `rgba(70,60,55,${al})`); q.fillStyle = g; q.fillRect(0, 0, o.width, o.height); }      // its broken ends sunk in mud
+    return { x, v, a, ph: Math.random() * 6, tilt: (Math.random() - .5) * .3, w: (Math.random() < .5 ? -1 : 1) * (.008 + Math.random() * .01), len, cv: o, age: 0 }; }
+  function lahReset() { Object.assign(LH, { on: false, k: 0, cl: 0, trees: [], logs: [], t: 0, drops: [] }); lahSilence(); }
   function lahTick() {
     if (!lhMud) { lhMud = img('assets/l3-lahar-mud.webp'); lhCloud = img('assets/l3-lahar-cloud.webp'); lhPuff = puffSprite(); lhBand = img('assets/l3-lahar-band.webp?v=468'); lhCrest = img('assets/l3-lahar-crest.webp?v=468'); lhFront = img('assets/l3-lahar-front.webp?v=468'); }
     const live = (place === 'd2' && P.x > LH_FROM) || (place === 'down' && P.x < PUSH_X - 900);
-    if (!LH.on) { if (!live) { lahSilence(); return; } Object.assign(LH, { on: true, x: P.x - 900, k: 0, trees: [], nextTree: P.x - 500 }); }
+    if (!LH.on) { if (!live) { lahSilence(); return; } Object.assign(LH, { on: true, x: P.x - 900, k: 0, trees: [], logs: [], nextTree: P.x - 500 }); }
     LH.t++; LH.k = clamp(LH.k + (live ? .01 : -.006)); if (!live && LH.k <= 0) { LH.on = false; return; }
     LH.cl = LH.k * clamp(1 - (P.x - LH.x - LH_NEAR) / 950); lahSound(LH.cl);      // build 463: louder the closer it is
     const x0 = LH.x; if (live) LH.x = clamp(LH.x + LH_V, P.x - LH_FAR, P.x - LH_NEAR); const dx = LH.x - x0; LH.flow += dx * 1.15 + 1.2;      // its surface runs a little faster than its front
-    // burned trunks on the slope just ahead of the front: each leans as the mud reaches it, falls faster and faster, and goes under
-    if (live && LH.x > LH.nextTree) { LH.nextTree = LH.x + 400 + Math.random() * 300; const up = 45 + Math.random() * 90;
-      if (LH.trees.length < 2) LH.trees.push({ x: LH.x + 40 + Math.random() * 70, up, i: (Math.random() * 6) | 0, h: 430 - up * 1.6, a: 0, w: 0, gone: 0 }); }
-    for (const t of LH.trees) { const reach = LH.x - t.up * .55;      // the front leans back as it climbs: the mud reaches a high trunk later
-      if ((reach > t.x - 30 || t.a > 0) && !t.cr) { t.cr = 1; lahCrack(LH.k * clamp(1 - (P.x - t.x) / 1100)); } if (reach > t.x - 30 || t.a > 0) { t.w += .0012 + .004 * Math.sin(Math.min(t.a, 1.4)); t.a = Math.min(1.45, t.a + t.w); if (t.a === 1.45) t.w = 0; }
-      if (reach > t.x + 60 || t.a > 1.1) t.gone += .05; }
+    // build 485 (owner: "think about physics"): burned trunks standing in the forest just ahead of the front. As the mud nears, the ground shakes
+    // under it; when the mud reaches its foot it cracks, mud is flung up off it, and it goes over: pushed at the foot and pulled
+    // by its own weight, faster and faster (a falling pole: its turn quickens with the sine of its lean, slower for a taller tree); once down its
+    // broken top is taken INTO the flow as a log (LH.logs)
+    const BH = LH_H * 1.15, SK = BH / 201, noseAt = v => LH.x + 26 - 72 * SK * Math.pow(clamp(v / BH), 1.5);      // the front's x (world) at height v above the road
+    if (live && LH.x > LH.nextTree) { LH.nextTree = LH.x + 110 + Math.random() * 150; const up = Math.random() * 150;
+      if (LH.trees.length < 5) LH.trees.push({ x: LH.x + 90 + Math.random() * 110, up, i: (Math.random() * 18) | 0, h: 420 - up * 1.3, a: 0, w: 0, gone: 0, mir: Math.random() < .5 }); }
+    for (const t of LH.trees) { const hit = noseAt(70 + t.up * .8) > t.x - 6;
+      if (!t.hit) { const d = t.x - noseAt(70 + t.up * .8); t.a = d < 60 ? .05 * (1 - d / 60) * (1 + Math.sin(LH.t * 1.7 + t.x)) : 0;      /* the ground shaking under it as the mud comes on */ if (hit) { t.hit = 1; t.w = .004; lahCrack(LH.k * clamp(1 - (P.x - t.x) / 1100));
+        for (let j = 0; j < 7; j++) LH.drops.push({ x: t.x - 4 + Math.random() * 10, y: t.fy || sy(t.x) - 80, vx: 1 + Math.random() * 3.5, vy: -3 - Math.random() * 3.5, r: 1.6 + Math.random() * 2.4, life: 70 }); } }
+      else { t.w += .00025 + .0008 * Math.sin(t.a) * 300 / t.h; t.w *= .992; t.a = Math.min(1.4, t.a + t.w);
+        if (t.a > 1.15 && !t.log) { t.log = 1; if (LH.logs.length < 4) LH.logs.push(newLog(t.x + Math.sin(t.a) * t.h * .45, BH * (.55 + .2 * Math.random()), t.i, t.h * .55, t.a)); }
+        if (t.a > 1.0) t.gone += .06; } }
     LH.trees = LH.trees.filter(t => t.gone < 1 && t.x > cam - 400);
+    // the logs ride IN the flow: its surface runs faster than its front, and fastest high up, so whatever it carries is driven forward to the
+    // nose, turning over as it goes, and at the nose rolls down the face and is buried at the toe (a debris flow's front is always its
+    // heaviest part). Now and then one is carried up from below.
+    if (live && LH.t % 90 === 0 && LH.logs.length < 3) LH.logs.push(newLog(LH.x - 250 - Math.random() * 450, BH * (.25 + .5 * Math.random()), (Math.random() * 18) | 0, 120 + Math.random() * 90, Math.random() * 3));
+    for (const l of LH.logs) { const nx = noseAt(l.v);
+      if (!l.over && l.x + l.len * .3 < nx) { l.x += dx + 1.2 + 2.6 * l.v / BH; l.v = Math.max(BH * .12, l.v - .15); }
+      else { l.over = 1; l.v -= 3.2; l.x = Math.max(l.x + dx, noseAt(l.v) - l.len * .3); l.w *= 1.01; }      // over the nose and down its face
+      l.ph += l.w; l.a = l.over ? l.a + l.w * 4 : Math.PI / 2 + .4 * Math.sin(l.ph) + l.tilt; l.age++; }      // carried, it lies along the flow and rocks; over the nose it rolls
+    LH.logs = LH.logs.filter(l => l.v > 12 && l.x > cam - 700);
     if (live && LH.t % 9 === 0 && LH.drops.length < 8) LH.drops.push({ x: LH.x + 10, y: sy(LH.x) - 20 - Math.random() * 60, vx: dx + 1 + Math.random() * 2.5, vy: -2 - Math.random() * 2.5, r: 1.5 + Math.random() * 2, life: 60 });      // mud flung forward off the nose
     for (const d of LH.drops) { d.x += d.vx; d.vy += .25; d.y += d.vy; d.life--; if (d.y > sy(d.x) + 2) d.life = Math.min(d.life, 6); } LH.drops = LH.drops.filter(d => d.life > 0);
   }
@@ -1309,13 +1331,17 @@ const L3 = (() => {
     if (!LH.on || LH.k <= 0 || !lhMud || !lhMud.complete || !lhMud.naturalWidth) return;
     const fx = LH.x - cam; if (fx < -40) return;
     c.save();
-    // the whole left side enveloped: a haze of ash over the slope, thick at the left, thinning toward him
-    let g = c.createLinearGradient(0, 0, fx + 160, 0); g.addColorStop(0, `rgba(122,112,108,${.78 * LH.k})`); g.addColorStop(.7, `rgba(134,124,118,${.45 * LH.k})`); g.addColorStop(1, 'rgba(134,124,118,0)');
-    c.fillStyle = g; c.fillRect(0, 0, fx + 160, VH);
+    let g;
     // the falling trunks (behind the mud: it swallows them)
     const tk = pics().trunks;
-    if (tk.complete && tk.naturalWidth) for (const t of LH.trees) { const [X0, Y0, w, h] = TRUNKS[t.i], x = t.x - cam, y = sy(t.x) - 10 - t.up, k = t.h / h;
-      c.save(); c.globalAlpha = (1 - t.gone) * LH.k * (1 - t.up / 300); c.translate(x, y); c.rotate(t.a); c.drawImage(tk, X0, Y0, w, h, -w * k / 2, -h * k, w * k, h * k); c.restore(); }
+    if (tk.complete && tk.naturalWidth) for (const t of LH.trees) { const [X0, Y0, w, h] = TRUNKS[t.i], x = t.x - cam, k = t.h / h;      // build 485: standing among the forest's own trunks, toned as they are, its foot where theirs are
+      const y = t.fy = NEAR_FOOT + nearSlide(clamp(x, 0, VW - 1)) + 4 - t.up;
+      if (!t.cv) { const o = t.cv = document.createElement('canvas'); o.width = Math.ceil(w * k); o.height = Math.ceil(h * k); const q = o.getContext('2d'); if (t.mir) { q.translate(o.width, 0); q.scale(-1, 1); }
+        q.drawImage(tk, X0, Y0, w, h, 0, 0, o.width, o.height); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = ramp(PD().trunk, .35 + .4 * (1 - t.up / 150)); q.globalAlpha = .55; q.fillRect(0, 0, o.width, o.height); }
+      c.save(); c.globalAlpha = (1 - t.gone) * LH.k * LH.k;      /* under the mud's sheet, drawn next, which hides what it has reached */ c.translate(x, y); c.rotate(t.a); c.drawImage(t.cv, -t.cv.width / 2, -t.cv.height + 4); c.restore(); }
+    // build 485: over the falling trunks too, as over the forest. The whole left side enveloped: a haze of ash over the slope, thick at the left, thinning toward him
+    g = c.createLinearGradient(0, 0, fx + 160, 0); g.addColorStop(0, `rgba(122,112,108,${.78 * LH.k})`); g.addColorStop(.7, `rgba(134,124,118,${.45 * LH.k})`); g.addColorStop(1, 'rgba(134,124,118,0)');
+    c.fillStyle = g; c.fillRect(0, -UPX, fx + 160, VH + UPX);      // build 485: from above the old top too
     // the BODY: the churning band of mud, boulders and snapped trunks from the second paid clip (big.mp4, cut-body.py), playing on its own at
     // 12 pictures a second, each dissolving into the next, its foot on the road, tilted with it. The FRONT is drawn here in code (owner: "the front
     // edge be computer generated ... because it's got to flow right"): a steep, lumpy, bulging nose whose lumps roll down its face as it comes,
@@ -1337,7 +1363,7 @@ const L3 = (() => {
       const edgePath = (dx = 0) => { c.beginPath(); for (let v = -BH * .95; v <= DROP; v += 4) c.lineTo(edgeX(v) + dx, ry + v); };
       const xMax = Math.min(VW, frontAt(0) + 40), COL = 24;
       c.save(); sheet(0); c.clip();
-      g = c.createLinearGradient(0, ry - BH, 0, yBot); g.addColorStop(0, '#5e534d'); g.addColorStop(.35, '#4f4540'); g.addColorStop(1, '#2f2826'); c.globalAlpha = LH.k; c.fillStyle = g; c.fillRect(-10, ry - BH - 80, xMax + 60, yBot);      // wet mud under the painting, so no gap shows the ground
+      g = c.createLinearGradient(0, ry - BH, 0, yBot); g.addColorStop(0, '#5e534d'); g.addColorStop(.35, '#4f4540'); g.addColorStop(1, '#2f2826'); c.globalAlpha = LH.k; { const yt = Math.min(topY(-10), topY(xMax), ry - BH - 80) - 20; c.fillStyle = g; c.fillRect(-10, yt, xMax + 60, yBot - yt); }      /* build 485: up to the sheet's own top, wherever the road lifts it (a level top showed as a line) */      // wet mud under the painting, so no gap shows the ground
       const m = (R0(xMax) - R0(0)) / Math.max(1, xMax), r0 = R0(0);      // the painting tilted along the road as one piece (a shear: its uprights stay upright), never cut into steps
       const row = (yTop, h, off) => { const w = h * lhBand.naturalWidth / lhBand.naturalHeight; for (let x = (((off % w) + w) % w) - w; x < xMax + w; x += w) c.drawImage(lhBand, x, yTop, w + 1, h); };
       c.save(); c.transform(1, m, 0, 1, 0, 0);
@@ -1345,6 +1371,8 @@ const L3 = (() => {
       for (let i = 0, v = -30; v < DROP; i++) { const t = clamp(v / DROP), rh = 120 + 130 * t, dr = (LH.flow * .35) % (rh * .5);      // and the same mud pouring on down the bank, row under row
         c.globalAlpha = LH.k * (.75 - .3 * t); row(r0 + v + dr - rh * .25, rh, LH.flow * (.5 + .08 * i) + i * 397); v += rh * .5; }
       c.restore();
+      for (const l of LH.logs) { const x = l.x - cam, y = R0(x) - l.v;      // build 485: the logs carried in it, half sunk
+        c.save(); c.globalAlpha = LH.k * .9 * Math.min(1, l.age / 20) * clamp(l.v / 60); c.translate(x, y); c.rotate(l.a); c.drawImage(l.cv, -l.cv.width / 2, -l.cv.height / 2); c.restore(); }
       g = c.createLinearGradient(0, ry, 0, yBot); g.addColorStop(0, 'rgba(46,39,36,0)'); g.addColorStop(.25, 'rgba(46,39,36,.3)'); g.addColorStop(1, 'rgba(30,25,23,.72)'); c.globalAlpha = LH.k; c.fillStyle = g; c.fillRect(-10, ry - 10, xMax + 60, yBot);      // darker down the bank, nearer us
       if (ok(lhCrest)) for (let k = 0; k < 3; k++) {      // build 466: breaking crests ride forward along its top
         const ph = ((LH.flow * .0011 + k / 3) % 1), ch = BH * (.5 + .12 * hsh(k + 41)), cw = ch * lhCrest.naturalWidth / lhCrest.naturalHeight, x = fx - BW * .95 + ph * (BW * .9) - cw * .7, rise = Math.sin(Math.PI * ph);
