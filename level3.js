@@ -1431,11 +1431,12 @@ const L3 = (() => {
   }
   // THE FIGURES' LOOK (build 481, owner: "the characters seem to washed out"; chose C, "just level 3 for now - can we bring in some color too?"):
   // each figure's own picture laid over itself once more, so his darks go deep as the car's and his lights stay (FIG_LOOK in drawFrame),
-  // a warm edge on the side toward the light ahead, and on the road east each his own muted colour in place of one grey: the traveler
+  // a warm edge on the side toward the light ahead, and on the road east (build 484) one warm dusk colour on all of them in place of the old grey; was each his own colour: the traveler
   // a worn olive canvas, the professor the cool slate of his car, Phillip a warm umber. Off the road east, in the ash, they stay grey.
   const LOOK3 = { road: { rim: [240, 206, 156, .55], side: 1 }, south: { rim: [214, 200, 186, .3], side: 1 } };
-  const HUE3 = { pg: hex('#76705a'), st: hex('#5e6573'), ph: hex('#6f5d50') };
-  const hue3 = k => { if (place === 'road') FIG_TINT = HUE3[k]; };
+  // build 484 (owner: "Individual diff coloring doesn't make sense"): ONE colour for everyone, the dusk's own warm light on them all; a colour per figure is out: do not bring back
+  const HUE3 = hex('#756a5c');
+  const hue3 = () => { if (place === 'road') FIG_TINT = HUE3; };
   function drawScene(z) { const t0 = FIG_TINT; FIG_LOOK = RIDING() ? null : LOOK3[place] || null; try { drawScene0(z); } finally { FIG_LOOK = null; FIG_TINT = t0; } }
   function drawScene0(z) {
     const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
