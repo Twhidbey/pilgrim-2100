@@ -174,7 +174,7 @@ const L4 = (() => {
     const H = st.heli, B = st.beam, lo = CUT0 - 150, hi = CUT1 - 150;
     heliSound();
     let tx = H.tgt;
-    if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 160 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
+    if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 330 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
     else if (st.caught) tx = P.x + 120;
     else if (Math.abs(H.x - H.tgt) < 30) H.tgt = H.tgt > (lo + hi) / 2 ? lo + Math.random() * 400 : hi - Math.random() * 400;
     const fast = st.door.ph !== 'none' ? 2.5 : 1, ax = clamp((tx - H.x) * .0009 - H.vx * .03, -.03 * fast, .03 * fast); H.vx = clamp(H.vx + ax, -1.9 * fast, 1.9 * fast); H.x += H.vx;
@@ -342,6 +342,8 @@ const L4 = (() => {
     drawWood(c, b.wb);
     // mist along the foot of the wood, behind him
     const mg = c.createLinearGradient(0, GY - 90 + camY, 0, GY + 10 + camY); mg.addColorStop(0, 'rgba(110,118,146,0)'); mg.addColorStop(1, `rgba(110,118,146,${(.22 + .1 * st.sq).toFixed(3)})`); c.fillStyle = mg; c.fillRect(0, GY - 90 + camY, VW, 100);
+    // the helicopter, in the distance and always behind the ring wall (owner: "I like it in the distance like this but always behind gate wall")
+    heli(c);
     // the ring wall itself at the top of the cut, rising out of the picture, and the steel door with its lamp
     const wx = WALLX - cam, top = GY + camY - RISE;
     if (wx < VW + 10) { const wg = c.createLinearGradient(wx, 0, wx + 300, 0); wg.addColorStop(0, '#4a4e64'); wg.addColorStop(1, '#30334a'); c.fillStyle = wg; c.fillRect(wx, 0, VW - wx + 400, top + 4);
@@ -364,7 +366,7 @@ const L4 = (() => {
     // the valley's cover: a burned-out car and two tumbled road barriers
     car(c, 820 - cam, sy(820)); jersey(c, 1500 - cam, sy(1500), 0); jersey(c, 1575 - cam, sy(1575), .08);
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
-    heli(c); searchlight(c);
+    searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
     for (const tx of [2380, 2520, 2700, 2860, 3050]) trunk(c, tx - cam, sy(tx), 30 + (tx % 7) * 3, '#0d0e15');
     stones(c);
