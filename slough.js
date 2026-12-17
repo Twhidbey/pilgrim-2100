@@ -1164,7 +1164,7 @@ const SL = (() => {
       if (Pz.ph === 'sweep') quadFly(Pz, 0, -470, { vx: -6, vmax: 7 });
       else if (Pz.ph === 'lock') quadFly(Pz, C2.x + 40, -430, { vmax: 6, kp: .05, kv: .14, amax: .2 });
       else if (Pz.ph === 'wait') quadFly(Pz, C2.x + 60, -440, { vmax: 5, kp: .04 });
-      else if (Pz.ph === 'dive') { if (Pz.ax == null) Pz.ax = Pz.miss ? C2.x - 340 : C2.x - 150; diveFly(Pz, Pz.cx != null ? Pz.cx : Pz.ax); if (Pz.cx == null) { const cx = preAt(Pz); if (cx != null) { Pz.cx = cx; blast(cx, Pz.miss); } } }      /* build 494: the strike begins 5 ft up */      /* build 487: its aim taken as it dives, straight in */
+      else if (Pz.ph === 'dive') { if (Pz.ax == null) Pz.ax = Pz.miss ? C2.x + (Pz.side || -1) * 340 : C2.x - 150; diveFly(Pz, Pz.cx != null ? Pz.cx : Pz.ax); if (Pz.cx == null) { const cx = preAt(Pz); if (cx != null) { Pz.cx = cx; blast(cx, Pz.miss); } } }      /* build 494: the strike begins 5 ft up */      /* build 487: its aim taken as it dives, straight in */
       lineTick(Pz, Pz.ph === 'lock' || Pz.ph === 'wait');      /* build 411: hanging over him to aim, it pays out no line, as the first drone */
       if (Pz.ph === 'sweep') {
         if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap the ground as it dives.'); } }
@@ -1175,11 +1175,12 @@ const SL = (() => {
       else if (Pz.ph === 'wait') { if (!F.pose) { Pz.ph = 'lock'; Pz.t = 0; } }
       else if (Pz.ph === 'dive') { const miss = Pz.miss;
         if (diveHit(Pz) || Pz.t >= DIVE + 90) { /* it reaches the ground (about DIVE ticks) */ if (Pz.cx == null) blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
-          if (!miss && !Pz.saved) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1;      /* build 486: caught standing, the blast throws him down and the screen goes dark a moment; he comes to lying there */
+          if (!miss && !Pz.saved && !F.duckTo) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1;      /* build 486: caught standing, the blast throws him down and the screen goes dark a moment; he comes to lying there */
             if (!F.pose && KNOCKP.ready && WAKEP.ready && F.lives > 0) { F.pose = { k: 'knock', t: 0 }; F.hitUp = 0; } else F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
       if (Pz && Pz.ph === 'lock' && Pz.t === LOCK - PRE) diveCue();      // build 341: the window opens: one far drum stroke in the music's key, its light flickering
       if (Pz && Pz.ph === 'lock' && Pz.t >= LOCK - PRE && F.tapped) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; }
-      if (F.pass && F.pass.ph === 'dive' && (F.tapped || (F.pose && F.dropT >= F.pass.diveT - PRE) || covered(C2.x))) { if (F.pass.cx != null) F.pass.saved = true; else { F.pass.ph = 'leave'; F.pass.t = 0; } }      /* build 494: once its strike has begun it is too late to pull up: dropped now, he is spared and it strikes on */      // build 306 (owner: "if we hide as drone comes down, then it goes back up and disappears")
+      if (F.pass && F.pass.ph === 'dive' && (F.tapped || (F.pose && F.dropT >= F.pass.diveT - PRE) || covered(C2.x))) { if (F.pass.cx != null) F.pass.saved = true; else if (covered(C2.x)) { F.pass.ph = 'leave'; F.pass.t = 0; } else downMiss(F.pass); }
+      if (F.pass && F.pass.ph === 'dive' && F.duckTo && !F.pass.saved) { if (F.pass.cx != null) F.pass.saved = true; else downMiss(F.pass); }      /* build 505 (owner: "he loses a life even if he dives to the ground ... The drone can always hit, but if he's on the ground, then when it hits, it'll hit further to the left or right, and he won't get hurt"): flat on the ground, however early he went down, it strikes on and lands off to one side (downMiss); it no longer pulls up and flies off */      /* build 494: once its strike has begun it is too late to pull up: dropped now, he is spared and it strikes on */      // build 306 (owner: "if we hide as drone comes down, then it goes back up and disappears")
       if (F.pass && F.pass.ph === 'leave') { quadFly(F.pass, C2.x + 1500, -900, { vmax: 9, kp: .03, amax: .3 }); if (F.pass.t > 260 || F.pass.y < -850) { if (F.pass.tr) F.olds.push({ tr: F.pass.tr, a: .6 }); F.pass = null; F.quiet = 0; } } }
     // LET GO TO LIE FLAT (build 299, owner: "dodging on iphone was a little tricky - it sometimes didn't swipe down - is there a more obvious way"):
     // while a drone is near, letting go of the screen throws him flat in the ground fog; holding again, he gets up and runs on
@@ -1256,6 +1257,8 @@ const SL = (() => {
     const k = D.cx != null ? 1 : d < 60 ? .12 : .35;      /* build 494: once its strike has begun, straight down the line into its centre */ D.vx = (D.vx || 0) + (dx / d * D.dsp - (D.vx || 0)) * k; D.vy = (D.vy || 0) + (dy / d * D.dsp - (D.vy || 0)) * k;
     D.x += D.vx; D.y += D.vy; const want = Math.max(-1.15, Math.min(1.15, Math.atan2(D.vx, Math.abs(D.vy) + 6))); D.rot = (D.rot || 0) + (want - (D.rot || 0)) * .3;
     const f = D.vx > 1.2 ? 1 : D.vx < -1.2 ? -1 : (D.fd || 1); D.fd = f; if (D.yaw == null) D.yaw = f; D.yaw += Math.max(-.08, Math.min(.08, f - D.yaw)); }
+  // build 505: he is down as it dives: it strikes the field off to one side of him, ahead or behind, and he is spared
+  function downMiss(D) { D.saved = true; if (!D.miss) { D.miss = true; D.side = Math.random() < .5 ? -1 : 1; D.ax = C2.x + D.side * (320 + 60 * Math.random()); } }
   const diveHit = D => D.y + Math.max(0, D.vy || 0) + 14 >= bankY(D.x);
   // build 494 (owner: "have it play as the drone is 5 feet from the ground"; "where the drone hits should be the center of the explosion"): the strike
   // starts while the drone is still PRE_H (5 ft, his height being 1.8 m in 241 units) above the field, AT the point where it will hit (its fall
