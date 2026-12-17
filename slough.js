@@ -384,9 +384,12 @@ const SL = (() => {
   // build 512 (owner: "When the bomb hits it should wrinkle and trim the bush quite a bit"): the tree the first strike lands by, as it is after
   // the blast: every twig thinner than BURN_T of its trunk stripped away (each path cut where it thins past that, so nothing is left hanging),
   // and its limbs kinked, more the further from the foot (a smooth field of position, so joins stay joined); the flames sit on what is left
-  const BURN_T = .13, BURN_A = 6, BURN_LEAN = -.23;      // build 514 (owner: "The branches should be shorter and it should be tilted"): cut at .13 (was .085), and the whole tree leans about 13 degrees left, away from the side the drones come from, pivoting on its foot
+  const BURN_T = .1, BURN_A = 6, BURN_LEAN = -.23, BURN_SQ = .5, BURN_DROP = .4;      // build 514 (owner: "The branches should be shorter and it should be tilted"): cut at .13 (was .085), and the whole tree leans about 13 degrees left, away from the side the drones come from, pivoting on its foot
   function burntOak(seed) { const tr = oak(seed, false, 4); let wm = 0, H = 0; for (const p of tr) for (const [x, y, w] of p) { wm = Math.max(wm, w); H = Math.min(H, y); } H = -H || 1;
-    const T = wm * BURN_T, out = []; for (const p of tr) { const q = []; for (const [x, y, w] of p) { if (w < T) break; const d = Math.min(1, Math.hypot(x, y) / H), A = BURN_A * d * d; const kx = x + A * Math.sin(y * .11 + x * .07 + seed), ky = y + A * .55 * Math.cos(x * .09 - y * .05 + seed * .3), cs = Math.cos(BURN_LEAN), sn = Math.sin(BURN_LEAN); q.push([kx * cs - ky * sn, kx * sn + ky * cs, w]); } if (q.length >= 2) out.push(q); }
+    const T = wm * BURN_T, out = [], drop = tr.map((p, i) => i > 0 && ((Math.sin((i + 1) * 91.7 + seed * 13.1) * 43758.5) % 1 + 1) % 1 < BURN_DROP);
+    for (let i = tr.length - 1; i > 0; i--) if (!drop[i]) { const [sx, sy] = tr[i][0]; tr.forEach((p, j) => { if (drop[j] && j !== i && p.some(([x, y]) => Math.abs(x - sx) < 2.5 && Math.abs(y - sy) < 2.5)) drop[j] = false; }); }      /* a limb that still carries a kept twig stays, so nothing floats */
+    let pi = 0; for (const p of tr) { const q = []; if (drop[pi++]) continue;      /* build 517 (owner: "Little less. Tighter bush more scraggly. Think top of a scraggly peak"): a share of the limbs gone, the crown drawn in narrow (BURN_SQ), its kinks sharper, like a wind-torn tree on a summit */
+      for (const [x0, y, w] of p) { if (w < T) break; const x = x0 * (1 - (1 - BURN_SQ) * Math.min(1, -y / H * 1.6)), d = Math.min(1, Math.hypot(x, y) / H), A = BURN_A * d * d; const kx = x + A * Math.sin(y * .11 + x * .07 + seed) + A * .7 * Math.sin(y * .37 + seed * 2.3), ky = y + A * .55 * Math.cos(x * .09 - y * .05 + seed * .3), cs = Math.cos(BURN_LEAN), sn = Math.sin(BURN_LEAN); q.push([kx * cs - ky * sn, kx * sn + ky * cs, w]); } if (q.length >= 2) out.push(q); }
     return out; }
   const CTREES_B = {};
   function bakeTree(tree, col, k) {
