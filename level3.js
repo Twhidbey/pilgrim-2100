@@ -1242,7 +1242,7 @@ const L3 = (() => {
   // and snapped trunks, sliding along inside it, assets/l3-lahar-mud.webp); an ash cloud boils up off it and swallows the slope on the left
   // (the painting's billows, assets/l3-lahar-cloud.webp, stamped and rolled); burned trunks just ahead of it lean, fall and are swallowed.
   // A LOOK ONLY for now: it keeps its distance and never reaches him (how it chases him in play is still to be agreed with the owner).
-  const LH = { on: false, x: 0, k: 0, flow: 0, trees: [], nextTree: 0, t: 0, drops: [] }, LH_FROM = 900, LH_H = 175, LH_TAU = 120;
+  const LH = { on: false, x: 0, k: 0, flow: 0, trees: [], nextTree: 0, t: 0, drops: [] }, LH_FROM = 900, LH_H = 350, LH_TAU = 120;      // build 479 (owner: "make [the traveler] about 1/2 his current size relative to lahar"): the flow twice as tall, about two and a half times his height (was 175)
   let lhMud = null, lhCloud = null, lhPuff = null, lhBody = null, lhBand = null, lhCrest = null, lhFront = null;
   const ok = im => im && im.complete && im.naturalWidth;
   function puffSprite() {      // a soft pale puff of spray, drawn once: a few overlapping blobs, so it is never a perfect circle
@@ -1301,7 +1301,7 @@ const L3 = (() => {
     // edge be computer generated ... because it's got to flow right"): a steep, lumpy, bulging nose whose lumps roll down its face as it comes,
     // boulders tumbling at its toe, mud flung forward that falls back under gravity.
     const BH = LH_H * 1.15, BW = BH * 640 / 195, a = Math.atan(slopeAt(LH.x)) * .85, ry = sy(LH.x) + 8;
-    const frontAt = h => fx + 26 - 72 * Math.pow(h / BH, 1.5) + 12 * Math.sin(h * .045 + LH.t * .12) + 6 * Math.sin(h * .09 + LH.t * .19);      // the nose at height h above the road: broad lumps that roll down its face (build 458: no fine ripple, it aliased into a sawtooth)
+    const SK = BH / 201, frontAt = h => fx + 26 - 72 * SK * Math.pow(h / BH, 1.5) + 12 * SK * Math.sin(h * .045 / SK + LH.t * .12) + 6 * SK * Math.sin(h * .09 / SK + LH.t * .19);      // its lean and lumps grow with it      // the nose at height h above the road: broad lumps that roll down its face (build 458: no fine ripple, it aliased into a sawtooth)
     const top = []; for (let u = 0; u <= 1.0001; u += .05) { const x = fx - BW * (1 - u) * .9; top.push([x, ry - BH * .82 + 6 * Math.sin(x * .03 + LH.t * .05)]); }      // its top, for the spray and the cloud
     if (ok(lhBand)) {
       // build 471 (owner: "The two pieces need blending - can we combine animations in one? Also edge needs work"): the band on the road and the
@@ -1334,11 +1334,11 @@ const L3 = (() => {
       c.save(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(78,68,63,1)';
       for (const [lw, al] of [[26, .14], [14, .22], [6, .3]]) { c.globalAlpha = LH.k * al; c.lineWidth = lw; edgePath(-2); c.stroke(); }
       c.globalAlpha = LH.k * .35; c.strokeStyle = 'rgba(30,25,23,1)'; c.lineWidth = 2.2; edgePath(-5); c.stroke();
-      for (let k = 0; k < 9; k++) { const ph = (LH.t * .004 + k / 9) % 1, v = -BH * .9 + ph * (DROP + BH * .9), x = edgeX(v) - 4, y = ry + v, r = (10 + 10 * hsh(k + 61)) * (v > 0 ? 1 + v / DROP : 1);      // each lump carried down the face, over the road's edge, down the bank
+      for (let k = 0; k < 9; k++) { const ph = (LH.t * .004 + k / 9) % 1, v = -BH * .9 + ph * (DROP + BH * .9), x = edgeX(v) - 4, y = ry + v, r = (10 + 10 * hsh(k + 61)) * SK * (v > 0 ? 1 + v / DROP : 1);      // each lump carried down the face, over the road's edge, down the bank
         const lg = c.createRadialGradient(x - r * .2, y - r * .3, 0, x, y, r * 1.2); lg.addColorStop(0, 'rgba(112,100,92,.9)'); lg.addColorStop(.5, 'rgba(70,60,56,.85)'); lg.addColorStop(1, 'rgba(60,51,48,0)');
         c.globalAlpha = LH.k * .45 * Math.sin(Math.PI * ph); c.fillStyle = lg; c.beginPath(); c.ellipse(x, y, r * 1.6, r * .7, .5, 0, 7); c.fill(); }
       // boulders rolling over and over at its toe, each carried up the face, over, and down under the nose again
-      for (let k = 0; k < 4; k++) { const ph = (LH.t * .012 + k * .27) % 1, h = BH * .45 * Math.sin(Math.PI * ph), r = 7 + k * 2.5, x = frontAt(h) - r * 1.1, y = ry - h;
+      for (let k = 0; k < 4; k++) { const ph = (LH.t * .012 + k * .27) % 1, h = BH * .45 * Math.sin(Math.PI * ph), r = (7 + k * 2.5) * SK, x = frontAt(h) - r * 1.1, y = ry - h;
         c.save(); c.globalAlpha = LH.k * Math.min(1, Math.sin(Math.PI * ph) * 3) * .9; c.translate(x, y); c.rotate(LH.t * .09 + k * 1.7);
         g = c.createLinearGradient(-r, -r, r, r * .4); g.addColorStop(0, '#3e3532'); g.addColorStop(.55, '#5a4f4b'); g.addColorStop(1, '#7c706a');
         c.fillStyle = g; c.beginPath(); for (let j = 0; j < 9; j++) { const an = j / 9 * 6.283, rr = r * (.78 + .22 * Math.sin(j * 2.3 + k * 5.1)); c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr * .8); } c.closePath(); c.fill(); c.restore(); }
@@ -1405,8 +1405,8 @@ const L3 = (() => {
   // and more of the meadow to the right; the far layer's top carried up into the sky it opens.
   const monZoom = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .5 * smooth(WALL_X - 1900, WALL_X - 900, P.x) + .25 * smooth(DOOR_STOP - 380, DOOR_STOP - 10, P.x);
   function draw() {
-    const z = monZoom(); if (z > .999) return drawScene(1);
-    const cam0 = cam; VW = VW0 / z; cam = clamp(cam - (VW - VW0) * .36, 0, PLACE.south.len - VW);
+    const z = RIDING() ? 1 - .22 * (LH.cl || 0) : monZoom(); if (z > .999) return drawScene(1);      // build 479: on the ride the camera eases back as the lahar closes in, so the taller flow fits
+    const cam0 = cam; VW = VW0 / z; cam = RIDING() ? cam - (VW - VW0) * .2 : clamp(cam - (VW - VW0) * .36, 0, PLACE.south.len - VW);
     try { drawScene(z); } finally { VW = VW0; cam = cam0; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
   }
   function drawScene(z) {
@@ -1418,7 +1418,13 @@ const L3 = (() => {
       if (!WRAP[place]) { c.drawImage(im, -u, y, w, h); continue; }      // the wrapping stretch: its head first, then the land round and round
       if (hd && u < hw) c.drawImage(hd, -u, y, hw, h);
       if (u + VW > hw) { let x = hw - u; if (x < -w) x = ((x % w) + w) % w - w; for (; x < VW; x += w) if (x + w > 0) c.drawImage(im, x, y, w, h); } }
-    if (RIDING()) { drawSteam(c); drawHaze(c); drawRoadDown(c); drawWrecks(c); drawTrack(c); drawRocks(c); drawLahar(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
+    if (RIDING()) { drawSteam(c); drawHaze(c); drawRoadDown(c);
+      if (ext > 0) {      // build 479: above the hillside, opened by the camera easing back: the lahar's own smoke, rolling, the hillside's top melting into it (no line)
+        const D = 170, g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#3a3432'); g.addColorStop(k, 'rgba(64,58,55,.92)'); g.addColorStop(k + (1 - k) * .5, 'rgba(78,71,67,.45)'); g.addColorStop(1, 'rgba(90,82,78,0)');
+        c.fillStyle = g; c.fillRect(0, -ext, VW, ext + D);
+        for (let i = 0; i < 14; i++) { const x = ((i * 137 + G.t * .25 * (1 + (i % 3) * .3)) % (VW + 300)) - 150, y = -8 + 30 * Math.sin(i * 1.7) , r = 70 + (i * 37) % 60, bg = c.createRadialGradient(x, y, 0, x, y, r);
+          bg.addColorStop(0, 'rgba(66,60,57,.55)'); bg.addColorStop(1, 'rgba(66,60,57,0)'); c.fillStyle = bg; c.save(); c.translate(x, y); c.scale(1.7, .6); c.translate(-x, -y); c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); } }      // laid over the slope's own haze (drawHaze, drawSmoke), which begins at the old top of the picture
+      drawWrecks(c); drawTrack(c); drawRocks(c); drawLahar(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const g = c.createLinearGradient(0, -ext, 0, 380), k = ext / (ext + 380); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, 'rgba(43,43,52,.55)'); g.addColorStop(1, 'rgba(43,43,52,0)'); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + 382); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge
