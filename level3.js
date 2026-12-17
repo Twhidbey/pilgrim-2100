@@ -1292,61 +1292,51 @@ const L3 = (() => {
     const frontAt = h => fx + 26 - 72 * Math.pow(h / BH, 1.5) + 12 * Math.sin(h * .045 + LH.t * .12) + 6 * Math.sin(h * .09 + LH.t * .19);      // the nose at height h above the road: broad lumps that roll down its face (build 458: no fine ripple, it aliased into a sawtooth)
     const top = []; for (let u = 0; u <= 1.0001; u += .05) { const x = fx - BW * (1 - u) * .9; top.push([x, ry - BH * .82 + 6 * Math.sin(x * .03 + LH.t * .05)]); }      // its top, for the spray and the cloud
     if (ok(lhBand)) {
-      c.save(); c.translate(fx, ry); c.rotate(a); c.translate(-fx, -ry);
-      c.beginPath(); c.moveTo(fx - BW - 40, ry + 40); c.lineTo(fx - BW - 40, ry - BH - 60);      // everything behind the front: the band, clipped by the nose
-      for (let h = BH + 40; h >= -4; h -= 3) c.lineTo(frontAt(Math.max(0, h)), ry - h);
-      c.lineTo(frontAt(0) + 6, ry + 26); c.lineTo(fx - BW - 40, ry + 26); c.closePath();      // down to the road's lower edge: below it the mud spills down the bank (drawn after)
-      c.save(); c.clip();
-      c.globalAlpha = LH.k; g = c.createLinearGradient(0, ry - BH, 0, ry + 26); g.addColorStop(0, '#5b504b'); g.addColorStop(.6, '#463c38'); g.addColorStop(1, '#3a312e');      // build 463: dark wet mud under the band, so its see-through places read as mud, never as the slope behind
-      c.fillStyle = g; c.beginPath(); c.moveTo(fx - BW - 40, ry + 30); c.lineTo(fx - BW - 40, top[0][1] + 14); for (const [tx, ty2] of top) c.lineTo(tx, ty2 + 14); c.lineTo(fx + 60, top[top.length - 1][1] + 14); c.lineTo(fx + 60, ry + 30); c.closePath(); c.fill();      // only below its crest: above that the crest and spray are the band's own
-      if (ok(lhBand)) {      // build 466 (owner: "Need to generate a pic of lahar flow that matches are current usage"): the PAINTED band (one paid sheet, sources/level3/lahar/gen-lahar-sheet.py, cut-sheet.py), repeating, sliding forward faster than the front moves, so the mud rolls on over itself
-        const bh = BH * 1.12, bw = bh * lhBand.naturalWidth / lhBand.naturalHeight, by = ry - bh + 24, x0 = fx + 60 - bw + (LH.flow * .55) % bw;
-        c.globalAlpha = LH.k; for (let x = x0 + bw; x > fx - BW - 60 - bw; x -= bw) c.drawImage(lhBand, x, by, bw + 1, bh); }
-      if (ok(lhCrest)) for (let k = 0; k < 3; k++) {      // build 466: breaking crests ride forward along its top, each rising, curling over and sinking back in
-        const ph = ((LH.flow * .0011 + k / 3) % 1), ch = BH * (.5 + .12 * hsh(k + 41)), cw = ch * lhCrest.naturalWidth / lhCrest.naturalHeight, x = fx - BW * .95 + ph * (BW * .9) - cw * .7, rise = Math.sin(Math.PI * ph);
-        c.globalAlpha = LH.k * rise * .95; c.drawImage(lhCrest, x, ry - BH * .78 - ch * .55 * rise + ch * .2, cw, ch); }
-      c.globalAlpha = LH.k; g = c.createLinearGradient(0, ry - 14, 0, ry + 24); g.addColorStop(0, 'rgba(70,61,57,0)'); g.addColorStop(1, 'rgba(70,61,57,1)'); c.fillStyle = g; c.fillRect(fx - BW - 40, ry - 14, BW + 200, 38);      // the band's foot melts into the mud below it
-      c.globalAlpha = LH.k; g = c.createLinearGradient(fx - 70, 0, fx + 30, 0); g.addColorStop(0, 'rgba(70,58,54,0)'); g.addColorStop(1, 'rgba(70,58,54,.55)');      // the nose a darker, wetter face
-      c.fillStyle = g; c.fillRect(fx - 70, ry - BH - 20, 110, BH + 40);
+      // build 471 (owner: "The two pieces need blending - can we combine animations in one? Also edge needs work"): the band on the road and the
+      // spill down the bank are ONE sheet of painted mud now: one clip from its crest to the foot of the screen, one field of the painting laid in
+      // columns that follow the road, row under row, all sliding with the same flow; and ONE front edge from its top to the bottom of the screen,
+      // bulging over the road and leaning back down the bank, softened, lapping, with lumps of mud rolling down it.
+      const R0 = x => sy(x + cam) + 8, yBot = VH + 24, DROP = yBot - ry;
+      const lap = (v, k) => 8 * Math.sin(v * .035 - LH.t * .09 + k) + 4 * Math.sin(v * .08 - LH.t * .17 + 2 * k);
+      const edgeX = v => v <= 0 ? frontAt(-v) : frontAt(0) - 150 * Math.pow(v / DROP, 1.3) + lap(v, 0) * clamp(v / 40);
+      const bh = BH * 1.12, bw = bh * lhBand.naturalWidth / lhBand.naturalHeight, IK = lhBand.naturalWidth / bw, topY = x => R0(x) - bh + 6;
+      const sheet = grow => { c.beginPath(); c.moveTo(-10, yBot); for (let x = -10; x < edgeX(-BH - 30); x += 12) c.lineTo(x, topY(x));
+        for (let v = -BH - 30; v <= DROP; v += 4) c.lineTo(edgeX(v) + grow, ry + v); c.lineTo(-10, yBot); c.closePath(); };
+      const edgePath = (dx = 0) => { c.beginPath(); for (let v = -BH * .95; v <= DROP; v += 4) c.lineTo(edgeX(v) + dx, ry + v); };
+      const xMax = Math.min(VW, frontAt(0) + 40), COL = 24;
+      c.save(); sheet(0); c.clip();
+      g = c.createLinearGradient(0, ry - BH, 0, yBot); g.addColorStop(0, '#5e534d'); g.addColorStop(.35, '#4f4540'); g.addColorStop(1, '#2f2826'); c.globalAlpha = LH.k; c.fillStyle = g; c.fillRect(-10, ry - BH - 80, xMax + 60, yBot);      // wet mud under the painting, so no gap shows the ground
+      const m = (R0(xMax) - R0(0)) / Math.max(1, xMax), r0 = R0(0);      // the painting tilted along the road as one piece (a shear: its uprights stay upright), never cut into steps
+      const row = (yTop, h, off) => { const w = h * lhBand.naturalWidth / lhBand.naturalHeight; for (let x = (((off % w) + w) % w) - w; x < xMax + w; x += w) c.drawImage(lhBand, x, yTop, w + 1, h); };
+      c.save(); c.transform(1, m, 0, 1, 0, 0);
+      c.globalAlpha = LH.k; row(r0 - bh + 16, bh, LH.flow * .55);      // the flow itself, its foot on the road
+      for (let i = 0, v = -30; v < DROP; i++) { const t = clamp(v / DROP), rh = 120 + 130 * t, dr = (LH.flow * .35) % (rh * .5);      // and the same mud pouring on down the bank, row under row
+        c.globalAlpha = LH.k * (.75 - .3 * t); row(r0 + v + dr - rh * .25, rh, LH.flow * (.5 + .08 * i) + i * 397); v += rh * .5; }
       c.restore();
-      if (ok(lhFront)) { const fh = BH * 1.02, fw = fh * lhFront.naturalWidth / lhFront.naturalHeight;      // build 466: the painted front over the nose, its own boulders at its toe, its left side melting into the band
-        c.globalAlpha = LH.k; c.drawImage(lhFront, frontAt(BH * .3) + 18 - fw, ry + 16 - fh, fw, fh); }
+      g = c.createLinearGradient(0, ry, 0, yBot); g.addColorStop(0, 'rgba(46,39,36,0)'); g.addColorStop(.25, 'rgba(46,39,36,.3)'); g.addColorStop(1, 'rgba(30,25,23,.72)'); c.globalAlpha = LH.k; c.fillStyle = g; c.fillRect(-10, ry - 10, xMax + 60, yBot);      // darker down the bank, nearer us
+      if (ok(lhCrest)) for (let k = 0; k < 3; k++) {      // build 466: breaking crests ride forward along its top
+        const ph = ((LH.flow * .0011 + k / 3) % 1), ch = BH * (.5 + .12 * hsh(k + 41)), cw = ch * lhCrest.naturalWidth / lhCrest.naturalHeight, x = fx - BW * .95 + ph * (BW * .9) - cw * .7, rise = Math.sin(Math.PI * ph);
+        c.globalAlpha = LH.k * rise * .95; c.drawImage(lhCrest, x, R0(x + cw / 2) - 8 - BH * .78 - ch * .55 * rise + ch * .2, cw, ch); }
+      c.restore();
+      // THE EDGE: a soft shoulder of mud straddling it (wide, faint, then narrower), a dark wet rim just inside, and lumps rolling down its face
+      c.save(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(78,68,63,1)';
+      for (const [lw, al] of [[26, .14], [14, .22], [6, .3]]) { c.globalAlpha = LH.k * al; c.lineWidth = lw; edgePath(-2); c.stroke(); }
+      c.globalAlpha = LH.k * .35; c.strokeStyle = 'rgba(30,25,23,1)'; c.lineWidth = 2.2; edgePath(-5); c.stroke();
+      for (let k = 0; k < 9; k++) { const ph = (LH.t * .004 + k / 9) % 1, v = -BH * .9 + ph * (DROP + BH * .9), x = edgeX(v) - 4, y = ry + v, r = (10 + 10 * hsh(k + 61)) * (v > 0 ? 1 + v / DROP : 1);      // each lump carried down the face, over the road's edge, down the bank
+        const lg = c.createRadialGradient(x - r * .2, y - r * .3, 0, x, y, r * 1.2); lg.addColorStop(0, 'rgba(112,100,92,.9)'); lg.addColorStop(.5, 'rgba(70,60,56,.85)'); lg.addColorStop(1, 'rgba(60,51,48,0)');
+        c.globalAlpha = LH.k * .45 * Math.sin(Math.PI * ph); c.fillStyle = lg; c.beginPath(); c.ellipse(x, y, r * 1.6, r * .7, .5, 0, 7); c.fill(); }
       // boulders rolling over and over at its toe, each carried up the face, over, and down under the nose again
       for (let k = 0; k < 4; k++) { const ph = (LH.t * .012 + k * .27) % 1, h = BH * .45 * Math.sin(Math.PI * ph), r = 7 + k * 2.5, x = frontAt(h) - r * 1.1, y = ry - h;
         c.save(); c.globalAlpha = LH.k * Math.min(1, Math.sin(Math.PI * ph) * 3) * .9; c.translate(x, y); c.rotate(LH.t * .09 + k * 1.7);
-        g = c.createLinearGradient(-r, -r, r, r * .4); g.addColorStop(0, '#3e3532'); g.addColorStop(.55, '#5a4f4b'); g.addColorStop(1, '#7c706a');      // lit a little on the right, from the far light
+        g = c.createLinearGradient(-r, -r, r, r * .4); g.addColorStop(0, '#3e3532'); g.addColorStop(.55, '#5a4f4b'); g.addColorStop(1, '#7c706a');
         c.fillStyle = g; c.beginPath(); for (let j = 0; j < 9; j++) { const an = j / 9 * 6.283, rr = r * (.78 + .22 * Math.sin(j * 2.3 + k * 5.1)); c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr * .8); } c.closePath(); c.fill(); c.restore(); }
-      c.restore(); c.save();
-      // the SPILL: below the road the mud pours over its lower edge and down the steep bank (the land below, build 409: belowY, bankY), its
-      // front leaning back as it goes down, its foot thinning into the haze where the land falls away
-      const sx1 = fx + 8, bx = x => x + cam, top0 = belowY(bx(sx1)) - 3;      // build 418: the embankment runs to the foot of the screen, and so does the mud
-      const lap = (f, k) => 9 * Math.sin(f * 6 - LH.t * .09 + k) + 5 * Math.sin(f * 13 - LH.t * .17 + 2 * k);      // build 470: the spill's edge laps, waves running down it
-      const spillFront = f => sx1 - 150 * Math.pow(f, 1.3) + lap(f, 0);      // its front leans back as it goes down
-      const spill = (grow) => { c.beginPath(); c.moveTo(-10, belowY(bx(-10)) - 3); for (let x = -10; x <= sx1; x += 8) c.lineTo(x, belowY(bx(x)) - 3);
-        for (let k = 1; k <= 24; k++) { const f = k / 24; c.lineTo(spillFront(f) + grow, top0 + (VH + 20 - top0) * f); } c.lineTo(-10, VH + 20); c.closePath(); };
-      g = c.createLinearGradient(0, top0, 0, VH); g.addColorStop(0, '#6d625b'); g.addColorStop(.45, '#584e48'); g.addColorStop(1, '#3d3532'); c.fillStyle = g;      // build 466: the painted band's own mid tones, darkening down the bank
-      for (const [gw, al] of [[18, .25], [10, .45], [4, .7], [0, 1]]) { c.globalAlpha = LH.k * al; spill(gw); c.fill(); }      // the front feathered, so it melts into the bank
-      // build 470 (owner: "We need to animate the mud spill into embankment on both sides too"): the PAINTED mud pours down the bank: rows of the band, smaller
-      // and fainter up the bank where it is further off, each sliding forward and the whole sheet running down, darkened as it goes down
-      c.save(); spill(0); c.clip();
-      if (ok(lhBand)) for (let row = 0, y = top0 - 30; y < VH + 20; row++) { const rh = 110 + 120 * clamp((y - top0) / (VH - top0)), rw = rh * lhBand.naturalWidth / lhBand.naturalHeight, drop = (LH.flow * .35) % (rh * .55);
-        const off = (LH.flow * (.45 + .1 * row) + row * 397) % rw; c.globalAlpha = LH.k * (.6 - .2 * clamp((y - top0) / (VH - top0)));
-        for (let x = sx1 + 80 - rw + off; x > -rw; x -= rw) c.drawImage(lhBand, x, y + drop - rh * .3, rw + 1, rh);
-        y += rh * .55; }
-      g = c.createLinearGradient(0, top0, 0, VH); g.addColorStop(0, 'rgba(58,50,47,.25)'); g.addColorStop(1, 'rgba(36,30,28,.75)'); c.globalAlpha = LH.k; c.fillStyle = g; c.fillRect(-10, top0 - 40, sx1 + 200, VH);
-      c.restore();
-      c.save(); c.globalAlpha = .22 * LH.k; c.strokeStyle = 'rgba(30,25,23,1)'; c.lineWidth = 3; c.beginPath();      // a wet dark lip along the lapping front, where the mud pushes the ash before it
-      for (let k = 1; k <= 24; k++) { const f = k / 24; c.lineTo(spillFront(f) + 2, top0 + (VH + 20 - top0) * f); } c.stroke(); c.restore();
-      // build 470: and up the CUT BANK on the far side of the road: just ahead of the nose the mud runs up the bank in a lapping tongue, the painted mud clipped to it
+      // build 470: and up the CUT BANK on the far side of the road: just ahead of the nose the mud runs up the bank in a lapping tongue
       { const nx = frontAt(0) + 4, tip = nx + 40 + 18 * Math.sin(LH.t * .07), base = x => sy(x + cam) - 6, lip = x => base(x) - CUT_H + 6;
         const edge = x => { const u = clamp((tip - x) / (tip - nx + 60)); return base(x) - (base(x) - lip(x)) * Math.pow(u, .6) * (.75 + .25 * Math.sin(x * .08 - LH.t * .12)); };
-        c.save(); c.beginPath(); c.moveTo(fx - BW, base(fx - BW) + 2); for (let x = fx - BW; x <= tip; x += 4) c.lineTo(x, edge(x)); c.lineTo(tip, base(tip) + 2); c.closePath();
+        c.save(); c.beginPath(); c.moveTo(nx - 80, base(nx - 80) + 2); for (let x = nx - 80; x <= tip; x += 4) c.lineTo(x, edge(x)); c.lineTo(tip, base(tip) + 2); c.closePath();
         g = c.createLinearGradient(0, lip(nx), 0, base(nx)); g.addColorStop(0, '#6a5f58'); g.addColorStop(1, '#4e4540'); c.globalAlpha = LH.k; c.fillStyle = g; c.fill(); c.clip();
-        if (ok(lhBand)) { const rh = CUT_H * 1.6, rw = rh * lhBand.naturalWidth / lhBand.naturalHeight, off = (LH.flow * .5) % rw; c.globalAlpha = LH.k * .85; for (let x = tip + 40 - rw + off; x > fx - BW - rw; x -= rw) c.drawImage(lhBand, x, base(nx) - rh + 8, rw + 1, rh); }
+        { const h = CUT_H * 1.6, w = h * lhBand.naturalWidth / lhBand.naturalHeight; c.globalAlpha = LH.k * .85; for (let x = nx - 80 - ((LH.flow * .5) % w); x < tip + 4; x += w) c.drawImage(lhBand, x, base(nx) - h + 8, w + 1, h); }
         c.restore(); }
-      c.restore(); c.save(); c.translate(fx, ry); c.rotate(a); c.translate(-fx, -ry);
-      { const tx = fx + 4, ty = ry + 18, tg = c.createRadialGradient(tx, ty, 0, tx, ty, 46); tg.addColorStop(0, 'rgba(62,53,50,.9)'); tg.addColorStop(.6, 'rgba(62,53,50,.45)'); tg.addColorStop(1, 'rgba(62,53,50,0)');      // build 463: the toe, where the band pours over the road's edge into the spill, rounded off: no corner
-        c.globalAlpha = LH.k; c.fillStyle = tg; c.save(); c.translate(tx, ty); c.scale(1, .7); c.translate(-tx, -ty); c.fillRect(tx - 46, ty - 46, 92, 92); c.restore(); }
       // mud flung forward off the nose, falling back under gravity
       for (const d of LH.drops) { c.globalAlpha = LH.k * Math.min(1, d.life / 10); c.fillStyle = '#4d413d'; c.beginPath(); c.ellipse(d.x - cam, d.y, d.r, d.r * .8, 0, 0, 7); c.fill(); }
       c.restore();
