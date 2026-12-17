@@ -426,6 +426,34 @@ const L3 = (() => {
   const MON = { w: 2337, h: 1282, door: [1780, 1254], lamp: [1779, 1018] };
   let monIm = null;
   const monX = () => DOOR_X + .55 * M - MON.door[0];      // its left edge in the world: its door where the old door stood
+  // THE LODGE'S FOOT (build 488, owner, through the ride chat: "the bottom of the monastery, it's not blending in with the ground. So maybe we
+  // have some like rocks there or something to kind of blend it in, some mist"): a ragged bank of ash and scree heaped along the foot of its
+  // stone base on the level meadow, from where the ride chat's scree lip under its left part thins out (3480) to the cliff; stones of the cliff's grey, each shaded from
+  // above, half sunk in the bank; few and low before the door, so its threshold stays clear; the pale mist laid over their feet. Baked once.
+  let SKIRT = null;
+  function monSkirt() {
+    if (SKIRT) return SKIRT;
+    const x0 = 3480, x1 = monX() + MON.w - 30, w = x1 - x0, y0 = GY - 110, h = 190, K = 2, sy0 = sy(WALL_X);
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(w * K); cv.height = h * K; const q = cv.getContext('2d'); q.scale(K, K);
+    const r = rngL(4881), base = x => GY + 6 + Math.max(0, sy(x) - sy0) - y0;      // the ground line under the wall, in the canvas
+    const doorX = monX() + MON.door[0], clear = x => Math.min(1, Math.abs(x - doorX) / 120);      // 0 at the door's middle
+    const noise = (x, f) => Math.sin(x * f) * .5 + Math.sin(x * f * 2.3 + 1.7) * .3 + Math.sin(x * f * 5.1 + .4) * .2;
+    const topAt = x => base(x) - (10 + 22 * (.5 + .5 * noise(x, .021))) * (.25 + .75 * clear(x)) * Math.min(1, (x - x0) / 90, (x1 - x) / 60);
+    let g = q.createLinearGradient(0, 60, 0, 118); g.addColorStop(0, '#7a726a'); g.addColorStop(1, '#4b443e');
+    q.fillStyle = g; q.beginPath(); q.moveTo(0, base(x0)); for (let x = 0; x <= w; x += 4) q.lineTo(x, topAt(x0 + x)); for (let x = w; x >= 0; x -= 4) q.lineTo(x, base(x0 + x) + 2); q.closePath(); q.fill();
+    for (let x = 0; x <= w; x += 4) { const b0 = base(x0 + x), gg = q.createLinearGradient(0, b0, 0, b0 + 16); gg.addColorStop(0, 'rgba(70,63,57,.9)'); gg.addColorStop(1, 'rgba(70,63,57,0)'); q.fillStyle = gg; q.fillRect(x, b0, 4.5, 16); }      // the bank's foot melting into the track
+    for (let i = 0; i < 260; i++) {      // the stones: big ones low by the wall, small ones up the bank
+      const x = x0 + r() * w, cl = clear(x); if (r() > .25 + .75 * cl) continue;
+      const t = topAt(x), b0 = base(x), rx = (2.5 + r() * r() * 11) * (.5 + .5 * cl), ry = rx * (.5 + r() * .25), y = Math.min(b0 - ry * .4, t + (b0 - t) * (.3 + .75 * r())), sx = x - x0;
+      const v = 74 + r() * 34, rot = (r() - .5) * .5;
+      q.save(); q.translate(sx, y); q.rotate(rot);
+      q.fillStyle = `rgb(${v * .92 | 0},${v * .88 | 0},${v * .84 | 0})`; q.beginPath(); q.ellipse(0, 0, rx, ry, 0, 0, 7); q.fill();
+      const sg = q.createLinearGradient(0, -ry, 0, ry); sg.addColorStop(0, 'rgba(225,215,200,.12)'); sg.addColorStop(.45, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(25,20,18,.55)');
+      q.fillStyle = sg; q.beginPath(); q.ellipse(0, 0, rx, ry, 0, 0, 7); q.fill();
+      q.fillStyle = 'rgba(40,34,30,.35)'; q.beginPath(); q.ellipse(0, ry * .9, rx * 1.05, ry * .35, 0, 0, 7); q.fill();      // its shadow on the bank
+      q.restore(); }
+    return SKIRT = { cv, x0, y0, w, h };
+  }
   function drawDoor(c) {
     if (!monIm) { monIm = new Image(); monIm.src = 'assets/l3-monastery.webp?v=' + PACK_V; }
     const x0 = monX() - cam, top = GY + 6 - MON.door[1];
@@ -434,6 +462,7 @@ const L3 = (() => {
       c.drawImage(monIm, x0, top, MON.w, MON.h);
       // build 490 (owner: "the bottom of the lodge, there's like a gap, and then I can see the lodge again down there ... like the picture has been both overlaid and also stretched down"): its stone wall is no longer copied down in strips to the slope; the scree bank (trackSide) rises under it instead
     }
+    { const sk = monSkirt(); if (sk) c.drawImage(sk.cv, sk.x0 - cam, sk.y0, sk.w, sk.h); }      // build 491: rocks heaped along its foot on the level meadow (the ride chat's footLip covers its left part, where the track still climbs)
     { const f = GY + 6, g = c.createLinearGradient(0, f - 230, 0, f); g.addColorStop(0, 'rgba(188,176,162,0)'); g.addColorStop(1, 'rgba(188,176,162,.55)'); c.fillStyle = g; const m0 = x0 + 700; for (let i = 0; i < 60; i++) { const t = (i + .5) / 60; c.globalAlpha = t * t * (3 - 2 * t); c.fillRect(m0 + i * 4, f - 230, 4.5, 230); } c.globalAlpha = 1; c.fillRect(m0 + 240, f - 230, MON.w - 940, 230); }      /* build 490: eased in over 240 px in fine steps (12 px steps showed as stripes) */      // its left end eased in, so it never stops on a straight edge      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
     // the one cold lamp over the door (painted), breathing a soft glow; it flickers when he knocks
     const lx = monX() + MON.lamp[0] - cam, ly = top + MON.lamp[1], a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
