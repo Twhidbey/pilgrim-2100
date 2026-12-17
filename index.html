@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 499 · Dec 17 2026</div>
+  <div id="build">build 500 · Dec 17 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1806,7 +1806,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 94;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 95;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -1943,7 +1943,9 @@ function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.pe
   const wm = warm(x / VW), tint = FIG_TINT || mix(mix(PAL.hazeC, PAL.nearC, .8), mix(PAL.hazeW, PAL.nearW, .8), wm);      // FIG_TINT: a level's own light on its figures (build 233, the runner)
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
   c.drawImage(im, 0, 0, W, H);
-  c.globalCompositeOperation = 'multiply'; if (FIG_LOOK) c.drawImage(im, 0, 0, W, H); c.fillStyle = css(tint); c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'multiply'; if (FIG_LOOK && FIG_LOOK.deep !== false) c.drawImage(im, 0, 0, W, H);
+  if (FIG_LOOK && FIG_LOOK.desat) { c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${FIG_LOOK.desat})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; }      // build 493: a colour figure's colour held back toward the level's near-monochrome
+  c.fillStyle = css(tint); c.fillRect(0, 0, W, H);
   if (FIG_LOOK && FIG_LOOK.rim) {           // build 481: the light ahead catches his edge on that side (the picture is not yet turned: face decides which side)
     const [r, gg, bb, ra] = FIG_LOOK.rim, side = FIG_LOOK.side * face > 0 ? W : 0, g = c.createLinearGradient(side, 0, side ? W * .66 : W * .34, 0);
     g.addColorStop(0, `rgba(${r},${gg},${bb},${ra})`); g.addColorStop(.45, `rgba(${r},${gg},${bb},${ra * .25})`); g.addColorStop(1, `rgba(${r},${gg},${bb},0)`);
@@ -2187,6 +2189,7 @@ const newLevelOn = () => PLUGS.find(m => m.on) || null;
 function levelNo() { const m = newLevelOn(); return m ? m.n : CR.on ? 5 : RM.on ? 4 : HL.on ? 3 : SL.on ? 2 : 1; }      // the one place the level's number is worked out (keepsakes, moments and the editor ask it)
 function update() {
   G.t++;
+  if (typeof L3 !== 'undefined' && !L3.on && L3.colourOff) L3.colourOff();      // build 493: Level 3's colour traveler handed back when another level runs
   musTick(); sfxTick();
   if (G.crayon && ++G.crayon.t > 330) G.crayon = null;      // build 443: the children's drawing, a passing memory (every level runs this)
   if (G.whistle) G.whistle.t++; if (G.hint === 'whistle' && --G.whistleT <= 0) clearHint('whistle');      // build 393: the boatman's whistle, into the tray
@@ -4086,7 +4089,7 @@ function loadLate() {
 <script src="editor.js?v=666"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
-<script src="level3.js?v=72"></script>
+<script src="level3.js?v=73"></script>
 <script src="level4.js?v=1"></script>
 <script src="arrange.js?v=1"></script>
 </body>

@@ -374,7 +374,7 @@ const L3 = (() => {
   // -point, -invite, -shrug): a quiet talking loop played under his lines while he stands (begun and ended at rest), a point far ahead
   // at the light ("...set you chasing after that?"), an open inviting hand toward the car ("Come, get in.", "The door is open, friend."),
   // a cool shrug ("Suit yourself."). Each waits for its own pack; a move not yet in is simply not made.
-  const STW = [], STG = [], STW_META = { ax: 129, ground: 375, frames: 32, vpx: 7.4 }, STG_META = { ax: 129, ground: 381, frames: 34 }, ST_V = 1;
+  const STW = [], STG = [], STW_META = { ax: 129, ground: 376, frames: 39, vpx: 6.1 }, STG_META = { ax: 129, ground: 381, frames: 34 }, ST_V = 1;
   const STM = { talk: [], point: [], invite: [], shrug: [] };
   function strangerPacks() { if (STW.asked) return; STW.asked = 1; loadPack('professor-walk', STW).catch(() => {}); loadPack('professor-gesture', STG).catch(() => {});
     for (const k in STM) loadPack('professor-' + k, STM[k]).catch(() => {}); }
@@ -411,9 +411,24 @@ const L3 = (() => {
     if (k > 0) drawFrame(im, meta, stg.x - cam, GY, stg.prev, stg.a * k * k);
     drawFrame(im, meta, stg.x - cam, GY, stg.face, stg.a * (1 - k * k * .8)); TALKM = null;
   }
+  // THE COLOUR FIGURES (build 493, owner: "I really like the color ... we're doing the clips"; sources/level3/colour/): the professor's packs are
+  // colour under their own names; Phillip's colour standing (phillip-stand-c) is Level 3's own; the traveler's colour walk, start and turn
+  // (pilgrim-walk-c, -start-c, -turn-c, made to fit the engine's stepping by conform-traveler.py) are swapped into the engine's own arrays
+  // while Level 3 runs (travColour) and handed back when any other level runs (colourOff, called from the engine's update).
+  const PHS3 = [], PHS3_META = { ax: 133, ground: 390, frames: 48 };
+  const PW3 = [], PST3 = [], PTN3 = [], PW3_META = { ax: 122, ground: 359, frames: 46, vpx: 5.1, rest: [20, 43] }, PST3_META = { ax: 122, ground: 359, frames: 14 }, PTN3_META = { ax: 122, ground: 359, frames: 35, step: .3 };
+  let SWAP = null;
+  function colourPacks() { if (PW3.asked) return; PW3.asked = 1; loadPack('phillip-stand-c', PHS3).catch(() => {}); loadPack('pilgrim-walk-c', PW3).catch(() => {}); loadPack('pilgrim-start-c', PST3).catch(() => {}); loadPack('pilgrim-turn-c', PTN3).catch(() => {}); }
+  function travColour(on) {
+    if (on && !SWAP) { if (!PW3.ready || !PST3.ready || !PTN3.ready) return;
+      SWAP = { pw: PW.splice(0, PW.length, ...PW3), pst: PST.splice(0, PST.length, ...PST3), ptn: PTN.splice(0, PTN.length, ...PTN3), m: [JSON.stringify(PW_META), JSON.stringify(PST_META), JSON.stringify(PTN_META)] };
+      Object.assign(PW_META, PW3_META); Object.assign(PST_META, PST3_META); Object.assign(PTN_META, PTN3_META); }
+    else if (!on && SWAP) { PW.splice(0, PW.length, ...SWAP.pw); PST.splice(0, PST.length, ...SWAP.pst); PTN.splice(0, PTN.length, ...SWAP.ptn);
+      [PW_META, PST_META, PTN_META].forEach((m, i) => { for (const k in m) delete m[k]; Object.assign(m, JSON.parse(SWAP.m[i])); }); SWAP = null; }
+  }
   function drawPhillip(c) {
-    if (phl.a <= .01 || !PHS.length) return;
-    TALKM = talkMove(PH); drawFrame(PHS[Math.floor(phl.st) % PHS.length], PHS_META, phl.x - cam, GY, phl.face, phl.a); TALKM = null;
+    if (phl.a <= .01 || !PHS3.ready) return;      // build 493: his colour standing only (nothing stands in while it loads)
+    TALKM = talkMove(PH); drawFrame(PHS3[Math.floor(phl.st) % PHS3.length], PHS3_META, phl.x - cam, GY, phl.face, phl.a); TALKM = null;
   }
   // ---------- the steel door at the mountain's foot: a concrete wall into the slope, one light above the door, two bikes ----------
   // THE MONASTERY (Dec 17 2026, owner: "Design monastery but we never see keeper"; "built into mt too .. have to zoom out to see it"; then "mirror
@@ -1157,7 +1172,7 @@ const L3 = (() => {
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
     downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = 0;
     Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false, leave: null, sink: 0, far: null, rear: null });
-    Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); strangerPacks(); Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
+    Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); strangerPacks(); colourPacks(); Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
     Object.assign(ash, { k: .12 }); Object.assign(door, { lamp: 1, flick: 0 });
     FIG_TINT = hex('#6b6966'); ph = 'walk'; setPlace('road', 170);
     hint('l3', 'Hold anywhere to walk.');
@@ -1210,6 +1225,7 @@ const L3 = (() => {
     document.getElementById('on2').style.display = 'none';
   }
   function update() {
+    travColour(true);
     if (timer && G.t >= timer.at) { const f = timer.f; timer = null; f(); }
     phl.a += (phl.to - phl.a) * .04; phl.st += .4; stg.a += (stg.to - stg.a) * .06; stTick();
     if (door.flick > 0) door.flick--;
@@ -1547,11 +1563,13 @@ const L3 = (() => {
   // each figure's own picture laid over itself once more, so his darks go deep as the car's and his lights stay (FIG_LOOK in drawFrame),
   // a warm edge on the side toward the light ahead, and on the road east (build 484) one warm dusk colour on all of them in place of the old grey; was each his own colour: the traveler
   // a worn olive canvas, the professor the cool slate of his car, Phillip a warm umber. Off the road east, in the ash, they stay grey.
-  const LOOK3 = { road: { rim: [240, 206, 156, .55], side: 1 }, south: { rim: [214, 200, 186, .3], side: 1 } };
+  // build 493 (owner: "I like the color ... but desaturate it a little bit to kind of make it that more monochromatic ... just a real light tinted
+  // color"): the figures are COLOUR now (sources/level3/colour/): their own picture laid over itself (deep: their darks), their colour held back
+  // part way to grey (desat), then a light warm dusk light over them (tint; was a dark grey for the grey figures).
+  const LOOK3 = { road: { rim: [240, 206, 156, .55], side: 1, desat: .5, deep: false, tint: '#c9bdab' }, south: { rim: [214, 200, 186, .3], side: 1, desat: .6, deep: false, tint: '#bab3aa' } };
   // build 484 (owner: "Individual diff coloring doesn't make sense"): ONE colour for everyone, the dusk's own warm light on them all; a colour per figure is out: do not bring back
-  const HUE3 = hex('#756a5c');
-  const hue3 = () => { if (place === 'road') FIG_TINT = HUE3; };
-  function drawScene(z) { const t0 = FIG_TINT; FIG_LOOK = RIDING() ? null : LOOK3[place] || null; try { drawScene0(z); } finally { FIG_LOOK = null; FIG_TINT = t0; } }
+  const hue3 = () => {};      // build 493: one light for all of them, set with the look
+  function drawScene(z) { const t0 = FIG_TINT; FIG_LOOK = RIDING() ? null : LOOK3[place] || null; if (FIG_LOOK && FIG_LOOK.tint) FIG_TINT = hex(FIG_LOOK.tint); try { drawScene0(z); } finally { FIG_LOOK = null; FIG_TINT = t0; } }
   function drawScene0(z) {
     const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
     const b = bakePlace(place), ext = VH * (1 - z) / z; UPX = ext;
@@ -1583,9 +1601,9 @@ const L3 = (() => {
     let g = c.createLinearGradient(0, RT - 14, 0, RT); g.addColorStop(0, 'rgba(64,58,52,0)'); g.addColorStop(1, south ? 'rgba(72,66,58,.9)' : 'rgba(64,58,52,.9)'); c.fillStyle = g; c.fillRect(0, RT - 14, VW, 14);
     { const v = b.verge, off = (cam % 1920 + 1920) % 1920; c.drawImage(v, -off, RT - 28); c.drawImage(v, 1920 - off, RT - 28); }
     if (place === 'road' && TURN_ROAD) { drawFarRoad(c); drawFarCar(c); drawTurn(c); }      // build 331; build 336, 342: the far road and the car on it
-    g = c.createLinearGradient(0, RT, 0, RB); g.addColorStop(0, south ? '#a99e8e' : '#8b8071'); g.addColorStop(1, south ? '#8a7f70' : '#6f6558');      /* build 481: the road east a step darker, so it does not glare under the deeper figures (owner: "the very light ground feels incongruous to their shade") */ c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT);
+    g = c.createLinearGradient(0, RT, 0, RB); g.addColorStop(0, south ? '#a99e8e' : '#6c6458'); g.addColorStop(1, south ? '#8a7f70' : '#575046');      /* build 481: the road east a step darker, so it does not glare under the deeper figures (owner: "the very light ground feels incongruous to their shade") */ c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT);
     g = c.createLinearGradient(0, RB, 0, VH); g.addColorStop(0, south ? '#3b3430' : '#332d29'); g.addColorStop(1, '#191513'); c.fillStyle = g; c.fillRect(0, RB, VW, VH - RB);
-    if (!south) { g = c.createLinearGradient(VW * .4, 0, VW, 0); g.addColorStop(0, 'rgba(240,210,160,0)'); g.addColorStop(1, 'rgba(240,210,160,.2)'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT); }
+    if (!south) { g = c.createLinearGradient(VW * .4, 0, VW, 0); g.addColorStop(0, 'rgba(240,210,160,0)'); g.addColorStop(1, 'rgba(240,210,160,.12)'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT); }      /* build 493 (owner: "That ivory it feels a little bright. Doesn't seem to fit the darkness of the characters"): the road east a darker earth, its warm glow fainter */
     if (place === 'south') drawDoor(c);
     // people and the car, far to near: the car is beyond him on the road (he walks on its near side)
     hue3('st'); if (stg.behind) drawStranger(c);      // build 331: on the car's far side
@@ -1601,7 +1619,7 @@ const L3 = (() => {
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
+  Object.assign(L, { colourOff: () => travColour(false), car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();
