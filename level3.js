@@ -432,14 +432,9 @@ const L3 = (() => {
     if (x0 > VW + 60 || x0 + MON.w < -60) return;
     if (monIm.complete && monIm.naturalWidth) {
       c.drawImage(monIm, x0, top, MON.w, MON.h);
-      // where the track still climbs, under its left part, the cliff's foot carried down to the slope (the meadow is level only from 3550)
-      const sy0 = sy(WALL_X), foot = top + MON.door[1] - 30;
-      for (let wx = Math.max(monX() + 660, cam - 8); wx < Math.min(3560, cam + VW + 8); wx += 8) {
-        const drop = sy(wx) - sy0; if (drop < 1) continue; const sx = wx - monX();
-        const k = monIm.height / MON.h, bot = GY + drop - 2;      // its stone wall carried on DOWN to the slope, the stone's own texture laid again (never stretched), its own alpha kept
-        for (let y = foot, n = 0; y < bot && n < 6; y += 110, n++) { const hh = Math.min(110, bot - y); c.drawImage(monIm, sx * k, (MON.door[1] - 150) * k, 8 * k, hh * k, wx - cam, y, 8.5, hh); } }
+      // build 490 (owner: "the bottom of the lodge, there's like a gap, and then I can see the lodge again down there ... like the picture has been both overlaid and also stretched down"): its stone wall is no longer copied down in strips to the slope; the scree bank (trackSide) rises under it instead
     }
-    { const f = GY + 6, g = c.createLinearGradient(0, f - 230, 0, f); g.addColorStop(0, 'rgba(188,176,162,0)'); g.addColorStop(1, 'rgba(188,176,162,.55)'); c.fillStyle = g; const m0 = x0 + 700; for (let i = 0; i < 12; i++) { c.globalAlpha = (i + .5) / 12; c.fillRect(m0 + i * 12, f - 230, 12.5, 230); } c.globalAlpha = 1; c.fillRect(m0 + 144, f - 230, MON.w - 844, 230); }      // its left end eased in, so it never stops on a straight edge      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
+    { const f = GY + 6, g = c.createLinearGradient(0, f - 230, 0, f); g.addColorStop(0, 'rgba(188,176,162,0)'); g.addColorStop(1, 'rgba(188,176,162,.55)'); c.fillStyle = g; const m0 = x0 + 700; for (let i = 0; i < 60; i++) { const t = (i + .5) / 60; c.globalAlpha = t * t * (3 - 2 * t); c.fillRect(m0 + i * 4, f - 230, 4.5, 230); } c.globalAlpha = 1; c.fillRect(m0 + 240, f - 230, MON.w - 940, 230); }      /* build 490: eased in over 240 px in fine steps (12 px steps showed as stripes) */      // its left end eased in, so it never stops on a straight edge      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
     // the one cold lamp over the door (painted), breathing a soft glow; it flickers when he knocks
     const lx = monX() + MON.lamp[0] - cam, ly = top + MON.lamp[1], a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
     let g = c.createRadialGradient(lx, ly, 0, lx, ly, 60); g.addColorStop(0, `rgba(200,220,245,${.22 * a})`); g.addColorStop(1, 'rgba(200,220,245,0)'); c.fillStyle = g; c.fillRect(lx - 60, ly - 60, 120, 120);
@@ -1022,6 +1017,16 @@ const L3 = (() => {
       g = q.createLinearGradient(0, 60, 0, 50); g.addColorStop(0, 'rgba(130,122,113,.6)'); g.addColorStop(1, 'rgba(130,122,113,0)'); q.fillStyle = g; q.fillRect(0, 48, 96, 16);      // ash drifted against its foot
       q.restore(); ROCKS.push(o); }
     return ROCKS; };
+  function footLip(c) {      // build 490 (owner: the lodge's bottom "not blending in with the ground"): where the track still climbs under its left part, a ragged lip of scree laid OVER the lodge's foot, so its picture never ends on a straight line; it thins to nothing before the door and the bikes
+    const L0 = monX() + 600, L1 = 3640, base = sy(WALL_X) + 34; if (L0 > cam + VW || L1 < cam) return;
+    const RT = x => sy(x + cam) - 6, ph = wx => hsh(Math.floor(wx / 7) * 1.91 + 3), x0 = Math.max(-8, L0 - cam), x1 = Math.min(VW + 8, L1 - cam);
+    const hk = x => smooth(L0, L0 + 120, x + cam) * (1 - smooth(L1 - 160, L1, x + cam)), tp = x => Math.min(RT(x), base) - (16 + 16 * ph(x + cam) + 8 * Math.sin((x + cam) * .02)) * hk(x);
+    const g = c.createLinearGradient(0, base - 50, 0, base + 30); g.addColorStop(0, 'rgba(110,103,95,0)'); g.addColorStop(.35, 'rgba(110,103,95,.85)'); g.addColorStop(1, '#5d564f'); c.fillStyle = g;
+    c.beginPath(); c.moveTo(x0, RT(x0) + 2); for (let x = x0; x <= x1; x += 5) c.lineTo(x, tp(x)); c.lineTo(x1, RT(x1) + 2); for (let x = x1; x >= x0; x -= 10) c.lineTo(x, RT(x) + 2); c.closePath(); c.fill();
+    const im = rockPics();
+    for (let i = Math.floor((x0 + cam) / 38); i <= Math.floor((x1 + cam) / 38); i++) { const wx = i * 38 + hsh(i * 1.3) * 30, x = wx - cam, k = hk(x); if (k < .3 || hsh(i * 2.9 + 1) > .7) continue;
+      const size = (8 + 16 * hsh(i * 4.1)) * k, y = Math.min(RT(x), base) - 4 * hsh(i * 7.7), w = size * 2, hh = size * 1.33; c.drawImage(im[i % im.length], x - w / 2, y - hh * .9, w, hh); }
+  }
   function trackSide(c, RT, RB) {
     const L = monX() + 640, ph = (wx, k) => hsh(Math.floor(wx / 6) * 1.37 + k);
     // ragged edges: the slope's ash slumped over the track's top edge, and its lower edge broken into the dark below
@@ -1036,13 +1041,15 @@ const L3 = (() => {
     c.strokeStyle = 'rgba(70,63,57,.2)'; c.lineWidth = 1.6;
     for (const f of [.35, .7]) { c.beginPath(); for (let x = -8; x <= VW + 8; x += 10) { const wx = x + cam, y = RT(x) + (RB(x) - RT(x)) * f + 1.2 * Math.sin(wx * .013 + f * 9); x === -8 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
     // the scree bank rising off the slope toward the lodge's stone foot
-    const bank = wx => { const t = clamp((wx - (L - 760)) / 760); return t * t * (3 - 2 * t) * 70 * (1 + .12 * Math.sin(wx * .03)); };
-    if (L - 760 < cam + VW && L + 40 > cam) { const x0 = Math.max(-8, L - 760 - cam), x1 = Math.min(VW + 8, L + 40 - cam);
+    const under = wx => wx < L - 60 ? 0 : Math.max(0, sy(wx) - sy(WALL_X) + 26) * smooth(L - 60, L + 40, wx);      // build 490: under the lodge, where the track still climbs, the bank rises to its stone foot
+    const bank = wx => { const t = clamp((wx - (L - 760)) / 760); return Math.max(t * t * (3 - 2 * t) * 70 * (1 + .12 * Math.sin(wx * .03)), under(wx)); };
+    const BEND = 3620;
+    if (L - 760 < cam + VW && BEND > cam) { const x0 = Math.max(-8, L - 760 - cam), x1 = Math.min(VW + 8, BEND - cam);
       const g = c.createLinearGradient(0, GY - 90, 0, GY); g.addColorStop(0, '#7d766d'); g.addColorStop(1, '#5d564f'); c.fillStyle = g;
       c.beginPath(); c.moveTo(x0, RT(x0) + 2); for (let x = x0; x <= x1; x += 6) c.lineTo(x, RT(x) - bank(x + cam) + 3 * (ph(x + cam, 5) - .5)); c.lineTo(x1, RT(x1) + 2); c.closePath(); c.fill(); }
     // the stones: one place in every 46 px of the track's world x may hold one; more and bigger toward the lodge, the biggest on the bank
     const im = rockPics(), from = DROP_X - 300;
-    for (let i = Math.floor((cam - 120) / 46); i <= Math.floor((cam + VW + 120) / 46); i++) { const wx0 = i * 46; if (wx0 < from || wx0 > L + 20) continue;
+    for (let i = Math.floor((cam - 120) / 46); i <= Math.floor((cam + VW + 120) / 46); i++) { const wx0 = i * 46; if (wx0 < from || wx0 > L + 20) continue;      /* none under the lodge: it covers them */
       const near = clamp((wx0 - from) / (L - from)), h1 = hsh(i * 2.11 + 7); if (h1 > .25 + .6 * near) continue;
       for (let j = 0; j < (near > .75 ? 2 : 1); j++) { const h2 = hsh(i * 3.7 + j * 11), h3 = hsh(i * 5.3 + j * 17), wx = wx0 + h2 * 40, x = wx - cam;
         const onBank = bank(wx), up = onBank > 4 ? h3 * onBank : h3 * h3 * 16, size = (10 + 34 * h2 * h2 * (.4 + near)) * (onBank > 4 ? 1.3 : 1) * (1 - up / 260);
@@ -1536,7 +1543,7 @@ const L3 = (() => {
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(43,43,52,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(43,43,52,0)'); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
-      c.save(); c.translate(0, dy); drawDoor(c); c.restore();
+      c.save(); c.translate(0, dy); drawDoor(c); c.restore(); footLip(c);
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
       c.save(); c.translate(0, dy); drawStranger(c); drawPhillip(c); c.restore();
       if (!(ph === 'drive' || ph === 'arrive' || ph === 'veil')) drawChristian(P.x - cam, sy(P.x), P.face, 1);
