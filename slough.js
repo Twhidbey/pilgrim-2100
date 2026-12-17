@@ -779,7 +779,7 @@ const SL = (() => {
     build(); preload(); SL.show = true; ph = 'plain'; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; pli = null; fogH = 0; steps = []; rings = []; motes = [];
     Object.assign(cam, { cx: -240, z: .6, wl: 392 }); Object.assign(look, { mist: .55, veil: 0, gold: .12, disc: 1, sky: .5 });
   }
-  function start() {
+  function start() { if (typeof whenIdle === 'function') whenIdle().then(burstLoad); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
     SL.on = true; SL.show = false; build(); preload();
     document.getElementById('title').style.display = 'none';
     document.getElementById('endc').className = 'card';
@@ -1226,8 +1226,14 @@ const SL = (() => {
   let BOOMC = null;      // build 442: the strike drawn here first, to be put in the scene's own light
   const BOOM = { t: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390, 400],
     tw: 854, th: 478, cols: 4, per: 32, sheets: ['l2-boom-0', 'l2-boom-1'], ox: 476, oy: 476, k: .86, im: [], glow: null };      /* build 442 (owner: "make it slightly smaller"): .86, was 1.05 */      // k: world units a sheet pixel (about .75 a filmed pixel: the cloud about 400 units tall, a little under twice his height)
-  function burstLoad() { if (BOOM.asked) return; BOOM.asked = true; BOOM.sheets.forEach((nm, q) => { const im = new Image(); im.onload = () => { BOOM.im[q] = im; }; im.src = 'assets/' + nm + '.webp?v=' + PACK_V; });
-    const g = new Image(); g.onload = () => { BOOM.glow = g; }; g.src = 'assets/l2-boom-glow.webp?v=' + PACK_V; }
+  // build 473 (owner: "The drone impact still doesn't create explosion right away"): the sheets (2.3 MB) were fetched only when the first drone came, and a
+  // phone unpacks a big picture the first time it is drawn, so the strike's pictures could come late while its sound played on time: now fetched as the level
+  // starts, unpacked (decode) and drawn once off screen before they count as in, so the first strike is drawn the tick the drone meets the ground
+  function burstLoad() { if (BOOM.asked) return; BOOM.asked = true;
+    const warm = im => { try { const c = mk(8, 8), k = c.getContext('2d'); k.drawImage(im, 0, 0, 8, 8); } catch (e) {} };
+    const get = (src, put) => { const im = new Image(); im.onload = () => { const done = () => { warm(im); put(im); }; if (im.decode) im.decode().then(done, done); else done(); }; im.src = src; };
+    BOOM.sheets.forEach((nm, q) => get('assets/' + nm + '.webp?v=' + PACK_V, im => { BOOM.im[q] = im; }));
+    get('assets/l2-boom-glow.webp?v=' + PACK_V, im => { BOOM.glow = im; }); }
   function blast(x, miss, q) { burstLoad(); (FLD.scars = FLD.scars || []).push(x); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
   // build 442 (owner: "explosion sound should be louder"): its own sound, made in code, louder than the far rifle crack it borrowed: a hard crack,
   // the blast's body, a deep thump with its octave above (a phone's speaker gives little under about 400 Hz), and a long rumble rolling off
