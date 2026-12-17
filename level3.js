@@ -421,9 +421,10 @@ const L3 = (() => {
       const sy0 = sy(WALL_X), foot = top + MON.door[1] - 30;
       for (let wx = Math.max(monX() + 660, cam - 8); wx < Math.min(3560, cam + VW + 8); wx += 8) {
         const drop = sy(wx) - sy0; if (drop < 1) continue; const sx = wx - monX();
-        c.drawImage(monIm, sx, MON.door[1] - 46, 8, 16, wx - cam, foot, 8.5, drop + 22); }
+        const k = monIm.height / MON.h, bot = GY + drop - 2;      // its stone wall carried on DOWN to the slope, the stone's own texture laid again (never stretched), its own alpha kept
+        for (let y = foot, n = 0; y < bot && n < 6; y += 110, n++) { const hh = Math.min(110, bot - y); c.drawImage(monIm, sx * k, (MON.door[1] - 150) * k, 8 * k, hh * k, wx - cam, y, 8.5, hh); } }
     }
-    { const f = GY + 6, g = c.createLinearGradient(0, f - 230, 0, f); g.addColorStop(0, 'rgba(188,176,162,0)'); g.addColorStop(1, 'rgba(188,176,162,.55)'); c.fillStyle = g; c.fillRect(x0 + 660, f - 230, MON.w - 660, 230); }      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
+    { const f = GY + 6, g = c.createLinearGradient(0, f - 230, 0, f); g.addColorStop(0, 'rgba(188,176,162,0)'); g.addColorStop(1, 'rgba(188,176,162,.55)'); c.fillStyle = g; const m0 = x0 + 700; for (let i = 0; i < 12; i++) { c.globalAlpha = (i + .5) / 12; c.fillRect(m0 + i * 12, f - 230, 12.5, 230); } c.globalAlpha = 1; c.fillRect(m0 + 144, f - 230, MON.w - 844, 230); }      // its left end eased in, so it never stops on a straight edge      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
     // the one cold lamp over the door (painted), breathing a soft glow; it flickers when he knocks
     const lx = monX() + MON.lamp[0] - cam, ly = top + MON.lamp[1], a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
     let g = c.createRadialGradient(lx, ly, 0, lx, ly, 60); g.addColorStop(0, `rgba(200,220,245,${.22 * a})`); g.addColorStop(1, 'rgba(200,220,245,0)'); c.fillStyle = g; c.fillRect(lx - 60, ly - 60, 120, 120);
@@ -832,6 +833,10 @@ const L3 = (() => {
   }
   // a jump from the menu straight onto the ride (owner, Dec 10: "can we make links for bike ride in jump to menu"): on the bicycle at a
   // stretch's milepost, as if he had come back to it, the car way remembered as taken
+  // THE MONASTERY IN THE MENU (Dec 17, owner: "Can you make link to church in menu"): straight onto the walk up, a little before the camera
+  // starts to draw back, as if he came by the professor's car (way 'car', so Phillip at the door says the car-way lines)
+  function jumpMon(x = 1650) { way = 'car'; remember('way', 'car'); clearHint('l3'); setPlace('south', x); car.on = false; stg.a = stg.to = 0; phl.a = phl.to = 0;
+    L.heavy = x >= HEAVY_X ? 1 : 0; L.wrong = x >= WRONG_X ? 1 : 0; ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }
   function jumpRide(p, x) { if (p === 'd1') p = 'd2'; way = 'car'; enterRide(); clearHint('l3'); RK.mile = { place: p, x }; restartAtMile(); }
   function restartAtMile() {
     const m = RK.mile; for (const k in bakes) if (k !== BK_OF(m.place) && k !== 'road' && !POOL.includes(k)) delete bakes[k];
@@ -1447,7 +1452,7 @@ const L3 = (() => {
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, jumpRide, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
+  Object.assign(L, { car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();
