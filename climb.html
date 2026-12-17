@@ -30,7 +30,7 @@ function build() {
 }
 function size() { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; }
 addEventListener('resize', size); size();
-fetch('assets/climb/route.json?v=3').then(r => r.json()).then(j => {
+fetch('assets/climb/route.json?v=4').then(r => r.json()).then(j => {
   M = j; for (const [n, p] of Object.entries(M.pieces)) pics[n] = p.tiles.map(([fn, h]) => { const im = new Image(); im.src = 'assets/climb/' + fn; return { im, h }; });
   build(); camY = 0; requestAnimationFrame(frame);
 });
@@ -70,6 +70,8 @@ function frameClimb(dt, k, viewH, toS) {
   const me = stanceAt(prog), myY = me.reduce((a, q) => a + q[1], 0) / 4;
   if (follow) camY += ((myY - viewH * .42) - camY) * Math.min(1, dt * .004);
   if (showRoute) {                                             // the next holds: hands gold rings, feet blue rings
+    const Lc = M.line && M.line[String(loops)];                     // the crack line the plan climbs (faint)
+    if (Lc) { cx.strokeStyle = 'rgba(255,240,210,.35)'; cx.lineWidth = 2; cx.setLineDash([6, 6]); cx.beginPath(); Lc.forEach((p, i) => { const q = toS(p); i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); cx.stroke(); cx.setLineDash([]); }
     for (let i = Math.ceil(prog); i < Math.min(S.length, Math.ceil(prog) + 12); i++) for (let q = 0; q < 4; q++) {
       const [x, y] = toS([S[i][2 * q], S[i][2 * q + 1]]); cx.strokeStyle = q < 2 ? 'rgba(255,207,122,.75)' : 'rgba(143,208,255,.75)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, Math.max(4, 6 * k), 0, 7); cx.stroke();
     }
