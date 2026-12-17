@@ -345,6 +345,7 @@ const L4 = (() => {
       for (let x = r0; x < r1; x += 3) { const u = (x - BEACON) / 520, y = 352 + 10 * Math.max(0, 1 - u * u); if (TIGER(x) < y - 8) c.fillRect(x - fo, y - 7 + camY * .1, 3, 7); }
       const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * .1, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); }
     c.drawImage(b.wa, -cam * WA_D, camY * .3);
+    farRain(c);
     drawWood(c, b.wb);
     // mist along the foot of the wood, behind him
     const mg = c.createLinearGradient(0, GY - 90 + camY, 0, GY + 10 + camY); mg.addColorStop(0, 'rgba(110,118,146,0)'); mg.addColorStop(1, `rgba(110,118,146,${(.22 + .1 * st.sq).toFixed(3)})`); c.fillStyle = mg; c.fillRect(0, GY - 90 + camY, VW, 100);
@@ -446,7 +447,7 @@ const L4 = (() => {
   // they swing out to both sides as it comes round; the rotor turns in code over the painted hub. GUN: the hub, the searchlight's lens,
   // the tail rotor, the wing and skids in the picture's pixels. Nothing drawn until the picture is in.
   const GUN = { src: 'assets/l4-gunship.webp', hub: [474.9, 13.4], lamp: [657, 195], tail: [62, 62], wing: [468, 160], skid: [422, 607, 218], k: 16.4 * 15 / 716 };
-  const GUN_INK = '#0b0c12';
+  const GUN_INK = '#1d2032', GUN_RGB = '29,32,50';      // a storm-dark blue-grey between the far wood and the cloud, not black, so it sits IN the storm (owner: "Helicopter should blend into stormy background more")
   let GUNPIC = null, GUNSIL = null;
   function gunLoad() { if (GUNPIC) return; const im = new Image(); im.onload = () => { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = GUN_INK; q.fillRect(0, 0, c.width, c.height); GUNSIL = c; GUNPIC = im; }; im.src = GUN.src; }
   function heliPt(H, px, py) { const k = GUN.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
@@ -454,7 +455,7 @@ const L4 = (() => {
   function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNSIL || hx < -260 || hx > VW + 260) return;
     const [ax, ay] = heliPt(H, GUN.hub[0], GUN.hub[1]), cs = Math.cos(H.yaw), sn = Math.abs(Math.sin(H.yaw)), k = GUN.k, m = HS;      // m: screen px a metre
     const sx = (cs < 0 ? -1 : 1) * Math.max(Math.abs(cs), .07), P = (px, py) => [(px - GUN.hub[0]) * k * cs, (py - GUN.hub[1]) * k];
-    c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = GUN_INK;
+    c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = GUN_INK; c.globalAlpha = .88 * (1 - .5 * st.sq);      // the rain veils it, more in a squall
     // the body: its side outline narrowed, swept across its width
     const n = sn > .08 ? 7 : 1;
     for (let i = 0; i < n; i++) { const off = n > 1 ? (i / (n - 1) * 2 - 1) * .45 * m * sn : 0; c.save(); c.translate(off, 0); c.scale(k * sx, k); c.drawImage(GUNSIL, -GUN.hub[0], -GUN.hub[1]); c.restore(); }
@@ -466,13 +467,29 @@ const L4 = (() => {
     { const [x0, sy0] = P(GUN.skid[0], GUN.skid[2]), [x1] = P(GUN.skid[1], GUN.skid[2]), w = 1.05 * m * sn; c.lineWidth = 2.2; c.strokeStyle = GUN_INK; c.beginPath();
       for (const s2 of [-1, 1]) { const o = s2 * w; c.moveTo(x0 + o, sy0); c.lineTo(x1 + o, sy0); c.moveTo((x0 + x1) * .5 - (x1 - x0) * .22 + o, sy0); c.lineTo((x0 + x1) * .5 - (x1 - x0) * .22 + o * .4, sy0 - .9 * m); c.moveTo((x0 + x1) * .5 + (x1 - x0) * .22 + o, sy0); c.lineTo((x0 + x1) * .5 + (x1 - x0) * .22 + o * .4, sy0 - .9 * m); } c.stroke(); }
     // the main rotor: a faint disc seen edge on and one blade caught as it turns; the tail rotor's disc, edge on when it faces us head-on
-    c.fillStyle = 'rgba(11,12,18,.3)'; c.beginPath(); c.ellipse(0, 0, 7.3 * m, .22 * m, 0, 0, 7); c.fill();
-    const bl = Math.cos(st.t * 1.9) * 7.3 * m; c.strokeStyle = 'rgba(11,12,18,.85)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-bl, 0); c.lineTo(bl, 0); c.stroke();
-    { const [tx, ty] = P(GUN.tail[0], GUN.tail[1]); c.fillStyle = 'rgba(11,12,18,.28)'; c.beginPath(); c.ellipse(tx, ty, 1.3 * m * Math.max(.08, Math.abs(cs)), 1.3 * m, 0, 0, 7); c.fill(); }
+    c.fillStyle = `rgba(${GUN_RGB},.3)`; c.beginPath(); c.ellipse(0, 0, 7.3 * m, .22 * m, 0, 0, 7); c.fill();
+    const bl = Math.cos(st.t * 1.9) * 7.3 * m; c.strokeStyle = `rgba(${GUN_RGB},.85)`; c.lineWidth = 2; c.beginPath(); c.moveTo(-bl, 0); c.lineTo(bl, 0); c.stroke();
+    { const [tx, ty] = P(GUN.tail[0], GUN.tail[1]); c.fillStyle = `rgba(${GUN_RGB},.28)`; c.beginPath(); c.ellipse(tx, ty, 1.3 * m * Math.max(.08, Math.abs(cs)), 1.3 * m, 0, 0, 7); c.fill(); }
     c.restore();
   }
 
 
+  // rain in the distance (owner: "Background can have more rain.. makes it more atmospheric"): behind the near wood, finer, fainter and
+  // denser than the near rain, its streaks shorter and slower as far rain looks, and a few soft slanted curtains of heavier rain drifting
+  // slowly across the far hills with the wind; all thicker in a squall. One path of lines and a few gradients a frame.
+  function farRain(c) {
+    const q = st.sq, n = 340 + Math.floor(420 * q), r = rng(st.t % 5 + 11), sl = .5 - .12 * q;
+    c.strokeStyle = `rgba(160,170,198,${(.07 + .07 * q).toFixed(3)})`; c.lineWidth = .6; c.beginPath();
+    for (let i = 0; i < n; i++) { const x = (r() * (VW + 200) + st.t * 4.5) % (VW + 200) - 100, y = (r() * GY + st.t * 3) % (GY + 20) - 10, l = (5 + 9 * q) * (.6 + r() * .8); c.moveTo(x, y); c.lineTo(x + l * (1 - sl * .3), y + l * sl); }
+    c.stroke();
+    for (let k = 0; k < 4; k++) {      // curtains: soft slanted bands of rain, each drifting right at its own pace and fading in and out
+      const span = VW + 700, x0 = ((k * 397 + st.t * (.35 + k * .08) - cam * .12) % span + span) % span - 350, w = 140 + k * 45, lean = 120 + 60 * q, a = (.045 + .05 * q) * (.55 + .45 * Math.sin(st.t * .006 + k * 1.7));
+      if (a <= .005) continue;
+      const top = 40, bot = GY + camY, k2 = lean / (bot - top); c.save(); c.transform(1, 0, k2, 1, -k2 * top, 0);      // skewed, so the band and its soft edges lean together
+      const g = c.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, 'rgba(150,160,188,0)'); g.addColorStop(.5, `rgba(150,160,188,${a.toFixed(3)})`); g.addColorStop(1, 'rgba(150,160,188,0)');
+      c.fillStyle = g; c.fillRect(x0, top, w, bot - top); c.restore();
+    }
+  }
   function rain(c) {      // driven left to right; a heavy sheet in the squall
     const n = 160 + Math.floor(380 * st.sq), r = rng(st.t % 6 + 1), sl = .55 - .15 * st.sq, len = 12 + 20 * st.sq;
     c.strokeStyle = `rgba(175,185,210,${(.12 + .1 * st.sq).toFixed(3)})`; c.lineWidth = .8; c.beginPath();
