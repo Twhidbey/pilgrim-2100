@@ -1222,9 +1222,9 @@ const L3 = (() => {
     if (place !== 'd2') return; if (!wreckIm) { wreckIm = new Image(); wreckIm.src = 'assets/l3-pickup.webp?v=' + PACK_V; return; } if (!wreckIm.complete || !wreckIm.naturalWidth) return;
     const h = WRECK_W * wreckIm.naturalHeight / wreckIm.naturalWidth;
     for (const [wx, face] of WRECKS) { const x = wx - cam; if (x < -WRECK_W || x > VW + WRECK_W) continue;
-      const y = sy(wx) - 6, a = Math.atan(slopeAt(wx));
+      const UP = 34, y = sy(wx) - 6 - UP, a = Math.atan(slopeAt(wx));      // build 474 (owner: "Pick up can move"): up off the road onto the cut bank, its wheels sunk in the bank's drifted ash, so the whole road shows clear below it
       c.save(); c.beginPath(); c.moveTo(x - WRECK_W, -10); c.lineTo(x + WRECK_W, -10);      // nothing of it below the road's far edge: its feet in the ash
-      for (let u = x + WRECK_W; u >= x - WRECK_W; u -= 12) c.lineTo(u, sy(u + cam) - 6 + 1); c.closePath(); c.clip();
+      for (let u = x + WRECK_W; u >= x - WRECK_W; u -= 12) c.lineTo(u, sy(u + cam) - 6 - UP + 1); c.closePath(); c.clip();
       c.fillStyle = 'rgba(30,22,26,.3)'; c.beginPath(); c.ellipse(x, y, WRECK_W * .5, 5, a, 0, 7); c.fill();
       c.translate(x, y + 7); c.rotate(a); c.scale(face, 1); c.drawImage(wreckIm, -WRECK_W / 2, -h, WRECK_W, h);
       for (const f of [-.278, .339]) { const mx = f * WRECK_W; c.save(); c.scale(1, .16); const g = c.createRadialGradient(mx, 0, 0, mx, 0, 84);      // ash drifted low against each wheel
