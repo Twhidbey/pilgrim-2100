@@ -174,7 +174,7 @@ const SN_SCENE = [[PG, 'I need to get out.', 0, null, 30], [SN, 'Nobody gets out
 const SN_OUT = [[PG, 'I need to get out.'], [SN, 'Nobody gets out. There\'s nothing out there but mud and drones.']];
 const SN_LIGHT = [[PG, 'There\'s a light out there.'], [SN, 'There\'s no light. Go home.']], SN_STAY = [[PG, 'I can\'t stay here.'], [SN, 'Everybody stays. Go home.']], SN_HOME = [[SN, 'Go home.']];
 const SN_STUPID = [[SN, 'Don\'t be stupid. You go over that wall, there\'s nothing on the other side but\u2014']];      /* build 419 (owner: "line 6 should be the kind of longer one, like don't be stupid, and then he gets interrupted"): said as he turns to the heap and starts up; it breaks off and "Hey. What are you doing?" follows */
-const SN_DOWN = [[SN, 'Hey. What are you doing? ...Hey! Stop.']],      /* build 419 (owner: "he'd be like, hey, what are you doing? Hey, stop."); build 403: "Hey. Stop."; was "Stop." */  SN_DOWN2 = [[SN, 'Stop, or I\'ll shoot.']];      /* build 402 (owner: "the way he said it isn't quite right ... He's going to say, stop. And he's going to keep going and he's going to say, stop or I'll shoot."): were "Get down." and "...Get down." (kept in sources/voice/sentry-get-down*.mp3) */
+const SN_DOWN = [[SN, 'Stop.']],      /* Dec 17 2026 (owner: "Don't have the guard say, 'What are you doing?' ... have the guard immediately say, 'Stop'"): only "Stop.", cut from the same take as "Stop, or I'll shoot." (take 3, sources/voice/sentry-warnings/), so their tone matches */      /* build 419 (owner: "he'd be like, hey, what are you doing? Hey, stop."); build 403: "Hey. Stop."; was "Stop." */  SN_DOWN2 = [[SN, 'Stop, or I\'ll shoot.']];      /* build 402 (owner: "the way he said it isn't quite right ... He's going to say, stop. And he's going to keep going and he's going to say, stop or I'll shoot."): were "Get down." and "...Get down." (kept in sources/voice/sentry-get-down*.mp3) */
 const SENTRY_STOP = [[SN, 'Third attack tonight.'], [SN, 'That\'s far enough.']];      /* build 351 (owner: "maybe third attack tonight would be appropriate"; "needs to be follow by three beat pause"): was "Third one tonight."; said alone, then three beats, then the rest (sentryStop) */      // build 172 (owner: "how about no gate too just more heaped garbage"): "The gate's shut." cut from the take (assets/voice/3be1c29a.mp3, the first 1.15 s of 37c84a2e.mp3)
 const GUARD_ASK = [[PG, 'Let us through. Please.']], GUARD_ASK1 = [[PG, 'Let me through. Please.']];
 const GUARD_YES = [[YM, 'It\'s me. Open up.'], [SN, '...You? Out here?'], [YM, 'We\'re leaving.'], [SN, 'Go on, then. I never saw you.']];
@@ -247,8 +247,8 @@ function climbTick() {
   // first few steps (which break into the sentry's line by themselves) he goes up only while the child holds, as he walks; on the crest he
   // stands and prays by himself (pictures 100 to 158); then he goes down only while held. Let go and he waits where he is; after a
   // moment of quiet a side message says what to do. The sentry's lines are keyed to the climb's pictures, so they keep their order.
-  const hand = held() || keys.r, gated = (C.i >= 8 && C.i < 100) || C.i >= 158;
-  if (gated && !hand) { C.idle = (C.idle || 0) + 1; if (C.idle > 70 && G.cap <= 0 && !G.capQ.length && G.hint !== 'climb') { G.hint = 'climb'; words('', C.i < 100 ? 'Hold to climb.' : 'Hold to climb down.', 'cap hint'); document.body.classList.add('capped'); } }
+  const hand = held() || keys.r, gated = C.i < 100 || C.i >= 158;      /* Dec 17 2026 (owner: "have a little reminder to hold, to put your finger down, to make it move ... then have the guard immediately say, 'Stop'"): he does not set off by himself; a reminder shows as soon as nobody is speaking, and "Stop." comes as his first steps go up */
+  if (gated && !hand) { C.idle = (C.idle || 0) + 1; if (C.idle > 12 && !saying() && G.hint !== 'climb') { G.hint = 'climb'; words('', C.i < 100 ? 'Hold to climb.' : 'Hold to climb down.', 'cap hint'); document.body.classList.add('capped'); } }
   else { C.idle = 0; if (G.hint === 'climb') clearHint('climb'); }
   const stall = gated && !hand;
   G.capGo = true;      /* build 328 (owner: "the guard doesn't tell him to stop until after he's disappeared. We need to tell him to stop when he's just starting to climb"): the sentry's words are said as he climbs, not held until the level's end */
@@ -397,7 +397,7 @@ function openGate(sneak) { G.state = 'wait'; G.gateOpening = { sneak }; }
 function gateTick() {
   G.hushA = (G.hushA || 0) + (((G.hushT || 0) > 0 ? 1 : 0) - (G.hushA || 0)) * .03; if (G.hushT > 0) G.hushT--;      // build 111: the hush as he faces the guard
   const A = G.sentryAim;      // build 115: the sentry's aim: he faces the gateway and keeps the rifle on them as they walk into it
-  if (A && SNA.ready) { A.t++; A.fk = clamp((A.fk ?? 0) + (A.face > 0 ? .07 : -.07)); if (A.dn != null && ++A.dn > (SNA_HOLD - SNA_FROM) / .3 + 14) G.sentryAim = null; }      // build 123: lowered, he stands again
+  if (A && SNA.ready) { A.t++; A.fk = clamp((A.fk ?? 0) + (A.face > 0 ? .07 : -.07)); if (A.dn != null && ++A.dn > (SNA_HOLD - SNA_FROM) / SNA_DOWN + SNA_FADE) G.sentryAim = null; }      // build 123: lowered, he stands again
   const o = G.gateOpening; if (!o) return;
   G.gateOpen = Math.min(1, G.gateOpen + .005);
   if (G.gateOpen >= 1) { G.gateOpening = null; gateOpened(); const go = () => { G.through = true; G.throughT = G.t; G.state = 'play'; G.idle = 0; caption(END); }; if (o.sneak) talk(TANK_NOW, go); else go(); }
