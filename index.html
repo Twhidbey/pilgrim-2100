@@ -277,7 +277,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 490 · Dec 17 2026</div>
+  <div id="build">build 491 · Dec 17 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3518,7 +3518,7 @@ function freeOpening(ec) {
 }
 // build 255: the verse the opening begins with (owner: "just opening with hebrews 11:13"), its last words (the whole verse is too long to read
 // in the dream's calm), King James as the Bible in the game; split into as many lines as the picture's width needs
-const VERSE = ['These all died in faith, not having received the promises, but having seen them afar off, and were persuaded of them, and embraced them, and confessed that they were strangers and pilgrims on the earth.', 'Hebrews 11:13'], VERSE_EXTRA = 3500;      /* build 407 (owner: "show the whole verse in Hebrews ... and then maybe highlight the word pilgrim"; chose EB Garamond upright): the whole of Hebrews 11:13, held 3.5 s longer to be read (VERSE_EXTRA) */
+const VERSE = ['These all died in faith, not having received the promises, but having seen them afar off, and were persuaded of them, and embraced them, and confessed that they were strangers and pilgrims on the earth.', 'Hebrews 11:13'], VERSE_EXTRA = 3500, OPEN_VERSE = false, OPEN_SKIP = OPEN_VERSE ? 0 : 7000;      /* Dec 17 2026 (owner: "remove the verse at the beginning. It feels a bit heavy-handed ... just open to the scene with the explosion ... the scripture that's in the game should be a little more subtle and kind of like through spoken word"): no verse; the dream's clock starts OPEN_SKIP in, so it opens on the city coming up out of black (no 7 s of verse on black first); the verse code is kept (OPEN_VERSE) but do not bring the written verse back at the opening */      /* build 407 (owner: "show the whole verse in Hebrews ... and then maybe highlight the word pilgrim"; chose EB Garamond upright): the whole of Hebrews 11:13, held 3.5 s longer to be read (VERSE_EXTRA) */
 const VERSE_FONT = fs => `500 ${fs}px 'IBM Plex Mono', 'Courier New', monospace`, VERSE_K = .85, VERSE_COL = [255, 196, 120];      // build 289: an old terminal's screen type and its amber phosphor
 if (document.fonts) { document.fonts.load("20px 'EB Garamond'"); document.fonts.load("italic 20px 'EB Garamond'"); } if (document.fonts) document.fonts.load("200 20px 'Spectral'"); if (document.fonts) document.fonts.load("500 20px 'IBM Plex Mono'"); if (document.fonts) document.fonts.load("italic 20px 'IM Fell English'");      // build 371: the dream's verse      // a font used only on the canvas is not fetched until asked for
 const VERSE_BAKE = { key: '', m: null };
@@ -3579,11 +3579,11 @@ function wakeEyes(then) {
     if (AC && v && v.g) { const n = AC.currentTime; v.g.gain.cancelScheduledValues(n); v.g.gain.setValueAtTime(v.g.gain.value, n); v.g.gain.linearRampToValueAtTime(0, n + 3.5);
       if (v.lp) { v.lp.frequency.cancelScheduledValues(n); v.lp.frequency.setValueAtTime(v.lp.frequency.value, n); v.lp.frequency.exponentialRampToValueAtTime(400, n + 3.5); } }
     setTimeout(() => { G.bookHold = false; G.bookFading = false; if (AC && v && v.lp) v.lp.frequency.setValueAtTime(20000, AC.currentTime + .2); }, 3700); };
-  if (decided) SND = dreadSound(VH / 1000 - .5);      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
+  if (decided) { SND = dreadSound((VH - OPEN_SKIP) / 1000 - .5); if (SND) { const at0 = SND.at; SND.at = ms => at0(ms - OPEN_SKIP); } }      // Dec 17 2026: the sound's clock shifted with the dream's (OPEN_SKIP)      // build 155: the opening's sound; nb: the next heartbeat (ms on this clock)
   const frame = now => {
     if (run !== runN) { if (+ec.dataset.run === run) { ec.style.display = 'none'; document.body.classList.remove('dreaming'); } if (SND) SND.stop(); return; }      // build 116: a stale run never hides a newer run's picture (a link naming a level started it twice: the dream and the face were drawn hidden)
-    let verseA = 0, verseK = 0, t = now - t0; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
-    if (!decided && (t > 10000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + LID; } else DR = 0; T = mkT(); t0 = now; t = 0; SND = dreadSound(VH / 1000 - .5); }      /* build 248: it waits in the dark up to 10 s for the dream video (was 1 s), and if it never comes the dream is left out: the old code-drawn dream is never shown */
+    let verseA = 0, verseK = 0, t = now - t0 + OPEN_SKIP; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
+    if (!decided && (t > 10000 || (DREAMVID && DREAMVID.readyState >= 2))) { decided = true; if (DREAMVID && DREAMVID.readyState >= 2) { dv = DREAMVID; try { dv.pause(); dv.currentTime = 0; } catch (e) {} DR = VH + VW1 * 1000 / RATE + LID; } else DR = 0; T = mkT(); t0 = now; t = OPEN_SKIP; SND = dreadSound((VH - OPEN_SKIP) / 1000 - .5); if (SND) { const at0 = SND.at; SND.at = ms => at0(ms - OPEN_SKIP); } }      /* build 248: it waits in the dark up to 10 s for the dream video (was 1 s), and if it never comes the dream is left out: the old code-drawn dream is never shown */
     if (decided && !faded && t > VH - 2400) { faded = true; bookFade(); }      // build 255: the cello hands over to the drone
     if (ec.width !== W || ec.height !== H) { ec.width = W; ec.height = H; }
     // build 31 (owner: "black frame on eyes make look like movie and not cohesive with rest"): the dream and the eyes are shown in the
@@ -3608,7 +3608,7 @@ function wakeEyes(then) {
       { const g = c.createLinearGradient(0, Y0, 0, Y0 + BH * .36); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.45, 'rgba(0,0,0,.24)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, BW, BH * .36); }
       // build 255 (owner: "how about just opening with hebrews 11:13"): the verse, low in a thin strip as the city comes up, in the book's own
       // type, over the cello; gone a second before the flash. No year, no game title: the dream opens on the verse.
-      verseA = cl((t - 200) / 300) * (1 - ease(cl((t - (VH + 1080 / RATE - 40)) / 220)));      /* build 341 (art review: it stood whole only about 1.6 s): it holds to the flash and the flash burns it out (was gone from 500 ms before) */ verseK = (t - TYPE0) / TYPE;      /* build 262 (owner: "Can you have opening verse type out like text from bible on top"): typed out a letter at a time (38 ms each, about 2.6 s), at the top in the calm sky */      // drawn after the picture's clip (below it on an upright phone)
+      verseA = !OPEN_VERSE ? 0 : cl((t - 200) / 300) * (1 - ease(cl((t - (VH + 1080 / RATE - 40)) / 220)));      /* build 341 (art review: it stood whole only about 1.6 s): it holds to the flash and the flash burns it out (was gone from 500 ms before) */ verseK = (t - TYPE0) / TYPE;      /* build 262 (owner: "Can you have opening verse type out like text from bible on top"): typed out a letter at a time (38 ms each, about 2.6 s), at the top in the calm sky */      // drawn after the picture's clip (below it on an upright phone)
       const vt = (t - VH) / 1000 * RATE, white = vt < VW0 ? 0 : vt < VW1 ? ease((vt - VW0) / (VW1 - VW0)) : 1;
       if (white > 0) {      /* build 341 (art review: "a grey veil of fog, not light"): the light grows out of the fireball, added to the picture, and the flat white comes only at the end */
         const r = Math.max(BW, BH) * (.18 + 1.25 * ease(white)), g = c.createRadialGradient(BX, BY, 0, BX, BY, r); g.addColorStop(0, `rgba(255,250,240,${Math.min(1, white * 1.6)})`); g.addColorStop(.45, `rgba(255,246,232,${white * .8})`); g.addColorStop(1, 'rgba(255,246,232,0)');
