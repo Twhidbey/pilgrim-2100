@@ -36,8 +36,11 @@ const L3 = (() => {
     ask5: [[[PG, 'The dirt bike.']], [[PG, 'The bicycle.']]],
     // Scene 6: the ride down; Scene 7: the straight road
     keep: [[PG, 'Keep to the road.']],
+    phil2: [[PH, 'What are you doing here, son?'], [PH, 'You told me to leave you alone. I didn\'t.']],      // Dec 17 2026: if in Level 1 he said "Leave me alone." (pp-phil)
+    kept2: [[PH, 'You didn\'t want me around. You kept to the road anyway.']],
     kept: [[PH, 'You kept to the road.'], [PG, 'A man said there was an easier way.'], [PH, 'There always is. It never takes the pack off.'], [PH, 'Go on. You\'re nearly at the gate.']],
   };
+  const sentAway = () => { try { return localStorage.getItem('pp-phil') === 'refused'; } catch (e) { return false; } };      // Dec 17 2026 (owner: "Both"): Phillip remembers being sent away in Level 1
   const TURN_ROAD = !/[?&]turn=0\b/.test(location.search);      // build 331: the turn road and the shelter's light at Paradise; build 333: on (owner: "Turn road looks great"); ?turn=0 shows them as before
   const M = 80;      // world units to a metre (the traveler, 1.8 m, is about 145 tall)
   // ---------- the two places, each its own road ----------
@@ -1064,7 +1067,7 @@ const L3 = (() => {
       return;
     }
     if (k === 'ask3') {      // at the door: knock, wait, or turn back; every way, Phillip is there
-      const come = () => { phl.x = PH_SOUTH; phl.face = 1; phl.to = 1; wait(i === 2 ? 30 : 70, () => { P.face = -1; wait(40, () => talk(L3_WORDS.phil, () => asked('ask4', ['A man told me there was an easier way.', '(say nothing)', 'Will they still let me in?']))); }); };
+      const come = () => { phl.x = PH_SOUTH; phl.face = 1; phl.to = 1; wait(i === 2 ? 30 : 70, () => { P.face = -1; wait(40, () => talk(sentAway() ? L3_WORDS.phil2 : L3_WORDS.phil, () => asked('ask4', ['A man told me there was an easier way.', '(say nothing)', 'Will they still let me in?']))); }); };
       G.state = 'wait';
       if (i === 0) { for (let n = 0; n < 3; n++) setTimeout(() => sfxPlay('knock', 4, .9), n * 520); wait(110, () => { door.flick = 70; wait(90, come); }); }
       else if (i === 1) wait(150, () => { boom(.8); wait(120, come); });
@@ -1114,7 +1117,7 @@ const L3 = (() => {
       if (ph === 'carcome' || ph === 'stopped' || ph === 'meet') limit = MEET;
       if (ph === 'choose') { limit = PLACE.road.len - 40; if (P.x > carFront() + 120) { way = 'road'; remember('way', 'road'); clearHint('l3'); drivesOff(); } }
       if (ph === 'road' && P.x >= KEEP_X && !L.kept) { L.kept = 1; caption(L3_WORDS.keep); }
-      if (ph === 'road') { if (P.x > PH_ROAD - 700) { phl.to = 1; phl.x = PH_ROAD; phl.face = -1; } limit = PH_STOP; if (P.x >= PH_STOP - .5 && G.state === 'play') { ph = 'kept'; standStill(); talk(L3_WORDS.kept, () => { ph = 'on'; play(); }); } }
+      if (ph === 'road') { if (P.x > PH_ROAD - 700) { phl.to = 1; phl.x = PH_ROAD; phl.face = -1; } limit = PH_STOP; if (P.x >= PH_STOP - .5 && G.state === 'play') { ph = 'kept'; standStill(); talk(sentAway() ? L3_WORDS.kept2.concat(L3_WORDS.kept.slice(1)) : L3_WORDS.kept, () => { ph = 'on'; play(); }); } }
       if (ph === 'on' || ph === 'back') { limit = END_X; if (ph === 'on' && P.x > PH_STOP + 300) phl.to = 0; if (ph === 'back' && P.x >= BACK_X + 260 && !L.kept) { L.kept = 1; caption(L3_WORDS.keep); }
         if (P.x >= END_X - .5 && G.state === 'play') finish(way === 'road' ? 'He kept to the road.' : 'He went back to the road.'); }
     } else {
