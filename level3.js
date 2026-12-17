@@ -369,30 +369,45 @@ const L3 = (() => {
   // THE PROFESSOR (Dec 17 2026, owner: "Approved, make the voice samples and clip"): the stranger made a professor of about forty, his packs cut
   // from ONE clip of four figures (sources/level3/professor/four.mp4; recipes professor-walk and professor-gesture): a walk on the spot and a
   // small open explaining hand. The old stranger's packs and still are no longer drawn; nothing stands in while his packs load.
+  // His FOUR MOVES (build 479, owner: "subtle movements as he talks ... and one where he turns so he can point at light off in distance";
+  // "can we squeeze in four prof actions"): one clip of four copies of him (sources/level3/professor/prof4.mp4; recipes professor-talk,
+  // -point, -invite, -shrug): a quiet talking loop played under his lines while he stands (begun and ended at rest), a point far ahead
+  // at the light ("...set you chasing after that?"), an open inviting hand toward the car ("Come, get in.", "The door is open, friend."),
+  // a cool shrug ("Suit yourself."). Each waits for its own pack; a move not yet in is simply not made.
   const STW = [], STG = [], STW_META = { ax: 129, ground: 375, frames: 32, vpx: 7.4 }, STG_META = { ax: 129, ground: 381, frames: 34 }, ST_V = 1;
-  function strangerPacks() { if (STW.asked) return; STW.asked = 1; loadPack('professor-walk', STW).catch(() => {}); loadPack('professor-gesture', STG).catch(() => {}); }
+  const STM = { talk: [], point: [], invite: [], shrug: [] };
+  function strangerPacks() { if (STW.asked) return; STW.asked = 1; loadPack('professor-walk', STW).catch(() => {}); loadPack('professor-gesture', STG).catch(() => {});
+    for (const k in STM) loadPack('professor-' + k, STM[k]).catch(() => {}); }
   const stMoves = () => STW.ready && STG.ready;
-  function stWalkTo(x, then) { stg.mode = 'walk'; stg.goal = x; stg.then = then || null; const f = x < stg.x ? -1 : 1; if (f !== stg.face) stTurn(f); }
+  const stSpeaking = () => SPK && SPK.who === ST && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length;
+  function stWalkTo(x, then) { stg.dg = null; stg.mode = 'walk'; stg.goal = x; stg.then = then || null; const f = x < stg.x ? -1 : 1; if (f !== stg.face) stTurn(f); }
   function stTurn(f) { stg.prev = stg.face; stg.turnT = 8; stg.face = f; }
-  function stGesture(f) { if (!stMoves()) return; stTurn(f); stg.mode = 'gesture'; stg.g = 0; }
+  // a move never cuts a walk short (the walk's end starts the next step)
+  function stGesture(f, k) { const pk = k ? STM[k] : STG; if (!stMoves() || !pk.ready || stg.mode === 'walk') return; stTurn(f); stg.mode = 'gesture'; stg.gk = k || null; stg.g = 0; }
+  function stLater(t, f, k) { stg.dg = { t, f, k }; }      // a move a little way into a line, on its word
   function stTick() {
     if (stg.turnT > 0) stg.turnT--;
+    if (stg.dg && --stg.dg.t <= 0) { const d = stg.dg; stg.dg = null; stGesture(d.f, d.k); }
     if (stg.mode === 'walk') { const d = stg.goal - stg.x, step = Math.min(Math.abs(d), ST_V); stg.x += Math.sign(d) * step; stg.anim = (stg.anim || 0) + step / (STW_META.vpx * CHR_K);
       if (Math.abs(d) < .5) { stg.mode = 'stand'; const f = stg.then; stg.then = null; f && f(); } }
-    else if (stg.mode === 'gesture') { stg.g += .2; if (stg.g >= STG.length - 1) { stg.mode = 'stand'; stTurn(-1); } }      // 12 pictures a second
+    else if (stg.mode === 'gesture') { stg.g += .2; if (stg.g >= (stg.gk ? STM[stg.gk] : STG).length - 1) { stg.mode = 'stand'; stg.tl = 0; if (stg.face !== -1) stTurn(-1); } }      // 12 pictures a second
+    if (stg.mode === 'stand' && STM.talk.ready && (stg.tl || stSpeaking())) { stg.tl = (stg.tl || 0) + .2; if (stg.tl >= STM.talk.length) stg.tl = stSpeaking() ? .2 : 0; }      // the talking loop runs while he speaks and ends at rest
+    else if (stg.mode !== 'stand') stg.tl = 0;
     stg.behind = car.on && stg.x > car.x - 20 && stg.x < carFront() + 20;      // beside the car on its far side
   }
   function stPic() {
     if (!stMoves()) return null;
     if (stg.mode === 'walk') return [STW[Math.floor(stg.anim || 0) % STW.length], STW_META];
-    return [STG[stg.mode === 'gesture' ? Math.min(STG.length - 1, Math.floor(stg.g)) : 0], STG_META];
+    if (stg.mode === 'gesture') { const pk = stg.gk ? STM[stg.gk] : STG; return [pk[Math.min(pk.length - 1, Math.floor(stg.g))], STG_META]; }
+    if (stg.tl > 0 && STM.talk.ready) return [STM.talk[Math.floor(stg.tl) % STM.talk.length], STG_META];
+    return [STG[0], STG_META];
   }
   function drawStranger(c) {
     if (stg.a <= .01) return;
     const pk = stPic();
     if (!pk) return;      // build (Dec 17): nothing stands in while the professor's packs load (the old stranger's still is not drawn)
     const [im, meta] = pk, k = stg.turnT > 0 ? stg.turnT / 8 : 0;      // a quick turn: the old way he faced goes in a moment
-    TALKM = stg.mode === 'stand' ? talkMove(ST) : null;
+    TALKM = stg.mode === 'stand' && !(stg.tl > 0) ? talkMove(ST) : null;
     if (k > 0) drawFrame(im, meta, stg.x - cam, GY, stg.prev, stg.a * k * k);
     drawFrame(im, meta, stg.x - cam, GY, stg.face, stg.a * (1 - k * k * .8)); TALKM = null;
   }
@@ -1067,7 +1082,7 @@ const L3 = (() => {
     ph = 'meet'; standStill();
     talk(L3_WORDS.meet, () => asked('ask1', ['I\'m going to the light.', '(lift the Bible)', '(say nothing)']));
   }
-  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 || i === 4 ? [l[0], l[1], null, () => stGesture(1)] : l), () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }      // build 331: toward the mountain, toward the car
+  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 ? [l[0], l[1], null, () => stGesture(1)] : i === 4 ? [l[0], l[1], null, () => stLater(300, 1, 'invite')] : l), () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }      // build 331: toward the mountain, toward the car
   function getIn() {      // Scene 3: he gets in (a short veil), south off the road
     way = 'car'; remember('way', 'car'); ph = 'veil';
     veil(() => { setPlace('south', DRIVE_FROM); ph = 'drive'; stg.a = stg.to = 0; Object.assign(car, { on: true, x: DRIVE_FROM - 100, v: 3.2, face: 1, a: 1, goAway: false }); cam = clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW);
@@ -1080,11 +1095,11 @@ const L3 = (() => {
   function pick(home) {
     const k = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     const i = home === true ? 0 : home === false ? 1 : 2;
-    if (k === 'ask1') { talk(L3_WORDS.ask1[i], theOffer); return; }
+    if (k === 'ask1') { talk(L3_WORDS.ask1[i].map((l, j) => i === 0 && j === 1 ? [l[0], l[1], null, () => stLater(40, 1, 'point')] : l), theOffer); return; }      // build 479: he points far ahead at the light
     if (k === 'ask2') {
       if (i === 0) talk(L3_WORDS.ask2[0], getIn);
-      else if (i === 1) { way = 'road'; remember('way', 'road'); talk(L3_WORDS.ask2[1], drivesOff); }
-      else talk(L3_WORDS.ask2[2], () => { ph = 'choose'; play(); hint('l3', 'Touch the car to get in, or walk on.'); });
+      else if (i === 1) { way = 'road'; remember('way', 'road'); talk(L3_WORDS.ask2[1].map((l, j) => j === 1 ? [l[0], l[1], null, () => stLater(10, -1, 'shrug')] : l), drivesOff); }
+      else talk(L3_WORDS.ask2[2].map(l => [l[0], l[1], null, () => stLater(20, 1, 'invite')]), () => { ph = 'choose'; play(); hint('l3', 'Touch the car to get in, or walk on.'); });
       return;
     }
     if (k === 'ask3') {      // at the door: knock, wait, or turn back; every way, Phillip is there
