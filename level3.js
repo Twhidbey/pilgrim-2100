@@ -1320,16 +1320,30 @@ const L3 = (() => {
       // the SPILL: below the road the mud pours over its lower edge and down the steep bank (the land below, build 409: belowY, bankY), its
       // front leaning back as it goes down, its foot thinning into the haze where the land falls away
       const sx1 = fx + 8, bx = x => x + cam, top0 = belowY(bx(sx1)) - 3;      // build 418: the embankment runs to the foot of the screen, and so does the mud
-      const spillFront = f => sx1 - 150 * Math.pow(f, 1.3) - 10 * Math.sin(f * 5 + LH.t * .08);      // build 458: its front leans back as it goes down, a broad slow wave
+      const lap = (f, k) => 9 * Math.sin(f * 6 - LH.t * .09 + k) + 5 * Math.sin(f * 13 - LH.t * .17 + 2 * k);      // build 470: the spill's edge laps, waves running down it
+      const spillFront = f => sx1 - 150 * Math.pow(f, 1.3) + lap(f, 0);      // its front leans back as it goes down
       const spill = (grow) => { c.beginPath(); c.moveTo(-10, belowY(bx(-10)) - 3); for (let x = -10; x <= sx1; x += 8) c.lineTo(x, belowY(bx(x)) - 3);
-        for (let k = 1; k <= 16; k++) { const f = k / 16; c.lineTo(spillFront(f) + grow, top0 + (VH + 20 - top0) * f); } c.lineTo(-10, VH + 20); c.closePath(); };
+        for (let k = 1; k <= 24; k++) { const f = k / 24; c.lineTo(spillFront(f) + grow, top0 + (VH + 20 - top0) * f); } c.lineTo(-10, VH + 20); c.closePath(); };
       g = c.createLinearGradient(0, top0, 0, VH); g.addColorStop(0, '#6d625b'); g.addColorStop(.45, '#584e48'); g.addColorStop(1, '#3d3532'); c.fillStyle = g;      // build 466: the painted band's own mid tones, darkening down the bank
-      for (const [gw, al] of [[18, .25], [10, .45], [4, .7], [0, 1]]) { c.globalAlpha = LH.k * al; spill(gw); c.fill(); }      // the front feathered: a few passes, each a little narrower and stronger, so it melts into the bank
-      c.save(); spill(0); c.clip();      // build 458: soft lumps of darker and paler mud carried down the bank, so it moves and never reads as a flat sheet
-      for (let k = 0; k < 26; k++) { const ph = ((LH.flow * .004 + hsh(k * 3.1)) % 1), f = ph, x = sx1 - 40 - hsh(k + 7) * 700 - f * 120, y = top0 + (VH + 30 - top0) * f, r = 26 + hsh(k + 11) * 40, dark = hsh(k + 19) < .6;
-        const mg = c.createRadialGradient(x, y, 0, x, y, r); mg.addColorStop(0, dark ? 'rgba(52,45,43,.45)' : 'rgba(150,140,132,.3)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
-        c.globalAlpha = LH.k * Math.sin(Math.PI * f); c.fillStyle = mg; c.save(); c.translate(x, y); c.scale(1.6, .55); c.translate(-x, -y); c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); }
+      for (const [gw, al] of [[18, .25], [10, .45], [4, .7], [0, 1]]) { c.globalAlpha = LH.k * al; spill(gw); c.fill(); }      // the front feathered, so it melts into the bank
+      // build 470 (owner: "We need to animate the mud spill into embankment on both sides too"): the PAINTED mud pours down the bank: rows of the band, smaller
+      // and fainter up the bank where it is further off, each sliding forward and the whole sheet running down, darkened as it goes down
+      c.save(); spill(0); c.clip();
+      if (ok(lhBand)) for (let row = 0, y = top0 - 30; y < VH + 20; row++) { const rh = 110 + 120 * clamp((y - top0) / (VH - top0)), rw = rh * lhBand.naturalWidth / lhBand.naturalHeight, drop = (LH.flow * .35) % (rh * .55);
+        const off = (LH.flow * (.45 + .1 * row) + row * 397) % rw; c.globalAlpha = LH.k * (.6 - .2 * clamp((y - top0) / (VH - top0)));
+        for (let x = sx1 + 80 - rw + off; x > -rw; x -= rw) c.drawImage(lhBand, x, y + drop - rh * .3, rw + 1, rh);
+        y += rh * .55; }
+      g = c.createLinearGradient(0, top0, 0, VH); g.addColorStop(0, 'rgba(58,50,47,.25)'); g.addColorStop(1, 'rgba(36,30,28,.75)'); c.globalAlpha = LH.k; c.fillStyle = g; c.fillRect(-10, top0 - 40, sx1 + 200, VH);
       c.restore();
+      c.save(); c.globalAlpha = .22 * LH.k; c.strokeStyle = 'rgba(30,25,23,1)'; c.lineWidth = 3; c.beginPath();      // a wet dark lip along the lapping front, where the mud pushes the ash before it
+      for (let k = 1; k <= 24; k++) { const f = k / 24; c.lineTo(spillFront(f) + 2, top0 + (VH + 20 - top0) * f); } c.stroke(); c.restore();
+      // build 470: and up the CUT BANK on the far side of the road: just ahead of the nose the mud runs up the bank in a lapping tongue, the painted mud clipped to it
+      { const nx = frontAt(0) + 4, tip = nx + 40 + 18 * Math.sin(LH.t * .07), base = x => sy(x + cam) - 6, lip = x => base(x) - CUT_H + 6;
+        const edge = x => { const u = clamp((tip - x) / (tip - nx + 60)); return base(x) - (base(x) - lip(x)) * Math.pow(u, .6) * (.75 + .25 * Math.sin(x * .08 - LH.t * .12)); };
+        c.save(); c.beginPath(); c.moveTo(fx - BW, base(fx - BW) + 2); for (let x = fx - BW; x <= tip; x += 4) c.lineTo(x, edge(x)); c.lineTo(tip, base(tip) + 2); c.closePath();
+        g = c.createLinearGradient(0, lip(nx), 0, base(nx)); g.addColorStop(0, '#6a5f58'); g.addColorStop(1, '#4e4540'); c.globalAlpha = LH.k; c.fillStyle = g; c.fill(); c.clip();
+        if (ok(lhBand)) { const rh = CUT_H * 1.6, rw = rh * lhBand.naturalWidth / lhBand.naturalHeight, off = (LH.flow * .5) % rw; c.globalAlpha = LH.k * .85; for (let x = tip + 40 - rw + off; x > fx - BW - rw; x -= rw) c.drawImage(lhBand, x, base(nx) - rh + 8, rw + 1, rh); }
+        c.restore(); }
       c.restore(); c.save(); c.translate(fx, ry); c.rotate(a); c.translate(-fx, -ry);
       { const tx = fx + 4, ty = ry + 18, tg = c.createRadialGradient(tx, ty, 0, tx, ty, 46); tg.addColorStop(0, 'rgba(62,53,50,.9)'); tg.addColorStop(.6, 'rgba(62,53,50,.45)'); tg.addColorStop(1, 'rgba(62,53,50,0)');      // build 463: the toe, where the band pours over the road's edge into the spill, rounded off: no corner
         c.globalAlpha = LH.k; c.fillStyle = tg; c.save(); c.translate(tx, ty); c.scale(1, .7); c.translate(-tx, -ty); c.fillRect(tx - 46, ty - 46, 92, 92); c.restore(); }
