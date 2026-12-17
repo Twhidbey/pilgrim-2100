@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>/* build 495 (owner: "Can we have the links to the levels not have to go thru book"): a link that names a place shows no book, only a dark screen and "Touch to begin" */ if (/[?&](level|at|room|lay)=/.test(location.search) && !navigator.webdriver) document.documentElement.classList.add('linked');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,6 +124,9 @@ body.opened .tslips{opacity:0}
 .tfoot{display:flex;align-items:center;justify-content:center;height:calc(var(--u,1) * 70px);margin-top:calc(var(--u,1) * 12px)}
 .tfoot h2{margin:0;opacity:.62;font-family:'IM Fell English',Georgia,serif;font-style:italic;text-transform:none;letter-spacing:0}
 body.opened .tfoot{visibility:hidden}
+html.linked .tzoom{visibility:hidden}
+html.linked #title{background:#0f0f13}
+html.linked .tfoot{position:absolute;inset:0;margin:0;height:auto}
 body.portrait .tc .tpin{left:calc(var(--u,1) * 18px);right:calc(var(--u,1) * 14px);padding-left:calc(var(--u,1) * 6px);padding-right:calc(var(--u,1) * 4px)}body.portrait #levels .lv i{flex-basis:2em}
 /* the opening (builds 663, 665): the book itself seen from so close that the picture in its cover's window fills the
    screen (.tzoom, set in opening()); a touch and the camera draws back, in one move, to the whole closed book */
@@ -277,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 495 · Dec 17 2026</div>
+  <div id="build">build 496 · Dec 17 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4055,7 +4059,7 @@ function loadLate() {
     document.getElementById('sub').textContent = 'Touch to begin';
     window.addEventListener('pointerup', function jump(e) { window.removeEventListener('pointerup', jump, true); e.stopPropagation();      /* build 234 (owner: "When I go link it takes me to menu"): a touch on the cover too; the cover's own touch only opens the book now (build 195), so nothing starts twice */      // build 116: a touch on the cover starts it itself (it started twice)
       const room = new URLSearchParams(location.search).has('room'); let begin = () => {}; veil(() => begin(), 120, 0);      /* (the dark comes down at once, before the book opens under it, and lifts only when the linked place's pictures are in: no open book, no half-loaded scene) */ openBook(); tpShow(false);
-      begin = () => { const lay = new URLSearchParams(location.search).get('lay'), plug = lay && PLUGS.find(m => m.key === lay);      // build 233: ?lay=test opens a level written as a layout (runner.js)
+      begin = () => { document.documentElement.classList.remove('linked');      /* build 496: under the dark now, so the book is itself again for the in-play menu */ const lay = new URLSearchParams(location.search).get('lay'), plug = lay && PLUGS.find(m => m.key === lay);      // build 233: ?lay=test opens a level written as a layout (runner.js)
       if (plug) plug.go(); else if (!room) { const n = +new URLSearchParams(location.search).get('level') || LV, b = document.querySelector('.lv[data-lv="' + n + '"]'); if (b) b.onclick(); } };
     }, true);
   }
