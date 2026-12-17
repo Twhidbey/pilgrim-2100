@@ -117,7 +117,7 @@ const L4 = (() => {
   function alarm() { if (!audio()) return; sweep(880, 1320, .35, .05, true); sweep(880, 1320, .35, .05, true, .45); }      // seen: a far whoop from the fortress, high enough for a phone
   // ---------- state ----------
   function fresh() {
-    return { t: 0, gust: { ph: 'calm', t: 0, next: 420 }, sq: 0, beam: { x: CUT0 + 300, a: 1 }, heli: { x: CUT0 + 900, vx: 0, face: -1, turn: 1, tgt: CUT1 - 200, door: 0, tilt: 0 }, lie: null, caught: null, tries: 0, sawThere: false, atTree: false,
+    return { t: 0, gust: { ph: 'calm', t: 0, next: 420 }, sq: 0, beam: { x: CUT0 + 300, a: 1 }, heli: { x: CUT0 + 900, vx: 0, face: -1, yaw: Math.PI, tgt: CUT1 - 200, door: 0, tilt: 0 }, lie: null, caught: null, tries: 0, sawThere: false, atTree: false,
       windSaid: false, door: { ph: 'none', t: 0, knocks: 0, hatch: 0, open: 0, fade: 0 }, inside: null, endT: 0 };
   }
   // ---------- the traveler walks and runs by the engine's own pictures ----------
@@ -177,13 +177,19 @@ const L4 = (() => {
     if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 330 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
     else if (st.caught) tx = P.x + 120;
     else if (Math.abs(H.x - H.tgt) < 30) H.tgt = H.tgt > (lo + hi) / 2 ? lo + Math.random() * 400 : hi - Math.random() * 400;
-    const fast = st.door.ph !== 'none' ? 2.5 : 1, ax = clamp((tx - H.x) * .0009 - H.vx * .03, -.03 * fast, .03 * fast); H.vx = clamp(H.vx + ax, -1.9 * fast, 1.9 * fast); H.x += H.vx;
-    H.tilt += (H.vx * .06 - H.tilt) * .05;      // nose down into its way
-    const atDoor = st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1' && H.door < 260 && Math.abs(H.x - (DOOR - 330)) < 260, want = atDoor ? 1 : Math.abs(H.vx) > .25 ? Math.sign(H.vx) : H.face;      // over the doorstep it turns its nose and light to the door if (want !== H.face) { H.face = want; H.turn = -H.turn; }      // a slow yaw round: drawn as its side narrowing through nothing
-    H.turn += (H.face - H.turn) * .04;
+    // it turns like a real one (owner: "can you do animation of it turning and changing direction"): to go the other way it brakes to a
+    // hover, yaws round on the spot (about 2.5 s for a half turn), and only then flies on, nose first, nose dipped into its way
+    const atDoor = st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1' && H.door < 260 && Math.abs(H.x - (DOOR - 330)) < 260;
+    if (atDoor) H.face = 1;      // over the doorstep it turns its nose and light to the door
+    else if (Math.abs(tx - H.x) > 40) H.face = Math.sign(tx - H.x);
+    const yawTo = H.face > 0 ? 0 : Math.PI; H.yaw += clamp(yawTo - H.yaw, -.021, .021);
+    const fast = st.door.ph !== 'none' ? 2.5 : 1, nose = Math.cos(H.yaw), going = nose * Math.sign(tx - H.x) > .85;
+    const ax = going ? clamp((tx - H.x) * .0009 - H.vx * .03, -.03 * fast, .03 * fast) : -H.vx * .05;
+    H.vx = clamp(H.vx + ax, -1.9 * fast, 1.9 * fast); H.x += H.vx;
+    H.tilt += (H.vx * .06 - H.tilt) * .05;
     if (st.door.ph === 'shut' || st.door.ph === 'inside') { H.door++; B.x += (DOOR - 40 + Math.sin(H.door * .05) * 60 - B.x) * .1; B.a = 1; return; }
     if (st.caught) { B.x += (P.x - B.x) * .2; B.a = 1; return; }
-    B.x = clamp(H.x + H.face * 140 + Math.sin(st.t * .021) * 240, CUT0 - 200, CUT1);
+    B.x = clamp(H.x + Math.cos(H.yaw) * 140 + Math.sin(st.t * .021) * 240, CUT0 - 200, CUT1);
     B.a = 1 - .78 * st.sq;      // the squall's rain hides the beam
   }
   let rotor = null;
@@ -391,7 +397,7 @@ const L4 = (() => {
   function car(c, x, y) { if (x < -150 || x > VW + 50) return; const k = 1.3; c.fillStyle = '#13141d'; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x + 4 * k, y - 14 * k); c.lineTo(x + 26 * k, y - 16 * k); c.lineTo(x + 36 * k, y - 28 * k); c.lineTo(x + 70 * k, y - 29 * k); c.lineTo(x + 84 * k, y - 16 * k); c.lineTo(x + 104 * k, y - 13 * k); c.lineTo(x + 106 * k, y + 4); c.fill(); c.fillStyle = 'rgba(150,160,190,.16)'; c.fillRect(x + 30 * k, y - 28 * k, 48 * k, 1.2); }
   function jersey(c, x, y, a) { if (x < -80 || x > VW + 80) return; const k = 1.4; c.save(); c.translate(x, y + 4); c.rotate(a); c.fillStyle = '#191a25'; c.beginPath(); c.moveTo(-40 * k, 0); c.lineTo(-30 * k, -8 * k); c.lineTo(-26 * k, -24 * k); c.lineTo(26 * k, -24 * k); c.lineTo(30 * k, -8 * k); c.lineTo(40 * k, 0); c.fill(); c.fillStyle = 'rgba(160,168,195,.2)'; c.fillRect(-26 * k, -24 * k, 52 * k, 1.3); c.restore(); }
   function searchlight(c) {
-    const B = st.beam, H = st.heli; if (mode !== 'out' || !GUNPIC || B.a < .03) return;
+    const B = st.beam, H = st.heli; if (mode !== 'out' || !GUNSIL || B.a < .03) return;
     const [sx, syy] = heliPt(H, GUN.lamp[0], GUN.lamp[1]), tx = B.x - cam, ty = sy(B.x), w = 58, ang = Math.atan2(ty - syy, tx - sx), px = -Math.sin(ang), py = Math.cos(ang), a = B.a;
     if ((sx < -300 && tx < -100) || (sx > VW + 300 && tx > VW + 100)) return;
     c.save(); c.globalCompositeOperation = 'lighter';
@@ -414,23 +420,40 @@ const L4 = (() => {
   function boulder(c, wx) { const x = wx - cam, y = sy(wx) + 10; if (x < -120 || x > VW + 120) return; c.fillStyle = '#12131c'; c.beginPath(); BOUL.forEach(([dx, dy], i) => i ? c.lineTo(x + dx, y + dy) : c.moveTo(x + dx, y + dy)); c.fill();
     c.strokeStyle = 'rgba(130,138,166,.2)'; c.lineWidth = 1.5; c.beginPath(); BOUL.slice(2, 9).forEach(([dx, dy], i) => i ? c.lineTo(x + dx, y + dy + 1.5) : c.moveTo(x + dx, y + dy + 1.5)); c.stroke(); }
   function stones(c) { const r = rng(21); c.fillStyle = '#171824'; for (let i = 0; i < 70; i++) { const wx = CUT0 + 60 + r() * (CUT1 - CUT0 - 120), x = wx - cam, w = 6 + r() * 16; if (x < -30 || x > VW + 30) { r(); continue; } const y = sy(wx) + 4 + r() * 18; c.beginPath(); c.ellipse(x, y, w, w * .45, 0, Math.PI, 0); c.fill(); } }
-  // the gunship, PAINTED (owner: "Ok let's paint gunship"; one 2K picture on green, about 15 cents, sources/level4/gunship/): a Cobra-kind
-  // attack helicopter side on, nose right, cut and toned to the night (assets/l4-gunship.webp, 720 px for its 16.4 m). Its rotor turns in
-  // code over the painted hub; GUN gives the hub and the searchlight's lens in the picture's pixels; drawn about the hub, tilted, and
-  // narrowed through nothing as it turns (H.turn). Nothing is drawn until the picture is in.
-  const GUN = { src: 'assets/l4-gunship.webp', hub: [474.9, 13.4], lamp: [657, 195], tail: [62, 62], k: 16.4 * 15 / 716 };
-  let GUNPIC = null;
-  function gunLoad() { if (GUNPIC) return; const im = new Image(); im.onload = () => { GUNPIC = im; }; im.src = GUN.src; }
-  function heliPt(H, px, py) { const k = GUN.k, X0 = (px - GUN.hub[0]) * k * H.turn, Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
+  // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
+  // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its
+  // OUTLINE, laid flat black (GUNSIL, made once when it loads). It TURNS in three dimensions (owner: "animation of it turning and changing
+  // direction"): seen at yaw a (0 nose right, PI nose left) its side outline is drawn narrowed by cos a and swept across its own width
+  // (.9 m) by sin a, so head-on it is a narrow body; the stub wings with their pods, the two skids and the tail rotor are drawn in code so
+  // they swing out to both sides as it comes round; the rotor turns in code over the painted hub. GUN: the hub, the searchlight's lens,
+  // the tail rotor, the wing and skids in the picture's pixels. Nothing drawn until the picture is in.
+  const GUN = { src: 'assets/l4-gunship.webp', hub: [474.9, 13.4], lamp: [657, 195], tail: [62, 62], wing: [468, 160], skid: [422, 607, 218], k: 16.4 * 15 / 716 };
+  const GUN_INK = '#0b0c12';
+  let GUNPIC = null, GUNSIL = null;
+  function gunLoad() { if (GUNPIC) return; const im = new Image(); im.onload = () => { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = GUN_INK; q.fillRect(0, 0, c.width, c.height); GUNSIL = c; GUNPIC = im; }; im.src = GUN.src; }
+  function heliPt(H, px, py) { const k = GUN.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
     return [H.x - cam + X0 * cs - Y0 * sn, sy(H.x) - HALT + X0 * sn + Y0 * cs]; }
-  function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNPIC || hx < -260 || hx > VW + 260) return;
-    const [ax, ay] = heliPt(H, GUN.hub[0], GUN.hub[1]);
-    c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.scale(GUN.k * H.turn || .001, GUN.k); c.drawImage(GUNPIC, -GUN.hub[0], -GUN.hub[1]); c.restore();
-    // the tail rotor's blur on the fin, and the main rotor: a faint disc seen edge on and one blade caught as it turns
-    { const [tx, ty] = heliPt(H, GUN.tail[0], GUN.tail[1]); c.fillStyle = 'rgba(40,44,62,.3)'; c.beginPath(); c.ellipse(tx, ty, 1.3 * HS * Math.max(.15, 1 - Math.abs(H.turn) * .2), 1.3 * HS, 0, 0, 7); c.fill(); }
-    c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = 'rgba(40,44,62,.35)'; c.beginPath(); c.ellipse(0, 0, 7.3 * HS, .22 * HS, 0, 0, 7); c.fill();
-    const bl = Math.cos(st.t * 1.9) * 7.3 * HS; c.strokeStyle = 'rgba(14,15,22,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-bl, 0); c.lineTo(bl, 0); c.stroke(); c.restore();
+  function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNSIL || hx < -260 || hx > VW + 260) return;
+    const [ax, ay] = heliPt(H, GUN.hub[0], GUN.hub[1]), cs = Math.cos(H.yaw), sn = Math.abs(Math.sin(H.yaw)), k = GUN.k, m = HS;      // m: screen px a metre
+    const sx = (cs < 0 ? -1 : 1) * Math.max(Math.abs(cs), .07), P = (px, py) => [(px - GUN.hub[0]) * k * cs, (py - GUN.hub[1]) * k];
+    c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = GUN_INK;
+    // the body: its side outline narrowed, swept across its width
+    const n = sn > .08 ? 7 : 1;
+    for (let i = 0; i < n; i++) { const off = n > 1 ? (i / (n - 1) * 2 - 1) * .45 * m * sn : 0; c.save(); c.translate(off, 0); c.scale(k * sx, k); c.drawImage(GUNSIL, -GUN.hub[0], -GUN.hub[1]); c.restore(); }
+    // the stub wings across the body, a pod under each tip, swinging out to both sides
+    { const [wx, wy] = P(GUN.wing[0], GUN.wing[1]), chord = 1.6 * m * Math.abs(cs), span = 1.7 * m * sn, pw = 2.4 * m * Math.abs(cs) / 2 + .28 * m * sn;
+      c.fillRect(wx - chord / 2 - span, wy - .12 * m, chord + span * 2, .24 * m);
+      for (const s2 of [-1, 1]) { c.beginPath(); c.ellipse(wx + s2 * span, wy + .45 * m, Math.max(pw, .28 * m), .28 * m, 0, 0, 7); c.fill(); } }
+    // the two skids, one each side, on their struts
+    { const [x0, sy0] = P(GUN.skid[0], GUN.skid[2]), [x1] = P(GUN.skid[1], GUN.skid[2]), w = 1.05 * m * sn; c.lineWidth = 2.2; c.strokeStyle = GUN_INK; c.beginPath();
+      for (const s2 of [-1, 1]) { const o = s2 * w; c.moveTo(x0 + o, sy0); c.lineTo(x1 + o, sy0); c.moveTo((x0 + x1) * .5 - (x1 - x0) * .22 + o, sy0); c.lineTo((x0 + x1) * .5 - (x1 - x0) * .22 + o * .4, sy0 - .9 * m); c.moveTo((x0 + x1) * .5 + (x1 - x0) * .22 + o, sy0); c.lineTo((x0 + x1) * .5 + (x1 - x0) * .22 + o * .4, sy0 - .9 * m); } c.stroke(); }
+    // the main rotor: a faint disc seen edge on and one blade caught as it turns; the tail rotor's disc, edge on when it faces us head-on
+    c.fillStyle = 'rgba(11,12,18,.3)'; c.beginPath(); c.ellipse(0, 0, 7.3 * m, .22 * m, 0, 0, 7); c.fill();
+    const bl = Math.cos(st.t * 1.9) * 7.3 * m; c.strokeStyle = 'rgba(11,12,18,.85)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-bl, 0); c.lineTo(bl, 0); c.stroke();
+    { const [tx, ty] = P(GUN.tail[0], GUN.tail[1]); c.fillStyle = 'rgba(11,12,18,.28)'; c.beginPath(); c.ellipse(tx, ty, 1.3 * m * Math.max(.08, Math.abs(cs)), 1.3 * m, 0, 0, 7); c.fill(); }
+    c.restore();
   }
+
 
   function rain(c) {      // driven left to right; a heavy sheet in the squall
     const n = 160 + Math.floor(380 * st.sq), r = rng(st.t % 6 + 1), sl = .55 - .15 * st.sq, len = 12 + 20 * st.sq;
