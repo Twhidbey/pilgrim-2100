@@ -55,10 +55,7 @@ const SL = (() => {
   const GIVE_HAND = [[BT, 'Give me your hand.', 'hand', () => { mv = mv || { t: 0 }; mv.to = NEWR() ? KNEEL_REACH : 150; C2.handGo = true; C2.handT = G.t; }]];      // he is already down on his knee: now he holds out his hand
   const DRAWN = [];
   // scene 5, across to the far bank: each line seen as a pale memory over the water (trucks tipping rock that the flood swallows)
-  const HIST = [      // build 337, the owner's crossing exchange (chosen from the options): said as the boat crosses, once he has sat at the motor
-    [BT, 'Folks have been dumping rock in this valley for years. It just swallows it.'],
-    [PG, 'Then why stay?'],
-    [BT, 'Somebody has to bring the boat.']];
+  const HIST = [];      // build 453 (owner: "Remove 4 and 5 and that convo"): the crossing exchange ("Folks have been dumping rock..." / "Then why stay?" / "Somebody has to bring the boat.", build 337) is out: the ride is quiet, the motor and the water only. Do not bring back.
   const STEPS = [];      // the lights settle on the posts' tops: shown, not said
   const WHO = [[BT, 'People call me when they need help.']];      // build 299, the owner's words      // choice 3
   const CLOSE = [[PG, 'That was close.']];      // build 299 (owner: "when first drone passes: 'that was close'")
@@ -215,8 +212,8 @@ const SL = (() => {
   // puttering off; opened up (the bow lifts, the motor flares); a cruise; throttled back to a troll while they talk (as boatmen do to talk);
   // opened up again; near the bank throttle off, a glide on the water's drag, the motor cut, the bow slides onto the mud. The position is the
   // speed summed and scaled to land exactly at FERRY. FT(u): [where, throttle], u = ferryT / FERRY_T
-  const FPLAN = (() => { const N = 600, sp = u => smooth(0, .07, u) * (1 - .55 * smooth(.04, .1, u) * (1 - smooth(.3, .37, u))) * (1 - smooth(.8, 1, u) * (2 - smooth(.8, 1, u))) + .002,
-      th = u => u < .006 ? 0 : (.15 + .85 * smooth(.012, .05, u)) * (1 - .62 * smooth(.035, .08, u) * (1 - smooth(.28, .33, u))) * (1 - smooth(.78, .81, u)), P = [0];
+  const FPLAN = (() => { const N = 600, sp = u => smooth(0, .07, u)  * (1 - smooth(.8, 1, u) * (2 - smooth(.8, 1, u))) + .002,
+      th = u => u < .006 ? 0 : (.15 + .85 * smooth(.012, .05, u))  * (1 - smooth(.78, .81, u)), P = [0];
     for (let i = 1; i <= N; i++) P.push(P[i - 1] + sp((i - .5) / N)); return { P: P.map(q => q / P[N]), th, N }; })();
   const FT = u => { u = clamp(u); const i = u * FPLAN.N, a = Math.floor(i), b = Math.min(FPLAN.N, a + 1); return [lerp(FPLAN.P[a], FPLAN.P[b], i - a), FPLAN.th(u)]; };
   // THE BOAT ON THE WATER (build 448): it sits and moves: trim (the stern squats and the bow lifts as it takes the throttle, overshooting once
@@ -1576,7 +1573,7 @@ const SL = (() => {
       const run = ferryT > 0 && fu < .845; if (ferryT === 1) boatFx('gear'); if (fu >= .845 && !help.cut) { help.cut = 1; boatFx('cut'); } if (fu >= .995 && !help.grounded) { help.grounded = 1; boatFx('ground'); BM.rockAt = G.t + 70; }
       motorSet(run ? Math.max(.06, thr) : (ferryT === 0 && help && help.back > BACK_WALK ? .06 : 0), clamp(dv / 3)); waterSet(clamp(dv / 3), 1 - clamp(dv / 1.5)); boatMotion(dv, thr);
       if (ferryT % 4 === 0 && dv > .3) WAKE.push({ x: HX + boatOff + MIR * STERN, t: G.t, v: dv });
-      if (ferryT === 60 && help && !help.histSaid) { help.histSaid = true; talk(HIST, () => {}); }      // build 337: the owner's crossing exchange
+      if (ferryT === 60 && help && !help.histSaid && HIST.length) { help.histSaid = true; talk(HIST, () => {}); }      // build 337: the owner's crossing exchange
       if (ferryT % 9 === 0 && dv > .2) rings.push({ x: HX + boatOff + MIR * STERN, y: 0, t: 0, k: .9 });
       if (ferryT % 10 === 0 && dv > .2) churns.push({ x: HX + boatOff + MIR * STERN, a: .75, slow: 1 });      // build 305 (owner: "we can have some muddy texture in water after boat moves right"): the motor stirs up the mud behind it, settling over some seconds
       if (ferryT >= FERRY_T + 30 && G.state === 'play') { ph = 'look'; goldT = 0; }      // build 299 (owner: "remove the boatmen's dialogue about history of bog and the light up the posts... i'll put something back here later"): HIST and the lights are left out here; the owner's new moment goes HERE
