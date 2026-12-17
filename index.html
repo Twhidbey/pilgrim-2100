@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 498 · Dec 17 2026</div>
+  <div id="build">build 499 · Dec 17 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1638,6 +1638,8 @@ function talkMove(who) {
   const slow = Math.sin(G.t / 47) * .6 + Math.sin(G.t / 19 + 1.3) * .4;
   return { sh: (.006 + .02 * lv) * slow, sy: 1 + .012 * lv };
 }
+// Dec 17 2026 (owner: "he will stop his text when that moving starts"): a line broken off where it is, with a fade of about a tenth of a second, as a speaker stops himself; the next words may follow at once
+function cutLine() { const v = voxSrc; if (v) { voxSrc = null; try { if (v.g && AC) { v.g.gain.setTargetAtTime(0, AC.currentTime, .035); v.stop(AC.currentTime + .18); } else v.stop(); } catch (e) {} } SPK = null; G.capEnd = Math.min(G.capEnd || 0, G.t); if (G.cap > 0) G.cap = Math.min(G.cap, 40); }
 function hush() { sayN++; SPK = null; if (voxSrc) { try { voxSrc.stop(); } catch (e) {} voxSrc = null; } }
 async function say(who, txt) {
   const mine = () => G.state === 'dialog' && G.guardKey === who + '|' + txt;
@@ -1646,7 +1648,7 @@ async function say(who, txt) {
   if (!buf || me !== sayN) { if (!buf && me === sayN && mine()) G.lineEnd = 0; return; }
   if (mine()) G.lineEnd = G.t + Math.ceil(buf.duration * 60);      // build 138
   SPK = { who, txt, t0: AC.currentTime, env: voiceEnv(buf) };
-  voxSrc = AC.createBufferSource(); voxSrc.buffer = buf; voxSrc.connect(who === C || who === N ? CLEAR : VOICEG); voxSrc.start();      // Christian and the storyteller stay clear when his fingers are in his ears
+  voxSrc = AC.createBufferSource(); voxSrc.buffer = buf; voxSrc.g = AC.createGain(); voxSrc.connect(voxSrc.g); voxSrc.g.connect(who === C || who === N ? CLEAR : VOICEG); voxSrc.start();      /* Dec 17 2026: each line through its own gain, so cutLine() can break a line off with a short fade */      // Christian and the storyteller stay clear when his fingers are in his ears
   if (G.cap > 0) { G.cap = Math.max(G.cap, Math.ceil(buf.duration * 60) + 50); G.capEnd = G.t + Math.ceil(buf.duration * 60); }     // words said while walking stay until they have been spoken
   else if (G.state === 'dialog' && G.guardKey === who + '|' + txt && !HEARD.has(G.guardKey)) G.guard = Math.ceil(buf.duration * 60) + 12;   // and a line cannot be skipped while it is being spoken
 }
@@ -4073,7 +4075,7 @@ function loadLate() {
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=63"></script>
+<script src="level1.js?v=64"></script>
 <script src="slough.js?v=145"></script>
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
