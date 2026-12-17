@@ -1037,7 +1037,11 @@ const SL = (() => {
   // build 305 (owner: "only one harvester and one shed... a lot of open ground is fine")
   // build 321 (owner: "can you move shed and trees further from mech"): the harvester spans about -4700 to -2700; the shed and the next tree a good walk clear of it
   // build 332 (review): the first tree a little clear of the shed; a restart mark (kind 'mark', nothing drawn) between the harvester and the next tree
-  const COVERS = [{ x: -7650, w: 150, kind: 'tree', seed: 23, s: .62 }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
+  // build 507 (owner: "we need bush to be pushed back into scene a bit so he doesn't almost walk over it - also explosion can happen at that slight level if he lays down"):
+  // the burning tree stands a little back in the field, its foot BACK_DY up the field and drawn BACK_K its size; a strike that misses him because
+  // he lies flat (and the first drone's, by the tree) lands at that same depth, as far back and as much smaller
+  const BACK_DY = -26, BACK_K = .8;
+  const COVERS = [{ x: -7650, w: 150, kind: 'tree', seed: 23, s: .62 * BACK_K, dy: BACK_DY }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
     { x: -1500, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
   let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FSUN = null, FZ = 1, SHADE = null;      // SHADE: build 441's small canvas for the covers' soft shadows
@@ -1136,9 +1140,9 @@ const SL = (() => {
         if (!A.over) quadFly(A, hx - 300, -560, { vmax: 9, kp: .03 });      // in from the right, high over his head
         else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -500, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
         else diveFly(A, A.cx != null ? A.cx : hx + A.far);      /* build 487: straight in, gathering speed */
-        if (A.go && A.cx == null) { const cx = preAt(A); if (cx != null) { A.cx = cx; blast(cx, true, 0); } }      /* build 494: the strike begins 5 ft up, at the point it will hit */
+        if (A.go && A.cx == null) { A.gdy = BACK_DY; const cx = preAt(A); if (cx != null) { A.cx = cx; blast(cx, true, 0, true); } }      /* build 494: the strike begins 5 ft up, at the point it will hit */
         lineTick(A, A.over && !A.go);      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
-        if (A.go && (diveHit(A) || t > A.go + 130)) { A.boom = t; if (A.cx == null) { A.cx = A.x; blast(A.x, true, 0); } { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
+        if (A.go && (diveHit(A) || t > A.go + 130)) { A.boom = t; if (A.cx == null) { A.cx = A.x; blast(A.x, true, 0, true); } { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { ropeTick(o.tr, null); o.a -= .006; }      /* build 440: let go, the whole thread falls to the field and lies there a while */ F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
@@ -1164,7 +1168,7 @@ const SL = (() => {
       if (Pz.ph === 'sweep') quadFly(Pz, 0, -470, { vx: -6, vmax: 7 });
       else if (Pz.ph === 'lock') quadFly(Pz, C2.x + 40, -430, { vmax: 6, kp: .05, kv: .14, amax: .2 });
       else if (Pz.ph === 'wait') quadFly(Pz, C2.x + 60, -440, { vmax: 5, kp: .04 });
-      else if (Pz.ph === 'dive') { if (Pz.ax == null) Pz.ax = Pz.miss ? C2.x + (Pz.side || -1) * 340 : C2.x - 150; diveFly(Pz, Pz.cx != null ? Pz.cx : Pz.ax); if (Pz.cx == null) { const cx = preAt(Pz); if (cx != null) { Pz.cx = cx; blast(cx, Pz.miss); } } }      /* build 494: the strike begins 5 ft up */      /* build 487: its aim taken as it dives, straight in */
+      else if (Pz.ph === 'dive') { if (Pz.ax == null) Pz.ax = Pz.miss ? C2.x + (Pz.side || -1) * 340 : C2.x - 150; diveFly(Pz, Pz.cx != null ? Pz.cx : Pz.ax); if (Pz.cx == null) { const cx = preAt(Pz); if (cx != null) { Pz.cx = cx; blast(cx, Pz.miss, null, !!Pz.gdy); } } }      /* build 494: the strike begins 5 ft up */      /* build 487: its aim taken as it dives, straight in */
       lineTick(Pz, Pz.ph === 'lock' || Pz.ph === 'wait');      /* build 411: hanging over him to aim, it pays out no line, as the first drone */
       if (Pz.ph === 'sweep') {
         if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap the ground as it dives.'); } }
@@ -1174,7 +1178,7 @@ const SL = (() => {
         else if (Pz.t >= LOCK) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; } }      // build 337: lying flat early no longer loses it (build 299 let it fly on): it keeps its aim
       else if (Pz.ph === 'wait') { if (!F.pose) { Pz.ph = 'lock'; Pz.t = 0; } }
       else if (Pz.ph === 'dive') { const miss = Pz.miss;
-        if (diveHit(Pz) || Pz.t >= DIVE + 90) { /* it reaches the ground (about DIVE ticks) */ if (Pz.cx == null) blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
+        if (diveHit(Pz) || Pz.t >= DIVE + 90) { /* it reaches the ground (about DIVE ticks) */ if (Pz.cx == null) blast(Pz.x, miss, null, !!Pz.gdy); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
           if (!miss && !Pz.saved && !F.duckTo) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1;      /* build 486: caught standing, the blast throws him down and the screen goes dark a moment; he comes to lying there */
             if (!F.pose && KNOCKP.ready && WAKEP.ready && F.lives > 0) { F.pose = { k: 'knock', t: 0 }; F.hitUp = 0; } else F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
       if (Pz && Pz.ph === 'lock' && Pz.t === LOCK - PRE) diveCue();      // build 341: the window opens: one far drum stroke in the music's key, its light flickering
@@ -1252,21 +1256,22 @@ const SL = (() => {
   // at an instant"): quadFly steers toward a point and brakes as it nears it, so a diving drone eased in over the last metres and the strike came after
   // it had all but stopped; now a dive is its own flight: it goes straight at its aim point on the field, gathering speed all the way (to about twice
   // its old top speed), nose down along its path, and it bursts the tick it meets the field (diveHit)
-  function diveFly(D, ax) { const gy = bankY(ax) + 4, dx = ax - D.x, dy = gy - D.y, d = Math.hypot(dx, dy) || 1;
+  function diveFly(D, ax) { const gy = bankY(ax) + 4 + (D.gdy || 0), dx = ax - D.x, dy = gy - D.y, d = Math.hypot(dx, dy) || 1;
     D.dsp = Math.min(14, (D.dsp == null ? Math.max(3, Math.hypot(D.vx || 0, D.vy || 0)) : D.dsp) + .45);      /* build 489 (owner: "doesn't need to be so fast"): 14, was 22 */
     const k = D.cx != null ? 1 : d < 60 ? .12 : .35;      /* build 494: once its strike has begun, straight down the line into its centre */ D.vx = (D.vx || 0) + (dx / d * D.dsp - (D.vx || 0)) * k; D.vy = (D.vy || 0) + (dy / d * D.dsp - (D.vy || 0)) * k;
     D.x += D.vx; D.y += D.vy; const want = Math.max(-1.15, Math.min(1.15, Math.atan2(D.vx, Math.abs(D.vy) + 6))); D.rot = (D.rot || 0) + (want - (D.rot || 0)) * .3;
     const f = D.vx > 1.2 ? 1 : D.vx < -1.2 ? -1 : (D.fd || 1); D.fd = f; if (D.yaw == null) D.yaw = f; D.yaw += Math.max(-.08, Math.min(.08, f - D.yaw)); }
   // build 505: he is down as it dives: it strikes the field off to one side of him, ahead or behind, and he is spared
-  function downMiss(D) { D.saved = true; if (!D.miss) { D.miss = true; D.side = Math.random() < .5 ? -1 : 1; D.ax = C2.x + D.side * (320 + 60 * Math.random()); } }
-  const diveHit = D => D.y + Math.max(0, D.vy || 0) + 14 >= bankY(D.x);
+  function downMiss(D) { D.saved = true; if (!D.miss) { D.miss = true; D.gdy = BACK_DY; D.side = Math.random() < .5 ? -1 : 1; D.ax = C2.x + D.side * (320 + 60 * Math.random()); } }
+  const diveHit = D => D.y + Math.max(0, D.vy || 0) + 14 >= bankY(D.x) + (D.gdy || 0);
   // build 494 (owner: "have it play as the drone is 5 feet from the ground"; "where the drone hits should be the center of the explosion"): the strike
   // starts while the drone is still PRE_H (5 ft, his height being 1.8 m in 241 units) above the field, AT the point where it will hit (its fall
   // worked out from its speed), and the drone flies on straight into it; what the strike does to him is still settled on the touch
   // Tried at 5 ft: the first drone falls slowly there, and it was seen flying a third of a second through a strike already grown; so the lead is
   // in TIME, PRE_T ticks (a tenth of a second, about the lag of a phone's sound and screen), the drone a foot or two up as it begins
-  const PRE_H = 204, PRE_T = 6, preAt = D => { const h = bankY(D.x) + 4 - D.y; if (h > PRE_H) return null; const vy = Math.max(1, D.vy || 0), tg = Math.max(0, h - 14 - vy) / vy;      /* to the frame diveHit will fire, a little above the field */ if (tg > PRE_T) return null; return D.x + (D.vx || 0) * tg; };      /* build 489 (owner: "the animation almost needs to start as it's hitting the ground"): it bursts on the frame its spool would touch the field, not the frame after its middle has reached it */
-  function blast(x, miss, q) { burstLoad(); (FLD.scars = FLD.scars || []).push(x); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
+  const PRE_H = 204, PRE_T = 6, preAt = D => { const h = bankY(D.x) + 4 + (D.gdy || 0) - D.y; if (h > PRE_H) return null; const vy = Math.max(1, D.vy || 0), tg = Math.max(0, h - 14 - vy) / vy;      /* to the frame diveHit will fire, a little above the field */ if (tg > PRE_T) return null; return D.x + (D.vx || 0) * tg; };      /* build 489 (owner: "the animation almost needs to start as it's hitting the ground"): it bursts on the frame its spool would touch the field, not the frame after its middle has reached it */
+  function blast(x, miss, q, back) { burstLoad(); const d = back ? BACK_DY : 0; (FLD.scars = FLD.scars || []).push([x, d]); FLD.blasts.push({ x, t: 0, miss, d, k: back ? BACK_K : 1, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
+  const bgy = b => bankY(b.x) + 4 + (b.d || 0);      /* build 507: a strike's ground, back in the field for a miss */
   // build 442 (owner: "explosion sound should be louder"): its own sound, made in code, louder than the far rifle crack it borrowed: a hard crack,
   // the blast's body, a deep thump with its octave above (a phone's speaker gives little under about 400 Hz), and a long rumble rolling off
   // THE BUSH ON FIRE (build 444, owner: "After the explosion, the bush should be on fire - think Moses and the burning bush"): the first strike
@@ -1313,7 +1318,7 @@ const SL = (() => {
       body.push(sb); core.push(sc); }
     return FLAMES = { body, core }; }
   // the tongues themselves, drawn on the land's own layer right after the tree, so he walks IN FRONT of the fire (build 444)
-  function bushFlames(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B || !CTREES[B.c.seed]) return; const c = B.c, g = bankY(c.x) + 4, P = bushPts(c), sp = Math.max(0, G.t - B.t0), T = G.t / 10, nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3);
+  function bushFlames(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B || !CTREES[B.c.seed]) return; const c = B.c, g = bankY(c.x) + 4 + (c.dy || 0), P = bushPts(c), sp = Math.max(0, G.t - B.t0), T = G.t / 10, nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3);
     ctx.save();
     const F = flameSprite(), FB = flameBody(), side = B.side == null ? (B.side = Math.sign((FLD.atk && FLD.atk.x || c.x) - c.x) || 1) : B.side;
     P.pts.forEach(([x, y, w], i) => { const reach = clamp((sp - 20 - 80 * (.5 - side * x / (P.H * .9 + 1))) / 50); if (reach <= 0) return;      /* catches from the strike's side */
@@ -1323,7 +1328,7 @@ const SL = (() => {
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = (.5 + .25 * f) * (.7 + .3 * Math.min(1, rs)) * reach; ctx.drawImage(FA.body[fi], -W2 / 2, -H2 * .94, W2, H2);
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (.22 + .12 * f) * reach; ctx.drawImage(FA.core[fi], -W2 / 2, -H2 * .94, W2, H2); ctx.restore(); });
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-  function drawBush(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B) return; const c = B.c, g = bankY(c.x) + 4, bx = X(c.x), P = bushPts(c);
+  function drawBush(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B) return; const c = B.c, g = bankY(c.x) + 4 + (c.dy || 0), bx = X(c.x), P = bushPts(c);
     const sp = Math.max(0, G.t - B.t0); if (bx < -600 * z || bx > VW + 600 * z) { bushSound(0); return; }
     const on = smooth(0, 120, sp), nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3), T = G.t / 6;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -1385,7 +1390,7 @@ const SL = (() => {
   function drawFieldsNear(n, x0, x1) {
     if (!FLD) return; const land = tone(.065);
     // build 332: the snag tree is no longer drawn (the first drone bursts ahead of him since build 312; two bare trees stood together at the start)
-    for (const c of COVERS) { if (c.x + 300 < x0 || c.x - 300 > x1) continue; const g = bankY(c.x) + 4;
+    for (const c of COVERS) { if (c.x + 300 < x0 || c.x - 300 > x1) continue; const g = bankY(c.x) + 4 + (c.dy || 0);
       if (c.kind === 'tree' && CTREES[c.seed]) { putTree(n, CTREES[c.seed], c.x, g, c.s); if (FLD.bush && FLD.bush.c === c) bushFlames(n, x => x, y => y, 1); }
       else if (c.kind === 'barn' && NSHED_IN) { const W = SHED_W, H = W * NSHED_IN.height / NSHED_IN.width; n.drawImage(NSHED_IN, c.x - W / 2, g + 6 - H, W, H); } }
     { const c = COVERS.find(q => q.kind === 'mech'); if (NMECH && NMECH.back && c.x + 2600 > x0 && c.x - 2600 < x1) { n.save(); n.translate(c.x, bankY(c.x) + 14); putTree(n, { ...NMECH, c: NMECH.back }, 0, 0, MECH_S); n.restore(); } }      // build 337: the far legs, behind him
@@ -1419,17 +1424,17 @@ const SL = (() => {
   const blastTc = t => t < 6 ? 25 + t * 2.5 : 40 + (t - 6) * .85;      /* build 498 (owner: "there seems to be a lag ... it should seem like boom"): the clip's fire is a third of its peak at T 15 and full only at T 30 to 40 (measured), so it now starts at T 25 and races to T 40 in the 6 ticks before the touch (PRE_T): at the touch the fire is at its height; then .85 for the smoke */      /* build 489 (owner: "the explosion itself can slow down a little bit once it has that initial bang"): the bang at 1.6 times, then the fire and smoke at .85 */
   function blastAt(b, X, Y, z) { const M = BOOM, T = M.t, N = T.length, t = blastTc(b.t); let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;
     const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, wind = -.22 * Math.max(0, t - 60), lift = .1 * Math.max(0, t - 150), grow = 1 + Math.max(0, t - 200) / 900;
-    const bx = X(b.x + wind), by = Y(bankY(b.x) + 4) - lift * z, w = M.tw * M.k * z * grow, h = M.th * M.k * z * grow;
-    return { M, T, N, t, f0, fr, bx, by, bx0: X(b.x), by0: Y(bankY(b.x) + 4), w, h, x0: bx - M.ox * M.k * z * grow, y0: by + 3 * z - M.oy * M.k * z * grow,
+    const bk = b.k || 1, bx = X(b.x + wind * bk), by = Y(bgy(b)) - lift * z * bk, w = M.tw * M.k * z * grow * bk, h = M.th * M.k * z * grow * bk;
+    return { M, T, N, t, f0, fr, bx, by, bx0: X(b.x), by0: Y(bgy(b)), w, h, x0: bx - M.ox * M.k * z * grow * bk, y0: by + 3 * z * bk - M.oy * M.k * z * grow * bk,
       out: 1 - smooth(300, 480, t), fire: 1 - smooth(20, 150, t), age: smooth(40, 280, t), flick: .85 + .15 * Math.sin(t * .73) * Math.sin(t * .29 + 1) }; }
   function drawBlasts(ctx, X, Y, z, pass) {
     if (!FLD) return; const BI = BOOM.im[0] && BOOM.im[1] && BOOM.glow;      /* build 441: until its pictures are in nothing is drawn for it (build 406: never a stand-in) */
     const soft = (cx, cy, rx, ry, col, al) => { if (al <= .005 || rx <= .5) return; const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, css(col, al)); g.addColorStop(.6, css(col, al * .45)); g.addColorStop(1, css(col, 0)); ctx.save(); ctx.translate(cx, cy); ctx.scale(rx, ry); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); };
-    if (pass === 0) for (const sx of FLD.scars || []) { const x = X(sx), y = Y(bankY(sx) + 4); if (x < -200 || x > VW + 200) continue; soft(x, y + 1 * z, 80 * z, 13 * z, tone(.05), .5); soft(x, y, 40 * z, 7 * z, tone(.03), .45); }      /* the scar left on the field, flat */
+    if (pass === 0) for (const sc of FLD.scars || []) { const sx = sc[0] == null ? sc : sc[0], x = X(sx), y = Y(bankY(sx) + 4 + (sc[1] || 0)); if (x < -200 || x > VW + 200) continue; soft(x, y + 1 * z, 80 * z, 13 * z, tone(.05), .5); soft(x, y, 40 * z, 7 * z, tone(.03), .45); }      /* the scar left on the field, flat */
     for (const b of FLD.blasts) { const t = blastTc(b.t);
-      if (pass === 0) soft(X(b.x), Y(bankY(b.x) + 4) + 2 * z, (90 + 50 * smooth(0, 20, t)) * z, (16 + 6 * smooth(0, 20, t)) * z, tone(.04), .5 * (1 - smooth(200, 320, t)));      /* the fresh scorch, flattened */
-      if (pass === 1 && b.t < 14) { const fl = 1 - smooth(0, 14, b.t), r = VW * .8, gy = Y(bankY(b.x)) - 120 * z, g = ctx.createRadialGradient(X(b.x), gy, 0, X(b.x), gy, r); g.addColorStop(0, css([255, 236, 210], .3 * fl)); g.addColorStop(.35, css([240, 228, 210], .14 * fl)); g.addColorStop(1, css([240, 228, 210], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }      /* the flash from its point, on the sky's underside and the mist, not a flat sheet */
-      if (pass === 1 && b.t < 12) { const k = 1 - b.t / 12, px = X(b.x), py = Y(bankY(b.x) + 4) - 14 * z, r = (60 + 90 * (b.t / 12)) * z, g = ctx.createRadialGradient(px, py, 0, px, py, r);      /* build 483: the hit itself, a hot flash on the ground */
+      if (pass === 0) soft(X(b.x), Y(bgy(b)) + 2 * z, (90 + 50 * smooth(0, 20, t)) * z, (16 + 6 * smooth(0, 20, t)) * z, tone(.04), .5 * (1 - smooth(200, 320, t)));      /* the fresh scorch, flattened */
+      if (pass === 1 && b.t < 14) { const fl = 1 - smooth(0, 14, b.t), r = VW * .8, gy = Y(bgy(b) - 4) - 120 * z, g = ctx.createRadialGradient(X(b.x), gy, 0, X(b.x), gy, r); g.addColorStop(0, css([255, 236, 210], .3 * fl)); g.addColorStop(.35, css([240, 228, 210], .14 * fl)); g.addColorStop(1, css([240, 228, 210], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }      /* the flash from its point, on the sky's underside and the mist, not a flat sheet */
+      if (pass === 1 && b.t < 12) { const k = 1 - b.t / 12, px = X(b.x), py = Y(bgy(b)) - 14 * z * (b.k || 1), r = (60 + 90 * (b.t / 12)) * z, g = ctx.createRadialGradient(px, py, 0, px, py, r);      /* build 483: the hit itself, a hot flash on the ground */
         g.addColorStop(0, css([255, 250, 230], .95 * k)); g.addColorStop(.35, css([255, 214, 140], .6 * k)); g.addColorStop(1, css([255, 170, 90], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); ctx.restore(); }
       if (!BI) continue; const A = blastAt(b, X, Y, z), { M, N, f0, fr, bx, by, w, h, x0, y0, out, fire, age, flick } = A;
       if (pass === 0) {
