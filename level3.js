@@ -1081,9 +1081,19 @@ const L3 = (() => {
     c.fillStyle = PD().below; c.beginPath(); c.moveTo(-8, RB(-8) + 4);
     for (let x = -8; x <= VW + 8; x += 6) { const wx = x + cam; c.lineTo(x, RB(x) - 2 - 4 * ph(wx, 3) * ph(wx, 4) - 2 * Math.sin(wx * .017)); }
     c.lineTo(VW + 8, RB(VW + 8) + 4); c.closePath(); c.fill();
-    // two faint ruts worn along it
-    c.strokeStyle = 'rgba(70,63,57,.2)'; c.lineWidth = 1.6;
-    for (const f of [.35, .7]) { c.beginPath(); for (let x = -8; x <= VW + 8; x += 10) { const wx = x + cam, y = RT(x) + (RB(x) - RT(x)) * f + 1.2 * Math.sin(wx * .013 + f * 9); x === -8 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); }
+    // A FOOTPATH, NOT A ROAD (build 501, owner: "when we get into the monastery ... there should be like a footpath, not a road, a footpath that
+    // we're following to get there"): the old track's band grown over with ash and burned scrub, and one narrow worn path through it where he
+    // walks, its edges ragged, low dry brush and grass leaning in from both sides; the two ruts are gone.
+    { let g = c.createLinearGradient(0, GY - 8, 0, GY + 16); g.addColorStop(0, gc); g.addColorStop(1, PD().below); c.fillStyle = g;
+      c.beginPath(); c.moveTo(-8, RT(-8) + 2); for (let x = -8; x <= VW + 8; x += 6) c.lineTo(x, RT(x) + 2); for (let x = VW + 8; x >= -8; x -= 6) c.lineTo(x, RB(x) - 1); c.closePath(); c.fill();
+      const pt = x => sy(x + cam) - 1 - 1.6 * ph(x + cam, 7) - 1.2 * Math.sin((x + cam) * .009), pb = x => sy(x + cam) + 4 + 1.8 * ph(x + cam, 8) + 1.2 * Math.sin((x + cam) * .011 + 2);
+      g = c.createLinearGradient(0, GY - 3, 0, GY + 7); g.addColorStop(0, 'rgba(88,80,72,.85)'); g.addColorStop(1, 'rgba(66,59,53,.9)'); c.fillStyle = g;      /* trodden earth, darker than the ash round it */
+      c.beginPath(); c.moveTo(-8, pt(-8)); for (let x = -8; x <= VW + 8; x += 5) c.lineTo(x, pt(x)); for (let x = VW + 8; x >= -8; x -= 5) c.lineTo(x, pb(x)); c.closePath(); c.fill();
+      c.lineCap = 'round';      // dry brush and grass along both its edges, sparse, dark, leaning a little with the wind
+      for (let i = Math.floor((cam - 20) / 7); i <= Math.floor((cam + VW + 20) / 7); i++) { const h = hsh(i * 1.71 + 3); if (h > .4) continue; const wx = i * 7 + hsh(i * 2.3) * 6, x = wx - cam, up = hsh(i * 3.1) < .55;
+        const y = up ? pt(x) + .5 : pb(x) + 1.5, len = (up ? 2 : 3) + 5 * hsh(i * 4.7) * hsh(i * 5.9), lean = (hsh(i * 6.1) - .3) * .5;
+        c.strokeStyle = `rgba(${up ? '74,68,61' : '52,46,41'},${.3 + .3 * hsh(i * 7.3)})`; c.lineWidth = .7 + .6 * hsh(i * 8.1);
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + lean * len, y - len); if (hsh(i * 9.7) < .25) { c.moveTo(x + 1, y); c.lineTo(x + 1 + (lean + .4) * len * .7, y - len * .7); } c.stroke(); } }
     // the scree bank rising off the slope toward the lodge's stone foot
     const under = wx => wx < L - 60 ? 0 : Math.max(0, sy(wx) - sy(WALL_X) + 26) * smooth(L - 60, L + 40, wx);      // build 490: under the lodge, where the track still climbs, the bank rises to its stone foot
     const bank = wx => { const t = clamp((wx - (L - 760)) / 760); return Math.max(t * t * (3 - 2 * t) * 70 * (1 + .12 * Math.sin(wx * .03)), under(wx)); };
