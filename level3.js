@@ -14,17 +14,21 @@ const L3 = (() => {
   const ST = 'Stranger';      // the book's Mr. Worldly Wiseman, never named; voice strangerC (owner, Dec 8: "C")
   const L3_WORDS = {
     // Scene 1: the road east
-    meet: [[ST, 'Evening. You are a long way from anywhere.'], [ST, 'That\'s a heavy pack.']],
-    ask1: [[[PG, 'Where does this road go?'], [ST, 'East. Rough country, and worse past it.']],
-           [[PG, 'I\'m going to the light.'], [ST, 'The light. Yes, I\'ve heard of it. A long, hard road.']],
-           [[ST, 'Not a talker. That\'s all right.']]],
-    // Scene 2: the stranger's offer
-    offer: [[ST, 'There is a shelter at the foot of that mountain. Power. Food. A bed.'], [ST, 'And a man there who can take that pack off your back. Today.'],
-            [PG, 'Off my back?'], [ST, 'I\'m going that way. Get in. You\'ll be there before dark.']],
-    ask2: [[[PG, 'Show me the way.']], [[PG, 'I\'ll keep to the road.'], [ST, 'Suit yourself. It\'s your back.']], [[ST, 'The door\'s open.']]],
+    meet: [[ST, 'Good evening, friend. So you\'re the one who walked out of the city. Oh, the whole town is talking of it.'], [ST, 'My, my. What a burden you carry. Heavier than any man ought to bear.']],
+    // build (Dec 17 2026): the PROFESSOR (owner, Dec 11: "a 40-year-old professor type, someone who's really intelligent in the ways of our world, but
+    // misguided"; Dec 16: "He does not have best intentions"; Dec 17: a creed of order and earning it, flowery in his words, plain in his voice, no family;
+    // he praises the Bible and looks down on its readers; script app scenes s13 to s15, approved). Still ST, voice strangerC.
+    ask1: [[[PG, 'I\'m going to the light.'], [ST, 'And who, may I ask, set you chasing after that?'], [PG, 'A man called Phillip.'], [ST, 'Phillip. Ah, of course. A sincere man, I\'m sure. But sincerity has led many a good man down a very dangerous road.']],
+           [[ST, 'Ah. A great book. A magnificent book. But most people read it wrong, you know.'], [ST, 'It takes discipline, years of it, to understand it rightly. They\'ll teach you, up there.']],
+           [[ST, 'You\'ve been in the water, I see. And that, my friend, is only the beginning. Floods, hunger, drones, darkness, and worse beyond.']]],
+    // Scene 2: the professor's offer
+    offer: [[ST, 'Listen to me, friend. Nobody is coming to save you. A wise man puts his own life in order.'], [ST, 'High on that mountain there stands a monastery. A place of rules, and order, and honest, beautiful work.'],
+            [ST, 'The man who keeps it has lifted many a burden like yours. He will lift yours too, if you do exactly as he says.'],
+            [PG, 'Off my back?'], [ST, 'Rise early. Work hard. Earn your way out, as every worthy man must. Come, get in. And tell him I sent you.']],
+    ask2: [[[PG, 'Show me the way.']], [[PG, 'I\'ll keep to the road.'], [ST, 'Suit yourself. Some people, sadly, simply will not be helped.']], [[ST, 'The door is open, friend.']]],
     // Scene 3: south, off the road
-    drive: [[ST, 'Comfortable, isn\'t it? Most people never walk anywhere now.'], [ST, 'The man at the shelter is very good. He has helped a great many people.']],
-    drop: [[ST, 'This is as far as I go. Just up the track. You can\'t miss the door.']],
+    drive: [[ST, 'Comfortable, isn\'t it? Why should a man walk, when he might be carried?'], [ST, 'He\'s a hard man, I grant you. But oh, he gets results. And every soul I bring him, he remembers.']],
+    drop: [[ST, 'Well. This is as far as I go. Just up the track, to the gate. And do be sure to tell them who sent you.']],
     // Scene 4: under the mountain
     heavy: [[PG, 'It\'s heavier.']], wrong: [[PG, 'This isn\'t right.']],
     // Scene 5: Phillip at the door
@@ -67,7 +71,7 @@ const L3 = (() => {
   // ---------- pictures ----------
   const img = src => { const i = new Image(); i.src = src + '?v=' + PACK_V; return i; };
   let PIC = null;
-  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), truckBody: img('assets/l3-truck-body.webp'), truckWheel: img('assets/l3-truck-wheel.webp'), stranger: img('assets/l3-stranger.webp'), bicycle: img('assets/l3-bicycle.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp'), trunks: img('assets/l3-trunks.webp') }; return PIC; }
+  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), truckBody: img('assets/l3-truck-body.webp'), truckWheel: img('assets/l3-truck-wheel.webp'), bicycle: img('assets/l3-bicycle.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp'), trunks: img('assets/l3-trunks.webp') }; return PIC; }
   const TRUCK = { w: 900, foot: 346, wheels: [[200, 262], [751, 262]], r: 86, len: 5.2 * 1.12 * M }, STR_META = { ax: 80, ground: 516 }, STR_K = 1.86 * M / 520;
   // ---------- the scenery: the look still (sources/level3/look.html), painted once into three sliding layers per place ----------
   function rngL(seed) { return rng(seed); }
@@ -362,8 +366,11 @@ const L3 = (() => {
   // first picture is his standing pose). He gets out on the car's far side and walks round its back into view (drawn behind the car
   // while he is beside it); on "There is a shelter..." and "Get in." he turns to the mountain and the car (to his right, behind him)
   // and gestures; turned down, he walks back round the car and is gone. Without the packs he is the still picture, faded in.
-  const STW = [], STG = [], STW_META = { ax: 136, ground: 310, frames: 56, vpx: 5.5 }, STG_META = { ax: 165, ground: 311, frames: 63 }, ST_V = 1;
-  function strangerPacks() { if (STW.asked) return; STW.asked = 1; loadPack('stranger-walk', STW).catch(() => {}); loadPack('stranger-gesture', STG).catch(() => {}); }
+  // THE PROFESSOR (Dec 17 2026, owner: "Approved, make the voice samples and clip"): the stranger made a professor of about forty, his packs cut
+  // from ONE clip of four figures (sources/level3/professor/four.mp4; recipes professor-walk and professor-gesture): a walk on the spot and a
+  // small open explaining hand. The old stranger's packs and still are no longer drawn; nothing stands in while his packs load.
+  const STW = [], STG = [], STW_META = { ax: 129, ground: 375, frames: 32, vpx: 7.4 }, STG_META = { ax: 129, ground: 381, frames: 34 }, ST_V = 1;
+  function strangerPacks() { if (STW.asked) return; STW.asked = 1; loadPack('professor-walk', STW).catch(() => {}); loadPack('professor-gesture', STG).catch(() => {}); }
   const stMoves = () => STW.ready && STG.ready;
   function stWalkTo(x, then) { stg.mode = 'walk'; stg.goal = x; stg.then = then || null; const f = x < stg.x ? -1 : 1; if (f !== stg.face) stTurn(f); }
   function stTurn(f) { stg.prev = stg.face; stg.turnT = 8; stg.face = f; }
@@ -383,8 +390,7 @@ const L3 = (() => {
   function drawStranger(c) {
     if (stg.a <= .01) return;
     const pk = stPic();
-    if (!pk) { const im = pics().stranger; if (!im.complete || !im.naturalWidth) return;
-      TALKM = talkMove(ST); drawFrame(im, STR_META, stg.x - cam, GY, stg.face, stg.a, STR_K); TALKM = null; return; }
+    if (!pk) return;      // build (Dec 17): nothing stands in while the professor's packs load (the old stranger's still is not drawn)
     const [im, meta] = pk, k = stg.turnT > 0 ? stg.turnT / 8 : 0;      // a quick turn: the old way he faced goes in a moment
     TALKM = stg.mode === 'stand' ? talkMove(ST) : null;
     if (k > 0) drawFrame(im, meta, stg.x - cam, GY, stg.prev, stg.a * k * k);
@@ -1047,9 +1053,9 @@ const L3 = (() => {
   function carCome() { ph = 'carcome'; Object.assign(car, { on: true, x: cam - TRUCK.len - 200, v: 7, face: 1 }); }
   function meet() {
     ph = 'meet'; standStill();
-    talk(L3_WORDS.meet, () => asked('ask1', ['Where does this road go?', 'I\'m going to the light.', '(say nothing)']));
+    talk(L3_WORDS.meet, () => asked('ask1', ['I\'m going to the light.', '(lift the Bible)', '(say nothing)']));
   }
-  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 0 || i === 3 ? [l[0], l[1], null, () => stGesture(1)] : l), () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }      // build 331: toward the mountain, toward the car
+  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 || i === 4 ? [l[0], l[1], null, () => stGesture(1)] : l), () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }      // build 331: toward the mountain, toward the car
   function getIn() {      // Scene 3: he gets in (a short veil), south off the road
     way = 'car'; remember('way', 'car'); ph = 'veil';
     veil(() => { setPlace('south', DRIVE_FROM); ph = 'drive'; stg.a = stg.to = 0; Object.assign(car, { on: true, x: DRIVE_FROM - 100, v: 3.2, face: 1, a: 1, goAway: false }); cam = clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW);
