@@ -779,7 +779,7 @@ const SL = (() => {
     build(); preload(); SL.show = true; ph = 'plain'; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; pli = null; fogH = 0; steps = []; rings = []; motes = [];
     Object.assign(cam, { cx: -240, z: .6, wl: 392 }); Object.assign(look, { mist: .55, veil: 0, gold: .12, disc: 1, sky: .5 });
   }
-  function start() { if (typeof whenIdle === 'function') whenIdle().then(burstLoad); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
+  function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
     SL.on = true; SL.show = false; build(); preload();
     document.getElementById('title').style.display = 'none';
     document.getElementById('endc').className = 'card';
@@ -1255,15 +1255,41 @@ const SL = (() => {
     k.imageSmoothingEnabled = true; k.drawImage(sm, 0, 0, 40, 100); return c; }
   function flameBody() { return FLAMEB || (FLAMEB = tongue([[0, 'rgba(255,190,90,.95)'], [.35, 'rgba(240,120,40,.85)'], [.7, 'rgba(200,70,25,.45)'], [1, 'rgba(150,40,15,0)']])); }      /* laid ON (added light alone is lost against the pale dusk sky) */
   function flameSprite() { return FLAME || (FLAME = tongue([[0, 'rgba(255,240,190,.95)'], [.5, 'rgba(255,190,90,.6)'], [1, 'rgba(255,150,60,0)']], 1)); }      /* its hot core, ADDED */
+  // build 476 (owner: "Can we animate fire on bush"): the flames ANIMATED: a loop of 24 flame pictures made once in code, each a tongue whose
+  // edge is torn by turbulence rising through it, so it licks, curls and sheds little wisps at its tip; the loop joins seamlessly (two passes
+  // of the noise blended across it); a body laid on and a hot core added, as before; each tongue plays it at its own place in the loop and pace
+  const FL_N = 24, FL_W = 36, FL_H = 84; let FLAMES = null;
+  function flameFrames() { if (FLAMES) return FLAMES;
+    const hs = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), w = yf * yf * (3 - 2 * yf);
+      const a = hs(xi, yi), b = hs(xi + 1, yi), c = hs(xi, yi + 1), d = hs(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w; };
+    const fbm = (x, y) => vn(x, y) * .55 + vn(x * 2.1 + 5.2, y * 2.1 + 1.3) * .3 + vn(x * 4.3 + 9.1, y * 4.3 + 7.7) * .15;
+    const L = 6, body = [], core = [];
+    for (let f = 0; f < FL_N; f++) { const ph = f / FL_N, t = ph * L;
+      const cb = mk(FL_W, FL_H), cc = mk(FL_W, FL_H), kb = cb.getContext('2d'), kc = cc.getContext('2d'), ib = kb.createImageData(FL_W, FL_H), ic = kc.createImageData(FL_W, FL_H);
+      const ss = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
+      for (let py = 0; py < FL_H; py++) for (let px = 0; px < FL_W; px++) { const u = (px + .5) / FL_W * 2 - 1, up = 1 - (py + .5) / FL_H;
+        const nz = fbm(u * 1.4 + 3, up * 2.6 - t) * (1 - ph) + fbm(u * 1.4 + 3, up * 2.6 - t + L) * ph;      /* two passes blended: the loop joins */
+        const nzC = fbm(u * 2.6 + 11, up * 4.2 - t * 1.6) * (1 - ph) + fbm(u * 2.6 + 11, up * 4.2 - t * 1.6 + L * 1.6) * ph;      /* tears its upper edge: wisps break off */
+        const xs = u + (nz - .5) * 1.5 * Math.pow(up, 1.2), wd = .9 * Math.pow(1 - up, .85) * Math.pow(ss(-.05, .16, up), .35) + .03;      /* curls more toward the tip; a round foot */
+        let v = 1 - Math.abs(xs) / wd; v = v * (1 - Math.pow(up, 1.4) * .5) - Math.pow(up, 1.3) * .9 * (nzC - .35); v = Math.max(0, Math.min(1, v));
+        const o = (py * FL_W + px) * 4, al = ss(0, .55, v) * ss(0, .1, up);
+        ib.data[o] = 230 + 25 * ss(.2, .9, v); ib.data[o + 1] = 85 + 120 * Math.pow(ss(.15, 1, v), 1.4); ib.data[o + 2] = 30 + 60 * Math.pow(ss(.6, 1, v), 2); ib.data[o + 3] = 235 * al;
+        const ca = ss(.55, 1, v) * ss(0, .1, up); ic.data[o] = 255; ic.data[o + 1] = 235 + 20 * ca; ic.data[o + 2] = 170 + 70 * ca; ic.data[o + 3] = 200 * ca; }
+      kb.putImageData(ib, 0, 0); kc.putImageData(ic, 0, 0);
+      const sb = mk(FL_W * 2, FL_H * 2), sc = mk(FL_W * 2, FL_H * 2); sb.getContext('2d').drawImage(cb, 0, 0, FL_W * 2, FL_H * 2); sc.getContext('2d').drawImage(cc, 0, 0, FL_W * 2, FL_H * 2);      /* stretched up: soft edges */
+      body.push(sb); core.push(sc); }
+    return FLAMES = { body, core }; }
   // the tongues themselves, drawn on the land's own layer right after the tree, so he walks IN FRONT of the fire (build 444)
   function bushFlames(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B || !CTREES[B.c.seed]) return; const c = B.c, g = bankY(c.x) + 4, P = bushPts(c), sp = Math.max(0, G.t - B.t0), T = G.t / 6, nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3);
     ctx.save();
     const F = flameSprite(), FB = flameBody(), side = B.side == null ? (B.side = Math.sign((FLD.atk && FLD.atk.x || c.x) - c.x) || 1) : B.side;
     P.pts.forEach(([x, y, w], i) => { const reach = clamp((sp - 20 - 80 * (.5 - side * x / (P.H * .9 + 1))) / 50); if (reach <= 0) return;      /* catches from the strike's side */
       const f = nz(T + i * .37, i * 1.3), rs = .5 + .75 * (((Math.sin(i * 91.7) * 4375.85) % 1 + 1) % 1), h = (30 + 40 * f) * rs * (.75 + .25 * Math.min(1, w / 3)) * reach * z, wd = h * .4, sx = X(c.x + x), sy = Y(g + y) + 3 * z, lean = (nz(T * 1.6 + i, i * .7) - .5) * h * .5 - h * .08;      /* its tip flickers to and fro, leaning a little with the wind */
-      ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0, -lean / Math.max(1, h), 1, 0, 0);
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = (.4 + .35 * f) * (.7 + .3 * Math.min(1, rs)) * reach; ctx.drawImage(FB, -wd / 2, -h * .88, wd, h);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (.35 + .3 * f) * reach; ctx.drawImage(F, -wd * .28, -h * .5, wd * .56, h * .58); ctx.restore(); });
+      const FA = flameFrames(), fi = Math.floor(G.t * (.32 + .12 * rs) + i * 7.3) % FL_N, H2 = h * .9, W2 = H2 * FL_W / FL_H * 1.15;      /* build 476: its own place and pace in the loop */
+      ctx.save(); ctx.translate(sx, sy); ctx.transform(1, 0, -lean * .5 / Math.max(1, h), 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = (.5 + .25 * f) * (.7 + .3 * Math.min(1, rs)) * reach; ctx.drawImage(FA.body[fi], -W2 / 2, -H2 * .94, W2, H2);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (.28 + .15 * f) * reach; ctx.drawImage(FA.core[fi], -W2 / 2, -H2 * .94, W2, H2); ctx.restore(); });
     ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   function drawBush(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B) return; const c = B.c, g = bankY(c.x) + 4, bx = X(c.x), P = bushPts(c);
     const sp = Math.max(0, G.t - B.t0); if (bx < -600 * z || bx > VW + 600 * z) { bushSound(0); return; }
