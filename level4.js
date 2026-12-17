@@ -6,11 +6,16 @@
 // narrow straight path cut through the wood up to one small steel door with a hatch and one warm lamp; the fortress far off
 // on Squak, outside the wall. A gale at night (the episode's force of nature).
 // THE CROSSING (owner, Dec 17: "We did drones in level 2 so I'm not sure we go back to drones again", then "Yeah let's do it"):
-// no drone game. The fortress's SEARCHLIGHT sweeps the open cut: caught in it he is seen and runs back to the trees ("Not
-// yet."), never a restart. The GALE helps: a gust is heard coming, then a squall of sideways rain hides the beam for a few
-// seconds, and he runs up the cut. One drone only, sweeping the doorstep a moment after the keeper has pulled him in.
+// no drone game. A SEARCHLIGHT sweeps the open cut: caught in it he is seen and runs back to the last cover ("Not yet."), never
+// a restart. The GALE helps: a gust is heard coming, then a squall of sideways rain hides the beam for a few seconds.
+// Build 499 (owner: "How about a helicopter (cobra style) with search light. Make hill like three times longer and he lays down
+// when he's not running"): the light hangs under a dark gunship of the Cobra kind (narrow, a stepped two-seat canopy, stub
+// wings, skids, all in code) that patrols over the hill; the cut is three times as long (CUT1 - CUT0 2040, was 680) and climbs
+// higher; from the trees on he RUNS while held and throws himself FLAT the moment he is let go (Level 2's drop and get-up
+// pictures), and lying flat the beam passes over him; two boulders on the hill are where he goes back to when caught. The
+// helicopter, not a drone, sweeps the empty doorstep after he is pulled in.
 // BUILD (owner, Dec 17: "think we just need to build it, and then we can come in and do changes ... make sure it's not using a
-// lot of memory"): everything is code and the pictures we own (his walk, run and crouch). The keeper is not drawn yet (his
+// lot of memory"): everything is code and the pictures we own (his walk, run, drop and get-up). The keeper is not drawn yet (his
 // still waits on the owner's yes to the cost): only his lantern's warm light. No line is recorded yet, so while Level 4 is on
 // its words show on screen (the note's words switch is put back as it was when the level ends). Memory: the scenery is three
 // small canvases baked once at one pixel per unit (the far mountains, two bands of forest), about 15 MB in all, freed when
@@ -39,8 +44,9 @@ const L4 = (() => {
   const remember = (k, v) => { try { localStorage.setItem('pp-l4-' + k, v); } catch (e) {} };
   const l3Way = () => { try { return localStorage.getItem('pp-l3-way'); } catch (e) { return null; } };
   // ---------- the road outside: the valley floor, the wood at Tiger's foot, the cut up to the door ----------
-  const START = 150, WOOD = 2300, THERE = 3040, TREE = 3200, CUT0 = 3240, CUT1 = 3920, WALLX = 3950, DOOR = 4007, STAND = 3990, LEN = 4300;
-  const RISE = 180, CUTCAM = 3150, CAMY_CUT = 10;
+  const START = 150, WOOD = 2300, THERE = 3040, TREE = 3200, CUT0 = 3240, CUT1 = 5280, WALLX = 5310, DOOR = 5367, STAND = 5350, LEN = 5660;
+  const RISE = 430, CAMY_CUT = 10;
+  const CPS = [TREE, CUT0 + 700, CUT0 + 1400];      // where he lies hidden: the treeline, then behind two boulders on the hill
   const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const u = (x - CUT0) / (CUT1 - CUT0); return RISE * (u * .85 + .15 * u * u * (3 - 2 * u)); };      // how high the ground stands above the valley floor
   // ---------- the inside: under the beacon tower ----------
   const IN_START = 140, IN_TOWER = 640, IN_LEN = 1500, IN_END = 1380;
@@ -61,7 +67,7 @@ const L4 = (() => {
     q.beginPath(); q.moveTo(0, VH); for (let x = 0; x <= W; x += 6) q.lineTo(x, foot(x) - hmin * .3); q.lineTo(W, VH); q.fill();
     let x = -20; while (x < W + 20) { const h = (hmin + (hmax - hmin) * n(x / 90)) * (.75 + r() * .5); fir(q, x, foot(x), h, .1); x += h * .07 + r() * h * .07; } }
   // ---------- the bakes: made once when the level starts, freed when it stops ----------
-  const FAR_D = .08, WA_D = .3, WB_D = .6;
+  const FAR_D = .08, WA_D = .3, WB_D = .5;
   function bake() {
     const fw = Math.ceil(VW0 + LEN * FAR_D + 40), f = mk(fw, VH), q = f.getContext('2d');
     const n1 = fbm(noise(9)), n2 = fbm(noise(5));
@@ -84,8 +90,8 @@ const L4 = (() => {
     const aw = Math.ceil(VW0 + LEN * WA_D + 40), a = mk(aw, VH), qa = a.getContext('2d');
     forest(qa, aw, x => GY - 34 - Math.max(0, (x - aw * .55) / aw) * 120, 16, 44, C.woodA, 3);
     // the second band: the wood on Tiger's flank behind the cut, its foot laid so it meets the cut's ground when the camera stands at the cut
-    const bw = Math.ceil(VW0 + LEN * WB_D + 40), b = mk(bw, VH), qb = b.getContext('2d'), off = CUTCAM - CUTCAM * WB_D;
-    forest(qb, bw, u => GY + CAMY_CUT - hAt(u + off) - 30 - (u + off > CUT0 ? 12 : 0), 70, 170, C.woodB, 7);
+    const bw = Math.ceil(VW0 + LEN * WB_D + 40), b = mk(bw, VH), qb = b.getContext('2d');      // its foot level here; drawn in narrow slices that follow the hill (drawWood)
+    forest(qb, bw, () => GY - 30, 70, 170, C.woodB, 7);
     bakes = { far: f, fw, wa: a, wb: b };
   }
   let TIGER = null, BEACON = 0, BEACON_Y = 0;
@@ -111,10 +117,10 @@ const L4 = (() => {
   function alarm() { if (!audio()) return; sweep(880, 1320, .35, .05, true); sweep(880, 1320, .35, .05, true, .45); }      // seen: a far whoop from the fortress, high enough for a phone
   // ---------- state ----------
   function fresh() {
-    return { t: 0, gust: { ph: 'calm', t: 0, next: 420 }, sq: 0, beam: { x: CUT0 + 300, dir: 1, a: 1, lock: null }, caught: null, tries: 0, sawThere: false, atTree: false, crouch: 0,
-      windSaid: false, door: { ph: 'none', t: 0, knocks: 0, hatch: 0, open: 0, fade: 0 }, drone: null, inside: null, endT: 0 };
+    return { t: 0, gust: { ph: 'calm', t: 0, next: 420 }, sq: 0, beam: { x: CUT0 + 300, a: 1 }, heli: { x: CUT0 + 900, vx: 0, face: -1, turn: 1, tgt: CUT1 - 200, door: 0, tilt: 0 }, lie: null, caught: null, tries: 0, sawThere: false, atTree: false,
+      windSaid: false, door: { ph: 'none', t: 0, knocks: 0, hatch: 0, open: 0, fade: 0 }, inside: null, endT: 0 };
   }
-  // ---------- the traveler walks, runs and crouches by the engine's own pictures ----------
+  // ---------- the traveler walks and runs by the engine's own pictures ----------
   function walk(dir, limit, run) {
     if (P.blend && ++P.blend.t >= P.blend.n) P.blend = null;
     if (run !== !!P.run) { poseChange(6, true); P.run = !!run; if (run) { P.stand = null; P.sp = null; } }
@@ -139,9 +145,19 @@ const L4 = (() => {
     else { P.anim += Math.max(moved, .25) / PW_STEP; const f1 = pwFrame(); if (f1 !== f0 && PW_META.rest.includes(f1)) stepOn(P.x > WOOD ? 'leaves' : 'grass', L1_STEP); }
     if (moved < .01 && nx >= limit) P.vx = 0;
   }
-  // he crouches by the crouch pack's first frames (0 down to 30) and stands by playing them back
-  function crouchTo(on) { if (!CRH.ready) return; if (on && !P.crouch) { P.crouch = { i: 0 }; P.stand = { t: 0, st: 0 }; } st.crouch = on ? 1 : -1; }
-  function crouchTick() { if (!P.crouch) return; if (st.crouch > 0) P.crouch.i = Math.min(30, P.crouch.i + .5); else { P.crouch.i -= 1.8; if (P.crouch.i <= 0) { P.crouch = null; st.crouch = 0; } } }
+  // he throws himself flat (Level 2's drop, 21 pictures) and gets up again (its get-up, 44), both at twice their pace; lying, the
+  // light passes over him. The get-up is drawn UP_DX pack px on, and standing he is UP_END_DX further on (as in slough.js)
+  const DRP = [], GUP = [], DROP_META = { ax: 306, ground: 317, frames: 21 }, UP_META = { ax: 247, ground: 317, frames: 44 }, UP_DX = 179, UP_END_DX = 84, LIE_SP = 2;
+  const DROP_T = (DROP_META.frames - 1) * 5, UP_T = (UP_META.frames - 1) * 5;
+  const lieReady = () => DRP.length >= DROP_META.frames && GUP.length >= UP_META.frames;
+  function lieDown() { if (!lieReady()) return; const Lp = st.lie; if (Lp && Lp.k !== 'up') return;
+    st.lie = { k: 'drop', t: Lp ? DROP_T * .5 : 0 }; P.run = false; P.vx = 0; P.stand = { t: 0, st: 0 }; }
+  function lieTick(want) { const Lp = st.lie; if (!Lp) return; Lp.t += Lp.k === 'down' ? 1 : LIE_SP;
+    if (Lp.k === 'drop' && Lp.t >= DROP_T) { Lp.k = 'down'; Lp.t = 0; }
+    if (Lp.k === 'down' && want && Lp.t > 6) { Lp.k = 'up'; Lp.t = 0; }
+    if (Lp.k === 'up' && !want && Lp.t < UP_T * .6) lieDown();
+    else if (Lp.k === 'up' && Lp.t >= UP_T) { st.lie = null; P.x = Math.min(STAND, P.x + UP_END_DX * CHR_K); P.stand = { t: 0, st: 0 }; P.sp = null; } }
+  const hidden = () => { const Lp = st.lie; return !!Lp && (Lp.k === 'down' || (Lp.k === 'drop' && Lp.t > DROP_T * .45) || (Lp.k === 'up' && Lp.t < UP_T * .3)); };
   // ---------- the gale: calm, a gust heard coming, the squall, and calm again ----------
   function gustTick() {
     const g = st.gust; g.t++;
@@ -152,23 +168,49 @@ const L4 = (() => {
     st.sq += (target - st.sq) * (g.ph === 'squall' ? .08 : .03);
     windSet(.25 + .75 * Math.max(st.sq, g.ph === 'warn' ? clamp(g.t / 110) : 0), g.ph === 'squall');
   }
-  // ---------- the searchlight: a beam from the fortress, off the top left, sweeping the cut ----------
-  function beamTick() {
-    const B = st.beam, lo = CUT0 + 30, hi = CUT1 - 60;
+  // ---------- the helicopter: a dark gunship patrolling over the hill, its searchlight sweeping the cut ----------
+  const HALT = 240, HS = 15;      // how high it hangs over the ground under it; its size, px to the metre (it is further off than he is)
+  function heliTick() {
+    const H = st.heli, B = st.beam, lo = CUT0 - 150, hi = CUT1 - 150;
+    heliSound();
+    let tx = H.tgt;
+    if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 160 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
+    else if (st.caught) tx = P.x + 120;
+    else if (Math.abs(H.x - H.tgt) < 30) H.tgt = H.tgt > (lo + hi) / 2 ? lo + Math.random() * 400 : hi - Math.random() * 400;
+    const fast = st.door.ph !== 'none' ? 2.5 : 1, ax = clamp((tx - H.x) * .0009 - H.vx * .03, -.03 * fast, .03 * fast); H.vx = clamp(H.vx + ax, -1.9 * fast, 1.9 * fast); H.x += H.vx;
+    H.tilt += (H.vx * .06 - H.tilt) * .05;      // nose down into its way
+    const want = Math.abs(H.vx) > .25 ? Math.sign(H.vx) : H.face; if (want !== H.face) { H.face = want; H.turn = -H.turn; }      // a slow yaw round: drawn as its side narrowing through nothing
+    H.turn += (H.face - H.turn) * .04;
+    if (st.door.ph === 'shut' || st.door.ph === 'inside') { H.door++; B.x += (DOOR - 40 + Math.sin(H.door * .05) * 60 - B.x) * .1; B.a = 1; return; }
     if (st.caught) { B.x += (P.x - B.x) * .2; B.a = 1; return; }
-    B.x += B.dir * 3.2; if (B.x > hi) { B.x = hi; B.dir = -1; } if (B.x < lo) { B.x = lo; B.dir = 1; }
+    B.x = clamp(H.x + H.face * 140 + Math.sin(st.t * .021) * 240, CUT0 - 200, CUT1);
     B.a = 1 - .78 * st.sq;      // the squall's rain hides the beam
   }
+  let rotor = null;
+  function heliBed() {      // the rotor's chop: noise in a band a phone carries, beaten at the blades' pace, and a thin turbine whine
+    if (rotor || !audio()) return rotor; try {
+      const g = AC.createGain(); g.gain.value = 0; g.connect(OUT);
+      const s = AC.createBufferSource(); s.buffer = NOISE; s.loop = true;
+      const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 820; bp.Q.value = 1.3;
+      const chop = AC.createGain(); chop.gain.value = .45; const lfo = AC.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 10.5; const dep = AC.createGain(); dep.gain.value = .45; lfo.connect(dep); dep.connect(chop.gain);
+      s.connect(bp); bp.connect(chop); chop.connect(g);
+      const wh = AC.createOscillator(); wh.type = 'sine'; wh.frequency.value = 2650; const wg = AC.createGain(); wg.gain.value = .025; wh.connect(wg); wg.connect(g);
+      s.start(); lfo.start(); wh.start(); rotor = { g, s, lfo, wh }; } catch (e) { rotor = null; }
+    return rotor; }
+  function heliSound(off) { const r = heliBed(); if (!r) return; const d = Math.abs(st.heli.x - P.x), k = off ? 0 : (1 - .45 * st.sq) / (1 + d / 700);
+    r.g.gain.setTargetAtTime(.22 * k, AC.currentTime, .3); }
+  function heliOff() { if (rotor) { try { rotor.g.gain.setTargetAtTime(0, AC.currentTime, .2); const r = rotor; setTimeout(() => { try { r.s.stop(); r.lfo.stop(); r.wh.stop(); r.g.disconnect(); } catch (e) {} }, 800); } catch (e) {} rotor = null; } }
   const onCut = () => P.x > CUT0 + 10 && P.x < CUT1 + 10;
   function seen() {
-    st.caught = { t: 0 }; st.tries++; if (st.tries === 1) remember('wait', 'now');
+    if (st.lie) { st.lie = null; poseChange(8, true); }
+    st.caught = { t: 0, to: CPS.filter(x => x < P.x - 20).pop() || TREE }; st.tries++; if (st.tries === 1) remember('wait', 'now');
     G.state = 'wait'; P.vx = 0; if (P.run) { P.run = false; } P.stand = { t: 0, st: 0 }; alarm(); clearHint('l4');
   }
   function caughtTick() {
     const c = st.caught; c.t++;
     if (c.t === 50) caption(L4_WORDS.notyet);
     if (c.t > 70) {      // he runs back down to the trees (a story move: the child does not have to hold)
-      if (P.x > TREE) walk(-1, LEN, true); else { P.run = false; P.face = 1; P.stand = { t: 0, st: 0 }; st.caught = null; G.state = 'play'; downs.clear(); keys.r = false; G.calm = G.t + 20; crouchTo(true); hint('l4', 'Wait for the wind to roar. Then run.'); }
+      if (P.x > c.to) walk(-1, LEN, true); else { P.x = c.to; P.run = false; P.face = 1; P.stand = { t: 0, st: 0 }; st.caught = null; G.state = 'play'; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Run when the light is away. Let go to lie flat.'); }
     }
   }
   // ---------- the door ----------
@@ -188,18 +230,12 @@ const L4 = (() => {
     if (d.ph === 'please' && d.t > 120) { d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; G.state = 'wait'; }); }
     if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 25) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
-    if (d.ph === 'shut') { d.open = Math.max(0, d.open - .08); d.hatch = Math.max(0, d.hatch - .08); if (d.t === 20) droneIn(); }
-    if (d.ph === 'shut' && st.drone && st.drone.done && d.t > 30) { d.ph = 'inside'; veil(goInside); }
+    if (d.ph === 'shut') { d.open = Math.max(0, d.open - .08); d.hatch = Math.max(0, d.hatch - .08); }
+    if (d.ph === 'shut' && d.t > 360) { d.ph = 'inside'; veil(goInside); }      // the helicopter's light sweeps the empty doorstep, then it goes
   }
-  // the one drone: in from the left over the trees, it hangs a moment over the empty doorstep, then turns away
-  function droneIn() { const gy = x => -hAt(x); st.drone = { x: CUT0 - 300, y: -RISE - 260, vx: 0, vy: 0, rot: 0, t: 0, done: false }; st.drone.trail = trailNew(st.drone.x, st.drone.y, gy, -1, 3); }
-  function droneTick() { const D = st.drone; if (!D) return; D.t++;
-    const hang = D.t > 150 && D.t < 230, tx = D.t < 230 ? DOOR - 30 : CUT0 - 600, ty = D.t < 230 ? -RISE - 150 : -RISE - 420;
-    quadFly(D, tx, ty, { vmax: 4.2, lean: .6 }); trailTick(D.trail, hang ? null : D.x, hang ? null : D.y);
-    if (D.t > 300) D.done = true; }
   // ---------- inside the gate ----------
   function goInside() {
-    mode = 'in'; cam = 0; camY = 0; st.inside = { ph: 'talk', t: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0;
+    mode = 'in'; cam = 0; camY = 0; st.inside = { ph: 'talk', t: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff();
     G.state = 'wait'; windSet(.35, false);
     setTimeout(() => talk(L4_WORDS.inside, () => talk(L4_WORDS.sent, () => { L.asking = 'sent'; G.state = 'wait'; offer('l4', 'A man named Phillip.', 'The light.', '(show the slip)'); })), 500);
   }
@@ -237,7 +273,7 @@ const L4 = (() => {
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
     if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip();
-    if (!CRH.asked) { CRH.asked = true; loadPack('pilgrim-crouch', CRH).catch(() => {}); }
+    if (!DRP.length) { loadPack('pilgrim-drop', DRP).catch(() => {}); loadPack('pilgrim-getup', GUP).catch(() => {}); }
     if (prevNoWords == null) { prevNoWords = document.body.classList.contains('nowords'); document.body.classList.remove('nowords'); }      // no line is recorded yet: the words show
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
     document.body.classList.add('playing'); document.body.classList.remove('slough'); G.opening = null; hush();
@@ -248,31 +284,34 @@ const L4 = (() => {
     hint('l4', 'Hold anywhere to walk.');
   }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); bakes = null; CLOUD = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; CLOUD = null; FIG_TINT = null;
     if (prevNoWords) document.body.classList.add('nowords'); prevNoWords = null;
   }
   let CLOUD = null;
-  const camFor = x => x > THERE - 340 ? lerp(clamp(x - VW * .36, 0, LEN - VW), CUTCAM, clamp((x - (THERE - 340)) / 300)) : clamp(x - VW * .36, 0, LEN - VW);
+  const camFor = x => clamp(x - VW * (x > TREE - 300 ? .3 : .36), 0, LEN - VW);
+  const camYFor = x => hAt(Math.min(x + 140, CUT1)) * .95 + (x > THERE - 340 ? CAMY_CUT : 0);      // the camera climbs with him
   function update() {
     if (!L.on) return;
     st.t++; gustTick();
     const want = G.state === 'play' && (keys.r || held());
     if (mode === 'in') { insideTick(want); return; }
-    beamTick(); droneTick(); crouchTick();
+    heliTick(); lieTick(want);
     if (st.caught) { caughtTick(); } else if (st.door.ph !== 'none') { doorTick(); walk(0, STAND, false); }
     else {
-      if (want) { clearHint('l4'); if (P.crouch && st.crouch > 0) crouchTo(false); }
-      const limit = !st.atTree ? TREE : STAND, crouched = P.crouch && P.crouch.i > 2;
-      walk(want && !crouched ? 1 : 0, limit, want && !crouched && P.x > TREE - 20);
+      if (want) clearHint('l4');
+      const onHill = st.atTree;
+      if (onHill && !want && !st.lie && P.x < STAND - 1) lieDown();      // from the trees on: let go and he throws himself flat
+      if (st.lie) walk(0, STAND, false);
+      else walk(want ? 1 : 0, !st.atTree ? TREE : STAND, want && onHill);
       if (!st.sawThere && P.x > THERE) { st.sawThere = true; caption(L4_WORDS.there); }
-      if (!st.atTree && P.x >= TREE - .5) { st.atTree = true; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; downs.clear(); keys.r = false; G.calm = G.t + 20; crouchTo(true); hint('l4', 'Wait in the trees.'); }
+      if (!st.atTree && P.x >= TREE - .5) { st.atTree = true; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Hold to run. Let go to lie flat.'); }
       if (st.atTree && !st.windSaid && st.gust.ph === 'squall' && st.gust.t > 20 && P.x < CUT0) { st.windSaid = true; caption(L4_WORDS.wind); }
-      if (onCut() && Math.abs(st.beam.x - P.x) < 68 && st.beam.a > .6) seen();
+      if (onCut() && !hidden() && Math.abs(st.beam.x - P.x) < 68 && st.beam.a > .6) seen();
       if (onCut() && st.tries === 0 && st.sq > .6) { remember('wait', 'wind'); st.tries = -1; }
-      if (P.x >= STAND - .5) { P.run = false; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.ph = 'knock'; st.door.t = 0; hint('l4', 'Touch the door to knock.'); }
+      if (P.x >= STAND - .5 && !st.lie) { P.run = false; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.ph = 'knock'; st.door.t = 0; hint('l4', 'Touch the door to knock.'); }
     }
     cam += (camFor(P.x) - cam) * .06;
-    const cy = P.x > THERE - 340 ? CAMY_CUT : 0; camY += (cy - camY) * .05;
+    camY += (camYFor(P.x) - camY) * .05;
   }
   // ---------- drawing ----------
   const sy = x => GY + camY - hAt(x);      // the ground's height on the screen at world x
@@ -300,7 +339,7 @@ const L4 = (() => {
       for (let x = r0; x < r1; x += 3) { const u = (x - BEACON) / 520, y = 352 + 10 * Math.max(0, 1 - u * u); if (TIGER(x) < y - 8) c.fillRect(x - fo, y - 7 + camY * .1, 3, 7); }
       const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * .1, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); }
     c.drawImage(b.wa, -cam * WA_D, camY * .3);
-    c.drawImage(b.wb, -cam * WB_D, camY - CAMY_CUT);
+    drawWood(c, b.wb);
     // mist along the foot of the wood, behind him
     const mg = c.createLinearGradient(0, GY - 90 + camY, 0, GY + 10 + camY); mg.addColorStop(0, 'rgba(110,118,146,0)'); mg.addColorStop(1, `rgba(110,118,146,${(.22 + .1 * st.sq).toFixed(3)})`); c.fillStyle = mg; c.fillRect(0, GY - 90 + camY, VW, 100);
     // the ring wall itself at the top of the cut, rising out of the picture, and the steel door with its lamp
@@ -319,23 +358,24 @@ const L4 = (() => {
     // the ground: the valley floor and the wood floor dark, the open cut a step paler
     c.fillStyle = css(C.ground); c.beginPath(); c.moveTo(-2, VH); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH); c.fill();
     const c0 = CUT0 - cam; if (c0 < VW) { c.save(); c.beginPath(); c.moveTo(c0, VH); for (let x = Math.max(c0, -8); x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH); c.clip();
-      const gg = c.createLinearGradient(0, GY + camY - RISE, 0, VH); gg.addColorStop(0, css(C.cut)); gg.addColorStop(.5, css(mix(C.cut, C.ground, .5))); gg.addColorStop(1, css(C.dark)); c.fillStyle = gg; c.fillRect(c0, 0, VW, VH); c.restore();
+      const gg = c.createLinearGradient(0, GY + camY - RISE, 0, VH); gg.addColorStop(0, css(C.cut)); gg.addColorStop(.5, css(mix(C.cut, C.ground, .5))); gg.addColorStop(1, css(C.ground)); c.fillStyle = gg; c.fillRect(c0, 0, VW - c0 + 10, VH); c.restore();
       c.strokeStyle = 'rgba(110,116,146,.3)'; c.lineWidth = 2; c.beginPath(); for (let x = Math.max(c0, 0); x <= Math.min(VW, CUT1 + 60 - cam); x += 6) x <= c0 + 6 ? c.moveTo(x, sy(x + cam) + 9) : c.lineTo(x, sy(x + cam) + 9); c.stroke(); }
     grass(c);
     // the valley's cover: a burned-out car and two tumbled road barriers
     car(c, 820 - cam, sy(820)); jersey(c, 1500 - cam, sy(1500), 0); jersey(c, 1575 - cam, sy(1575), .08);
-    // the searchlight and the beacon's glow on the cut
-    searchlight(c);
+    // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
+    heli(c); searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
     for (const tx of [2380, 2520, 2700, 2860, 3050]) trunk(c, tx - cam, sy(tx), 30 + (tx % 7) * 3, '#0d0e15');
+    stones(c);
     // the traveler
     const a = 1 - st.door.fade;
     if (a > 0) { if (P.x > CUT0 - 60 && P.x < CUT0 + 120) { const lg = c.createRadialGradient(P.x - cam, sy(P.x) - 70, 0, P.x - cam, sy(P.x) - 70, 120); lg.addColorStop(0, 'rgba(110,118,146,.24)'); lg.addColorStop(1, 'rgba(110,118,146,0)'); c.fillStyle = lg; c.fillRect(P.x - cam - 120, sy(P.x) - 190, 240, 240); }
       const lit = st.caught ? .9 : 0; FIG_TINT = lit ? mix(C.fig, [210, 218, 240], .6) : C.fig;
-      drawChristian(P.x - cam, sy(P.x) + 2, P.crouch ? 1 : P.face, a); }
+      if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a); }
     trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12');
+    for (const x of CPS.slice(1)) boulder(c, x + 46);
     ferns(c);
-    drone(c);
     rain(c);
   }
   function grass(c) {      // a fringe of wet grass bent right by the wind, laid along the ground in slices (cheap: a few hundred strokes)
@@ -349,17 +389,47 @@ const L4 = (() => {
   function car(c, x, y) { if (x < -150 || x > VW + 50) return; const k = 1.3; c.fillStyle = '#13141d'; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x + 4 * k, y - 14 * k); c.lineTo(x + 26 * k, y - 16 * k); c.lineTo(x + 36 * k, y - 28 * k); c.lineTo(x + 70 * k, y - 29 * k); c.lineTo(x + 84 * k, y - 16 * k); c.lineTo(x + 104 * k, y - 13 * k); c.lineTo(x + 106 * k, y + 4); c.fill(); c.fillStyle = 'rgba(150,160,190,.16)'; c.fillRect(x + 30 * k, y - 28 * k, 48 * k, 1.2); }
   function jersey(c, x, y, a) { if (x < -80 || x > VW + 80) return; const k = 1.4; c.save(); c.translate(x, y + 4); c.rotate(a); c.fillStyle = '#191a25'; c.beginPath(); c.moveTo(-40 * k, 0); c.lineTo(-30 * k, -8 * k); c.lineTo(-26 * k, -24 * k); c.lineTo(26 * k, -24 * k); c.lineTo(30 * k, -8 * k); c.lineTo(40 * k, 0); c.fill(); c.fillStyle = 'rgba(160,168,195,.2)'; c.fillRect(-26 * k, -24 * k, 52 * k, 1.3); c.restore(); }
   function searchlight(c) {
-    const B = st.beam, show = P.x > THERE - 400 && mode === 'out'; if (!show || B.a < .03) return;
-    const sx = -260, syy = -180, tx = B.x - cam, ty = sy(B.x), w = 58, ang = Math.atan2(ty - syy, tx - sx), px = -Math.sin(ang), py = Math.cos(ang), a = B.a * clamp((P.x - (THERE - 400)) / 300);
+    const B = st.beam, H = st.heli; if (mode !== 'out' || B.a < .03) return;
+    const [sx, syy] = heliPt(H, 5.0, 3.05), tx = B.x - cam, ty = sy(B.x), w = 58, ang = Math.atan2(ty - syy, tx - sx), px = -Math.sin(ang), py = Math.cos(ang), a = B.a;
+    if ((sx < -300 && tx < -100) || (sx > VW + 300 && tx > VW + 100)) return;
     c.save(); c.globalCompositeOperation = 'lighter';
     const g = c.createLinearGradient(tx - px * w, ty - py * w, tx + px * w, ty + py * w); g.addColorStop(0, 'rgba(200,214,240,0)'); g.addColorStop(.5, `rgba(210,222,245,${(.2 * a).toFixed(3)})`); g.addColorStop(1, 'rgba(200,214,240,0)');
     c.fillStyle = g; c.beginPath(); c.moveTo(sx - px * 6, syy - py * 6); c.lineTo(sx + px * 6, syy + py * 6); c.lineTo(tx + px * w, ty + py * w); c.lineTo(tx - px * w, ty - py * w); c.fill();
     c.translate(tx, ty + 4); c.scale(1, .32); const p = c.createRadialGradient(0, 0, 0, 0, 0, w * 1.3); p.addColorStop(0, `rgba(225,232,250,${(.5 * a).toFixed(3)})`); p.addColorStop(.6, `rgba(200,214,240,${(.18 * a).toFixed(3)})`); p.addColorStop(1, 'rgba(200,214,240,0)'); c.fillStyle = p; c.fillRect(-w * 1.4, -w * 1.4, w * 2.8, w * 2.8);
     c.restore();
+    c.save(); c.globalCompositeOperation = 'lighter'; const lg = c.createRadialGradient(sx, syy, 0, sx, syy, 22); lg.addColorStop(0, `rgba(240,244,255,${(.9 * a + .1).toFixed(3)})`); lg.addColorStop(1, 'rgba(240,244,255,0)'); c.fillStyle = lg; c.fillRect(sx - 22, syy - 22, 44, 44); c.restore();      // the lamp itself
   }
-  function drone(c) { const D = st.drone; if (!D || D.done) return; const X = x => x - cam, Y = y => GY + camY + y;
-    const [ex, ey] = fpvDrone(c, X(D.x), Y(D.y), .7, D.rot || 0, D.vx < 0 ? -1 : 1, 'rgba(20,22,34,1)', {});
-    trailDraw(c, D.trail, X, Y, ex, ey, 'rgba(140,150,180,.5)', .6, .8); }
+  // the far wood behind the cut, laid in 8 px slices that each stand on the ground under them (the hill is too long for one bake to fit)
+  function drawWood(c, wb) { for (let x = 0; x < VW; x += 8) { const wx = x + cam, u = x + cam * WB_D; if (u >= wb.width) break; c.drawImage(wb, u, 0, 8, VH, x, sy(wx) - GY - (wx > CUT0 ? 12 : 0), 8, VH); } }
+  // lying flat, dropping or getting up, tilted to the hill under him
+  function drawLying(c, a) { const Lp = st.lie, x = P.x - cam, y = sy(P.x) + 2, ang = -Math.atan2(hAt(P.x + 40) - hAt(P.x - 40), 80);
+    c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; if (!st.caught) FIG_TINT = mix(C.fig, [8, 9, 14], .3);      // flat in the wet grass, a step darker
+    if (Lp.k === 'up') drawFrame(GUP[Math.min(GUP.length - 1, Math.floor(Lp.t / 5))], UP_META, x + UP_DX * CHR_K, y, 1, a);
+    else drawFrame(DRP[Lp.k === 'down' ? DRP.length - 1 : Math.min(DRP.length - 1, Math.floor(Lp.t / 5))], DROP_META, x, y, 1, a);
+    FIG_TINT = t0; c.restore(); }
+  // a boulder: an uneven lump, flatter on its downhill side, sunk in the grass, a dull edge of moonlight on its top
+  const BOUL = [[-70, 6], [-64, -18], [-50, -34], [-38, -38], [-30, -52], [-12, -58], [-2, -54], [14, -62], [30, -50], [44, -46], [56, -28], [66, -14], [74, 6]];
+  function boulder(c, wx) { const x = wx - cam, y = sy(wx) + 10; if (x < -120 || x > VW + 120) return; c.fillStyle = '#12131c'; c.beginPath(); BOUL.forEach(([dx, dy], i) => i ? c.lineTo(x + dx, y + dy) : c.moveTo(x + dx, y + dy)); c.fill();
+    c.strokeStyle = 'rgba(130,138,166,.2)'; c.lineWidth = 1.5; c.beginPath(); BOUL.slice(2, 9).forEach(([dx, dy], i) => i ? c.lineTo(x + dx, y + dy + 1.5) : c.moveTo(x + dx, y + dy + 1.5)); c.stroke(); }
+  function stones(c) { const r = rng(21); c.fillStyle = '#171824'; for (let i = 0; i < 70; i++) { const wx = CUT0 + 60 + r() * (CUT1 - CUT0 - 120), x = wx - cam, w = 6 + r() * 16; if (x < -30 || x > VW + 30) { r(); continue; } const y = sy(wx) + 4 + r() * 18; c.beginPath(); c.ellipse(x, y, w, w * .45, 0, Math.PI, 0); c.fill(); } }
+  // the gunship, in code, side on (a Cobra's kind: a narrow body, a stepped canopy for two, short stub wings, skids, a tall fin),
+  // dark against the cloud with only a dull edge of moonlight along its top; metres about the rotor's hub, y down
+  const HB = [[6.8, 2.5], [6.0, 1.9], [4.6, 1.35], [3.9, 1.45], [3.2, 1.05], [2.2, .95], [1.5, .72], [-1.5, .72], [-2.2, 1.0], [-3.0, 1.3], [-8.2, 1.5], [-8.9, -.4], [-9.6, -.4], [-9.4, 1.9], [-8.9, 2.05], [-3.0, 2.05], [-2.0, 2.6], [3.5, 2.95], [5.5, 2.95], [6.6, 2.72]];
+  function heliPt(H, mx, my) { const s = HS, k = H.turn, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt), px = mx * k, X = px * cs - my * sn, Y = px * sn + my * cs; const hx = H.x - cam, hy = sy(H.x) - HALT; return [hx + X * s, hy + Y * s]; }
+  function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || hx < -260 || hx > VW + 260) return;
+    const P2 = (x, y) => heliPt(H, x, y), poly = pts => { c.beginPath(); pts.forEach(([x, y], i) => { const [X, Y] = P2(x, y); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); };
+    const k = Math.abs(H.turn);
+    // the main rotor: a faint disc seen edge on and one blade caught as it turns
+    { const [ax, ay] = P2(0, 0); c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = 'rgba(40,44,62,.35)'; c.beginPath(); c.ellipse(0, 0, 7.3 * HS, .22 * HS, 0, 0, 7); c.fill();
+      const bl = Math.cos(st.t * 1.9) * 7.3 * HS; c.strokeStyle = 'rgba(14,15,22,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-bl, 0); c.lineTo(bl, 0); c.stroke(); c.restore();
+      c.strokeStyle = '#11121a'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay); const [bx, by] = P2(0, .75); c.lineTo(bx, by); c.stroke(); }
+    c.fillStyle = '#11121a'; poly(HB); c.fill();
+    if (k > .2) { c.fillStyle = 'rgba(20,21,30,1)'; poly([[.8, 2.2], [-1.6, 2.2], [-1.8, 2.45], [.9, 2.45]]); c.fill(); poly([[.4, 2.45], [-1.3, 2.45], [-1.3, 2.85], [.4, 2.85]]); c.fill(); }      // stub wing and the pod under it
+    c.strokeStyle = '#11121a'; c.lineWidth = 2; for (const [a, b] of [[[2.3, 2.9], [2.6, 3.6]], [[-1.2, 2.7], [-1.5, 3.6]], [[-2.6, 3.6], [3.4, 3.6]], [[3.4, 3.6], [3.95, 3.25]]]) { const [x0, y0] = P2(a[0], a[1]), [x1, y1] = P2(b[0], b[1]); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }      // skids
+    { const [tx, ty] = P2(-9.25, .1); c.fillStyle = 'rgba(40,44,62,.3)'; c.beginPath(); c.ellipse(tx, ty, 1.3 * HS * Math.max(.15, 1 - k * .2), 1.3 * HS, 0, 0, 7); c.fill(); }      // the tail rotor's blur
+    if (k > .3) { c.fillStyle = `rgba(120,128,156,${(.35 * k).toFixed(2)})`; poly([[6.0, 1.9], [4.6, 1.35], [3.9, 1.45], [3.2, 1.05], [2.3, 1.0], [2.4, 1.2], [3.3, 1.25], [4.0, 1.62], [4.7, 1.55], [5.8, 2.05]]); c.fill(); }      // the canopy's dull glass
+    c.strokeStyle = `rgba(150,158,186,${(.25 * k).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); HB.slice(4, 11).forEach(([x, y], i) => { const [X, Y] = P2(x, y - .05); i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke();      // moonlight along its back
+  }
   function rain(c) {      // driven left to right; a heavy sheet in the squall
     const n = 160 + Math.floor(380 * st.sq), r = rng(st.t % 6 + 1), sl = .55 - .15 * st.sq, len = 12 + 20 * st.sq;
     c.strokeStyle = `rgba(175,185,210,${(.12 + .1 * st.sq).toFixed(3)})`; c.lineWidth = .8; c.beginPath();
