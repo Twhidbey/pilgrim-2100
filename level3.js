@@ -1131,7 +1131,7 @@ const L3 = (() => {
         if (P.x >= END_X - .5 && G.state === 'play') finish(way === 'road' ? 'He kept to the road.' : 'He went back to the road.'); }
     } else {
       if (ph === 'track') { limit = DOOR_STOP;
-        heavyK = 1 - .45 * clamp((P.x - DROP_X) / (DOOR_STOP - DROP_X));
+        heavyK = 1 - .2 * clamp((P.x - DROP_X) / (DOOR_STOP - DROP_X));      // (Dec 17, owner: "when he walks up to [the monastery] don't make him walk so slow": slows to .8 at the door, was .55)
         ash.k = Math.max(ash.k, .2 + .6 * clamp((P.x - DROP_X) / (DOOR_STOP - DROP_X)));
         if (booms.length && P.x > booms[0]) { booms.shift(); boom(.7 + .3 * Math.random()); }
         if (P.x >= HEAVY_X && !L.heavy) { L.heavy = 1; caption(L3_WORDS.heavy); }
