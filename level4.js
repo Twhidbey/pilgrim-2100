@@ -396,16 +396,34 @@ const L4 = (() => {
     c.fillStyle = 'rgba(120,128,160,.10)'; c.fillRect(x - w * .46, 0, 2, base); }
   function car(c, x, y) { if (x < -150 || x > VW + 50) return; const k = 1.3; c.fillStyle = '#13141d'; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x + 4 * k, y - 14 * k); c.lineTo(x + 26 * k, y - 16 * k); c.lineTo(x + 36 * k, y - 28 * k); c.lineTo(x + 70 * k, y - 29 * k); c.lineTo(x + 84 * k, y - 16 * k); c.lineTo(x + 104 * k, y - 13 * k); c.lineTo(x + 106 * k, y + 4); c.fill(); c.fillStyle = 'rgba(150,160,190,.16)'; c.fillRect(x + 30 * k, y - 28 * k, 48 * k, 1.2); }
   function jersey(c, x, y, a) { if (x < -80 || x > VW + 80) return; const k = 1.4; c.save(); c.translate(x, y + 4); c.rotate(a); c.fillStyle = '#191a25'; c.beginPath(); c.moveTo(-40 * k, 0); c.lineTo(-30 * k, -8 * k); c.lineTo(-26 * k, -24 * k); c.lineTo(26 * k, -24 * k); c.lineTo(30 * k, -8 * k); c.lineTo(40 * k, 0); c.fill(); c.fillStyle = 'rgba(160,168,195,.2)'; c.fillRect(-26 * k, -24 * k, 52 * k, 1.3); c.restore(); }
+  // the searchlight as ONE light (owner: "the spotlight needs a little work to stay a cohesive whole"): a cone from the lamp's own size
+  // out to the ground, one baked soft cone (CONE) so its edge is soft all the way along and its heart brightest, dimming a little with
+  // distance; it runs on past the ground and is clipped to the ground line, so it ends exactly where it lands; the pool on the ground is
+  // as wide as the cone's foot (longer the lower the beam comes in) and a breath of lit rain round the foot joins the two; the lamp's
+  // glow ties it to the nose. All laid on by adding light, all scaled by one strength (the squall hides it as one).
+  // the cone, baked once: 512 x 128, its half-height growing from .07 to 1 along it, soft across (brightest on its line), a little
+  // dimmer with distance; stretched each frame from the lamp to past the ground (one drawImage, no bands)
+  let CONE = null;
+  function coneTex() { const W = 512, H = 128, c = mk(W, H), q = c.getContext('2d'), im = q.createImageData(W, H), d = im.data;
+    for (let x = 0; x < W; x++) { const u = x / (W - 1), h = (.07 + .93 * u) * H / 2, along = (1.35 - .55 * u) * (u < .02 ? u / .02 : 1) * (u > .8 ? Math.max(0, 1 - (u - .8) / .2) : 1);      // and fades out past the ground, so it never ends on a straight cut
+      for (let y = 0; y < H; y++) { const t = Math.abs(y + .5 - H / 2) / h, k = t >= 1.25 ? 0 : t <= 0 ? 1 : Math.pow(Math.max(0, 1 - Math.pow(t / 1.25, 2)), 2.2), o = (x + y * W) * 4;
+        d[o] = 215; d[o + 1] = 226; d[o + 2] = 248; d[o + 3] = Math.round(255 * Math.min(1, .3 * k * along)); } }
+    q.putImageData(im, 0, 0); return c; }
   function searchlight(c) {
     const B = st.beam, H = st.heli; if (mode !== 'out' || !GUNSIL || B.a < .03) return;
-    const [sx, syy] = heliPt(H, GUN.lamp[0], GUN.lamp[1]), tx = B.x - cam, ty = sy(B.x), w = 58, ang = Math.atan2(ty - syy, tx - sx), px = -Math.sin(ang), py = Math.cos(ang), a = B.a;
+    const [sx, syy] = heliPt(H, GUN.lamp[0], GUN.lamp[1]), tx = B.x - cam, ty = sy(B.x), a = B.a, w = 58;
     if ((sx < -300 && tx < -100) || (sx > VW + 300 && tx > VW + 100)) return;
-    c.save(); c.globalCompositeOperation = 'lighter';
-    const g = c.createLinearGradient(tx - px * w, ty - py * w, tx + px * w, ty + py * w); g.addColorStop(0, 'rgba(200,214,240,0)'); g.addColorStop(.5, `rgba(210,222,245,${(.2 * a).toFixed(3)})`); g.addColorStop(1, 'rgba(200,214,240,0)');
-    c.fillStyle = g; c.beginPath(); c.moveTo(sx - px * 6, syy - py * 6); c.lineTo(sx + px * 6, syy + py * 6); c.lineTo(tx + px * w, ty + py * w); c.lineTo(tx - px * w, ty - py * w); c.fill();
-    c.translate(tx, ty + 4); c.scale(1, .32); const p = c.createRadialGradient(0, 0, 0, 0, 0, w * 1.3); p.addColorStop(0, `rgba(225,232,250,${(.5 * a).toFixed(3)})`); p.addColorStop(.6, `rgba(200,214,240,${(.18 * a).toFixed(3)})`); p.addColorStop(1, 'rgba(200,214,240,0)'); c.fillStyle = p; c.fillRect(-w * 1.4, -w * 1.4, w * 2.8, w * 2.8);
+    const L = Math.hypot(tx - sx, ty - syy), ang = Math.atan2(ty - syy, tx - sx), L2 = L * 1.3;
+    c.save(); c.beginPath(); c.moveTo(-10, -10); for (let x = -10; x <= VW + 26; x += 16) c.lineTo(x, sy(x + cam) + 2); c.lineTo(VW + 26, -10); c.closePath(); c.clip();
+    c.globalCompositeOperation = 'lighter'; c.translate(sx, syy); c.rotate(ang); c.globalAlpha = a;
+    if (!CONE) CONE = coneTex(); c.drawImage(CONE, 0, -w * 1.3, L2, w * 2.6);
     c.restore();
-    c.save(); c.globalCompositeOperation = 'lighter'; const lg = c.createRadialGradient(sx, syy, 0, sx, syy, 22); lg.addColorStop(0, `rgba(240,244,255,${(.9 * a + .1).toFixed(3)})`); lg.addColorStop(1, 'rgba(240,244,255,0)'); c.fillStyle = lg; c.fillRect(sx - 22, syy - 22, 44, 44); c.restore();      // the lamp itself
+    c.save(); c.globalCompositeOperation = 'lighter';
+    { const rx = w * 1.15 * (1 + .7 * Math.abs(Math.cos(ang))), ry = w * .3, px = tx + Math.cos(ang) * w * .25;      // the pool on the ground
+      c.save(); c.translate(px, ty + 3); c.scale(rx, ry); const p = c.createRadialGradient(0, 0, 0, 0, 0, 1); p.addColorStop(0, `rgba(228,234,252,${(.42 * a).toFixed(3)})`); p.addColorStop(.55, `rgba(205,216,242,${(.17 * a).toFixed(3)})`); p.addColorStop(1, 'rgba(200,214,240,0)'); c.fillStyle = p; c.fillRect(-1, -1, 2, 2); c.restore(); }
+    { const h = c.createRadialGradient(tx, ty - w * .4, 0, tx, ty - w * .4, w * 1.6); h.addColorStop(0, `rgba(200,212,240,${(.09 * a).toFixed(3)})`); h.addColorStop(1, 'rgba(200,212,240,0)'); c.fillStyle = h; c.fillRect(tx - w * 1.6, ty - w * 2, w * 3.2, w * 3.2); }      // lit rain round its foot
+    { const lg = c.createRadialGradient(sx, syy, 0, sx, syy, 30); lg.addColorStop(0, `rgba(244,247,255,${(.85 * a + .1).toFixed(3)})`); lg.addColorStop(.15, `rgba(230,236,252,${(.3 * a + .04).toFixed(3)})`); lg.addColorStop(.5, `rgba(225,232,250,${(.06 * a).toFixed(3)})`); lg.addColorStop(1, 'rgba(220,228,250,0)'); c.fillStyle = lg; c.fillRect(sx - 30, syy - 30, 60, 60); }      // the lamp
+    c.restore();
   }
   // the far wood behind the cut, laid in 8 px slices that each stand on the ground under them (the hill is too long for one bake to fit)
   function drawWood(c, wb) { for (let x = 0; x < VW; x += 8) { const wx = x + cam, u = x + cam * WB_D; if (u >= wb.width) break; c.drawImage(wb, u, 0, 8, VH, x, sy(wx) - GY - (wx > CUT0 ? 12 : 0), 8, VH); } }
