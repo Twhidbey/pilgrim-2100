@@ -1120,6 +1120,7 @@ const L3 = (() => {
     const want = G.state === 'play' && (keys.r || held());
     if (want) clearHint('l3');
     let limit = PLACE[place].len - 40;
+    if (!RIDING() && LHS) lahSilence();
     if (RIDING()) { rideUpdate(want); cam += (clamp(P.x + Math.min(R.v * 16, 170) * (1 - .8 * LH.k) - VW * .36, 0, PLACE[place].len - (NEXT_STRETCH[place] ? 0 : VW)) - cam) * Math.min(.3, .08 + R.v * .006);      /* the faster he goes, the closer the camera keeps up, so he stays left with the road ahead in view */      /* the camera looks ahead with speed, never so far he is lost at the left */ R.camOff = (R.camOff || 0) + (80 * clamp((slopeAt(P.x + 200) - .07) / .09) - (R.camOff || 0)) * .02; R.camY += (gAt(P.x) + R.camOff - R.camY) * .1;      /* on a steep run the camera sinks a little to show the road falling away ahead (owner, Dec 10) */ weatherTick(); return ashTick(); }
     if (place === 'road') {
       if (ph === 'walk' && P.x > 560 && !car.on) carCome();
@@ -1237,18 +1238,35 @@ const L3 = (() => {
     return cv; }
   const LH_V = 11, LH_NEAR = 95, LH_FAR = 1300;      // build 459 (owner: "Catch up when he slows and disappear when he goes fast"): the flow runs at its own steady pace, LH_V a tick; slower than that he loses ground and it comes up close behind him (never nearer than LH_NEAR, it never reaches him); faster, it falls back out of sight, but never further than LH_FAR, so it is soon back when he slows
   const lhShift = d => { LH.x += d; LH.nextTree += d; for (const t of LH.trees) t.x += d; };      // the hairpin moves the world under him
-  function lahReset() { Object.assign(LH, { on: false, k: 0, trees: [], t: 0, drops: [] }); }
+  // THE LAHAR'S SOUND (build 463, owner: "Give it sounds please"), made in code: one loop of noise through three filters, a deep rumble
+  // (most of it below a phone's reach, for headphones), a rushing roar in the band a phone's speaker carries (about 650 Hz), and a
+  // gravelly grind above it, all swelling as it comes up behind him and dying away as he outruns it; now and then a boulder knocks over
+  // inside it, and a burned trunk cracks as the mud takes it.
+  let LHS = null;
+  function lahSound(cl) {
+    if (!audio()) return;
+    if (!LHS && cl > 0) { const src = AC.createBufferSource(); src.buffer = NOISE; src.loop = true; LHS = { next: 60 };
+      for (const [k, type, f, q] of [['body', 'lowpass', 150, .7], ['rush', 'bandpass', 650, .7], ['grind', 'bandpass', 1500, 1.3]]) { const fl = AC.createBiquadFilter(), g = AC.createGain(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; src.connect(fl); fl.connect(g); g.connect(SFXG); LHS[k] = g; }
+      src.start(0, Math.random()); }
+    if (!LHS) return; const t = AC.currentTime, surge = .8 + .2 * Math.sin(LH.t * .045) + .08 * Math.sin(LH.t * .13);
+    LHS.body.gain.setTargetAtTime(.3 * cl, t, .25); LHS.rush.gain.setTargetAtTime(.11 * cl * surge, t, .25); LHS.grind.gain.setTargetAtTime(.035 * cl * surge, t, .3);
+    if (cl > .3 && --LHS.next <= 0) { LHS.next = 35 + Math.random() * 70; sweep(150 + Math.random() * 60, 55, .45, .07 * cl, false); hiss(800 + Math.random() * 500, 2.5, .03 * cl, .18); }      // a boulder knocking over inside it
+  }
+  const lahCrack = cl => { if (!audio() || cl < .15) return; hiss(2300, 3, .04 * cl, .12); hiss(1200, 2, .03 * cl, .3, 'bandpass', .05); sweep(320, 90, .5, .035 * cl, false, .05); };      // a burned trunk snapping as it goes over
+  const lahSilence = () => { if (LHS && AC) for (const k of ['body', 'rush', 'grind']) LHS[k].gain.setTargetAtTime(0, AC.currentTime, .4); };
+  function lahReset() { Object.assign(LH, { on: false, k: 0, trees: [], t: 0, drops: [] }); lahSilence(); }
   function lahTick() {
     if (!lhMud) { lhMud = img('assets/l3-lahar-mud.webp'); lhCloud = img('assets/l3-lahar-cloud.webp'); lhPuff = puffSprite(); lhBody = img('assets/l3-lahar-body.webp'); }
     const live = (place === 'd2' && P.x > LH_FROM) || (place === 'down' && P.x < PUSH_X - 900);
-    if (!LH.on) { if (!live) return; Object.assign(LH, { on: true, x: P.x - 900, k: 0, trees: [], nextTree: P.x - 500 }); }
+    if (!LH.on) { if (!live) { lahSilence(); return; } Object.assign(LH, { on: true, x: P.x - 900, k: 0, trees: [], nextTree: P.x - 500 }); }
     LH.t++; LH.k = clamp(LH.k + (live ? .01 : -.006)); if (!live && LH.k <= 0) { LH.on = false; return; }
+    lahSound(LH.k * clamp(1 - (P.x - LH.x - LH_NEAR) / 950));      // build 463: louder the closer it is
     const x0 = LH.x; if (live) LH.x = clamp(LH.x + LH_V, P.x - LH_FAR, P.x - LH_NEAR); const dx = LH.x - x0; LH.flow += dx * 1.15 + 1.2;      // its surface runs a little faster than its front
     // burned trunks on the slope just ahead of the front: each leans as the mud reaches it, falls faster and faster, and goes under
     if (live && LH.x > LH.nextTree) { LH.nextTree = LH.x + 400 + Math.random() * 300; const up = 45 + Math.random() * 90;
       if (LH.trees.length < 2) LH.trees.push({ x: LH.x + 40 + Math.random() * 70, up, i: (Math.random() * 6) | 0, h: 430 - up * 1.6, a: 0, w: 0, gone: 0 }); }
     for (const t of LH.trees) { const reach = LH.x - t.up * .55;      // the front leans back as it climbs: the mud reaches a high trunk later
-      if (reach > t.x - 30 || t.a > 0) { t.w += .0012 + .004 * Math.sin(Math.min(t.a, 1.4)); t.a = Math.min(1.45, t.a + t.w); if (t.a === 1.45) t.w = 0; }
+      if ((reach > t.x - 30 || t.a > 0) && !t.cr) { t.cr = 1; lahCrack(LH.k * clamp(1 - (P.x - t.x) / 1100)); } if (reach > t.x - 30 || t.a > 0) { t.w += .0012 + .004 * Math.sin(Math.min(t.a, 1.4)); t.a = Math.min(1.45, t.a + t.w); if (t.a === 1.45) t.w = 0; }
       if (reach > t.x + 60 || t.a > 1.1) t.gone += .05; }
     LH.trees = LH.trees.filter(t => t.gone < 1 && t.x > cam - 400);
     if (live && LH.t % 9 === 0 && LH.drops.length < 8) LH.drops.push({ x: LH.x + 10, y: sy(LH.x) - 20 - Math.random() * 60, vx: dx + 1 + Math.random() * 2.5, vy: -2 - Math.random() * 2.5, r: 1.5 + Math.random() * 2, life: 60 });      // mud flung forward off the nose
@@ -1280,14 +1298,24 @@ const L3 = (() => {
       c.save(); c.clip();
       const fr = LH.t * 12 / 60, i0 = Math.floor(fr) % 36, i1 = (i0 + 1) % 36, mix = fr - Math.floor(fr);
       const pic = (i, al) => { c.globalAlpha = al * LH.k; c.drawImage(lhBody, (i % 6) * 640, ((i / 6) | 0) * 195, 640, 195, fx + 60 - BW, ry - BH + 22, BW, BH); };      // its foot a little below the road
-      c.globalAlpha = LH.k; c.fillStyle = '#6c625d'; c.fillRect(fx - BW - 40, ry - 30, BW + 200, 56);      // the mud has filled the road under the band
-      pic(i0, 1); pic(i1, mix);
-      c.globalAlpha = LH.k; g = c.createLinearGradient(0, ry - 14, 0, ry + 24); g.addColorStop(0, 'rgba(102,92,87,0)'); g.addColorStop(1, 'rgba(102,92,87,1)'); c.fillStyle = g; c.fillRect(fx - BW - 40, ry - 14, BW + 200, 38);      // the band's foot melts into the mud below it
+      c.globalAlpha = LH.k; g = c.createLinearGradient(0, ry - BH, 0, ry + 26); g.addColorStop(0, '#5b504b'); g.addColorStop(.6, '#463c38'); g.addColorStop(1, '#3a312e');      // build 463: dark wet mud under the band, so its see-through places read as mud, never as the slope behind
+      c.fillStyle = g; c.beginPath(); c.moveTo(fx - BW - 40, ry + 30); c.lineTo(fx - BW - 40, top[0][1] + 14); for (const [tx, ty2] of top) c.lineTo(tx, ty2 + 14); c.lineTo(fx + 60, top[top.length - 1][1] + 14); c.lineTo(fx + 60, ry + 30); c.closePath(); c.fill();      // only below its crest: above that the crest and spray are the band's own
+      pic(i0, .85); pic(i1, mix * .85);
+      c.globalAlpha = LH.k * .3; c.globalCompositeOperation = 'multiply'; c.fillStyle = '#8a7a70'; c.fillRect(fx - BW - 40, top[0][1], BW + 200, ry + 30 - top[0][1]); c.globalCompositeOperation = 'source-over';      // the clip's pale wash darkened and warmed to wet mud
+      for (let k = 0; k < 16; k++) {      // build 463: wet streaks sliding forward through it, faster near the top (it flows over itself), so it reads as moving mud, not a heap
+        const v = k / 16, y0 = ry - BH * (.08 + .8 * v), sp = .9 + .6 * v, off = ((LH.flow * sp + hsh(k + 3) * 400) % 400), L = 60 + hsh(k + 5) * 90;
+        for (let x0 = fx - BW - 400 + off; x0 < fx + 40; x0 += 400) { const x1 = x0 + L, wob = 3 * Math.sin(x0 * .02 + k);
+          c.globalAlpha = LH.k * (k % 3 ? .14 : .26); c.strokeStyle = k % 3 ? 'rgba(194,182,166,1)' : 'rgba(34,28,26,1)'; c.lineWidth = k % 3 ? 1.3 : 2.4;
+          c.beginPath(); c.moveTo(x0, y0 + wob); c.quadraticCurveTo((x0 + x1) / 2, y0 + wob - 4, x1, y0 + wob + 2); c.stroke(); } }
+      c.globalAlpha = LH.k; g = c.createLinearGradient(0, ry - 14, 0, ry + 24); g.addColorStop(0, 'rgba(70,61,57,0)'); g.addColorStop(1, 'rgba(70,61,57,1)'); c.fillStyle = g; c.fillRect(fx - BW - 40, ry - 14, BW + 200, 38);      // the band's foot melts into the mud below it
       c.globalAlpha = LH.k; g = c.createLinearGradient(fx - 70, 0, fx + 30, 0); g.addColorStop(0, 'rgba(70,58,54,0)'); g.addColorStop(1, 'rgba(70,58,54,.55)');      // the nose a darker, wetter face
       c.fillStyle = g; c.fillRect(fx - 70, ry - BH - 20, 110, BH + 40);
       c.restore();
-      c.globalAlpha = .16 * LH.k; c.strokeStyle = 'rgba(216,204,186,1)'; c.lineWidth = 6; c.beginPath();      // light from the far light on the right just catches the wet nose
-      for (let h = BH * .7; h >= 4; h -= 5) c.lineTo(frontAt(h) - 5, ry - h); c.stroke();
+      for (let k = 0; k < 9; k++) {      // build 463: the crest churns: dark rolling lobes carried forward along its top, each lit on its right by the far light (the pale line round the nose is gone: it read as a tube)
+        const ph = ((LH.flow * .0025 + k / 9) % 1), x = fx - BW * .9 + ph * (BW * .9 - 10), ty = ry - BH * .82 + 6 * Math.sin(x * .03 + LH.t * .05), r = 18 + hsh(k + 31) * 16, al = LH.k * Math.sin(Math.PI * ph);
+        c.globalAlpha = al * .8; g = c.createRadialGradient(x, ty + r * .2, 0, x, ty + r * .2, r); g.addColorStop(0, 'rgba(58,49,46,1)'); g.addColorStop(.7, 'rgba(70,60,56,.7)'); g.addColorStop(1, 'rgba(70,60,56,0)');
+        c.fillStyle = g; c.beginPath(); c.ellipse(x, ty + r * .2, r * 1.3, r * .75, 0, 0, 7); c.fill();
+        c.globalAlpha = al * .35; c.strokeStyle = 'rgba(206,192,172,1)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, ty + r * .2, r * 1.1, r * .6, 0, -1.6, -.2); c.stroke(); }
       // boulders rolling over and over at its toe, each carried up the face, over, and down under the nose again
       for (let k = 0; k < 4; k++) { const ph = (LH.t * .012 + k * .27) % 1, h = BH * .45 * Math.sin(Math.PI * ph), r = 7 + k * 2.5, x = frontAt(h) - r * 1.1, y = ry - h;
         c.save(); c.globalAlpha = LH.k * Math.min(1, Math.sin(Math.PI * ph) * 3) * .9; c.translate(x, y); c.rotate(LH.t * .09 + k * 1.7);
@@ -1300,7 +1328,7 @@ const L3 = (() => {
       const spillFront = f => sx1 - 150 * Math.pow(f, 1.3) - 10 * Math.sin(f * 5 + LH.t * .08);      // build 458: its front leans back as it goes down, a broad slow wave
       const spill = (grow) => { c.beginPath(); c.moveTo(-10, belowY(bx(-10)) - 3); for (let x = -10; x <= sx1; x += 8) c.lineTo(x, belowY(bx(x)) - 3);
         for (let k = 1; k <= 16; k++) { const f = k / 16; c.lineTo(spillFront(f) + grow, top0 + (VH + 20 - top0) * f); } c.lineTo(-10, VH + 20); c.closePath(); };
-      g = c.createLinearGradient(0, top0, 0, VH); g.addColorStop(0, '#6c625d'); g.addColorStop(.45, '#5a504c'); g.addColorStop(1, '#3e3634'); c.fillStyle = g;
+      g = c.createLinearGradient(0, top0, 0, VH); g.addColorStop(0, '#4c423e'); g.addColorStop(.45, '#433a36'); g.addColorStop(1, '#2e2725'); c.fillStyle = g;      // build 463: the same dark wet mud as the band
       for (const [gw, al] of [[18, .25], [10, .45], [4, .7], [0, 1]]) { c.globalAlpha = LH.k * al; spill(gw); c.fill(); }      // the front feathered: a few passes, each a little narrower and stronger, so it melts into the bank
       c.save(); spill(0); c.clip();      // build 458: soft lumps of darker and paler mud carried down the bank, so it moves and never reads as a flat sheet
       for (let k = 0; k < 26; k++) { const ph = ((LH.flow * .004 + hsh(k * 3.1)) % 1), f = ph, x = sx1 - 40 - hsh(k + 7) * 700 - f * 120, y = top0 + (VH + 30 - top0) * f, r = 26 + hsh(k + 11) * 40, dark = hsh(k + 19) < .6;
@@ -1308,6 +1336,8 @@ const L3 = (() => {
         c.globalAlpha = LH.k * Math.sin(Math.PI * f); c.fillStyle = mg; c.save(); c.translate(x, y); c.scale(1.6, .55); c.translate(-x, -y); c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); }
       c.restore();
       c.restore(); c.save(); c.translate(fx, ry); c.rotate(a); c.translate(-fx, -ry);
+      { const tx = fx + 4, ty = ry + 18, tg = c.createRadialGradient(tx, ty, 0, tx, ty, 46); tg.addColorStop(0, 'rgba(62,53,50,.9)'); tg.addColorStop(.6, 'rgba(62,53,50,.45)'); tg.addColorStop(1, 'rgba(62,53,50,0)');      // build 463: the toe, where the band pours over the road's edge into the spill, rounded off: no corner
+        c.globalAlpha = LH.k; c.fillStyle = tg; c.save(); c.translate(tx, ty); c.scale(1, .7); c.translate(-tx, -ty); c.fillRect(tx - 46, ty - 46, 92, 92); c.restore(); }
       // mud flung forward off the nose, falling back under gravity
       for (const d of LH.drops) { c.globalAlpha = LH.k * Math.min(1, d.life / 10); c.fillStyle = '#4d413d'; c.beginPath(); c.ellipse(d.x - cam, d.y, d.r, d.r * .8, 0, 0, 7); c.fill(); }
       c.restore();
