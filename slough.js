@@ -1135,9 +1135,10 @@ const SL = (() => {
       if (!A.boom) {
         if (!A.over) quadFly(A, hx - 300, -560, { vmax: 9, kp: .03 });      // in from the right, high over his head
         else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -500, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
-        else diveFly(A, hx + A.far);      /* build 487: straight in, gathering speed */
+        else diveFly(A, A.cx != null ? A.cx : hx + A.far);      /* build 487: straight in, gathering speed */
+        if (A.go && A.cx == null) { const cx = preAt(A); if (cx != null) { A.cx = cx; blast(cx, true, 0); } }      /* build 494: the strike begins 5 ft up, at the point it will hit */
         lineTick(A, A.over && !A.go);      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
-        if (A.go && (diveHit(A) || t > A.go + 130)) { A.boom = t; blast(A.x, true, 0); { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
+        if (A.go && (diveHit(A) || t > A.go + 130)) { A.boom = t; if (A.cx == null) { A.cx = A.x; blast(A.x, true, 0); } { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { ropeTick(o.tr, null); o.a -= .006; }      /* build 440: let go, the whole thread falls to the field and lies there a while */ F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
@@ -1163,7 +1164,7 @@ const SL = (() => {
       if (Pz.ph === 'sweep') quadFly(Pz, 0, -470, { vx: -6, vmax: 7 });
       else if (Pz.ph === 'lock') quadFly(Pz, C2.x + 40, -430, { vmax: 6, kp: .05, kv: .14, amax: .2 });
       else if (Pz.ph === 'wait') quadFly(Pz, C2.x + 60, -440, { vmax: 5, kp: .04 });
-      else if (Pz.ph === 'dive') { if (Pz.ax == null) Pz.ax = Pz.miss ? C2.x - 340 : C2.x - 150; diveFly(Pz, Pz.ax); }      /* build 487: its aim taken as it dives, straight in */
+      else if (Pz.ph === 'dive') { if (Pz.ax == null) Pz.ax = Pz.miss ? C2.x - 340 : C2.x - 150; diveFly(Pz, Pz.cx != null ? Pz.cx : Pz.ax); if (Pz.cx == null) { const cx = preAt(Pz); if (cx != null) { Pz.cx = cx; blast(cx, Pz.miss); } } }      /* build 494: the strike begins 5 ft up */      /* build 487: its aim taken as it dives, straight in */
       lineTick(Pz, Pz.ph === 'lock' || Pz.ph === 'wait');      /* build 411: hanging over him to aim, it pays out no line, as the first drone */
       if (Pz.ph === 'sweep') {
         if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap the ground as it dives.'); } }
@@ -1173,12 +1174,12 @@ const SL = (() => {
         else if (Pz.t >= LOCK) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; } }      // build 337: lying flat early no longer loses it (build 299 let it fly on): it keeps its aim
       else if (Pz.ph === 'wait') { if (!F.pose) { Pz.ph = 'lock'; Pz.t = 0; } }
       else if (Pz.ph === 'dive') { const miss = Pz.miss;
-        if (diveHit(Pz) || Pz.t >= DIVE + 90) { /* it reaches the ground (about DIVE ticks) */ blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
-          if (!miss) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1;      /* build 486: caught standing, the blast throws him down and the screen goes dark a moment; he comes to lying there */
+        if (diveHit(Pz) || Pz.t >= DIVE + 90) { /* it reaches the ground (about DIVE ticks) */ if (Pz.cx == null) blast(Pz.x, miss); if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; F.quiet = 0;
+          if (!miss && !Pz.saved) { F.lives--; F.lost = { t: 0, x: C2.x, y: C2.y - 60 }; F.duckTo = 1;      /* build 486: caught standing, the blast throws him down and the screen goes dark a moment; he comes to lying there */
             if (!F.pose && KNOCKP.ready && WAKEP.ready && F.lives > 0) { F.pose = { k: 'knock', t: 0 }; F.hitUp = 0; } else F.hitUp = G.t + 50; if (F.lives <= 0) F.rs = { t: 0 }; } } }
       if (Pz && Pz.ph === 'lock' && Pz.t === LOCK - PRE) diveCue();      // build 341: the window opens: one far drum stroke in the music's key, its light flickering
       if (Pz && Pz.ph === 'lock' && Pz.t >= LOCK - PRE && F.tapped) { Pz.ph = 'dive'; Pz.t = 0; Pz.dx = Pz.x; Pz.dy = Pz.y; Pz.diveT = G.t; }
-      if (F.pass && F.pass.ph === 'dive' && (F.tapped || (F.pose && F.dropT >= F.pass.diveT - PRE) || covered(C2.x))) { F.pass.ph = 'leave'; F.pass.t = 0; }      // build 306 (owner: "if we hide as drone comes down, then it goes back up and disappears")
+      if (F.pass && F.pass.ph === 'dive' && (F.tapped || (F.pose && F.dropT >= F.pass.diveT - PRE) || covered(C2.x))) { if (F.pass.cx != null) F.pass.saved = true; else { F.pass.ph = 'leave'; F.pass.t = 0; } }      /* build 494: once its strike has begun it is too late to pull up: dropped now, he is spared and it strikes on */      // build 306 (owner: "if we hide as drone comes down, then it goes back up and disappears")
       if (F.pass && F.pass.ph === 'leave') { quadFly(F.pass, C2.x + 1500, -900, { vmax: 9, kp: .03, amax: .3 }); if (F.pass.t > 260 || F.pass.y < -850) { if (F.pass.tr) F.olds.push({ tr: F.pass.tr, a: .6 }); F.pass = null; F.quiet = 0; } } }
     // LET GO TO LIE FLAT (build 299, owner: "dodging on iphone was a little tricky - it sometimes didn't swipe down - is there a more obvious way"):
     // while a drone is near, letting go of the screen throws him flat in the ground fog; holding again, he gets up and runs on
@@ -1236,7 +1237,7 @@ const SL = (() => {
   const DUSK_R = 1100;      // build 442: how far from a cover the dark has let go again
   let BOOMC = null;      // build 442: the strike drawn here first, to be put in the scene's own light
   const BOOM = { t: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390, 400],
-    tw: 854, th: 478, cols: 4, per: 32, sheets: ['l2-boom-0', 'l2-boom-1'], ox: 476, oy: 476, k: 1, im: [], glow: null };      /* build 442 (owner: "make it slightly smaller"): .86, was 1.05 */      // k: world units a sheet pixel (about .75 a filmed pixel: the cloud about 400 units tall, a little under twice his height)
+    tw: 854, th: 478, cols: 4, per: 32, sheets: ['l2-boom-0', 'l2-boom-1'], ox: 403, oy: 476, k: 1, im: [], glow: null };      /* build 442 (owner: "make it slightly smaller"): .86, was 1.05 */      // k: world units a sheet pixel (about .75 a filmed pixel: the cloud about 400 units tall, a little under twice his height)
   // build 473 (owner: "The drone impact still doesn't create explosion right away"): the sheets (2.3 MB) were fetched only when the first drone came, and a
   // phone unpacks a big picture the first time it is drawn, so the strike's pictures could come late while its sound played on time: now fetched as the level
   // starts, unpacked (decode) and drawn once off screen before they count as in, so the first strike is drawn the tick the drone meets the ground
@@ -1251,10 +1252,16 @@ const SL = (() => {
   // its old top speed), nose down along its path, and it bursts the tick it meets the field (diveHit)
   function diveFly(D, ax) { const gy = bankY(ax) + 4, dx = ax - D.x, dy = gy - D.y, d = Math.hypot(dx, dy) || 1;
     D.dsp = Math.min(14, (D.dsp == null ? Math.max(3, Math.hypot(D.vx || 0, D.vy || 0)) : D.dsp) + .45);      /* build 489 (owner: "doesn't need to be so fast"): 14, was 22 */
-    const k = d < 60 ? .12 : .35; D.vx = (D.vx || 0) + (dx / d * D.dsp - (D.vx || 0)) * k; D.vy = (D.vy || 0) + (dy / d * D.dsp - (D.vy || 0)) * k;
+    const k = D.cx != null ? 1 : d < 60 ? .12 : .35;      /* build 494: once its strike has begun, straight down the line into its centre */ D.vx = (D.vx || 0) + (dx / d * D.dsp - (D.vx || 0)) * k; D.vy = (D.vy || 0) + (dy / d * D.dsp - (D.vy || 0)) * k;
     D.x += D.vx; D.y += D.vy; const want = Math.max(-1.15, Math.min(1.15, Math.atan2(D.vx, Math.abs(D.vy) + 6))); D.rot = (D.rot || 0) + (want - (D.rot || 0)) * .3;
     const f = D.vx > 1.2 ? 1 : D.vx < -1.2 ? -1 : (D.fd || 1); D.fd = f; if (D.yaw == null) D.yaw = f; D.yaw += Math.max(-.08, Math.min(.08, f - D.yaw)); }
-  const diveHit = D => D.y + Math.max(0, D.vy || 0) + 14 >= bankY(D.x);      /* build 489 (owner: "the animation almost needs to start as it's hitting the ground"): it bursts on the frame its spool would touch the field, not the frame after its middle has reached it */
+  const diveHit = D => D.y + Math.max(0, D.vy || 0) + 14 >= bankY(D.x);
+  // build 494 (owner: "have it play as the drone is 5 feet from the ground"; "where the drone hits should be the center of the explosion"): the strike
+  // starts while the drone is still PRE_H (5 ft, his height being 1.8 m in 241 units) above the field, AT the point where it will hit (its fall
+  // worked out from its speed), and the drone flies on straight into it; what the strike does to him is still settled on the touch
+  // Tried at 5 ft: the first drone falls slowly there, and it was seen flying a third of a second through a strike already grown; so the lead is
+  // in TIME, PRE_T ticks (a tenth of a second, about the lag of a phone's sound and screen), the drone a foot or two up as it begins
+  const PRE_H = 204, PRE_T = 6, preAt = D => { const h = bankY(D.x) + 4 - D.y; if (h > PRE_H) return null; const vy = Math.max(1, D.vy || 0), tg = Math.max(0, h - 14 - vy) / vy;      /* to the frame diveHit will fire, a little above the field */ if (tg > PRE_T) return null; return D.x + (D.vx || 0) * tg; };      /* build 489 (owner: "the animation almost needs to start as it's hitting the ground"): it bursts on the frame its spool would touch the field, not the frame after its middle has reached it */
   function blast(x, miss, q) { burstLoad(); (FLD.scars = FLD.scars || []).push(x); FLD.blasts.push({ x, t: 0, miss, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
   // build 442 (owner: "explosion sound should be louder"): its own sound, made in code, louder than the far rifle crack it borrowed: a hard crack,
   // the blast's body, a deep thump with its octave above (a phone's speaker gives little under about 400 Hz), and a long rumble rolling off
