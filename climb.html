@@ -11,7 +11,7 @@ canvas{display:block;width:100vw;height:100vh}
 #msg{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font:italic 14px Georgia,serif;color:#eee2c8;text-shadow:0 1px 3px #000;pointer-events:none}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="bar"><button id="bRoute" class="on">Route</button><button id="bHolds">All holds</button><button id="bLoops">Loops: 1</button><button id="bBottom">Bottom</button><button id="bTop">Top</button></div>
+<div id="bar"><button id="bRoute" class="on">Next holds</button><button id="bHolds">All holds</button><button id="bLoops">Loops: 1</button><button id="bBottom">Bottom</button><button id="bTop">Top</button></div>
 <div id="msg">Hold to climb. Drag to look up and down.</div>
 <script>
 // Level 3's climb on its own, to look at (owner, Dec 17 2026: "Can you put wall in game so I can see it and then find a rout up wall that looks
@@ -30,19 +30,57 @@ function build() {
 }
 function size() { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; }
 addEventListener('resize', size); size();
-fetch('assets/climb/route.json?v=1').then(r => r.json()).then(j => {
+fetch('assets/climb/route.json?v=3').then(r => r.json()).then(j => {
   M = j; for (const [n, p] of Object.entries(M.pieces)) pics[n] = p.tiles.map(([fn, h]) => { const im = new Image(); im.src = 'assets/climb/' + fn; return { im, h }; });
   build(); camY = 0; requestAnimationFrame(frame);
 });
-function routePts() {                                           // every route hold in climb order, in up-from-foot pixels
-  const out = [];
-  for (const s of seq) for (const [x, y] of (M.route[s.n] || []).slice().sort((a, b) => b[1] - a[1])) out.push([x, s.y0 + (s.h - y)]);
-  return out.sort((a, b) => a[1] - b[1]);
+// THE CLIMBERS (stick figures, standing in for the painted clips): the plan's stances (route.json 'stances', made by plan-limbs.py) move ONE
+// limb at a time, hands and feet always on holds the plan found on the rock. Hold to climb: the traveler goes on from stance to stance and
+// the camera follows him; the professor climbs the same holds a little ahead. Drag to look; holding again brings the camera back to him.
+let prog = 0, follow = true;
+const ST = () => M.stances[String(loops)];
+function stanceAt(t) {                                         // t counts stances; the moving limb lifts off and swings to its next hold
+  const S = ST(), i = Math.max(0, Math.min(S.length - 1, Math.floor(t))), j = Math.min(S.length - 1, i + 1), f = Math.max(0, Math.min(1, t - i));
+  const a = S[i], b = S[j], e = f * f * (3 - 2 * f), out = [];
+  for (let q = 0; q < 4; q++) {
+    const ax = a[2 * q], ay = a[2 * q + 1], bx = b[2 * q], by = b[2 * q + 1], mv = Math.hypot(bx - ax, by - ay) > .5;
+    out.push(mv ? [ax + (bx - ax) * e, ay + (by - ay) * e + Math.sin(Math.PI * e) * (q < 2 ? 10 : 6)] : [ax, ay]);
+  }
+  return out;
+}
+function drawClimber(L, toS, k, col, pack) {                   // L: [LH, RH, LF, RF] up from the foot; seen from behind
+  const [LH, RH, LF, RF] = L.map(toS), u = M.man * k;
+  const hy = (LH[1] + RH[1]) / 2, fy = (LF[1] + RF[1]) / 2, mx = (LH[0] + RH[0] + LF[0] + RF[0]) / 4, span = fy - hy;
+  const sh = [mx + ((LH[0] + RH[0]) / 2 - mx) * .5, hy + Math.min(span * .3, u * .34)];
+  const hip = [mx + ((LF[0] + RF[0]) / 2 - mx) * .5, Math.max(sh[1] + u * .28, fy - Math.min(span * .46, u * .48))];
+  const S1 = [[sh[0] - u * .1, sh[1]], [sh[0] + u * .1, sh[1]]], H1 = [[hip[0] - u * .06, hip[1]], [hip[0] + u * .06, hip[1]]];
+  const line = (pts, w) => { cx.lineWidth = w; cx.beginPath(); cx.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) cx.lineTo(q[0], q[1]); cx.stroke(); };
+  const bent = (a, b, len, out) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), h = Math.sqrt(Math.max(0, len * len / 4 - d * d / 4)); return [(a[0] + b[0]) / 2 + out * h, (a[1] + b[1]) / 2]; };
+  cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = col;
+  line([H1[0], bent(H1[0], LF, u * .5, -1), LF], u * .07); line([H1[1], bent(H1[1], RF, u * .5, 1), RF], u * .07);
+  line([S1[0], bent(S1[0], LH, u * .44, -1), LH], u * .055); line([S1[1], bent(S1[1], RH, u * .44, 1), RH], u * .055);
+  line([sh, hip], u * .2);
+  cx.fillStyle = pack; cx.fillRect(sh[0] - u * .1, sh[1] + u * .02, u * .2, u * .25);
+  cx.fillStyle = col; cx.beginPath(); cx.arc(sh[0], sh[1] - u * .1, u * .07, 0, 7); cx.fill();
+  for (const [q, c] of [[LH, '#ffcf7a'], [RH, '#ffcf7a'], [LF, '#8fd0ff'], [RF, '#8fd0ff']]) { cx.fillStyle = c; cx.beginPath(); cx.arc(q[0], q[1], Math.max(3, u * .035), 0, 7); cx.fill(); }
+}
+function frameClimb(dt, k, viewH, toS) {
+  const S = ST();
+  if (hold && !drag) { prog = Math.min(S.length - 1, prog + dt * .0016); follow = true; }
+  const me = stanceAt(prog), myY = me.reduce((a, q) => a + q[1], 0) / 4;
+  if (follow) camY += ((myY - viewH * .42) - camY) * Math.min(1, dt * .004);
+  if (showRoute) {                                             // the next holds: hands gold rings, feet blue rings
+    for (let i = Math.ceil(prog); i < Math.min(S.length, Math.ceil(prog) + 12); i++) for (let q = 0; q < 4; q++) {
+      const [x, y] = toS([S[i][2 * q], S[i][2 * q + 1]]); cx.strokeStyle = q < 2 ? 'rgba(255,207,122,.75)' : 'rgba(143,208,255,.75)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, Math.max(4, 6 * k), 0, 7); cx.stroke();
+    }
+  }
+  drawClimber(stanceAt(Math.min(S.length - 1, prog + 26)), toS, k, 'rgba(60,92,72,.95)', 'rgba(90,98,118,.95)');   // the professor, ahead
+  drawClimber(me, toS, k, 'rgba(96,92,62,.98)', 'rgba(160,140,100,.95)');                                          // the traveler
+  if (prog >= S.length - 1) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, cv.height * .2); }
 }
 function frame(t) {
   const dt = Math.min(50, t - (last || t)); last = t;
   const k = cv.width / M.w, viewH = cv.height / k;              // picture pixels shown
-  if (hold && !drag) camY += dt * .09;                          // about a metre a second: 96 px is a metre here
   camY = Math.max(0, Math.min(total - viewH, camY));
   cx.fillStyle = '#15161b'; cx.fillRect(0, 0, cv.width, cv.height);
   for (const s of seq) {
@@ -52,16 +90,7 @@ function frame(t) {
     let ty = 0; for (const tl of pics[s.n]) { if (tl.im.complete && tl.im.naturalWidth) cx.drawImage(tl.im, 0, sy + ty * k, cv.width, tl.h * k + 1); ty += tl.h; }
     if (showHolds) { cx.fillStyle = 'rgba(120,220,255,.55)'; for (const [x, y] of M.holds[s.n]) { const py = sy + y * k; if (py > -10 && py < cv.height + 10) { cx.beginPath(); cx.arc(x * k, py, 3 * Math.max(1, k * 1.5), 0, 7); cx.fill(); } } }
   }
-  if (showRoute) {
-    const R = routePts(), toS = p => [p[0] * k, (camY + viewH - p[1]) * k];
-    cx.lineWidth = Math.max(2, 3 * k); cx.strokeStyle = 'rgba(255,190,90,.75)'; cx.beginPath();
-    R.forEach((p, i) => { const [x, y] = toS(p); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.stroke();
-    for (const p of R) { const [x, y] = toS(p); if (y < -20 || y > cv.height + 20) continue; cx.fillStyle = '#ffcf7a'; cx.beginPath(); cx.arc(x, y, Math.max(4, 7 * k), 0, 7); cx.fill(); cx.strokeStyle = '#3a2a10'; cx.lineWidth = 1.5; cx.stroke(); }
-    // a man to scale at the hold nearest the middle of the screen: 1.8 m tall
-    const mid = camY + viewH * .5; let best = R[0]; for (const p of R) if (Math.abs(p[1] - mid) < Math.abs(best[1] - mid)) best = p;
-    const [mx, my] = toS(best), mh = M.man * k;
-    cx.strokeStyle = 'rgba(255,255,255,.8)'; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.strokeRect(mx - mh * .17, my - mh * .12, mh * .34, mh); cx.setLineDash([]);
-  }
+  frameClimb(dt, k, viewH, p => [p[0] * k, (camY + viewH - p[1]) * k]);
   const pct = Math.round(100 * camY / Math.max(1, total - viewH));
   cx.fillStyle = 'rgba(240,217,168,.8)'; cx.font = `${12 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText(pct + '% up · ' + (total / 96).toFixed(0) + ' m of cliff', 10 * k + 8, cv.height - 40 * (devicePixelRatio || 1));
   requestAnimationFrame(frame);
@@ -69,11 +98,11 @@ function frame(t) {
 const btn = (id, f) => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); f(e.target); });
 btn('bRoute', b => { showRoute = !showRoute; b.classList.toggle('on', showRoute); });
 btn('bHolds', b => { showHolds = !showHolds; b.classList.toggle('on', showHolds); });
-btn('bLoops', () => { const f = camY / Math.max(1, total); loops = loops % 3 + 1; build(); camY = f * total; });
-btn('bBottom', () => { camY = 0; }); btn('bTop', () => { camY = total; });
+btn('bLoops', () => { const f = prog / Math.max(1, ST().length); loops = loops % 3 + 1; build(); prog = f * ST().length; follow = true; });
+btn('bBottom', () => { prog = 0; follow = true; camY = 0; }); btn('bTop', () => { prog = ST().length - 1; follow = true; camY = total; });
 for (const b of document.querySelectorAll('#bar button')) for (const ev of ['pointerdown', 'touchstart']) b.addEventListener(ev, e => e.stopPropagation());
 cv.addEventListener('pointerdown', e => { hold = true; drag = { y: e.clientY, cam: camY, moved: false }; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 8) drag.moved = true; if (drag.moved) camY = drag.cam + dy * (M.w / innerWidth); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 8) drag.moved = true; if (drag.moved) { follow = false; camY = drag.cam + dy * (M.w / innerWidth); } });
 const up = () => { hold = false; drag = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 setInterval(() => { if (drag && !drag.moved) drag = null; }, 250);           // a still hold becomes a climb after a quarter second
