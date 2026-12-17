@@ -138,6 +138,7 @@ const SL = (() => {
   // the bow, reaching), HAUL (Help hauls him up over the side; they stand). The videos' zooms are undone in the cut. RW: world units
   // per pixel of that space; the anchor (its x 640, the pilgrim's water line) is drawn at (HX, 0).
   const SWIM = [], REACHN = [], KNEEL = [], HAUL = [], DROPP = [], UPP = [], RISE = [], BOARD = [];
+  const TBK = [], TBK_META = { ax: 122, ground: 359 }, TBK_IN = [28, 43], TBK_V = .3;      // build 516: his turn to the burning tree, cut in COLOUR (a colour clip on magenta, for later levels) and drawn here with its colour taken out (FIG_GREY)
   // THE BOARDING (build 339, owner: "let's make a video for how to get him in boat - use green screen and what you learned from climbing mound"):
   // one clip of both men filmed WITH the game's own boat in it, tinted peach on green (sources/boarding/): he gets a hand on the edge, swings a leg
   // over and steps in behind the near side; cut to the two men only (what the hull hid is already gone), laid exactly where it was filmed
@@ -688,7 +689,7 @@ const SL = (() => {
     return plTopC[f] = top * im.height / h;
   }
   // one tinted figure, feet at world (x, y); nothing below the water line when `cut` (each figure has its own small canvas)
-  const tintC = {}; let FIG_DIP = 0, HEADM = null, RCLIP = null;      // build 76: RCLIP clips a figure to part of the world (x0..x1, above y1)
+  const tintC = {}; let FIG_GREY = 0, FIG_DIP = 0, HEADM = null, RCLIP = null;      // build 76: RCLIP clips a figure to part of the world (x0..x1, above y1)
   // the last row of a picture that has body in it (some packs keep a few blank rows at the bottom); found once per picture
   const lastRows = new WeakMap();
   function lastRow(im, fc) { let r = lastRows.get(im); if (r !== undefined) return r; r = { r: im.height - 1, x0: 0, x1: 0 };
@@ -702,7 +703,8 @@ const SL = (() => {
     im = solidOf(im);      // build 202: no clear spots inside the figure (solidOf, in index.html)
     const fc = tintC[slot] || (tintC[slot] = mk(8, 8)); if (fc.width !== im.width || fc.height !== im.height) { fc.width = im.width; fc.height = im.height; }
     const f = fc.getContext('2d'); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, fc.width, fc.height);
-    f.drawImage(im, 0, 0); f.globalCompositeOperation = 'multiply'; f.fillStyle = css(tint); f.fillRect(0, 0, im.width, im.height);
+    f.drawImage(im, 0, 0); if (FIG_GREY) { f.globalCompositeOperation = 'saturation'; f.fillStyle = `rgba(128,128,128,${FIG_GREY})`; f.fillRect(0, 0, im.width, im.height); }      /* build 516: a colour figure greyed like the rest (Level 3's FIG_LOOK.desat); the destination-in below keeps it to his outline */
+    f.globalCompositeOperation = 'multiply'; f.fillStyle = css(tint); f.fillRect(0, 0, im.width, im.height);
     // build 129: the wading and climbing videos painted PALE mud over the men's waists, which read as their bodies fading to
     // white above the surface. FIG_DIP (pack px, set by the caller) darkens that much of the figure above the mud line
     // to the tone of his own dark clothes, so he goes into the mire as a solid body.
@@ -795,7 +797,7 @@ const SL = (() => {
     build(); preload(); SL.show = true; ph = 'plain'; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; pli = null; fogH = 0; steps = []; rings = []; motes = [];
     Object.assign(cam, { cx: -240, z: .6, wl: 392 }); Object.assign(look, { mist: .55, veil: 0, gold: .12, disc: 1, sky: .5 });
   }
-  function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
+  function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); if (!TBK.length) loadPack('pilgrim-turnback-c', TBK); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
     SL.on = true; SL.show = false; build(); preload();
     document.getElementById('title').style.display = 'none';
     document.getElementById('endc').className = 'card';
@@ -1162,10 +1164,11 @@ const SL = (() => {
     { const BB = F.bush;
       if (BB && !F.hg && ph === 'plain' && G.state === 'play' && !F.lock && !F.pass && !F.duckTo && !F.pose && PTN.ready && G.t > BB.t0 + 120 && C2.x > BB.c.x + 190 && C2.x < BB.c.x + 620) { F.hg = 1; C2.hg = { i: 0, st: 'in', t: 0 }; F.lock = true; G.state = 'auto'; }
       const H = C2.hg; if (H) { const N1 = PTN.length - 1; H.t++; if (H.st !== 'say' && G.state === 'play') G.state = 'auto';
-        if (H.st === 'in') { H.i = Math.min(1, H.i + 1 / 7); if (H.i >= 1) { H.st = 'look'; H.t = 0; } }
+        if (TBK.ready) { H.f = H.f || 0; if (H.st === 'out') H.f = Math.min(TBK.length - 1, Math.max(H.f, TBK_IN[1]) + TBK_V); else H.f = H.st === 'in' ? Math.min(TBK_IN[0], H.f + TBK_V) : Math.min(TBK_IN[1], H.f + .09); }      // build 516: his own colour turn, away from us to his back and round again
+        if (H.st === 'in') { H.i = Math.min(1, H.i + 1 / 7); if (H.i >= 1 && (!TBK.ready || H.f >= TBK_IN[0])) { H.st = 'look'; H.t = 0; } }
         else if (H.st === 'look' && H.t >= 24) { H.st = 'say'; talk(HOLY, () => { G.state = 'auto'; H.st = 'stay'; H.t = 0; }); }
         else if (H.st === 'stay' && H.t >= 45) H.st = 'out';
-        else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; } } } }
+        else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0 && (!TBK.ready || H.f >= TBK.length - 1)) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; } } } }
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
     // explode next to you ... if three do, you have to start over"; of the two agents' designs, chosen: "hide and dive only", three lives
     // with a restart at the last cover, a soft blast "yes", no shooting or throwing). From the first cover on a drone comes over from behind
@@ -2824,6 +2827,7 @@ const SL = (() => {
     if (alpha <= 0) return;
     if (C2.seat && SITP.length && SUPP.length) { const S0 = C2.seat, up = S0.up != null, P = up ? SUPP : SITP, f = Math.min(P.length - 1, Math.floor((up ? S0.up : S0.t) / SIT_TPF));      // build 461: sitting down, seated, standing up
       figure(n, 'chr0', P[f], up ? SUP_META : SIT_META, C2.x, C2.y, C2.face, fig, false, alpha * C2.alpha); return; }
+    if (C2.hg && TBK.ready && C2.hg.f != null) { FIG_GREY = 1; figure(n, 'chr0', TBK[Math.round(C2.hg.f)], TBK_META, C2.x, C2.y, 1, fig, false, alpha * C2.alpha); FIG_GREY = 0; return; }      // build 516 (owner: "He should face bush not viewer"): a clip of his own turn AWAY from us, his back to us facing into the field
     if (C2.hg && PTN.ready) { const u = clamp(C2.hg.i), N1 = PTN.length - 1, a = alpha * C2.alpha;      /* build 512 (owner: "He should face bush not viewer when he turns"): no longer through the turn's front-facing middle; a quick melt from his profile facing right (picture 0) to his profile facing left (the last), toward the tree */
       if (PTN.dxc == null) { const mid = im => { const c = mk(im.width, im.height), k = c.getContext('2d'); k.drawImage(im, 0, 0); const d = k.getImageData(0, 0, im.width, im.height).data; let sx = 0, sw = 0; for (let y = Math.floor(im.height * .6); y < im.height; y += 2) for (let x = 0; x < im.width; x++) { const w = d[(y * im.width + x) * 4 + 3]; sx += w * x; sw += w; } return sw ? sx / sw : im.width / 2; }; PTN.dxc = (mid(PTN[0]) - mid(PTN[N1])) * CHR_K; }      /* the two profiles' legs on one centre (the pack lies on opposite sides), so the pivot happens in one place */
       if (u < 1) figure(n, 'chr0', PTN[0], PTN_META, C2.x, C2.y, 1, fig, false, a * Math.min(1, 2 * (1 - u))); if (u > 0) figure(n, 'turn', PTN[N1], PTN_META, C2.x + PTN.dxc, C2.y, 1, fig, false, a * Math.min(1, 2 * u)); return; }      // build 510: turned to the burning bush (Level 1's head-first turn: its picture 0 faces right, its last faces left)
