@@ -1055,15 +1055,15 @@ const SL = (() => {
   // build 299 (owner: "the drone dodge part needs to be about twice as long"): START -6900 (was -4700); two sheds and two harvesters to hide by.
   // Cover is only what really hides him (owner: "hide behind harvester legs, or behind shed (shed should be 'filled in' to count). trees are not
   // filled in enough"): the sheds (walls now, drawn in front of him) and the harvesters' legs; the bare trees are only on the way.
-  const FD_ATK = -7540, SNAG_X = -7230,      /* build 536 (owner: "That first drone strike can be moved forward a little", "In levels"): the first drone, its strike and the burning tree 500 further on (were -8040 and -7650) */ FD_END = HOME0 - 20 - 410;      // build 325 (owner: "he should be vulnerable to attack from drones until he's at waters edge... but no drone should come when he's within ten feet or so"): the passes run on to about 3 m (410 units) short of the water's edge (were -2450, build 306)      // build 306 (owner: "once we see bog, no drone should appear till were at waters edge then it shows up and we run in"): the passes end before the bog comes into view (was -1720)
+  const FD_ATK = -8040, SNAG_X = -7730, FD_END = HOME0 - 20 - 410;      // build 325 (owner: "he should be vulnerable to attack from drones until he's at waters edge... but no drone should come when he's within ten feet or so"): the passes run on to about 3 m (410 units) short of the water's edge (were -2450, build 306)      // build 306 (owner: "once we see bog, no drone should appear till were at waters edge then it shows up and we run in"): the passes end before the bog comes into view (was -1720)
   // build 305 (owner: "only one harvester and one shed... a lot of open ground is fine")
   // build 321 (owner: "can you move shed and trees further from mech"): the harvester spans about -4700 to -2700; the shed and the next tree a good walk clear of it
   // build 332 (review): the first tree a little clear of the shed; a restart mark (kind 'mark', nothing drawn) between the harvester and the next tree
   // build 507 (owner: "we need bush to be pushed back into scene a bit so he doesn't almost walk over it - also explosion can happen at that slight level if he lays down"):
   // the burning tree stands a little back in the field, its foot BACK_DY up the field and drawn BACK_K its size; a strike that misses him because
   // he lies flat (and the first drone's, by the tree) lands at that same depth, as far back and as much smaller
-  const BACK_DY = -26, BACK_K = .8;
-  const COVERS = [{ x: -7150, w: 150, kind: 'tree', seed: 23, s: .62 * BACK_K, dy: BACK_DY }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
+  const BACK_DY = -26, BACK_K = .8, FIRST_DY = -10, FIRST_K = .93;      // build 537 (owner: "That first drone strike can be moved forward a little"; "forward in terms of viewer, not so far away"): the first strike nearer us than the tree it sets alight
+  const COVERS = [{ x: -7650, w: 150, kind: 'tree', seed: 23, s: .62 * BACK_K, dy: BACK_DY }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
     { x: -1500, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
   let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FSUN = null, FZ = 1, SHADE = null;      // SHADE: build 441's small canvas for the covers' soft shadows
@@ -1162,9 +1162,9 @@ const SL = (() => {
         if (!A.over) quadFly(A, hx - 300, -560, { vmax: 9, kp: .03 });      // in from the right, high over his head
         else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -500, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
         else diveFly(A, A.cx != null ? A.cx : hx + A.far);      /* build 487: straight in, gathering speed */
-        if (A.go && A.cx == null) { A.gdy = BACK_DY; const cx = preAt(A); if (cx != null) { A.cx = cx; blast(cx, true, 0, true); } }      /* build 494: the strike begins 5 ft up, at the point it will hit */
+        if (A.go && A.cx == null) { A.gdy = FIRST_DY; const cx = preAt(A); if (cx != null) { A.cx = cx; blast(cx, true, 0, 'first'); } }      /* build 494: the strike begins 5 ft up, at the point it will hit */
         lineTick(A, A.over && !A.go);      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
-        if (A.go && (diveHit(A) || t > A.go + 130)) { A.boom = t; if (A.cx == null) { A.cx = A.x; blast(A.x, true, 0, true); } { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
+        if (A.go && (diveHit(A) || t > A.go + 130)) { A.boom = t; if (A.cx == null) { A.cx = A.x; blast(A.x, true, 0, 'first'); } { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { ropeTick(o.tr, null); o.a -= .006; }      /* build 440: let go, the whole thread falls to the field and lies there a while */ F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
@@ -1303,7 +1303,7 @@ const SL = (() => {
   // Tried at 5 ft: the first drone falls slowly there, and it was seen flying a third of a second through a strike already grown; so the lead is
   // in TIME, PRE_T ticks (a tenth of a second, about the lag of a phone's sound and screen), the drone a foot or two up as it begins
   const PRE_H = 204, PRE_T = 6, preAt = D => { const h = bankY(D.x) + 4 + (D.gdy || 0) - D.y; if (h > PRE_H) return null; const vy = Math.max(1, D.vy || 0), tg = Math.max(0, h - 14 - vy) / vy;      /* to the frame diveHit will fire, a little above the field */ if (tg > PRE_T) return null; return D.x + (D.vx || 0) * tg; };      /* build 489 (owner: "the animation almost needs to start as it's hitting the ground"): it bursts on the frame its spool would touch the field, not the frame after its middle has reached it */
-  function blast(x, miss, q, back) { burstLoad(); const d = back ? BACK_DY : 0; (FLD.scars = FLD.scars || []).push([x, d]); FLD.blasts.push({ x, t: 0, miss, d, k: back ? BACK_K : 1, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
+  function blast(x, miss, q, back) { burstLoad(); const d = back === 'first' ? FIRST_DY : back ? BACK_DY : 0; (FLD.scars = FLD.scars || []).push([x, d]); FLD.blasts.push({ x, t: 0, miss, d, k: back === 'first' ? FIRST_K : back ? BACK_K : 1, q: q == null ? Math.floor(Math.random() * 4) : q }); blastSound(); }
   const bgy = b => bankY(b.x) + 4 + (b.d || 0);      /* build 507: a strike's ground, back in the field for a miss */
   // build 442 (owner: "explosion sound should be louder"): its own sound, made in code, louder than the far rifle crack it borrowed: a hard crack,
   // the blast's body, a deep thump with its octave above (a phone's speaker gives little under about 400 Hz), and a long rumble rolling off
