@@ -870,7 +870,7 @@ const L3 = (() => {
     fadeFrom(); return clipTo(S.k, S.go[0], S.go[1], then, rate);      // the boot up, leaning into the ride
   }
   const bikesAsked = {};
-  function loadBikes() { const k0 = MOTO ? RS().k : 'bi'; if (bikesAsked[k0]) return; bikesAsked[k0] = true; pics(); if (MOTO && HT) loadPack('pilgrim-ht', HTP).catch(() => {}); else if (MOTO) { loadPack('pilgrim-mx', MXP).catch(() => {}); engineLoad(); } else for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
+  function loadBikes() { const k0 = MOTO ? RS().k : 'bi'; if (bikesAsked[k0]) return; bikesAsked[k0] = true; pics(); if (MOTO && HT) { loadPack('pilgrim-ht', HTP).catch(() => {}); pedalLoad(); } else if (MOTO) { loadPack('pilgrim-mx', MXP).catch(() => {}); engineLoad(); } else for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
   const bikesIn = () => MOTO ? RS().pack.ready : BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready && BP.race.ready;
   const BTINT = {}, RIDE_TINT = '#6c6966';      // on the ride he and the bicycle are toned a neutral grey, to sit in the ash (owner: "tint him grey")
   function bikeTint(k) { const im = pics()[k]; if (!im.complete || !im.naturalWidth) return null; if (BTINT[k]) return BTINT[k];
@@ -1105,6 +1105,7 @@ const L3 = (() => {
         if (pf >= 20) { const dx = .2 * 9.5 * CHR_K; P.x += dx; R.spin += dx / MXR(); } }
       if (P.x >= RIDE_END && G.state === 'play') { R.mode = 'top'; G.state = 'wait';      // the road: he leaves the bicycle and walks on east
         veil(() => { setPlace('road', BACK_X); FIG_TINT = hex('#6b6966'); phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; ash.k = .3; heavyK = 1; ph = 'back'; play(); }, 700, 600); } }      // back on the road: the road's dusk light on him again
+    if (MOTO && HT) pedalSet(R.v > .3 && R.mode !== 'out' && R.mode !== 'top' && !(R.mode === 'mount' && R.clip), R.v, R.coast);      // the pedalling heard while he moves
     if (MOTO && !HT) { R.eng = R.mode !== 'top' && R.mode !== 'out' && !(R.mode === 'mount' && R.clip && R.clip.f < 40); engineSet(R.eng, R.v); }      // the kick-start catches at about picture 40
     rideTick(want); lahTick();
   }
@@ -1152,7 +1153,27 @@ const L3 = (() => {
     ENG.idle.s.playbackRate.setTargetAtTime(clamp(ft / 28, 1, 1.6), t1, .15); ENG.rev.s.playbackRate.setTargetAtTime(clamp(ft / 60, .6, 1.3), t1, .15);
     ENG.idle.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t1, .15); ENG.rev.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2) * .8, t1, .15);
   }
-  const engineOff = () => { R.eng = false; engineSet(false, 0); };
+  // THE PEDALLING (build 588, the owner's recording "pedalling no terrain", Pixabay, freesound_community): on the hardtail, two loops from
+  // one small file (sources/level3/bikes2/mtb-alone/sound/make-pedal.py), EASY and HARD, played together, crossfaded and pitched by his
+  // speed, down to a quiet hum while he coasts, gone when he stops. PDS: each loop's [start, end] in assets/sfx/l3-pedal.mp3
+  const PDS = { easy: [0.08, 3.68], hard: [3.84, 7.94] };
+  let PED = null, PD_BUF = null, pdLoading = false;
+  function pedalLoad() { if (PD_BUF || pdLoading || !audio()) return; pdLoading = true;
+    fetch('assets/sfx/l3-pedal.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { PD_BUF = d; }).catch(() => { pdLoading = false; }); }
+  function pedalSet(on, v, coast) {
+    if (!audio()) return; pedalLoad(); if (!PD_BUF) return; const t = AC.currentTime;
+    if (!PED && on) { try {
+      const out = AC.createGain(); out.gain.value = 0; out.connect(SFXG);
+      const loopOf = ([a, b]) => { const g = AC.createGain(), sN = AC.createBufferSource(); sN.buffer = PD_BUF; sN.loop = true; sN.loopStart = a; sN.loopEnd = b; sN.connect(g); g.connect(out); g.gain.value = 0; sN.start(t, a + Math.random() * (b - a - .1)); return { g, s: sN }; };
+      PED = { out, easy: loopOf(PDS.easy), hard: loopOf(PDS.hard) }; } catch (e) { PED = null; } }
+    if (!PED) return;
+    if (!on) { const E = PED; PED = null; E.out.gain.setTargetAtTime(0, t, .15); setTimeout(() => { try { E.easy.s.stop(); E.hard.s.stop(); E.out.disconnect(); } catch (e) {} }, 1000); return; }
+    const x = sstep(3, 9, v);
+    PED.out.gain.setTargetAtTime((coast ? .22 : .55) * clamp(v / 2, 0, 1), t, .2);
+    PED.easy.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t, .2); PED.hard.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), t, .2);
+    PED.easy.s.playbackRate.setTargetAtTime(clamp(.85 + v / 14, .85, 1.3), t, .2); PED.hard.s.playbackRate.setTargetAtTime(clamp(.85 + v / 24, .85, 1.2), t, .2);
+  }
+  const engineOff = () => { R.eng = false; engineSet(false, 0); pedalSet(false, 0); };
   function drawRide(c) {
     if (MOTO) return drawMoto(c);
     const fr = bikeTint('bikeFrame'), wh = bikeTint('bikeWheels'); if (!fr || !wh || !bikesIn()) return;
@@ -1408,7 +1429,7 @@ const L3 = (() => {
     document.getElementById('on2').style.display = 'none';
   }
   function update() {
-    travColour(true); if (R.eng && !RIDING()) engineOff();
+    travColour(true); if ((R.eng || PED) && !RIDING()) engineOff();
     if (timer && G.t >= timer.at) { const f = timer.f; timer = null; f(); }
     phl.a += (phl.to - phl.a) * .04; phl.st += .4; stg.a += (stg.to - stg.a) * .06; stTick();
     if (door.flick > 0) door.flick--;
@@ -1803,7 +1824,7 @@ const L3 = (() => {
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { colourOff: () => { travColour(false); if (R.eng) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
+  Object.assign(L, { colourOff: () => { travColour(false); if (R.eng || PED) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();

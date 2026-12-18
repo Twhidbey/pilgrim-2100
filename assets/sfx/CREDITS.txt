@@ -68,3 +68,8 @@ l3-mx.mp3 (build 576: Level 3, the motocross engine)
   "Motorcycle dirt bike motocross driving around nearby, passbys, various speeds" by freesound_community, Pixabay (pixabay.com), given by the game's owner.
   Pixabay Content License (https://pixabay.com/service/license-summary/)
   Changes: mixed to mono, only its first 20 s used: the kick and catch (3.0 to 5.2 s), an idle (5.0 to 7.4 s) and a hard rev (16.0 to 18.3 s), each made a seamless loop where looped, lows cut below 90 Hz, lifted round 700 Hz and 1.8 kHz for phone speakers, each levelled alone (sources/level3/motocross/sound/make-engine.py).
+
+l3-pedal.mp3 (build 588: Level 3, the hardtail's pedalling)
+  "pedalling no terrain" by freesound_community, Pixabay (pixabay.com), given by the game's owner.
+  Pixabay Content License (https://pixabay.com/service/license-summary/)
+  Changes: mixed to mono, two stretches made seamless loops, easy pedalling (3.0 to 7.0 s) and hard pedalling (40.5 to 45.0 s), the rumble below 120 Hz cut, each levelled alone (sources/level3/bikes2/mtb-alone/sound/make-pedal.py).
