@@ -439,7 +439,25 @@ const L3 = (() => {
   // its foot under one cold lamp; no crosses. The door true size (about 2.4 m); the camera draws back as he walks up to show it (`monZoom`). Nobody
   // is seen. The onion-domed paintings (monastery.png, monastery-v1.png) are out: do not bring back.
   const MON = { w: 2337, h: 1282, door: [1780, 1254], lamp: [1779, 1018] };
-  let monIm = null, MONV = null, FOGP = null;
+  let monIm = null, MONV = null, FOGP = null, LAMP3 = null;
+  // FALLING ASH AT THE MONASTERY (build 543, owner: "Do the falling ash and lamp light"): the ride's torn flakes of char falling over the
+  // lodge and the meadow alike, so the painting and the scene share one air; three depths (fine far specks, middling flakes, a few near
+  // ones), each sliding with its own depth as the camera moves, drifting left on the wind and tumbling; more as he nears the door (ash.k).
+  // Worked out from the clock, no state. A flake near the lamp catches its cold light.
+  const MASH = [[90, .25, .35, 0], [44, .55, .7, 1], [16, .95, 1.15, 2]];      // [count, depth, fall speed, kind]
+  function monAsh(c, kind, dy) {
+    if (place !== 'south' || ash.k < .05) return; const pics = flakePics(), T = G.t, span = VW + 400, H = VH + UPX + 60, lamp = LAMP3;
+    for (const [N, d, v, k] of MASH) { if (k !== kind) continue; const n = Math.round(N * Math.min(1, .45 + ash.k * .8));
+      for (let i = 0; i < n; i++) { const h1 = hsh(i * 3.1 + k * 97), h2 = hsh(i * 7.7 + k * 31), h3 = hsh(i * 1.9 + k * 13);
+        const x = ((h1 * span - cam * d - T * (.35 + .3 * h3) * d) % span + span) % span - 200 + Math.sin(T * .02 + i) * 6 * d;
+        const y = ((h2 * H + T * v * (.7 + .5 * h3)) % H) - UPX - 30;
+        let lit = 0; if (lamp) { const ddx = x - lamp.x, ddy = y - (lamp.y + dy); lit = lamp.a * Math.max(0, 1 - Math.hypot(ddx, ddy * 1.3) / 230); }
+        if (k === 0) { c.globalAlpha = .35 + .4 * lit; c.fillStyle = lit > .05 ? 'rgb(150,160,176)' : 'rgb(98,92,90)'; c.fillRect(x, y, 2.6, 1.8); continue; }
+        const L = (k === 2 ? 19 : 11) * (.7 + .6 * h3), tp = T * (.03 + .03 * h1) + i, w = Math.max(.18, Math.abs(Math.cos(tp)));
+        c.globalAlpha = (k === 2 ? .85 : .7); c.save(); c.translate(x, y); c.rotate(tp * .4 + h2 * 6); c.scale(1, w); c.drawImage(pics[i % pics.length], -L / 2, -L / 2, L, L);
+        if (lit > .05) { c.globalAlpha = .55 * lit; c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgb(120,136,160)'; c.beginPath(); c.ellipse(0, 0, L * .45, L * .35, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
+        c.restore(); } }
+    c.globalAlpha = 1; }
   // FOG TO BLEND THE PAINTING IN (owner, Dec 18 2026: "Need some fog to blend in painted image"): free, in code. (1) The painting veiled
   // once, by the dusk's own air: its top (the cliff and the tower) sinks toward the dark smoke of the sky, its middle a breath of grey
   // haze, its foot toward the pale ash mist, so its tones sit in the scene's range and no edge of it stands out against the sky
@@ -505,6 +523,11 @@ const L3 = (() => {
     // the one cold lamp over the door (painted), breathing a soft glow; it flickers when he knocks
     const lx = monX() + MON.lamp[0] - cam, ly = top + MON.lamp[1], a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
     let g = c.createRadialGradient(lx, ly, 0, lx, ly, 60); g.addColorStop(0, `rgba(200,220,245,${.22 * a})`); g.addColorStop(1, 'rgba(200,220,245,0)'); c.fillStyle = g; c.fillRect(lx - 60, ly - 60, 120, 120);
+    // build 543 (owner: "Do the falling ash and lamp light"): its cold light reaches past the painting: the fog lit round the door, a faint
+    // pool on the ash at the door's foot, wider than the door and soft at its ends; and it catches the falling ash near it (LAMP3, monAsh)
+    g = c.createRadialGradient(lx, ly + 40, 0, lx, ly + 40, 260); g.addColorStop(0, `rgba(190,208,232,${.22 * a})`); g.addColorStop(.5, `rgba(190,208,232,${.08 * a})`); g.addColorStop(1, 'rgba(190,208,232,0)'); c.fillStyle = g; c.fillRect(lx - 260, ly - 220, 520, 520);
+    { const fy = top + MON.door[1] + 2; c.save(); c.translate(lx, fy); c.scale(1, .11); g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(205,218,236,${.5 * a})`); g.addColorStop(.6, `rgba(205,218,236,${.18 * a})`); g.addColorStop(1, 'rgba(205,218,236,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }
+    LAMP3 = { x: lx, y: ly, a };
     // the two bikes left by the wall (owner, Dec 17 2026: "We need to do new bike now too"): the old full-suspension mountain bike, and
     // the motocross bike he will ride down, in the wall's shadow facing left; both paintings in colour, held back to the place's light
     for (const [k, x, len, face] of [['mtb', WALL_X + 430, 1.75, 1], ['mxp', WALL_X + 250, 1.92, -1]]) { const im = pics()[k]; if (!im.complete || !im.naturalWidth) continue;
@@ -1677,11 +1700,11 @@ const L3 = (() => {
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(43,43,52,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(43,43,52,0)'); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
-      c.save(); c.translate(0, dy); drawDoor(c); c.restore(); footLip(c);
+      c.save(); c.translate(0, dy); drawDoor(c); c.restore(); footLip(c); monAsh(c, 0, dy); monAsh(c, 1, dy);
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
       c.save(); c.translate(0, dy); drawStranger(c); drawPhillip(c); c.restore();
       if (!(ph === 'drive' || ph === 'arrive' || ph === 'veil')) drawChristian(P.x - cam, sy(P.x), P.face, 1);
-      c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); return;
+      monAsh(c, 2, dy); return;      // build 543: the torn flakes in place of the old pale squares
     }
     // the road: one narrow, straight, level band, pale with dust; under the mountain the track of loose ash, wider and paler
     const south = place !== 'road', RT = GY - 6, RB = GY + 12;
