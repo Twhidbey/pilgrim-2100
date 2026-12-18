@@ -134,7 +134,7 @@ function drawHolds(toS, k) {
 // a little more shadowy or flatter"; an agent's study, option B of three): the climbers' colour held back part way (as Level 3's FIG_LOOK.desat),
 // their lights and darks drawn together toward a dark warm grey, a warm-grey multiply; his own edge kept by a final 'destination-in'; no ctx.filter
 const FIG_DESAT = .5, FIG_FLAT = .25, FIG_FLATC = '88,83,76', FIG_MUL = '#c9bfb2', figC = document.createElement('canvas');
-const FIG_SHADOW = .6, FIG_SHOFF = [9, 12], shC = document.createElement('canvas');   // build 636 (owner: "add some shadows underneath him ... so he doesn't just blend in")
+const FIG_SHADOW = .55, FIG_SHOFF = [16, 13], shC = document.createElement('canvas'), sh2C = document.createElement('canvas');   // build 636 (owner: "add some shadows underneath him ... so he doesn't just blend in")
 function drawMan(name, p, toS, k, rt, set) {
   const m0 = CL.men[name]; let m = m0, im = CPIC[name];
   const c = Math.floor(p); let f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
@@ -171,8 +171,19 @@ function drawMan(name, p, toS, k, rt, set) {
       const g = shC.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, sw, sh);
       g.drawImage(im, sx0, sy0, m.w * r, m.h * r, 0, 0, sw, sh);    // painted small, drawn big: soft without ctx.filter
       g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1e1c1a'; g.fillRect(0, 0, sw, sh);
-      cx.globalAlpha = FIG_SHADOW; cx.drawImage(shC, -hx + FIG_SHOFF[0] * k - m.w * k * .04, -hy + FIG_SHOFF[1] * k - m.h * k * .02, m.w * k * 1.08, m.h * k * 1.04);
-      cx.globalAlpha = FIG_SHADOW * .6; cx.drawImage(shC, -hx - m.w * k * .05, -hy - m.h * k * .02, m.w * k * 1.1, m.h * k * 1.04); cx.globalAlpha = 1;   // and a breath of dark close round him
+      // build 637 (owner: "it should emanate from him ... a stretched version of him instead of just a copy and a move over ... think how the physics
+      // of it are"): a shadow on the wall is each part of him moved along the light by how far it stands off the rock: his jammed hands (his top)
+      // and his boots (his foot) touch it, so the shadow starts there; his back and pack stand furthest out, so there it falls furthest (down and
+      // right, from a light above left) and spreads a little; drawn in thin slices, each moved by that part's depth
+      const N = 28, PAD = Math.ceil(Math.max(FIG_SHOFF[0], FIG_SHOFF[1]) * k * 1.3 + m.w * k * .1), SW2 = W + 2 * PAD, SH2 = H + 2 * PAD;
+      if (sh2C.width !== SW2 || sh2C.height !== SH2) { sh2C.width = SW2; sh2C.height = SH2; }
+      const q = sh2C.getContext('2d'); q.clearRect(0, 0, SW2, SH2);
+      for (let i = 0; i < N; i++) {                                 // solid slices into one picture, overlapping, so no seams
+        const t = (i + .5) / N, d = t < .82 ? Math.pow(Math.sin(Math.PI * t / .82), 1.3) : 0;   // depth off the wall: 0 at his hands, most at the pack, 0 at his boots
+        const ox = FIG_SHOFF[0] * d * k, oy = FIG_SHOFF[1] * d * k, sp = 1 + .1 * d;
+        q.drawImage(shC, 0, sh * i / N, sw, sh / N * 1.6, PAD + ox - W * (sp - 1) / 2, PAD + H * i / N + oy, W * sp, H / N * 1.6 + 1);
+      }
+      cx.globalAlpha = FIG_SHADOW; cx.drawImage(sh2C, -hx - PAD, -hy - PAD); cx.globalAlpha = 1;
     }
     cx.drawImage(figC, -hx, -hy, m.w * k, m.h * k); }
   cx.restore();
