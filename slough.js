@@ -1062,7 +1062,7 @@ const SL = (() => {
   // build 507 (owner: "we need bush to be pushed back into scene a bit so he doesn't almost walk over it - also explosion can happen at that slight level if he lays down"):
   // the burning tree stands a little back in the field, its foot BACK_DY up the field and drawn BACK_K its size; a strike that misses him because
   // he lies flat (and the first drone's, by the tree) lands at that same depth, as far back and as much smaller
-  const BACK_DY = -26, BACK_K = .8, FIRST_DY = -10, FIRST_K = .93, FIRST_WAIT = 60;      // build 537 (owner: "That first drone strike can be moved forward a little"; "forward in terms of viewer, not so far away"): the first strike nearer us than the tree it sets alight
+  const BACK_DY = -26, BACK_K = .8, FIRST_DY = -10, FIRST_K = .93, FIRST_WAIT = 60, HG_AT = 30, HG_CAM = 110;      // build 547 (owner: "so he say this is holy ground in front of it"): he stops right in front of the burning tree (was 190 past it, the camera back 230)      // build 537 (owner: "That first drone strike can be moved forward a little"; "forward in terms of viewer, not so far away"): the first strike nearer us than the tree it sets alight
   const COVERS = [{ x: -7650, w: 150, kind: 'tree', seed: 23, s: .62 * BACK_K, dy: BACK_DY }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
     { x: -1500, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
@@ -1174,7 +1174,7 @@ const SL = (() => {
     // ground'"): once, just past the burning tree, he stops, turns his head and then himself back toward it (Level 1's head-first turn), whispers
     // the line, stands a moment, and turns back to the road; the child's hold is set aside meanwhile, then he walks on as before
     { const BB = F.bush;
-      if (BB && !F.hg && ph === 'plain' && G.state === 'play' && !F.lock && !F.pass && !F.duckTo && !F.pose && PTN.ready && G.t > BB.t0 + 120 && C2.x > BB.c.x + 190 && C2.x < BB.c.x + 620) { F.hg = 1; C2.hg = { i: 0, st: 'in', t: 0 }; F.lock = true; G.state = 'auto'; }
+      if (BB && !F.hg && ph === 'plain' && G.state === 'play' && !F.lock && !F.pass && !F.duckTo && !F.pose && PTN.ready && G.t > BB.t0 + 120 && C2.x > BB.c.x + HG_AT && C2.x < BB.c.x + 620) { F.hg = 1; C2.hg = { i: 0, st: 'in', t: 0 }; F.lock = true; G.state = 'auto'; }
       const H = C2.hg; if (H) { const N1 = PTN.length - 1; H.t++; if (H.st !== 'say' && G.state === 'play') G.state = 'auto';
         if (TBK.ready) { H.f = H.f || 0; if (H.st === 'out') H.f = Math.min(TBK.length - 1, Math.max(H.f, TBK_IN[1]) + TBK_V); else H.f = H.st === 'in' ? Math.min(TBK_IN[0], H.f + TBK_V) : Math.min(TBK_IN[1], H.f + .09); }      // build 516: his own colour turn, away from us to his back and round again
         if (H.st === 'in') { H.i = Math.min(1, H.i + 1 / 7); if (H.i >= 1 && (!TBK.ready || H.f >= TBK_IN[0])) { H.st = 'look'; H.t = 0; } }
@@ -1900,7 +1900,7 @@ const SL = (() => {
     // --- the camera draws back in the mire, and the look follows the story: gold on the plain, mist and grey in the bog ---
     let t, p = clamp((C2.x - FALL_X) / (STUCK_X - FALL_X));
     if (ph === 'plain') { const f = smooth(-1650, FALL_X, C2.x);      // build 279: the camera's swing ahead of him begins earlier and goes slower (was -1350)
-      t = { cx: lerp(C2.x + 150, -470, f), z: lerp(1, .8, f), wl: lerp(440, 392, f) }; if (C2.hg) t.cx -= 230; }      // build 510: facing the burning tree, the camera eases back to hold both
+      t = { cx: lerp(C2.x + 150, -470, f), z: lerp(1, .8, f), wl: lerp(440, 392, f) }; if (C2.hg) t.cx -= HG_CAM; }      // build 510: facing the burning tree, the camera eases back to hold both
     // build 299 (owner: "when drones are attacking we should zoom out (similar to level 1) so the drone can be 'high' in the sky"): while a
     // drone is coming or overhead the camera eases back (to .7) and the ground sinks a little, so the drone has sky to be high in
     if (ph === 'plain' && t) { const F = FLD, dn = F && ((F.atk && !F.atk.done && F.atk.t > 0) || F.pass) ? 1 : 0; FZ += (lerp(1, .7, dn) - FZ) * .012; t.z *= FZ; t.wl += (1 - FZ) * 70; }
