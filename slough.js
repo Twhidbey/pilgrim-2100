@@ -1094,12 +1094,13 @@ const SL = (() => {
   // build 337 (owner: "pilgrim should go in front of further two legs but behind close two legs ... further two legs can't protect from drone"):
   // once the machine and its close-ups are in, they are laid into one picture and split by the far legs' mask (sources/harvester/far-mask.py):
   // the far legs (NMECH.back) are drawn on the land's layer before him, the rest in front; the cover is read again from the front alone
+  const FAR_LEG_T = .42, FAR_LEG_A = .45, FAR_LEGS = false, MECH_SHADE = false, MISS_D = 200;      // build 582: the far legs (flat dark shapes painted like shadows) not drawn; FAR_LEGS true brings them back hazed
   let MFAR = null; { const im = new Image(); im.onload = () => { MFAR = im; }; im.src = 'assets/mech-far-mask.png?v=4'; }
   function mechSplit() { if (NMECH.split || !MFAR || Object.keys(LEG_AT).some(nm => !MLEGS[nm])) return false;
     const c = NMECH.c, k = c.getContext('2d'), w = c.width, h = c.height;
     for (const nm in LEG_AT) if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; }      // every erase first: an erase after a close-up is drawn in would cut a hole in it
     for (const nm in LEG_AT) { const [lx, ly, lw, lh] = LEG_AT[nm]; k.drawImage(MLEGS[nm], lx, ly, lw, lh); }
-    const B = mk(w, h), bk = B.getContext('2d'); bk.drawImage(c, 0, 0); bk.globalCompositeOperation = 'destination-in'; bk.drawImage(MFAR, 0, 0, w, h);
+    const B = mk(w, h), bk = B.getContext('2d'); bk.drawImage(c, 0, 0); bk.globalCompositeOperation = 'destination-in'; bk.drawImage(MFAR, 0, 0, w, h); bk.globalCompositeOperation = 'source-atop'; bk.fillStyle = css(tone(FAR_LEG_T), FAR_LEG_A); bk.fillRect(0, 0, w, h); bk.globalCompositeOperation = 'source-over';      /* build 582 (owner: "the shadows from harvester don't look great - revise or remove"): the far legs had read as flat black shadows on the mist; now hazed back into it like the far side of the machine */
     k.globalCompositeOperation = 'destination-out'; k.drawImage(MFAR, 0, 0, w, h); k.globalCompositeOperation = 'source-over';
     NMECH.back = B; NMECH.split = 1; const mc = COVERS.find(q => q.kind === 'mech'), kk = NMECH.k, pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, w / kk * MECH_S, pyOf(120), pyOf(60)); return true; }
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const d = darkPic(im), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
@@ -1281,7 +1282,7 @@ const SL = (() => {
   // build 473 (owner: "The drone impact still doesn't create explosion right away"): the sheets (2.3 MB) were fetched only when the first drone came, and a
   // phone unpacks a big picture the first time it is drawn, so the strike's pictures could come late while its sound played on time: now fetched as the level
   // starts, unpacked (decode) and drawn once off screen before they count as in, so the first strike is drawn the tick the drone meets the ground
-  function jumpDrone2() { if (ph !== 'plain' || !FLD) return; const F = FLD, bx = COVERS.find(c => c.kind === 'barn').x; F.atk = { t: 999, x: COVERS[0].x, y: -400, vx: 0, vy: 0, done: true, boom: 1, go: 1 }; F.hg = 1; F.lesson = false; F.lock = false; F.started = false; F.pass = null; F.quiet = 0; C2.x = bx - 1150; C2.y = bankY(C2.x) + 4; cam.cx = C2.x + 150; burstLoad(); G.state = 'play'; }      /* build 571 (owner: "Can you give link to second drone"): ?level=2&m=the-second-drone starts him just short of the shed with the first drone over, so the first sweeping drone comes in a few steps on */
+  function jumpDrone2(at) { if (ph !== 'plain' || !FLD) return; const F = FLD, bx = COVERS.find(c => c.kind === 'barn').x; F.atk = { t: 999, x: COVERS[0].x, y: -400, vx: 0, vy: 0, done: true, boom: 1, go: 1 }; F.hg = 1; F.lesson = false; F.lock = false; F.started = false; F.pass = null; F.quiet = 0; C2.x = at ?? bx - 1150; C2.y = bankY(C2.x) + 4; cam.cx = C2.x + 150; burstLoad(); G.state = 'play'; }      /* build 571 (owner: "Can you give link to second drone"): ?level=2&m=the-second-drone starts him just short of the shed with the first drone over, so the first sweeping drone comes in a few steps on */
   function burstLoad() { if (BOOM.asked) return; BOOM.asked = true;
     const warm = im => { try { const c = mk(8, 8), k = c.getContext('2d'); k.drawImage(im, 0, 0, 8, 8); } catch (e) {} };
     if (!BOOMC) BOOMC = mk(760, 430); if (!BOOM.bl) BOOM.bl = mk(100, 60);      /* build 498: the strike's working canvases made now, not in the frame of the first strike (a hitch on a phone) */
@@ -1326,7 +1327,7 @@ const SL = (() => {
     D.x += D.vx; D.y += D.vy; const want = Math.max(-1.15, Math.min(1.15, Math.atan2(D.vx, Math.abs(D.vy) + 6))); D.rot = (D.rot || 0) + (want - (D.rot || 0)) * .3;
     const f = D.vx > 1.2 ? 1 : D.vx < -1.2 ? -1 : (D.fd || 1); D.fd = f; if (D.yaw == null) D.yaw = f; D.yaw += Math.max(-.08, Math.min(.08, f - D.yaw)); }
   // build 505: he is down as it dives: it strikes the field off to one side of him, ahead or behind, and he is spared
-  function downMiss(D) { D.saved = true; if (!D.miss) { D.miss = true; D.gdy = BACK_DY; D.side = Math.random() < .5 ? -1 : 1; D.ax = C2.x + D.side * (320 + 60 * Math.random()); } }
+  function downMiss(D) { D.saved = true; if (!D.miss) { D.miss = true; D.gdy = BACK_DY; D.side = Math.random() < .5 ? -1 : 1; D.ax = C2.x + D.side * (MISS_D + 40 * Math.random());      /* build 582 (owner: "make miss explosions not to far away"): 200 to 240 off, was 320 to 380 */ } }
   const diveHit = D => D.y + Math.max(0, D.vy || 0) + 14 >= bankY(D.x) + (D.gdy || 0);
   // build 494 (owner: "have it play as the drone is 5 feet from the ground"; "where the drone hits should be the center of the explosion"): the strike
   // starts while the drone is still PRE_H (5 ft, his height being 1.8 m in 241 units) above the field, AT the point where it will hit (its fall
@@ -1462,7 +1463,7 @@ const SL = (() => {
       if (c === COVERS[0] && CTREES[c.seed] && !CTREES[c.seed].n && BUSHPIC.before && BUSHPIC.after) { const code = CTREES[c.seed]; CTREES_B[c.seed] = bushBake('after', code, tone(.05)); CTREES[c.seed] = bushBake('before', code, tone(.06)); BUSHPTS = null; }      // build 529: the painted pair, once both are in
       if (c.kind === 'tree' && CTREES[c.seed]) { putTree(n, (FLD.bush && FLD.bush.c === c && CTREES_B[c.seed]) || CTREES[c.seed], c.x, g, c.s); if (FLD.bush && FLD.bush.c === c) bushFlames(n, x => x, y => y, 1); }
       else if (c.kind === 'barn' && NSHED_IN) { const W = SHED_W, H = W * NSHED_IN.height / NSHED_IN.width; n.drawImage(NSHED_IN, c.x - W / 2, g + 6 - H, W, H); } }
-    { const c = COVERS.find(q => q.kind === 'mech'); if (NMECH && NMECH.back && c.x + 2600 > x0 && c.x - 2600 < x1) { n.save(); n.translate(c.x, bankY(c.x) + 14); putTree(n, { ...NMECH, c: NMECH.back }, 0, 0, MECH_S); n.restore(); } }      // build 337: the far legs, behind him
+    { const c = COVERS.find(q => q.kind === 'mech'); if (FAR_LEGS && NMECH && NMECH.back && c.x + 2600 > x0 && c.x - 2600 < x1) { n.save(); n.translate(c.x, bankY(c.x) + 14); putTree(n, { ...NMECH, c: NMECH.back }, 0, 0, MECH_S); n.restore(); } }      // build 337: the far legs, behind him
     // build 332 (review: "fibre lines cross in front of the near shed"): the lines of drones gone on are laid here, on the land's own layer, so the
     // shed and the harvester (drawFieldsFront) stand in front of them; they fade twice as fast
     for (const o of FLD.olds) trailDraw(n, o.tr, q => q, q => q, null, null, lineCol(), o.a * .8, .9);
@@ -2389,7 +2390,7 @@ const SL = (() => {
             if (c.kind === 'barn' && NSHED) { const W = SHED_W, H = W * NSHED.height / NSHED.width, g = bankY(c.x) + 10, l = c.x - W / 2, eave = g - H * .62, L = Math.min(1500, 2.6 * H * .62);
               if (X(c.x) < -40 || X(l - L) > VW + 40) continue; any = true;
               for (const f of [1, .66, .36]) poly([[c.x + W * .1, eave], [l, eave], [l - L * f, g + 4], [c.x + W * .25, g + 4]], .16); }      /* a wedge falling left from the shed, darkest close to it */
-            else if (c.kind === 'mech' && NMECH) { const g = bankY(c.x) + 14, hw = -NMECH.x0 * MECH_S, l = c.x - hw, r = c.x + hw * .7, belly = g + NMECH.y0 * MECH_S * .5, L = Math.min(1700, 2.2 * (g - belly));
+            else if (c.kind === 'mech' && NMECH && MECH_SHADE) {      /* build 582: off (owner: "revise or remove") */ const g = bankY(c.x) + 14, hw = -NMECH.x0 * MECH_S, l = c.x - hw, r = c.x + hw * .7, belly = g + NMECH.y0 * MECH_S * .5, L = Math.min(1700, 2.2 * (g - belly));
               if (X(r) < -40 || X(l - L) > VW + 40) continue; any = true;
               for (const f of [.25, .5, .72]) { const tp = belly + (g - belly) * f; poly([[l + hw * .2, tp], [r - hw * .05, tp], [r - hw * .15, g + 4], [l + hw * .1, g + 4]], .11); }      /* the shade under its belly, pooling toward the ground between its legs, where he hides */
               for (const f of [1, .6]) { const tp = belly + (g - belly) * .55; poly([[l + hw * .3, tp], [l + hw * .1, tp], [l - L * f, g + 4], [l + hw * .45, g + 4]], .13); } } }
