@@ -1972,6 +1972,32 @@ function bakeFlags() {
   FLAG_P = FLAGS.map(([x, top, w, wave]) => { const ox = x - 4, oy = top - 12, cw = Math.ceil(w + 16), ch = Math.ceil(w * .9 + 24);
     return { ox, oy, cw, ch, f: Array.from({ length: FLAG_N }, (_, k) => { const cv = mk(cw, ch), g = cv.getContext('2d'); g.translate(-ox, -oy); flagCloth(g, x, top, w, wave, k / FLAG_N * 6.2832); return bakeTint(cv, .42, .4); }) }; });
 }
+// BUILD 561 (owner: "Can you put flag on flagpole - can you think of good ensigna to put on it", chose 3, a ring): the back heap's empty
+// pole flies a flag: a dark field with one pale open ring, like a unit or civil-defence mark, heavy with rain, torn at its free end, flying
+// LEFT with the wind the rain shows, stirring slowly. Drawn in code, baked once (RING_N pictures of one loop), toned like the back heap.
+const RING = { px: 1091, py: 93, w: 150, h: 96 }, RING_N = 24; let RING_P = null;
+function ringCloth(g, w, h, ph) {      // the pole at x = 0, the cloth out to the right (drawn mirrored)
+  const off = (u, v) => [u * w - w * .05 * u * (1 - Math.cos(u * 5.6 - ph)), v * h + h * .1 * u * Math.sin(u * 5.6 - ph + v * .8) + h * .07 * u * u];
+  const tear = v => 1 - .07 * Math.max(0, Math.sin(v * 9.4 + 1.3)) - .05 * (v > .62 && v < .8 ? 1 : 0) - .03 * Math.max(0, Math.sin(v * 23));
+  const pts = []; for (let i = 0; i <= 16; i++) pts.push(off(i / 16, 0));
+  for (let i = 1; i <= 24; i++) pts.push(off(tear(i / 24), i / 24));
+  for (let i = 16; i >= 0; i--) pts.push(off(i / 16, 1));
+  g.fillStyle = '#4a4a4a'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
+  g.save(); g.clip(); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(-10, h * .78, w + 20, h * .5); g.restore();      // its foot darker, wet
+  const ring = r => { const q = []; for (let i = 0; i <= 48; i++) { const t = i / 48 * 6.2832; q.push(off(.4 + r * .62 * Math.cos(t), .5 + r * Math.sin(t))); } return q; };
+  g.strokeStyle = '#9c9c9c'; g.lineWidth = h * .085; g.lineJoin = 'round'; g.beginPath(); ring(.27).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+}
+function bakeRing() {
+  const ox = 6, oy = 8, cw = RING.w + 16, ch = Math.ceil(RING.h * 1.32) + 12;
+  RING_P = { ox, oy, cw, ch, f: Array.from({ length: RING_N }, (_, k) => { const cv = mk(cw, ch), g = cv.getContext('2d'); g.translate(ox, oy); ringCloth(g, RING.w, RING.h, k / RING_N * 6.2832); return bakeTint(cv, .3, .55); }) };
+}
+function drawRingFlag(c, cam) {
+  if (!RING_P) bakeRing(); const u = BB.w / 1813, x = BB.x + RING.px * u, y = GY + 1 + FEET_SINK + BB.y + RING.py * u;
+  if (x < cam - 200 || x > cam + VW + 200) return;
+  const B = RING_P.f[Math.floor(G.t / 7.5) % RING_N], w = RING_P.cw * u, h = RING_P.ch * u, wm = warm((x - cam) / VW), a = c.globalAlpha;
+  c.save(); c.translate(x, y); c.scale(-1, 1); c.drawImage(B.cool, -RING_P.ox * u, -RING_P.oy * u, w, h);
+  if (wm > .01) { c.globalAlpha = a * wm; c.drawImage(B.warm, -RING_P.ox * u, -RING_P.oy * u, w, h); } c.restore(); c.globalAlpha = a;
+}
 function barricade() {
   const Rb = rng(1500), r = (a, b) => a + (b - a) * Rb();
   // build 171 (owner, with three photographs of street barricades: "barracade need to be more haphazard"): no rows. A lumpy top; sandbags
@@ -2075,7 +2101,7 @@ function gatePainted() {
   if (painted) { c.restore(); const n = PIECES.length;      // build 210: the back heap, then the front over it (the front first in PIECES, for heapTop)
     const far = climbFar(), him = k => { if (k <= 0) return; c.save(); c.translate(cam, 0); const np = NO_PATCH; NO_PATCH = true; CLIMB_A = k; drawClimber(cam); CLIMB_A = 1; NO_PATCH = np; c.restore(); };
     if (fenceBehind() && far > 0) him(1);      /* build 247 (owner: "After about halfway can his hands and torso go behind the fence layer"): from halfway down he is behind the back painting too, so its leaning fence panels hide his arms and body and he shows only in the gap between them */
-    both(BB_P, BB.x, GY + 1 + FEET_SINK + BB.y, BB.w, BB.h, false); if (fenceBehind()) him(1 - far);
+    both(BB_P, BB.x, GY + 1 + FEET_SINK + BB.y, BB.w, BB.h, false); drawRingFlag(c, cam); if (fenceBehind()) him(1 - far);
     { const t = heapTop(X_CL), mx = X_CL + 30, my = (t == null ? GY - 330 : t) + 46, wm = warm((mx - cam) / VW), mc = mix(PAL.hazeC, PAL.hazeW, wm);      /* build 328 (owner: "put a little mist up there so he sort of fades into the mist as he descends"): a soft bank of mist in the gap behind the heap's crest, thickest just under the crest and thinning upward and to the sides, over him and the fence panels and under the front heap: as he goes down he sinks into it */
       c.save(); c.translate(mx, my); c.scale(1.5, 1); const g = c.createRadialGradient(0, 0, 8, 0, 0, 150); g.addColorStop(0, css(mc, .9)); g.addColorStop(.3, css(mc, .76)); g.addColorStop(.62, css(mc, .36)); g.addColorStop(1, css(mc, 0)); c.fillStyle = g; c.fillRect(-150, -150, 300, 300); c.restore(); }      /* build 417 (owner: "I kind of like the old mist ... have him fade into it a little bit more"): the bank a little thicker and taller */      /* (he fades from the nearer place to the further over a third of a second, so nothing pops; build 247's two thirds showed his arm see-through over the fence) */      /* build 244: over the top he is between the two paintings */ both(BF_P, BF.x, GY + 1 + FEET_SINK + BF.y, BF.w, BF.h, false); PIECES.unshift(...PIECES.splice(n).reverse()); }
 }
