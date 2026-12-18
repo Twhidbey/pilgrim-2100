@@ -237,7 +237,19 @@ const L3 = (() => {
           const g = tq.createLinearGradient(0, 0, ow, 0); g.addColorStop(0, `rgba(0,0,0,${a0})`); g.addColorStop(1, `rgba(0,0,0,${a1})`); tq.globalCompositeOperation = 'destination-in'; tq.fillStyle = g; tq.fillRect(0, 0, ow, H); return t; };
         const x0 = A.width - ow, a = fade(A, x0, 1, 0), bb = fade(B, B.width - ow, 0, 1);
         q.clearRect(x0, 0, ow, H); q.drawImage(a, x0, 0); q.globalCompositeOperation = 'lighter'; q.drawImage(bb, x0, 0); q.globalCompositeOperation = 'source-over'; b.head[part] = o; delete (PRE[hp] || {})[part]; } }
+    if (p !== 'road' && p !== 'south') { coolAsh(b.near); if (b.head) coolAsh(b.head.near); }      // build 598: the ride's forest cooled toward ash high up
     delete PRE[p]; return bakes[p] = b;
+  }
+  // COOL ASH HIGH UP THE SLOPE (build 598, owner chose option 1 of a colour agent's study: "I like the colors, but I think they need to be a little more
+  // subtle ... when you have the color difference between the far layer and the close layer, it's so distinct, it doesn't look as cohesive"): on the ride,
+  // a slate-grey 'color' wash over the near forest, nothing at the trunks' feet and growing up the slope, so the high forest turns a quiet cool ash
+  // and melts down into the brown; the road, banks and figures untouched. Whole-layer recolours (slate, ash grey, blue) read too distinct: do not bring back
+  function coolAsh(cv) {
+    if (!cv || !cv.getContext) return; const W = cv.width, F = Math.round(cv.height - (VH - (GY - 112)) * BAKE_K); if (F <= 0) return;      // F: the trunks' feet in the bake
+    const u = document.createElement('canvas'); u.width = W; u.height = F; const x = u.getContext('2d'), g = x.createLinearGradient(0, 0, 0, F);
+    g.addColorStop(0, 'rgba(116,124,138,.5)'); g.addColorStop(.5, 'rgba(116,124,138,.36)'); g.addColorStop(.78, 'rgba(116,124,138,.18)'); g.addColorStop(1, 'rgba(116,124,138,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, F); x.globalCompositeOperation = 'destination-in'; x.drawImage(cv, 0, 0, W, F, 0, 0, W, F);      // only where the layer is painted
+    const q = cv.getContext('2d'); q.save(); q.globalCompositeOperation = 'color'; q.drawImage(u, 0, 0); q.restore(); u.width = 0;
   }
   // ---------- the off-roader: tinted to the dusk once, its two wheels turned by the distance it rolls ----------
   let TC = null;
