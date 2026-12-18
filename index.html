@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 547 · Dec 18 2026</div>
+  <div id="build">build 548 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1853,7 +1853,7 @@ function solidOf(im) {
 // every jump and the first sight of the book waits on it before lifting; and no old picture is ever drawn as a stand-in for one that has
 // not arrived (the old code barricade, the code drone, the code fireball are out): a thing not yet in is simply not drawn.
 let PEND = 0, LZ = null; const PZ = {}, pendUp = z => { if (z) PZ[z] = (PZ[z] || 0) + 1; else PEND++; }, pendDown = z => { if (z) PZ[z] = Math.max(0, (PZ[z] || 1) - 1); else PEND = Math.max(0, PEND - 1); };      /* build 455 (owner: lag on jumps): Level 1's second half is fetched in ZONES (LZ while its loads start); a dark screen waits only for the zones near where he is (zoneNeed), the rest comes in behind */
-const zoneNeed = () => { if (typeof P === 'undefined' || levelNo() !== 1) return Object.keys(PZ); const x = P.x, z = []; if (x > NEIGH_X - 2600 && x < NEIGH_X - 300) z.push('crowd'); if (x > NEIGH_X - 1500 && x < NEIGH_X + 1200) z.push('friends'); if (x > NEIGH_X + 300 && x < GATE - 500) z.push('tank'); if (x > GATE - 2200) z.push('wall'); return z; }, zonesIdle = () => zoneNeed().every(k => !PZ[k]);
+const zoneNeed = at => { if (typeof P === 'undefined' || levelNo() !== 1) return Object.keys(PZ); const x = at || P.x, z = []; if (x > NEIGH_X - 2600 && x < NEIGH_X - 300) z.push('crowd'); if (x > NEIGH_X - 1500 && x < NEIGH_X + 1200) z.push('friends'); if (x > NEIGH_X + 300 && x < GATE - 500) z.push('tank'); if (x > GATE - 2200) z.push('wall'); return z; }, zonesIdle = () => zoneNeed().every(k => !PZ[k]);
 { const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); if (d && d.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, enumerable: d.enumerable, get() { return d.get.call(this); },
     set(v) { if (v && !this._pend && String(v).slice(0, 5) !== 'data:') { this._pend = true; pendUp(); const done = () => { if (this._pend) { this._pend = false; pendDown(); } }; this.addEventListener('load', done, { once: true }); this.addEventListener('error', done, { once: true }); } d.set.call(this, v); } }); }
 // while a dark screen waits more than two seconds, one small pale dot breathes slowly at its middle, so a slow line does not look like a broken game (no words)
@@ -4028,9 +4028,9 @@ document.getElementById('on2').onclick = () => newLevelOn() && newLevelOn().next
 // gone past the start (update: LATE_X), or at once for a link or jump past it. Build 223 (owner: "I think the issue was having the whole
 // level load in editor mode" ... "Lag issue that is"): editor mode loads the same way (EDIT_ALL is false); its jumps fetch what they need.
 const EDIT_ALL = false, LATE_X = 2600;
-function loadLate() {
+function loadLate(at) {      /* build 523: a jump or link names where he will land (at), so ITS zones come first, not those round his start (all at once, and on a slow line the two men were not in when the jump walked past them) */
   if (loadLate.p) return loadLate.p;
-  const needNow = zoneNeed(), firstList = []; let go; const first = new Promise(r => { go = r; });      /* build 455: the zones needed where he is are fetched FIRST, the rest only once they are in, so they do not share the line */
+  const needNow = zoneNeed(at), firstList = []; let go; const first = new Promise(r => { go = r; });      /* build 455: the zones needed where he is are fetched FIRST, the rest only once they are in, so they do not share the line */
   const Z = (z, f) => { const run = () => { LZ = z; try { return f(); } finally { LZ = null; } }; if (!needNow.length || needNow.includes(z)) { const q = run(); firstList.push(q); return q; } return first.then(run); };      /* each load counted in its zone */
   loadLate.p = Promise.all([Z('wall', () => loadPack('pilgrim-climb', CLB)).catch(() => {}), Z('friends', () => loadPack('bigman-talk', BMT)).catch(() => {}), Z('friends', () => loadPack('bigman-talk3', BMG)).catch(() => {}), Z('friends', () => loadPack('youngman-talk3', YMG)).catch(() => {}),      /* build 307: the friends' gestures */ Z('friends', () => loadPack('youngman-talk', YMT)).catch(() => {}),      /* build 263: the friends talking moves */ Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeTint(im, .42, .4); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeTint(im, .3, .3); BB_P.top = BB.top; } }); bakeFlags(); }), Z('friends', () => loadPack('bigman-walk', BMW)), ...CROWD.map((w, i) => Z('crowd', () => loadPack('crowd-' + (i + 1), w.pk)).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), Z('friends', () => loadPack('youngman-walk', YMW)), Z('friends', () => loadPack('bigman-stand', BMS)), Z('friends', () => loadPack('bigman-push', BMP)).catch(() => {}), Z('wall', () => loadPack('sentry-stand', SNT)).catch(() => {}), Z('wall', () => loadPack('sentry-aim', SNA)).catch(() => {}), Z('friends', () => loadPack('youngman-stand', YMS))]).catch(() => {}).then(() => { loadLate.done = true; });
   Promise.allSettled(firstList).then(() => go());
@@ -4091,7 +4091,7 @@ function loadLate() {
 <script src="hill.js?v=663"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
-<script src="moments.js?v=674"></script>
+<script src="moments.js?v=675"></script>
 <script src="keepsakes.js?v=46"></script>
 <script src="cross.js?v=661"></script>
 <script src="editor.js?v=666"></script>
