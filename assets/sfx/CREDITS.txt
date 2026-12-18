@@ -63,3 +63,8 @@ l4-heli.mp3 (build 545: Level 4, the gunship's rotor)
   "Helicopter Sound 8D" by DRAGON-STUDIO, Pixabay (pixabay.com), given by the game's owner.
   Pixabay Content License (https://pixabay.com/service/license-summary/)
   Changes: mixed to mono, its middle 1 to 8 s levelled into a steady 6.1 s loop (end crossfaded into start), its lows cut below 110 Hz, lifted round 900 Hz and 2.2 kHz for phone speakers, a little brightness added, levelled to -16 LUFS (sources/level4/heli-sound/make-loop.py).
+
+l3-mx.mp3 (build 576: Level 3, the motocross engine)
+  "Motorcycle dirt bike motocross driving around nearby, passbys, various speeds" by freesound_community, Pixabay (pixabay.com), given by the game's owner.
+  Pixabay Content License (https://pixabay.com/service/license-summary/)
+  Changes: mixed to mono, only its first 20 s used: the kick and catch (3.0 to 5.2 s), an idle (5.0 to 7.4 s) and a hard rev (16.0 to 18.3 s), each made a seamless loop where looped, lows cut below 90 Hz, lifted round 700 Hz and 1.8 kHz for phone speakers, each levelled alone (sources/level3/motocross/sound/make-engine.py).

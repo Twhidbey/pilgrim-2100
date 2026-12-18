@@ -858,7 +858,7 @@ const L3 = (() => {
     fadeFrom(); return clipTo('mx', 86, 95, then, rate);      // the boot up, leaning into the ride
   }
   const bikesAsked = {};
-  function loadBikes() { const k0 = MOTO ? 'mx' : 'bi'; if (bikesAsked[k0]) return; bikesAsked[k0] = true; pics(); if (MOTO) loadPack('pilgrim-mx', MXP).catch(() => {}); else for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
+  function loadBikes() { const k0 = MOTO ? 'mx' : 'bi'; if (bikesAsked[k0]) return; bikesAsked[k0] = true; pics(); if (MOTO) { loadPack('pilgrim-mx', MXP).catch(() => {}); engineLoad(); } else for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
   const bikesIn = () => MOTO ? MXP.ready : BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready && BP.race.ready;
   const BTINT = {}, RIDE_TINT = '#6c6966';      // on the ride he and the bicycle are toned a neutral grey, to sit in the ash (owner: "tint him grey")
   function bikeTint(k) { const im = pics()[k]; if (!im.complete || !im.naturalWidth) return null; if (BTINT[k]) return BTINT[k];
@@ -1112,17 +1112,28 @@ const L3 = (() => {
     if (R.eng && (R.tick % Math.max(5, Math.round(22 - R.v * 2)) === 0)) { const ex = P.x + (150 - ref) * K, ey = footY + (205 - MX.foot) * K; R.puffs.push({ x: ex - 4, y: ey, r: 3 + R.v * .3, vx: -.5 - R.v * .25, vy: -.12, a: .32, t: 0 }); }
     for (const p of R.puffs) { const g = c.createRadialGradient(p.x - cam, p.y, 0, p.x - cam, p.y, p.r); g.addColorStop(0, `rgba(176,160,160,${p.a})`); g.addColorStop(1, 'rgba(176,160,160,0)'); c.fillStyle = g; c.fillRect(p.x - cam - p.r, p.y - p.r, p.r * 2, p.r * 2); }
   }
-  // THE ENGINE, in code: a two-stroke's buzz, its body in the band a phone carries (a sawtooth through a bandpass round 300 to 900 Hz with
-  // speed), a low thump under it for headphones, a little rasp; it idles when he is stopped and dies when he gets off the bike
-  let ENG = null;
+  // THE ENGINE (build 576, owner: "Here's motocross sound effect"): the owner's own recording of a dirt bike (Pixabay, freesound_community),
+  // cut by sources/level3/motocross/sound/make-engine.py into one small file: the kicks and the catch played once as it starts, then an IDLE
+  // loop (about 28 firings a second) and a hard REV loop (about 60) played together from the one buffer, crossfaded and pitched by his
+  // speed, so it idles when he stops and climbs as he rides; it dies away when he gets off. Fetched only once he chooses the motocross.
+  // MXS: each part's [start, end] in seconds in assets/sfx/l3-mx.mp3, as make-engine.py printed them
+  const MXS = { start: [0, 2.2], idle: [2.28, 4.28], rev: [4.44, 6.24] };
+  let ENG = null, MX_BUF = null, mxLoading = false;
+  function engineLoad() { if (MX_BUF || mxLoading || !audio()) return; mxLoading = true;
+    fetch('assets/sfx/l3-mx.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { MX_BUF = d; }).catch(() => { mxLoading = false; }); }
   function engineSet(on, v) {
-    if (!audio()) return;
-    if (!ENG && on) { const o = AC.createOscillator(), o2 = AC.createOscillator(), bp = AC.createBiquadFilter(), lp = AC.createBiquadFilter(), g = AC.createGain(), g2 = AC.createGain();
-      o.type = 'sawtooth'; o2.type = 'square'; bp.type = 'bandpass'; bp.Q.value = 1.4; lp.type = 'lowpass'; lp.frequency.value = 180;
-      o.connect(bp); bp.connect(g); o2.connect(lp); lp.connect(g2); g.connect(SFXG); g2.connect(SFXG); g.gain.value = 0; g2.gain.value = 0; o.start(); o2.start(); ENG = { o, o2, bp, g, g2 }; }
-    if (!ENG) return; const t = AC.currentTime, k = on ? 1 : 0, f = 34 + v * 5.5;
-    ENG.o.frequency.setTargetAtTime(f * 2, t, .12); ENG.o2.frequency.setTargetAtTime(f, t, .12); ENG.bp.frequency.setTargetAtTime(300 + v * 60, t, .15);
-    ENG.g.gain.setTargetAtTime(k * (.035 + v * .004), t, .15); ENG.g2.gain.setTargetAtTime(k * .05, t, .2);
+    if (!audio()) return; engineLoad(); if (!MX_BUF) return;
+    const t = AC.currentTime;
+    if (!ENG && on) { try {
+      const out = AC.createGain(); out.gain.value = .5; out.connect(SFXG);
+      const loopOf = ([a, b], d) => { const g = AC.createGain(), sN = AC.createBufferSource(); sN.buffer = MX_BUF; sN.loop = true; sN.loopStart = a; sN.loopEnd = b; sN.connect(g); g.connect(out); g.gain.value = 0; sN.start(t + d, a + Math.random() * (b - a - .1)); return { g, s: sN }; };
+      const k = AC.createBufferSource(); k.buffer = MX_BUF; k.connect(out); k.start(t, MXS.start[1] - .75, .75);      // the last kick and the engine catching
+      ENG = { out, idle: loopOf(MXS.idle, .55), rev: loopOf(MXS.rev, .55), kick: k, t0: t + .55 }; } catch (e) { ENG = null; } }
+    if (!ENG) return;
+    if (!on) { const E = ENG; ENG = null; E.out.gain.setTargetAtTime(0, t, .18); setTimeout(() => { try { E.idle.s.stop(); E.rev.s.stop(); E.kick.stop(); E.out.disconnect(); } catch (e) {} }, 1200); return; }
+    const ft = 28 + 1.5 * Math.min(v, 32), x = sstep(36, 52, ft), t1 = Math.max(t, ENG.t0);      // the firing rate he would hear, from his speed
+    ENG.idle.s.playbackRate.setTargetAtTime(clamp(ft / 28, 1, 1.6), t1, .15); ENG.rev.s.playbackRate.setTargetAtTime(clamp(ft / 60, .6, 1.3), t1, .15);
+    ENG.idle.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t1, .15); ENG.rev.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2) * .8, t1, .15);
   }
   const engineOff = () => { R.eng = false; engineSet(false, 0); };
   function drawRide(c) {
