@@ -1550,7 +1550,7 @@ const L3 = (() => {
     while (WX.flakes.length < want) { const z = Math.random(), d = z < .5 ? .12 : z < .85 ? .3 : .6;      // far, middle, near
       WX.flakes.push({ x: Math.random() * (VW + 200) - 100, y: Math.random() * VH - (WX.flakes.length > want - 3 ? 0 : 0), d, v: (.35 + Math.random() * .4) * (.6 + d), s: d === .6 ? 3.2 + Math.random() * 2.4 : d === .3 ? 2.1 + Math.random() * 1.4 : 1.3 + Math.random() * 1, ph: Math.random() * 7, sh: Math.floor(Math.random() * 8), rot: Math.random() * 7, spin: (Math.random() - .5) * .06, tb: .02 + Math.random() * .05, tp: Math.random() * 7 }); }
     if (WX.flakes.length > want) WX.flakes.length = want;
-    for (const f of WX.flakes) { if (!jump) f.x -= dc * f.d; f.rot += f.spin; f.tp += f.tb; const fl = Math.cos(f.tp); f.x += Math.sin(G.t / 80 + f.ph) * .3 - .5 * f.d + fl * .35 * f.d; f.y += f.v * (.55 + .45 * Math.abs(fl));      // build 458: a flake flutters as it tumbles, drifting sideways and falling slower while it lies flat
+    for (const f of WX.flakes) { if (!jump) f.x -= dc * f.d; f.rot += f.spin; f.tp += f.tb; const fl = Math.cos(f.tp); f.x += Math.sin(G.t / 80 + f.ph) * .3 + Math.sin(G.t / 37 + f.ph * 2.3) * .45 * (.5 + f.d) * (.5 + .5 * Math.sin(G.t / 190 + f.ph)) - .5 * f.d + fl * .55 * f.d;      /* build 620 (owner: "Maybe a little bit of movement"): a quicker swirl on top of the slow drift, coming and going in its own time, and a wider flutter as it tumbles */ f.y += f.v * (.55 + .45 * Math.abs(fl));      // build 458: a flake flutters as it tumbles, drifting sideways and falling slower while it lies flat
       if (f.y > VH + 6) { f.y = -6; f.x = Math.random() * (VW + 200) - 100; } if (f.x < -110) f.x += VW + 220; if (f.x > VW + 110) f.x -= VW + 220; }
   }
   function drawHaze(c) {      // while the ash falls the land behind is dimmer and greyer, most up high
@@ -1772,15 +1772,15 @@ const L3 = (() => {
     for (let k = 0; k < 8; k++) { const o = document.createElement('canvas'); o.width = o.height = 40; const q = o.getContext('2d'), n = 7 + Math.floor(r() * 5), pts = [];
       for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (r() - .5) * .5, rr = 9 + r() * 9 * (i % 2 ? .7 : 1); pts.push([20 + Math.cos(a) * rr * 1.2, 20 + Math.sin(a) * rr * (.5 + r() * .3)]); }
       const path = () => { q.beginPath(); pts.forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); q.closePath(); };
-      path(); q.fillStyle = 'rgb(126,120,116)'; q.fill();      // the pale ash rim
-      q.save(); q.translate(20, 20); q.scale(.72, .66); q.translate(-20, -20); path(); q.fillStyle = 'rgb(40,36,35)'; q.fill(); q.restore();      // the char in the middle
+      path(); q.fillStyle = 'rgb(58,52,50)'; q.fill();      // build 620 (owner: "there seems to be some white elements in the ash. It should just be completely black or dark"): its rim a dark char too, was a pale ash (126,120,116): do not bring back
+      q.save(); q.translate(20, 20); q.scale(.72, .66); q.translate(-20, -20); path(); q.fillStyle = 'rgb(30,27,26)'; q.fill(); q.restore();      // the char in the middle
       q.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 3; i++) { q.beginPath(); q.arc(20 + (r() - .5) * 26, 20 + (r() - .5) * 14, 1.5 + r() * 3, 0, 7); q.fill(); }      // a torn notch or a hole here and there
       FLK.push(o); }
     return FLK; };
   function drawFlakes(c) { const pics = flakePics(); c.save();
     for (const f of WX.flakes) {
-      if (f.d === .12) { c.globalAlpha = .45; c.fillStyle = 'rgb(96,90,88)'; c.fillRect(f.x, f.y, f.s * .9, f.s * .6); continue; }      // far off: a fine grey speck
-      const L = f.d === .6 ? f.s * 4.6 : f.s * 3.8, w = Math.max(.18, Math.abs(Math.cos(f.tp)));      // its width as it tumbles: face on, then edge on
+      if (f.d === .12) { c.globalAlpha = .5; c.fillStyle = 'rgb(46,42,41)'; c.fillRect(f.x, f.y, f.s * .7, f.s * .5); continue; }      // far off: a fine dark speck (build 620: was a pale grey)
+      const L = f.d === .6 ? f.s * 3.4 : f.s * 2.8,      /* build 620 (owner: "The ash needs to be a little smaller"): about three quarters of the old size (4.6, 3.8) */ w = Math.max(.18, Math.abs(Math.cos(f.tp)));      // its width as it tumbles: face on, then edge on
       c.globalAlpha = f.d === .6 ? .88 : .7; c.setTransform(DPR, 0, 0, DPR, f.x * DPR, f.y * DPR); c.rotate(f.rot); c.scale(1, w); c.drawImage(pics[f.sh], -L / 2, -L / 2, L, L); }
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.restore(); }
   function setPlaceKeep(x) { P.x = x; P.face = 1; P.stand = { t: QUIET[0], st: 0 }; P.vx = 0; P.sp = null; }
@@ -1832,7 +1832,7 @@ const L3 = (() => {
         c.fillStyle = g; c.fillRect(0, -ext, VW, ext + D);
         for (let i = 0; i < 14; i++) { const x = ((i * 137 + G.t * .25 * (1 + (i % 3) * .3)) % (VW + 300)) - 150, y = -ext * .55 + 30 * Math.sin(i * 1.7) , r = 70 + (i * 37) % 60, bg = c.createRadialGradient(x, y, 0, x, y, r);
           bg.addColorStop(0, 'rgba(66,60,57,.55)'); bg.addColorStop(1, 'rgba(66,60,57,0)'); c.fillStyle = bg; c.save(); c.translate(x, y); c.scale(1.7, .6); c.translate(-x, -y); c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); } }      // laid over the slope's own haze (drawHaze, drawSmoke), which begins at the old top of the picture
-      drawWrecks(c); drawTrack(c); drawRocks(c); drawLahar(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
+      drawWrecks(c); drawTrack(c); drawRocks(c); drawLahar(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(38,34,33,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s * .8, f.s * .8); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(92,80,72,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(120,104,90,0)');      /* build 570: warming below the land's top line toward the road east's dusk */ c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
@@ -1859,7 +1859,7 @@ const L3 = (() => {
     hue3('st'); if (!stg.behind) drawStranger(c); hue3('ph'); drawPhillip(c);
     hue3('pg'); if (!(south && (ph === 'drive' || ph === 'arrive' || ph === 'veil'))) drawChristian(P.x - cam, GY, P.face, 1);
     // ash flakes
-    c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s);
+    c.fillStyle = 'rgba(38,34,33,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s * .8, f.s * .8);
   }
   function touch(sx, sy) {
     if (RIDING()) { rideTouch(sx, sy); return; }
