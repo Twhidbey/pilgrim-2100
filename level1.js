@@ -1603,7 +1603,14 @@ function drawCrowd(cam) {
 // its light a soft pool on the wet road; it is dry under the deck (the rain stops at its edges, drops fall from its lip) and darker.
 // The grassy bank behind is the highway's embankment. 'back': the piers (after the houses' row); 'top': the deck, the shade, the lamp.
 const UP = { a: -260, b: 1330, lamp: 430, sx0: 0, sx1: 0, dy: 64 };
-const UP_STRAIGHT = .12, UP_EASE = .22, UP_STATIONS = [-1920, -1480, -1040, -600, -160, 260, 700, 1140], UP_DIP_R = .1, UP_DIP = .58, UP_GREY = [58, 61, 66];      // build 574: how far toward eye height the deck's far edge comes down; the soffit's dark concrete grey
+const UP_STRAIGHT = .12, UP_EASE = .3, UP_TAIL = .3, UP_GIRDERS = 8, UP_STATIONS = [-1920, -1480, -1040, -600, -160, 260, 700, 1140], UP_DIP_R = .1, UP_DIP = .58, UP_GREY = [58, 61, 66];      // build 574: how far toward eye height the deck's far edge comes down; the soffit's dark concrete grey
+function upCaps(c, lip, qEnd, x0, x1, cam, wm) {      // build 593: a concrete cap beam under the girders along each line of supports, from the near column back to the far one, thinner going back
+  const cc = (k, a) => css(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, k), a);
+  for (const a of UP_STATIONS) { const q = (x1 - (lineUp(a, LEVELS.home.par) - cam * LEVELS.home.par)) / Math.max(1, x1 - x0); if (q < -.05 || q > qEnd) continue;
+    const N = 24, P = []; for (let j = 0; j <= N; j++) { const k = j / N, [px, py] = lip(k, q); P.push([px, py, 22 * (1 - k * .8), 30 * (1 - k * .62)]); }
+    if (P.every(p => p[0] < -60) || P.every(p => p[0] > VW + 60)) continue;
+    c.fillStyle = cc(.86, 1); c.beginPath(); P.forEach(([px, py, h, w], j) => j ? c.lineTo(px - w * .5, py - 2) : c.moveTo(px - w * .5, py - 2)); for (let j = N; j >= 0; j--) { const [px, py, h, w] = P[j]; c.lineTo(px + w * .5, py + h); } c.closePath(); c.fill();      // its face toward us
+    c.fillStyle = cc(.5, .9); c.beginPath(); P.forEach(([px, py, h, w], j) => j ? c.lineTo(px - w * .5, py + h * .8) : c.moveTo(px - w * .5, py + h * .8)); for (let j = N; j >= 0; j--) { const [px, py, h, w] = P[j]; c.lineTo(px + w * .5, py + h); } c.closePath(); c.fill(); } }      // its underside, catching the sky from the far edge
 function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
@@ -1631,7 +1638,8 @@ function underpass(cam, part) {
        to the left, so the soffit's far edge slopes down toward the left: thin at the right where the deck is near, deep at the left where it recedes;
        the columns under it shorter toward the left (lipY) */
     const HZ = GY - 96, P2 = .36, xa = lineUp(UP.a, P2) - cam * P2, xb = lineUp(UP.b, P2) - cam * P2, yL = DY + (HZ - DY) * UP_DIP, yR = DY + (HZ - DY) * UP_DIP_R,
-      lipY = x => { const t = 1 - clamp((x - lerp(xa, xb, UP_STRAIGHT)) / Math.max(1, (xb - xa) * (1 - UP_STRAIGHT))), e = UP_EASE, m = 1 / (1 - e); return lerp(yR, yL, t < e ? m * t * t / (2 * e) : t > 1 - e ? 1 - m * (1 - t) * (1 - t) / (2 * e) : m * (t - e / 2)); }, rowK = par => clamp((LEVELS.home.par - par) / (LEVELS.home.par - P2)),
+      lipY = x => { const t = Math.max(0, 1 - (x - lerp(xa, xb, UP_STRAIGHT)) / Math.max(1, (xb - xa) * (1 - UP_STRAIGHT))), e = UP_EASE, k = UP_TAIL, m = 1 / (1 - e + e * k / 2), sm = k * m, u = t - (1 - e);      /* build 593 (owner: "keep the curve going down a little bit and not have quite a distinct change"): at the left the slope eases only to a gentle fall (UP_TAIL of its steepness) and keeps falling off the picture, never turning level */
+        return Math.min(HZ - 6, lerp(yR, yL, t < e ? m * t * t / (2 * e) : t < 1 - e ? m * (t - e / 2) : t < 1 ? m * (1 - e * 1.5) + m * u - (m - sm) * u * u / (2 * e) : 1 + sm * (t - 1))); }, rowK = par => clamp((LEVELS.home.par - par) / (LEVELS.home.par - P2)),
       lip = (k, q) => { const x = lerp(xb, xa, q), xn = lerp(x1, x0, q); return [lerp(xn, x, k), lerp(DY, lipY(x), k)]; },
       qEnd = Math.max(1, (xb + 80) / Math.max(1, xb - xa));      /* build 583 (owner: "The left side can go straight after curve - think about how supports are lined up"): the S takes only the right part of the deck (UP_STRAIGHT), and from there the far edge runs on straight and low out past the left edge of the picture (q beyond 1), no end rising back up; the supports stand in LINES under it: each of the far rows' columns at the same station along the road as a near column, at its row's depth across the deck (lip), so every line of supports runs back the way the girders do */
     if (part === 'far') {
@@ -1641,9 +1649,11 @@ function underpass(cam, part) {
         const curveTo = k => { for (let i = 0; i <= 60; i++) { const [px, py] = lip(k, i / 60 * qEnd); c.lineTo(px, py); } };      /* build 580 (owner: "Add some Curve please"); build 581 (owner: "S curve - look at my sketch carefully"): the far edge an S, as in the sketch: level and high at the right where the deck is near, sloping down through the middle, level and low again at the left */
         const le = lip(1, qEnd)[0] - 40; c.fillStyle = sg; c.beginPath(); c.moveTo(Math.min(x0, le), TOPY - 2); c.lineTo(x1, TOPY - 2); c.lineTo(x1, DY); curveTo(1); c.lineTo(le, lip(1, qEnd)[1]); c.lineTo(Math.min(x0, le), TOPY - 2); c.closePath(); c.fill();
         c.strokeStyle = cg(.35, .9); c.lineWidth = 3; c.beginPath(); c.moveTo(xb, yR - 1); curveTo(1); c.stroke();      // the far edge's lip
-        for (const k of [.16, .34, .5, .64, .76, .86, .94]) { const gw = 7 * (1 - k * .8);      /* build 585 (owner: "i think it looks unrealistic"): the girders under the deck seen from below, as the sketch's lines: each a dark web and a faintly lit bottom flange, thinner and closer together going back */
-          c.strokeStyle = `rgba(8,10,14,${.42 - k * .22})`; c.lineWidth = gw; c.beginPath(); c.moveTo(...lip(k, 0)); curveTo(k); c.stroke();
-          c.strokeStyle = cg(.3, .5 - k * .3); c.lineWidth = Math.max(.8, gw * .3); c.beginPath(); const [gx, gy] = lip(k, 0); c.moveTo(gx, gy + gw * .4); for (let i = 0; i <= 60; i++) { const [px, py] = lip(k, i / 60 * qEnd); c.lineTo(px, py + gw * .4); } c.stroke(); } } }      // the girders' lines across the soffit, closer together as it goes back
+        /* build 593 (owner: "the girders kind of in layers, spaced about the right distance going into the picture and also between each other ... some sort of support underneath each of the girders, like almost like a beam, concrete"): the girders are concrete beams hanging under the deck, evenly spaced across it and so closer together on the screen going back (in perspective, gk), each a shadowed face toward us with a lit underside, the nearer ones overlapping the farther; under them, at every line of supports, a concrete cap beam runs back across the deck from column to column (upCaps) */
+        const gk = d => d * 2.6 / (1 + d * 1.6);
+        for (let i = UP_GIRDERS; i >= 1; i--) { const k = gk(i / (UP_GIRDERS + 1)), gh = 15 * (1 - k * .82), N = 60, pts = []; for (let j = 0; j <= N; j++) pts.push(lip(k, j / N * qEnd));
+          c.fillStyle = cg(.82, 1); c.beginPath(); c.moveTo(pts[0][0], pts[0][1] - 1); for (const [px, py] of pts) c.lineTo(px, py - 1); for (let j = N; j >= 0; j--) c.lineTo(pts[j][0], pts[j][1] + gh); c.closePath(); c.fill();
+          c.strokeStyle = cg(.28, .55 - k * .3); c.lineWidth = Math.max(.8, gh * .22); c.beginPath(); pts.forEach(([px, py], j) => j ? c.lineTo(px, py + gh) : c.moveTo(px, py + gh)); c.stroke(); } } }      // the girders, lit underside
     for (const [par, d, w, xs0] of rows) { const far = part === 'far', rk = rowK(par), xs = far ? UP_STATIONS : xs0;
       for (const a of xs) { const q = (x1 - (lineUp(a, LEVELS.home.par) - cam * LEVELS.home.par)) / Math.max(1, x1 - x0); if (far && (q < -.05 || q > qEnd)) continue;
         const [x, RY] = far ? lip(rk, q) : [lineUp(a, par) - cam * par, DY]; if (x < -60 || x > VW + 60) continue;
@@ -1669,6 +1679,7 @@ function underpass(cam, part) {
         c.stroke();
       }
     }
+    if (part === 'far') upCaps(c, lip, qEnd, x0, x1, cam, wm);
     return;
   }
   // the shade under the deck, soft at both ends
