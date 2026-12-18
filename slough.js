@@ -1062,7 +1062,7 @@ const SL = (() => {
   // build 507 (owner: "we need bush to be pushed back into scene a bit so he doesn't almost walk over it - also explosion can happen at that slight level if he lays down"):
   // the burning tree stands a little back in the field, its foot BACK_DY up the field and drawn BACK_K its size; a strike that misses him because
   // he lies flat (and the first drone's, by the tree) lands at that same depth, as far back and as much smaller
-  const BACK_DY = -26, BACK_K = .8, FIRST_DY = -10, FIRST_K = .93, FIRST_WAIT = 60, FIRST_DK = .72, HG_AT = 30, HG_CAM = 110;      // build 547 (owner: "so he say this is holy ground in front of it"): he stops right in front of the burning tree (was 190 past it, the camera back 230)      // build 537 (owner: "That first drone strike can be moved forward a little"; "forward in terms of viewer, not so far away"): the first strike nearer us than the tree it sets alight
+  const BACK_DY = -26, BACK_K = .8, FIRST_DY = -10, FIRST_K = .93, FIRST_WAIT = 60, HG_RUN = 90, FIRST_DK = .72, HG_AT = 30, HG_CAM = 110;      // build 547 (owner: "so he say this is holy ground in front of it"): he stops right in front of the burning tree (was 190 past it, the camera back 230)      // build 537 (owner: "That first drone strike can be moved forward a little"; "forward in terms of viewer, not so far away"): the first strike nearer us than the tree it sets alight
   const COVERS = [{ x: -7650, w: 150, kind: 'tree', seed: 23, s: .62 * BACK_K, dy: BACK_DY }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
     { x: -1500, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
@@ -1169,18 +1169,18 @@ const SL = (() => {
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { ropeTick(o.tr, null); o.a -= .006; }      /* build 440: let go, the whole thread falls to the field and lies there a while */ F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
-    if (F.atkUp && G.t >= F.atkUp && F.lock && !F.pass) { F.lock = false; F.atkUp = -1; G.state = 'play'; G.calm = 0; talk(CLOSE, () => {}); }      // build 341: he stays down (his own drop) until the child holds
+    if (F.atkUp && G.t >= F.atkUp && F.lock && !F.pass) { F.lock = false; F.atkUp = -1; G.state = 'auto'; G.calm = 0; F.duckTo = 0; F.tapDown = 0; F.autoWalk = 1; clearHint('walk'); }      /* build 556 (owner: "After first explosion let's have him walk till he right in front of tree then turn and say holy ground line then run after that"; "an errant 'that was close' line"): he gets up by himself and walks to the burning tree (F.autoWalk), no "That was close." (do not bring back) */      // build 341: he stays down (his own drop) until the child holds
     // HOLY GROUND (build 510, owner: "When he walks past burning bush can he turn and face it a brief moment and whisper to himself 'this is holy
     // ground'"): once, just past the burning tree, he stops, turns his head and then himself back toward it (Level 1's head-first turn), whispers
     // the line, stands a moment, and turns back to the road; the child's hold is set aside meanwhile, then he walks on as before
     { const BB = F.bush;
-      if (BB && !F.hg && ph === 'plain' && G.state === 'play' && !F.lock && !F.pass && !F.duckTo && !F.pose && PTN.ready && G.t > BB.t0 + 120 && C2.x > BB.c.x + HG_AT && C2.x < BB.c.x + 620) { F.hg = 1; C2.hg = { i: 0, st: 'in', t: 0 }; F.lock = true; G.state = 'auto'; }
+      if (BB && !F.hg && ph === 'plain' && (G.state === 'play' || F.autoWalk) && !F.lock && !F.pass && !F.duckTo && !F.pose && PTN.ready && G.t > BB.t0 + 120 && C2.x > BB.c.x + HG_AT && C2.x < BB.c.x + 620) { F.hg = 1; C2.hg = { i: 0, st: 'in', t: 0 }; F.lock = true; G.state = 'auto'; }
       const H = C2.hg; if (H) { const N1 = PTN.length - 1; H.t++; if (H.st !== 'say' && G.state === 'play') G.state = 'auto';
         if (TBK.ready) { H.f = H.f || 0; if (H.st === 'out') H.f = Math.min(TBK.length - 1, Math.max(H.f, TBK_IN[1]) + TBK_V); else H.f = H.st === 'in' ? Math.min(TBK_IN[0], H.f + TBK_V) : Math.min(TBK_IN[1], H.f + .09); }      // build 516: his own colour turn, away from us to his back and round again
         if (H.st === 'in') { H.i = Math.min(1, H.i + 1 / 7); if (H.i >= 1 && (!TBK.ready || H.f >= TBK_IN[0])) { H.st = 'look'; H.t = 0; } }
         else if (H.st === 'look' && H.t >= 24) { H.st = 'say'; talk(HOLY, () => { G.state = 'auto'; H.st = 'stay'; H.t = 0; }); }
         else if (H.st === 'stay' && H.t >= 45) H.st = 'out';
-        else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0 && (!TBK.ready || H.f >= TBK.length - 1)) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; } } } }
+        else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0 && (!TBK.ready || H.f >= TBK.length - 1)) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; F.autoWalk = 0; F.autoRun = HG_RUN; }      /* build 556: then he sets off running (F.autoRun), held or not; after that he runs while held as before */ } } }
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
     // explode next to you ... if three do, you have to start over"; of the two agents' designs, chosen: "hide and dive only", three lives
     // with a restart at the last cover, a soft blast "yes", no shooting or throwing). From the first cover on a drone comes over from behind
@@ -1557,7 +1557,7 @@ const SL = (() => {
   function update() {
     warmDrapes();
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
-    const want = G.state === 'play' && (keys.r || held());
+    const want = (G.state === 'play' && (keys.r || held())) || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg);      // build 556: he walks to the burning tree by himself
     fStep();
     // (5) how high the mud has reached on him, above his feet (it stays when he rises, and dries off very slowly)
     if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph) && !lift) C2.D = Math.max(C2.D || 0, C2.y);
@@ -1582,8 +1582,8 @@ const SL = (() => {
         nearSaid = true; G.state = 'auto'; road = 'hurry'; roadT = -1; C2.frun = false; C2.run = true; C2.ra = C2.ra || 3; C2.sd = null; C2.sp = null; v = 0;
         if (FLD.pass) { drone = FLD.pass; drone.ph = 'chase'; drone.t = 0; FLD.pass = null; } else drone = { x: C2.x + 1100, y: -520, ph: 'chase', t: 0 };      /* one drone: one already over the fields turns on him */ clearHint('walk'); clearHint('cover'); clearHint('dive'); }
       // build 283 (owner: "Ok he should be running"): in the drone fields he RUNS while the child holds (the run pack); let go and he stands
-      { const inF = ph === 'plain' && FLD && FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 600 && C2.x < ROAD_STOP - 60 && !C2.run;      // build 324 (owner: "he should be able to run to slough"): he runs on past the drone fields to the water's edge
-        if (inF && want && !fLock) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
+      { const inF = ph === 'plain' && FLD && FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 600 && C2.x < ROAD_STOP - 60 && !C2.run && !FLD.autoWalk; if (FLD && FLD.autoRun > 0) FLD.autoRun--;      // build 324 (owner: "he should be able to run to slough"): he runs on past the drone fields to the water's edge
+        if (inF && (want || FLD.autoRun > 0) && !fLock) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
         else if (C2.frun) { C2.frun = false; C2.sd = 0; C2.sp = null; C2.stand = 1; } }
       if (ph === 'plain' && C2.frun) v = PR_META.vpx * CHR_K * .4;
       if (ph === 'plain' && C2.run) v = PR_META.vpx * CHR_K * .4;
