@@ -88,7 +88,7 @@ const SL = (() => {
   // build 299 (owner: "water should be about twice to three times as long too (so boat can actually run)"): the far bank is WIDEN 3334 off
   // (was 1200) and the rescue SW 700 further out; the mire's mud and pools keep their old extent (BANK_MUD, the old far bank, so the baked
   // mud pictures still fit), and beyond them lies open water the boat runs across
-  const WIDEN = 5334, BANK0 = -160 + WIDEN, HOME0 = -1010, BANK_MUD = 1040, SW = 100;      /* build 447 (owner: "The swim can be shorter but the ride in the boat much longer"): the rescue 600 nearer the near bank (SW 100, was 700) and the far bank 2000 further (WIDEN 5334, was 3334): the swim about half, the ride about twice */      // build 86 (owner: "The space between shores should be much longer"): 1200, was 520
+  const SWIM_V0 = .78, SWIM_V1 = .58, SWIM_Z0 = 1.02, SWIM_Z1 = .95, WIDEN = 5334, BANK0 = -160 + WIDEN, HOME0 = -1010, BANK_MUD = 1040, SW = 100;      /* build 447 (owner: "The swim can be shorter but the ride in the boat much longer"): the rescue 600 nearer the near bank (SW 100, was 700) and the far bank 2000 further (WIDEN 5334, was 3334): the swim about half, the ride about twice */      // build 86 (owner: "The space between shores should be much longer"): 1200, was 520
                         // where each bank meets the water
   const WU = u => HOME0 + u * (BANK_MUD - HOME0);      // a place a fraction u of the way across (the pools were laid out in fractions of the old width)
   const poolT = (x, yy) => { const w = smooth(WU(.282), WU(.923), x); return .86 - .52 * w - .13 * (1 - w) * smooth(30, 90, yy); };      // build 257: near the home bank a few pools open in the foreground too (the mud under the men stays mud)
@@ -424,7 +424,7 @@ const SL = (() => {
   // what a valley farm flood really carries off, all floating low: two round hay bales (about 1.5 m across, their round face toward
   // us, a little more than half under) and a plastic feed drum lying on its side, riding low, no steel hoops. The upright steel
   // oil drums of build 60 are gone: do not bring back. [x, parallax, kind ('b' bale, 'f' feed drum), tilt, how far sunk, seed]
-  const OILD = [[-640, .66, 'b', .05, 84, 1], [-150, .62, 's', .2, 0, 5], [400, .6, 'g', -.1, 92, 4], [250, .75, 'f', -.05, 24, 2]];      // build 305 (owner: "ok to have just one of an item and calmer"): one bale, the sign, the gate, the drum, spread along the water
+  const OILD = [[-640, .66, 'b', .05, 84, 1], [-150, .62, 's', .2, 0, 5], [400, .4, 'g', -.1, 92, 4], [250, .75, 'f', -.05, 24, 2]];      // build 305 (owner: "ok to have just one of an item and calmer"): one bale, the sign, the gate, the drum, spread along the water
   // build 290 (owner: "Yes", to putting the painted props in): the bales are the painted round bale and a farm gate drifts among them,
   // tilted, one end deeper (sources/props: one 4K sheet in the figures' watercolour, cut free); each picture is toned once to its
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
@@ -489,6 +489,7 @@ const SL = (() => {
         pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
       P.push({ pts, w: lw || Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
     if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
+  let mudA = 1; const MUD_OPEN = .3;
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -806,7 +807,8 @@ const SL = (() => {
   // (the same cello and strings, D minor, darker), and as his hand is taken to l2-hand (a warm swell opening into D major), then back.
   // The old bowed tune, the fears' notes and the drums are off (they were in other keys). Chosen by music(), asked by musCue in index.html.
   const L2_MUSIC_ALL = true; let handT = -1e9;
-  function music() { if ((ph === 'stuck' || ph === 'help') && !lift) return 'stuck'; if (G.t - handT < 17 * 60) return 'hand'; return 'fields'; }
+  const HAND_S = 30;      // build 634 (owner: the rescue's violin cue "more consistent with the music in the level"): l2-hand made again (sources/music/gen-l2-hand2.py, about 8 cents): the fields' own cello, pad and far piano warming toward an open D, 34 s; the old swell kept in sources/music/l2-hand-old.mp3
+  function music() { if ((ph === 'stuck' || ph === 'help') && !lift) return 'stuck'; if (G.t - handT < HAND_S * 60) return 'hand'; return 'fields'; }
   const WADE_TUNE = [48, 55, 53, 51, 48, 51, 53, 55, 58, 55, 53, 51, 48, 43, 48, 55, 53, 51, 53, 55, 51, 48, 46, 48, 51, 50, 48, 48];
   // build 55 (owner: "work on second level now - putting on pilgrim sprite"): on dry ground he is the 2100 pilgrim of Level 1
   // (index.html: PW the walk, PST the start, whose frame 0 is his standing picture); in the mire the wading, stuck, reach and
@@ -860,7 +862,7 @@ const SL = (() => {
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
     alone = true;      // build 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle ... that simplifies level two"): he always leaves at the barricade, so Level 2 is always the traveler alone (the young man's Level 2 code is kept, unused)
     pli = alone ? null : { x: START - 80, y: 0, face: 1, anim: 0, alpha: 1, sink: 0, mode: 'follow', px: START - 80, stop: { t: 50, x0: START - 80 - 72.5 * CHR_K, cx: START } };      // he starts standing (his stop video's breathing part)      // he starts standing (his stop video's breathing part)
-    prints = []; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
+    prints = []; mudA = 1; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
     motes = [...Array(LAST.length)].map((_, i) => ({ ox: -30 - Math.random() * 50, oy: -112 - Math.random() * 40, x: START, y: -150, tw: Math.random() * 6, i }));
     // BUILD 98, THE DROWNED ROAD (scene 2): a line of leaning marker posts runs along the road from the plain, down into the
     // flood and on out across it to the far bank, showing where the road still is, under the water. The steps are the posts:
@@ -1733,7 +1735,7 @@ const SL = (() => {
     } else if (ph === 'wade') {
       // build 120 (owner: "can we make christian move across possibly happen quicker? it's a bit of a slog"): he makes more
       // ground with each heave (.55 a tick, was .32: about 14 s of holding, was 24); the tune still has a note for each footfall
-      const p = clamp((C2.x - WADE0) / (STUCK_X - WADE0)), v = want && !C2.tv ? lerp(.58, .42, smooth(0, 1, p)) * (NEWR() ? 1.35 : 1) : 0;      // build 406 (owner: "draw out his movement across slough a tad"): .58 a tick slowing to .42 by the far bank (was .7 all the way), as the going gets heavier      // (build 183: DEEP 8, was 22: more of him shows at the far bank, head, shoulders and chest; owner: "show a bit more of Christian at the far bank")
+      const p = clamp((C2.x - WADE0) / (STUCK_X - WADE0)), v = want && !C2.tv ? lerp(SWIM_V0, SWIM_V1, smooth(0, 1, p)) * (NEWR() ? 1.35 : 1) : 0;      // build 406 (owner: "draw out his movement across slough a tad"): .58 a tick slowing to .42 by the far bank (was .7 all the way), as the going gets heavier      // (build 183: DEEP 8, was 22: more of him shows at the far bank, head, shoulders and chest; owner: "show a bit more of Christian at the far bank")
       C2.x = Math.min(STUCK_X, C2.x + v); if (!C2.tv) C2.face = 1;
       waStep(v ? .2 : .08);
       if (v) { C2.anim += v / CHR_STEP * 3; footfall(); } else C2.anim = stepAnim(C2.anim, 0, CHR_STEP, CHR_META);
@@ -1982,10 +1984,10 @@ const SL = (() => {
     // so the whole crown is in the picture (the top of the screen must be above about 640 units over the water: wl / z)
     // build 202: wading he starts on the left third, close, with open mud ahead; the camera draws back as he nears the far
     // bank, so the oak comes into the picture as his goal
-    else if (ph === 'wade' || ph === 'stuck') { const q = smooth(.45, 1, p); t = { cx: lerp(C2.x + 150, HX + MIR * -164, q), z: lerp(.86, .9, q), wl: lerp(380, 365, q) }; }      // build 182: starts at .86 (was 1.05)      // build 183: a little closer at the far bank (was .6); Help's coming draws it back to .6 for the oak
+    else if (ph === 'wade' || ph === 'stuck') { const q = smooth(.45, 1, p); t = { cx: lerp(C2.x + 150, HX + MIR * -164, q), z: lerp(SWIM_Z0, SWIM_Z1, q), wl: lerp(380, 365, q) }; }      /* build 634 (owner, the water review: the swim long and unchanging, him small): closer, 1.02 easing to .95 (was .86 to .9), and about 30% quicker (SWIM_V0/1) */      // build 182: starts at .86 (was 1.05)      // build 183: a little closer at the far bank (was .6); Help's coming draws it back to .6 for the oak
     // build 202: "he could not get out" is seen close, as he struggles at the far bank; only when Help comes does the camera
     // draw back to the whole oak
-    else if (ph === 'help' && !help) t = { cx: HX + MIR * -164, z: .9, wl: 365 };      // build 86: the cameras of the rescue go with HX
+    else if (ph === 'help' && !help) t = { cx: HX + MIR * -164, z: SWIM_Z1, wl: 365 };      // build 86: the cameras of the rescue go with HX
     else if (ph === 'help' || ph === 'drawn') t = { cx: HX - 60, z: .6, wl: 392 };      // build 299: the boat in from the left and him both in the picture
     else if (ph === 'ferry') t = { cx: HX - 60 + boatOff, z: .6, wl: 392 };      // build 65: it follows the boat to the far bank
     else if (ph === 'hist') t = { cx: (HOME0 + HX + FERRY + STERN) / 2 - 90, z: .4, wl: 400 };      // build 98: a little further left, so the trucks at the home bank are seen      // build 86: from the boat at the bank back over the wide water      // build 65: the boat at the far bank and the home bank both in the picture      // its left edge stays right of where the mire begins      // build 417: back far enough to see the home bank, where the labourers come
@@ -2439,10 +2441,10 @@ const SL = (() => {
     if (ph === 'plain') drawBush(ctx, X, Y, z);
     if (ph === 'plain') drawFieldDrones(ctx, X, Y, z);
     // BUILD 98: the drone over the fields (a small quadcopter side on, as in Level 1), in the dark tone of the near things
-    if (drone) { const D = drone, x = X(D.x), y = Y(D.y), k = z, a = .6 * (D.ph === 'leave' ? 1 - smooth(200, 320, D.t) : 1);
+    if (drone) { const D = drone, x = X(D.x), y = Y(D.y), k = z, a = .6 * (D.ph === 'leave' ? 1 - smooth(200, 320, D.t) : 1), la = D.ph === 'leave' ? .6 * (1 - smooth(0, 40, D.t)) : a;      /* build 634 (owner, the water review: a stray line across the sky as he falls in): once he is in the water the last drone climbs away and its line, which hung from it across the sky, fades out at once */
       if (x > -60 && x < VW + 60) { const [ex, ey] = fpvDrone(ctx, x, y, k * FIRST_DK, D.rot || 0, ldir(D), css(tone(.18 + .25 * look.mist)), { light: Math.sin(G.t / 9) > 0 });      // build 287: its lean is its flight; its line the one it laid
-        trailDraw(ctx, D.tr, X, Y, ex, ey, lineCol(), a, Math.max(.8, 1.1 * k)); }
-      else trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * k)); }
+        if (la > .01) trailDraw(ctx, D.tr, X, Y, ex, ey, lineCol(), la, Math.max(.8, 1.1 * k)); }
+      else if (la > .01) trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), la, Math.max(.8, 1.1 * k)); }
     // --- the mirror: the near picture upside down under the water line, in thin strips that wander more the nearer they are ---
     const wx0 = Math.max(0, X(WATER_L));
     if (wx0 < VW) {
@@ -2491,7 +2493,8 @@ const SL = (() => {
         mc.globalCompositeOperation = 'source-atop'; mc.drawImage(mudLt, X(MUD_X0), wl + 1, MUD_W * z, MUD_H * z);      // build 257
         if (nearDk > .01) { mc.globalAlpha = .85 * nearDk; mc.drawImage(mudDk, X(MUD_X0), wl + 1, MUD_W * z, MUD_H * z); mc.globalAlpha = 1; }
         mc.globalCompositeOperation = 'source-over'; }
-      ctx.drawImage(mudC, 0, 0, VW, VH);
+      { const tgt = ['help', 'drawn', 'ferry', 'hist', 'look', 'on'].includes(ph) && (help || ph !== 'help') ? MUD_OPEN : 1; mudA += (tgt - mudA) * .025; }      /* build 634 (owner, the water review: flat dark blotches on the water by the boat): out on the open water the old mire's patches fade to a breath (MUD_OPEN), leaving the still reflections */
+      ctx.globalAlpha = mudA; ctx.drawImage(mudC, 0, 0, VW, VH); ctx.globalAlpha = 1;
       for (let sx = Math.floor(wx0 / bw) * bw; sx < VW; sx += bw) {
         const x = (sx + bw / 2 - VW / 2) / z + cx;
         let ch = 0;
@@ -2745,8 +2748,8 @@ const SL = (() => {
         if (!VEIL) { VEIL = mk(64, 32); const q = VEIL.getContext('2d'), d = q.createImageData(64, 32), c = tone(.9);
           for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) { const i = (y * 64 + x) * 4, u = x / 63, v = y / 31, a = smooth(0, .3, u) * (1 - smooth(.7, 1, u)) * smooth(0, .4, v) * (1 - smooth(.8, 1, v)); d.data[i] = c[0]; d.data[i + 1] = c[1]; d.data[i + 2] = c[2]; d.data[i + 3] = 255 * a; }
           q.putImageData(d, 0, 0); }
-        const e = 300 * z, top = hor - 200 * z, bot = wl + 90 * z, w = x1 - x0 + 2 * e; ctx.imageSmoothingEnabled = true; ctx.globalAlpha = .55; ctx.drawImage(VEIL, x0 - e, top, w, bot - top);
-        for (const [dy, hk, sp, al] of [[-.3, .8, .02, .45], [.1, .6, -.014, .4], [.45, .5, .03, .35]]) { const h = (bot - top) * hk, yy = top + (bot - top) * (.5 + dy * .5) - h / 2, tw = w * .5, off = ((G.t * sp * 60 * z) % tw + tw) % tw;      /* drifting folds inside it */
+        const e = 300 * z, top = hor - 200 * z, bot = wl + 90 * z, w = x1 - x0 + 2 * e; ctx.imageSmoothingEnabled = true; ctx.globalAlpha = .42; ctx.drawImage(VEIL, x0 - e, top, w, bot - top);      /* build 634 (owner, the water review: both men nearly vanished in it): thinner, .42 (was .55), folds .7 as strong */
+        for (const [dy, hk, sp, al] of [[-.3, .8, .02, .32], [.1, .6, -.014, .28], [.45, .5, .03, .25]]) { const h = (bot - top) * hk, yy = top + (bot - top) * (.5 + dy * .5) - h / 2, tw = w * .5, off = ((G.t * sp * 60 * z) % tw + tw) % tw;      /* drifting folds inside it */
           for (let x = x0 - e - tw + off; x < x1 + e; x += tw * .75) { const m = x + tw / 2, fa = smooth(x0 - e, x0 + e, m) * (1 - smooth(x1 - e, x1 + e, m)); if (fa < .01) continue; ctx.globalAlpha = al * fa; ctx.drawImage(MISTB, x, yy, tw, h); } }      /* each fold fades out toward the bank's ends */
         ctx.globalAlpha = 1; } }
     ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .13; ctx.fillStyle = ctx.createPattern(paper, 'repeat'); ctx.fillRect(0, 0, VW, VH);
