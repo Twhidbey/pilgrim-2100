@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 599 · Dec 18 2026</div>
+  <div id="build">build 600 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2190,7 +2190,8 @@ const newLevelOn = () => PLUGS.find(m => m.on) || null;
 function levelNo() { const m = newLevelOn(); return m ? m.n : CR.on ? 5 : RM.on ? 4 : HL.on ? 3 : SL.on ? 2 : 1; }      // the one place the level's number is worked out (keepsakes, moments and the editor ask it)
 function update() {
   G.t++;
-  if (typeof L3 !== 'undefined' && !L3.on && L3.colourOff) L3.colourOff();      // build 493: Level 3's colour traveler handed back when another level runs
+  if (typeof L3 !== 'undefined' && !L3.on && L3.colourOff) L3.colourOff();
+  if (loadLate.p && levelNo() !== 1) freeLate();      // build 600: Level 1's second half let go while another level runs      // build 493: Level 3's colour traveler handed back when another level runs
   musTick(); sfxTick();
   if (G.crayon && ++G.crayon.t > 330) G.crayon = null;      // build 443: the children's drawing, a passing memory (every level runs this)
   if (G.whistle) G.whistle.t++; if (G.hint === 'whistle' && --G.whistleT <= 0) clearHint('whistle');      // build 393: the boatman's whistle, into the tray
@@ -4036,6 +4037,12 @@ function loadLate(at) {      /* build 523: a jump or link names where he will la
   Promise.allSettled(firstList).then(() => go());
   return loadLate.p;
 }
+// BUILD 600 (memory, the Studio chat; owner: "save memory at each level"): once another level runs, Level 1's second half (the climb, the two
+// men, the onlookers, the sentry, the tank and its roll, the barricade's paintings and flags, about 370 MB held as pictures) is let go, back to
+// how it was before he met Phillip; if Level 1 is played again it loads again the same way (loadLate, by place or by a jump). Nothing drawn changes.
+function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done = false;
+  for (const a of [CLB, BMT, BMG, YMG, YMT, BMW, YMW, BMS, YMS, BMP, SNT, SNA, TROLL, ...CROWD.map(w => w.pk)]) { a.length = 0; a.ready = false; }
+  TROLL.ld = false; TROLL_C = null; GATE_P = WALL_P = CW_P = BF_P = BB_P = TANK_IM = FLAG_P = RING_P = null; }
 (async function boot() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#5d6b80'; ctx.fillRect(0, 0, VW, VH);
   // build 406 (owner: "Same thing sometimes happens when the Bible first appears. It sort of flickers a bit ... Maybe we have the screen stay black ... while things load"): the page stays dark until the book's pictures and its handwriting are in, then comes up once (not for the automated tests)

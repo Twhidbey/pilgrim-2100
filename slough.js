@@ -15,6 +15,9 @@
 // (z: 1 = Level 1's scale, smaller = drawn back), a centre (cx) and the water line's place on the screen (wl).
 // ============================================================
 const SL = (() => {
+  // build 600 (memory, the Studio chat): Level 2's own paintings (the boat, the burning tree, the props, the mud, the harvester and its legs, the shed)
+  // were fetched and baked as the page opened, so every level and the book held about 130 MB of Level 2; now each is fetched when Level 2 starts (preload)
+  const L2Q = [], l2Later = f => L2Q.push(f);
   const BT = 'Boatman', H = BT;      // build 98: the book's Help, never named
   const DARK = [17, 19, 27], LIGHT = [247, 243, 233], GOLD = [255, 205, 120];
   const tone = v => mix(DARK, LIGHT, clamp(v));
@@ -267,7 +270,7 @@ const SL = (() => {
   // THE PAINTED BOAT (build 299, owner: "boat should have motor and should be image generated (spend 0.15)"): one picture, an old aluminium
   // jon boat with an outboard, side on, bow right (sources/boat/, assets/boat.webp), toned once to the near things' dark by multiplying so its
   // rivets and dents still show; the hull from the transom to the bow spans STERN..BOW (mirrored by MIR), the sheer 44 above the water
-  let BOATIM = null, BOATT = null; const GUN = [[104, 128], [104, 136], [400, 144], [700, 139], [900, 129], [1050, 113], [1190, 89], [1290, 74]]; { const im = new Image(); im.onload = () => { BOATIM = im; }; im.src = 'assets/boat.webp?v=1'; }      // build 305: GUN, the near gunwale in the picture (px)
+  let BOATIM = null, BOATT = null; const GUN = [[104, 128], [104, 136], [400, 144], [700, 139], [900, 129], [1050, 113], [1190, 89], [1290, 74]]; { const im = new Image(); im.onload = () => { BOATIM = im; }; l2Later(() => { im.src = 'assets/boat.webp?v=1'; }); }      // build 305: GUN, the near gunwale in the picture (px)
   function drawBoat(n, x, a, col) {
     if (!BOATIM) return boatShape(n, x, a, col);
     if (a <= .01) return;
@@ -396,7 +399,7 @@ const SL = (() => {
   // the strike, one 2K sheet on green (sources/burning-bush/, about 15 cents), cut by cut-bush.py. Each made into a bake putTree can draw: its foot at
   // the code tree's, as tall as the code tree (the stripped one .93 of it), darkened toward the field's tree tone with its washes kept.
   const BUSHPIC = {}, BUSH_FX = { before: 479.5, after: 400.9 }, BUSH_H = { before: 1, after: .93 }, BUSH_INK = .72;
-  ['before', 'after'].forEach(n => { const im = new Image(); im.onload = () => { BUSHPIC[n] = im; }; im.src = 'assets/l2-bush-' + n + '.webp?v=1'; });
+  ['before', 'after'].forEach(n => { const im = new Image(); im.onload = () => { BUSHPIC[n] = im; }; l2Later(() => { im.src = 'assets/l2-bush-' + n + '.webp?v=1'; }); });
   function bushBake(n, code, col) { const im = BUSHPIC[n]; if (!im || !code) return null; const Hw = -code.y0 * BUSH_H[n], k = im.height / Hw, c = mk(im.width, im.height), g = c.getContext('2d');
     g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css(col, BUSH_INK); g.fillRect(0, 0, c.width, c.height);
     return { c, x0: -BUSH_FX[n] / k, y0: -Hw, k, n }; }
@@ -426,7 +429,7 @@ const SL = (() => {
   // tilted, one end deeper (sources/props: one 4K sheet in the figures' watercolour, cut free); each picture is toned once to its
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
   const PROPS = {}, PROPT = new Map();
-  ['bale', 'gate'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; im.src = 'assets/prop-' + n + '.webp?v=1'; });
+  ['bale', 'gate'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/prop-' + n + '.webp?v=1'; }); });
   const PROP_W = { bale: 147, gate: 343 };      // its width in the flotsam's own units (about 98 to the metre)
   function propToned(n, col) { const key = n + col.join(','); let c = PROPT.get(key); if (c) return c; const im = PROPS[n]; c = mk(im.width, im.height); const k = c.getContext('2d');
     k.drawImage(im, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(mix(col, LIGHT, .25)); k.fillRect(0, 0, c.width, c.height);
@@ -492,7 +495,7 @@ const SL = (() => {
   // assets/l2-mud*.webp) that load with the page; build() uses them when they match the strip's size and computes them only if they
   // are missing or stale (or with ?rebake). Change the mud's look in build() and run the bake tool again, or the old pictures are used.
   const BAKED = {}, MUD_BAKE_V = 1, REBAKE = /[?&]rebake/.test(location.search);
-  if (!REBAKE) for (const k of ['mudmap', 'muddk', 'mudlt']) { const im = new Image(); im.onload = () => { BAKED[k] = im; }; im.src = 'assets/l2-' + k + '.webp?v=' + MUD_BAKE_V; }
+  if (!REBAKE) for (const k of ['mudmap', 'muddk', 'mudlt']) { const im = new Image(); im.onload = () => { BAKED[k] = im; }; l2Later(() => { im.src = 'assets/l2-' + k + '.webp?v=' + MUD_BAKE_V; }); }
   const baked = k => { const im = BAKED[k]; return im && im.width === MUD_W * (k === 'mudmap' ? 1 : MUDK) && im.height === MUD_H * (k === 'mudmap' ? 1 : MUDK) ? im : null; };
   let FIBRE = null, SHRUBS = [], SHORE = null, OAK = null, GHOSTS = null, skyMist = null, skyClear = null, paper = null, threads = null, puff = null, fogBank = null, mudMap = null, built = false;
   function build() {
@@ -677,6 +680,7 @@ const SL = (() => {
   // line, top = how high the bank stands in the video (pack pixels), end = where his feet are in the last frame. Without the pack
   // he wades to his own bank and rises out of the water as he walks into the mist.
   function preload() {
+    while (L2Q.length) L2Q.shift()();
     if (!loading) loading = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('help-rise', RISE).catch(() => {}), loadPack('pilgrim-sit', SITP).catch(() => {}), loadPack('pilgrim-knock', KNOCKP).catch(() => {}), loadPack('pilgrim-wake', WAKEP).catch(() => {}), loadPack('pilgrim-standup', SUPP).catch(() => {}), loadPack('help-whistle', WHIS).catch(() => {}), loadPack('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loading;
   }
@@ -1078,7 +1082,7 @@ const SL = (() => {
   // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
   // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
   { const im = new Image(); im.onload = () => {      // build 299: the harvester painting (sources/harvester/, assets/mech-near.webp); build 305: dark and soft (darkPic); build 306: full size, loaded with the level's script so it is ready long before it is seen
-        const c = darkPic(im, .36), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; { const mc = COVERS.find(q => q.kind === 'mech'), pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, c.width / kk * MECH_S, pyOf(120), pyOf(60)); } }; im.src = 'assets/mech-near.webp?v=4'; }      // build 313 (owner: "need higher resolutions parts of mech"): painted again sharp (sources/harvester/harvester-sharp.png, gen-sharp.py), its flat dark lighter (.36) so the detail reads
+        const c = darkPic(im, .36), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; { const mc = COVERS.find(q => q.kind === 'mech'), pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, c.width / kk * MECH_S, pyOf(120), pyOf(60)); } }; l2Later(() => { im.src = 'assets/mech-near.webp?v=4'; }); }      // build 313 (owner: "need higher resolutions parts of mech"): painted again sharp (sources/harvester/harvester-sharp.png, gen-sharp.py), its flat dark lighter (.36) so the detail reads
   // THE LEGS CLOSE UP (build 317, owner: "can we just do legs really big? need that level of detail you can only get with zoom"; "make super
   // realistics detailed - maybe have fable subagent figure out prompt"): each leg group painted again close up (sources/harvester/gen-leg.py,
   // prompts by a Fable agent, leg-prompts.json), cut by cut-legs.py and laid exactly over the machine (LEG_AT: where, in mech-near.webp's px)
@@ -1090,12 +1094,12 @@ const SL = (() => {
     const side = (x0, y0, x1, y1) => { const g = k.createLinearGradient(x0, y0, x1, y1); const L = Math.hypot(x1 - x0, y1 - y0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(F / L, 'rgba(0,0,0,0)'); g.addColorStop(2 * F / L, '#000'); g.addColorStop(1, '#000'); k.fillStyle = g; k.fillRect(0, 0, m.width, m.height); };      // the old fades out just inside where the new is whole, so the two never leave a see-through seam
     if (fe.includes('t')) side(0, 0, 0, lh); if (fe.includes('l')) side(0, 0, lw, 0); if (fe.includes('r')) side(lw, 0, 0, 0); if (fe.includes('b')) side(0, lh, 0, 0);
     const c = NMECH.c.getContext('2d'); c.globalCompositeOperation = 'destination-out'; c.drawImage(m, lx, ly); c.globalCompositeOperation = 'source-over'; }
-  for (const nm in LEG_AT) { const im = new Image(); im.onload = () => { MLEGS[nm] = darkPic(im, .36); }; im.src = 'assets/mech-leg-' + nm + '.webp?v=3'; }
+  for (const nm in LEG_AT) { const im = new Image(); im.onload = () => { MLEGS[nm] = darkPic(im, .36); }; l2Later(() => { im.src = 'assets/mech-leg-' + nm + '.webp?v=3'; }); }
   // build 337 (owner: "pilgrim should go in front of further two legs but behind close two legs ... further two legs can't protect from drone"):
   // once the machine and its close-ups are in, they are laid into one picture and split by the far legs' mask (sources/harvester/far-mask.py):
   // the far legs (NMECH.back) are drawn on the land's layer before him, the rest in front; the cover is read again from the front alone
   const FAR_LEG_T = .42, FAR_LEG_A = .45, FAR_LEGS = false, MECH_SHADE = false, MISS_D = 200;      // build 582: the far legs (flat dark shapes painted like shadows) not drawn; FAR_LEGS true brings them back hazed
-  let MFAR = null; { const im = new Image(); im.onload = () => { MFAR = im; }; im.src = 'assets/mech-far-mask.png?v=4'; }
+  let MFAR = null; { const im = new Image(); im.onload = () => { MFAR = im; }; l2Later(() => { im.src = 'assets/mech-far-mask.png?v=4'; }); }
   function mechSplit() { if (NMECH.split || !MFAR || Object.keys(LEG_AT).some(nm => !MLEGS[nm])) return false;
     const c = NMECH.c, k = c.getContext('2d'), w = c.width, h = c.height;
     for (const nm in LEG_AT) if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; }      // every erase first: an erase after a close-up is drawn in would cut a hole in it
@@ -1106,7 +1110,7 @@ const SL = (() => {
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const d = darkPic(im), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
       k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css(tone(.2), .95);
       for (const [x, y, w, h] of SHED_HOLES) { const sx = d.width / 2752, r = [x * sx, y * sx, w * sx, h * sx]; k.fillRect(...r); ki.fillRect(...r); }
-      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; im.src = 'assets/shed.webp?v=2'; }
+      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(() => { im.src = 'assets/shed.webp?v=2'; }); }
   // build 306 (owner: "can we make shed 25% smaller (now too big) ... he can 'go thru' shed and appear in door and window"): its door and
   // window are open (cut out of the front, in the painting's px), a dim inside drawn behind him, so passing behind it he shows in them
   const SHED_HOLES = [[462, 662, 176, 556], [1452, 728, 196, 180]], SHED_W = 7 * 136 * .5;      // half its build 305 size: true scale against him would be about a third; at half his head shows in the window
