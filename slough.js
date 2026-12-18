@@ -1062,7 +1062,7 @@ const SL = (() => {
   // build 507 (owner: "we need bush to be pushed back into scene a bit so he doesn't almost walk over it - also explosion can happen at that slight level if he lays down"):
   // the burning tree stands a little back in the field, its foot BACK_DY up the field and drawn BACK_K its size; a strike that misses him because
   // he lies flat (and the first drone's, by the tree) lands at that same depth, as far back and as much smaller
-  const BACK_DY = -26, BACK_K = .8, FIRST_DY = -10, FIRST_K = .93, FIRST_WAIT = 60, HG_RUN = 90, FIRST_DK = .72, HG_AT = 30, HG_CAM = 110;      // build 547 (owner: "so he say this is holy ground in front of it"): he stops right in front of the burning tree (was 190 past it, the camera back 230)      // build 537 (owner: "That first drone strike can be moved forward a little"; "forward in terms of viewer, not so far away"): the first strike nearer us than the tree it sets alight
+  const BACK_DY = -26, BACK_K = .8, FIRST_DY = -10, FIRST_K = .93, FIRST_WAIT = 12, HG_RUN = 90, FIRST_DK = .72, HG_AT = 30, HG_CAM = 110;      // build 547 (owner: "so he say this is holy ground in front of it"): he stops right in front of the burning tree (was 190 past it, the camera back 230)      // build 537 (owner: "That first drone strike can be moved forward a little"; "forward in terms of viewer, not so far away"): the first strike nearer us than the tree it sets alight
   const COVERS = [{ x: -7650, w: 150, kind: 'tree', seed: 23, s: .62 * BACK_K, dy: BACK_DY }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
     { x: -1500, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
@@ -1162,10 +1162,10 @@ const SL = (() => {
       if (!A.boom) {
         if (!A.over) quadFly(A, hx - 300, -625, { vmax: 9, kp: .03 });      /* build 553 (owner: "drone should higher up and smaller"): -625 and -580, were -560 and -500; drawn at FIRST_DK */      // in from the right, high over his head
         else if (!A.go) { A.side = A.side || -1; if (Math.abs(A.x - (hx + A.side * 300)) < 40) A.side = -A.side; quadFly(A, hx + A.side * 300, -580, { vmax: 5, kp: .03, kv: .12, amax: .18 }); }      // (owner: "you could have it go back and forth until we select ground"): to and fro high over him
-        else diveFly(A, A.cx != null ? A.cx : hx + A.far);      /* build 487: straight in, gathering speed */
-        if (A.go && A.cx == null) { A.gdy = FIRST_DY; const cx = preAt(A); if (cx != null) { A.cx = cx; blast(cx, true, 0, 'first'); } }      /* build 494: the strike begins 5 ft up, at the point it will hit */
+        else if (!A.cx || A.path) cRun(A, hx);      /* build 558: a C-shaped attack run at him */ else diveFly(A, A.cx != null ? A.cx : hx + A.far);      /* build 487: straight in, gathering speed */
+        if (A.go && A.cx == null && !A.path) { A.gdy = FIRST_DY; const cx = preAt(A); if (cx != null) { A.cx = cx; blast(cx, true, 0, 'first'); } }      /* build 494: the strike begins 5 ft up, at the point it will hit */
         lineTick(A, A.over && !A.go);      /* build 357 (owner: "spool should not spool out cable while it's hovering"): while it patrols no new line leaves the spool; what it laid stays and sinks */
-        if (A.go && (diveHit(A) || t > A.go + 130)) { A.boom = t; if (A.cx == null) { A.cx = A.x; blast(A.x, true, 0, 'first'); } { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
+        if (A.go && (A.path ? A.s >= A.pathL : (diveHit(A) || t > A.go + 130))) { A.boom = t; if (A.cx == null) { A.cx = A.x; blast(A.x, true, 0, 'first'); } { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { ropeTick(o.tr, null); o.a -= .006; }      /* build 440: let go, the whole thread falls to the field and lies there a while */ F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
     if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
@@ -1302,6 +1302,22 @@ const SL = (() => {
   // at an instant"): quadFly steers toward a point and brakes as it nears it, so a diving drone eased in over the last metres and the strike came after
   // it had all but stopped; now a dive is its own flight: it goes straight at its aim point on the field, gathering speed all the way (to about twice
   // its old top speed), nose down along its path, and it bursts the tick it meets the field (diveHit)
+  // THE FIRST DRONE'S ATTACK RUN, A C (build 558, owner: "What if drone path goes in a c shape starting high arcing to left and the across to right
+  // like it's going to hit him so his falling to ground is literally dodging the drone and it hits ground after him"): from where it hangs it swings
+  // out high to the left and down, levels out low behind him, and comes straight across at his chest's height, gathering speed; he is already going
+  // down (the child's tap), so it passes just over him and strikes the field beyond him, by the bare tree. Two cubic curves laid end to end, the
+  // second leaving the first along its own line (no corner), walked by arc length; the strike starts PRE_T ticks before it touches, as the dive's did.
+  function cRun(D, hx) {
+    if (!D.path) { const g = bankY(hx) + 4, ix = hx + D.far, gy = bankY(ix) + 4 + FIRST_DY, P0 = [D.x, D.y], E = [hx - 330, g - 135], C2a = [hx - 610, g - 165], C1b = [E[0] + (E[0] - C2a[0]) * .6, E[1] + (E[1] - C2a[1]) * .6];
+      const cub = (a, b, c, d, n, out) => { for (let i = out.length ? 1 : 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u*u*u*a[0] + 3*u*u*t*b[0] + 3*u*t*t*c[0] + t*t*t*d[0], u*u*u*a[1] + 3*u*u*t*b[1] + 3*u*t*t*c[1] + t*t*t*d[1]]); } return out; };
+      const P = cub(P0, [P0[0] - 220, P0[1] - 30], C2a, E, 70, []); cub(E, C1b, [ix - 150, gy - 80], [ix, gy], 70, P);
+      const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      D.path = P; D.pl = L; D.pathL = L[L.length - 1]; D.s = 0; D.sp = 4; D.ix = ix; D.gdy = FIRST_DY; }
+    D.sp = Math.min(15, D.sp + .17); D.s = Math.min(D.pathL, D.s + D.sp); const L = D.pl, P = D.path; let i = 1; while (i < L.length - 1 && L[i] < D.s) i++;
+    const f = (D.s - L[i - 1]) / ((L[i] - L[i - 1]) || 1), nx = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f, ny = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f;
+    D.vx = nx - D.x; D.vy = ny - D.y; D.x = nx; D.y = ny; const want = Math.max(-1.15, Math.min(1.15, Math.atan2(D.vx, Math.abs(D.vy) + 6))); D.rot = (D.rot || 0) + (want - (D.rot || 0)) * .25;
+    const fd = D.vx > 1.2 ? 1 : D.vx < -1.2 ? -1 : (D.fd || 1); D.fd = fd; if (D.yaw == null) D.yaw = fd; D.yaw += Math.max(-.08, Math.min(.08, fd - D.yaw));
+    if (D.cx == null && D.pathL - D.s <= D.sp * PRE_T) { D.cx = D.ix; blast(D.ix, true, 0, 'first'); } }
   function diveFly(D, ax) { const gy = bankY(ax) + 4 + (D.gdy || 0), dx = ax - D.x, dy = gy - D.y, d = Math.hypot(dx, dy) || 1;
     D.dsp = Math.min(14, (D.dsp == null ? Math.max(3, Math.hypot(D.vx || 0, D.vy || 0)) : D.dsp) + .45);      /* build 489 (owner: "doesn't need to be so fast"): 14, was 22 */
     const k = D.cx != null ? 1 : d < 60 ? .12 : .35;      /* build 494: once its strike has begun, straight down the line into its centre */ D.vx = (D.vx || 0) + (dx / d * D.dsp - (D.vx || 0)) * k; D.vy = (D.vy || 0) + (dy / d * D.dsp - (D.vy || 0)) * k;
