@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 645 · Dec 18 2026</div>
+  <div id="build">build 646 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1510,7 +1510,7 @@ function reset() {
     pli: null, obst: null, flare: 0, gloom: 0, gloomTo: 0, gateOpen: 0, act: null, actT: 0, ring: null, auto: null, finale: null, guard: 0, idle: 0, wins: 0,
     evanDone: !!TEST_X, evanGone: TEST_X ? 1 : 0, neigh: TEST_X > NEIGH_X + 300, gateSeen: false, walked: false, touched: false, leaving: false, fam: TEST_X > HOME_X ? 2 : 0, door: 0,      // build 13 (owner: "as far as we know pilgrim has no family, for now"): his door stays shut
     doorShut: false, roll: TEST_X ? { t: 999, x: 0, y: 0 } : null, runZone: !!TEST_X && TEST_X < RUN_END, outSaid: false, walled: TEST_X > WALLED_X, watched: TEST_X > WATCH_X, ears: TEST_X > HOME_X });
-  G.lf = null; G.sunUp = 0; G.waitFn = null; G.drone = null; G.wd = null; G.crayon = null; G.whistle = null;      /* build 393 */ G.capGo = false; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
+  G.lf = null; G.sunUp = 0; G.waitFn = null; G.drone = null; G.wd = null; G.crayon = null; G.whistle = null; G.whBig = null;      /* build 393 */ G.capGo = false; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
   G.through = false; G.homeTo = null; G.autoRun = 0; G.calm = 0; G.doorSaid = false; G.choiceKind = null; G.sawLight = !!TEST_X && TEST_X > EVAN_X; G.nchose = !!TEST_X && TEST_X > NEIGH_X + 300; G.alone = G.nchose;      /* build 254: a jump past the two men goes on alone, as a walk does since build 194 (the young man came along) */      /* build 161: a jump past the two men counts their choice made, so the tank comes */
   G.zoom = zoomFor(START_X); G.zb = G.zoom; G.wdS = 0;      // starting near the gate (?at=gate): already drawn back; at his door: drawn back a little (build 215)
   G.evan.pt = TEST_X ? 239 : 0; G.evan.go = false; G.turnWait = false; G.evan.st = EVS_META.frames * 100; downs.clear(); pushing = false; keys.r = keys.push = false;
@@ -3027,7 +3027,7 @@ function crayonDrawing() {
   return (CRAYON_URL = cv.toDataURL('image/jpeg', .86));
 }
 function hasWhistle() { const n = levelNo(); return n === 2 ? !!(G.whistle && G.whistle.t > 170) : n >= 3 && (() => { try { return localStorage.getItem('pp-whistle') === '1'; } catch (e) { return false; } })(); }
-function whistleTouched() { if (!hasWhistle()) return; G.hint = null; clearHint('whistle'); hint('whistle', 'The boatman\'s whistle. Keep it for the water.'); G.whistleT = 240; }
+function whistleTouched() { if (!hasWhistle()) return; G.whBig = 0; G.hint = null; clearHint('whistle'); hint('whistle', 'The boatman\'s whistle. Keep it for the water.'); G.whistleT = 240; }
 function giveWhistle(x, y) { G.whistle = { t: 0, x, y }; try { localStorage.setItem('pp-whistle', '1'); } catch (e) {} if (audio()) hiss(2400, .5, .008, .25); }
 // build 443 (owner: "shouldn't show up in Bible"): the drawing is a MEMORY, not a thing kept: it comes up softly over the scene while he
 // says "...Like the ones the kids drew.", holds, and fades; nothing is stored. CRAYON_IM: the drawing as a picture, made on first need.
@@ -3049,8 +3049,9 @@ function drawItems() {
     c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round';
     drawMemory(c);
     if (G.whistle && G.whistle.t <= 170 && levelNo() === 2) { const W = G.whistle, cx = VW * .5, cy = VH * .42, big = Math.min(VW * .34, 320), tx = port ? ITEM_X + 108 : ITEM_X + 66, ty = port ? -30 : ITEM_Y + 10;      // build 443: held up large in the middle as he gives it, then up into the tray; build 445: the PAINTED whistle (owner: "It's just an icon then?", "Let's have Google make one")
-      if (W.t < 80) { const a = Math.min(1, W.t / 18); c.save(); c.globalAlpha = a * .5; const g = c.createRadialGradient(cx, cy, 10, cx, cy, big * .75); g.addColorStop(0, 'rgba(8,8,12,1)'); g.addColorStop(1, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(cx - big, cy - big, 2 * big, 2 * big); c.restore(); whistlePic(c, cx, cy, big, a, -.08); }
-      else { const u = Math.min(1, (W.t - 80) / 90), e = u * u * (3 - 2 * u); whistlePic(c, lerp(cx, tx, e), lerp(cy, ty, e) - Math.sin(Math.PI * e) * 46, lerp(big, 28, e), 1, lerp(-.08, 0, e)); } }
+      if (W.t >= 70) { const u = Math.min(1, (W.t - 70) / 100), e = u * u * (3 - 2 * u); whistlePic(c, lerp(W.x, tx, e), lerp(W.y, ty, e) - Math.sin(Math.PI * e) * 40, lerp(36, 28, e), Math.min(1, (W.t - 70) / 10), 0); } }      /* build 646 (owner: "it shouldn't show the whistle on the front screen, just him holding it up in his hand ... it'll just show the icon moving up there. And then when you click on the icon, you can see the whistle"): no big whistle over the scene as it is given; the boatman holds it out in his own clip, then a small whistle rises from his hand into the tray */
+    if (G.whBig != null && G.whBig < 200) { const T = ++G.whBig, a = Math.min(1, T / 14) * (1 - Math.max(0, (T - 160) / 40)), cx = VW * .5, cy = VH * .42, big = Math.min(VW * .34, 320);      // a touch on the tray's whistle shows it held up large a moment
+      c.save(); c.globalAlpha = a * .5; const g = c.createRadialGradient(cx, cy, 10, cx, cy, big * .75); g.addColorStop(0, 'rgba(8,8,12,1)'); g.addColorStop(1, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(cx - big, cy - big, 2 * big, 2 * big); c.restore(); whistlePic(c, cx, cy, big, a, -.08); }
     c.restore(); }
   // build 114: held upright the tray is the row of buttons above the picture (#tray); only the slip's flight up out of the picture is drawn
   if (document.body.classList.contains('portrait')) {
@@ -4109,7 +4110,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 })();
 </script>
 <script src="level1.js?v=89"></script>
-<script src="slough.js?v=174"></script>
+<script src="slough.js?v=175"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
 <script src="moments.js?v=678"></script>

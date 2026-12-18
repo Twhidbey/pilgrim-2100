@@ -64,7 +64,7 @@ const SL = (() => {
   const CLOSE = [[PG, 'That was close.']];
   const HOLY = [[PG, 'This is holy ground.']];      // build 510 (owner: "When he walks past burning bush can he turn and face it a brief moment and whisper to himself 'this is holy ground'")
   const COMETO = [[PG, '...I\'m still here.']];      // build 486 (owner chose it): coming to, lying flat, after a strike knocked him down      // build 299 (owner: "when first drone passes: 'that was close'")
-  const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (help) help.give = 0; if (typeof giveWhistle === 'function') giveWhistle(VW * .5, VH * .55); }], [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
+  const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (help) help.give = 0; if (typeof giveWhistle === 'function') giveWhistle((HX + boatOff + 40 - cam.cx) * cam.z + VW / 2, cam.wl - 150 * cam.z); }]      /* build 646: from about where the boatman holds it out */, [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
   const ALL = [...HOLY, ...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...BACK, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
 
   // one patch of mud seen edge-on: a long flat shape with a wavy top and bottom (build 293's far mud, used near and far)
@@ -160,7 +160,7 @@ const SL = (() => {
   // his head, dazed, and lays it down again (pilgrim-wake). He lands KNOCK_BACK pack px behind where the dive clip leaves him; the waking
   // picture lies WAKE_DX px right of its own anchor so it falls exactly on the knock's last picture
   const KNOCKP = [], WAKEP = [], KNOCK_META = { ax: 306, ground: 318 }, WAKE_META = { ax: 306, ground: 357 }, KNOCK0 = 4, WAKE_DX = 56, KNOCK_BACK = 123, KO_DARK = 45, WAKE_SAY = 85, UP_SP = 1.4, WAKE_SP = 1.25;
-  const SITP = [], SUPP = [], WHIS = [], SIT_META = { ax: 101, ground: 285 }, SUP_META = { ax: 101.5, ground: 285 }, WHIS_META = { ax: 726.4, ground: 292.1 }, SIT_TPF = 5;
+  const SITP = [], SUPP = [], WHIS = [], SIT_META = { ax: 101, ground: 285 }, SUP_META = { ax: 101.5, ground: 285 }, WHIS_META = { ax: 726.4, ground: 292.1 }, SIT_TPF = 5, SEAT_XF = 16, PT_SP = .35;
   // build 325 (owner: "boatman needs to sit lower in boat and go back to engine before he drives to shore"): seated he sits SEAT_DY lower,
   // easing to his true height as he stands (RISE frames 25 to 45); after the haul, before the boat moves, he walks back to the stern on his
   // own clip's walking frames (40 to 75) mirrored about BACK_W, turns and sits again on its standing-up frames played back (40 to 12)
@@ -453,8 +453,33 @@ const SL = (() => {
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
   const PROPS = {}, PROPT = new Map();
   ['bale', 'gate'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/prop-' + n + '.webp?v=1'; }); });
-  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'tractor', 'mailbox', 'pallet', 'tyre', 'rowboat'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
+  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'tractor', 'mailbox', 'pallet', 'tyre', 'rowboat', 'pole', 'pole-can'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
   const PROP_W = { bale: 147, gate: 343 };
+  // THE POWER POLES OF THE RIDE (build 646): painted weathered wooden poles (sources/level2/poles, one 2K sheet, about 15 cents; their crossarms
+  // trimmed to one bracket each, never a cross). poleAt(k): where the far or near pole stands on the screen; its base, scale and lean.
+  const POLE_U = 1078 / 1100, POLES = { near: { im: 'pole', p: 1.1, dx: 260, lean: -.03, flip: 1, sink: 330, dy: 85,      /* owner: "front pole could be a little bit lower" */ ax: .263, ins: [[.62, .06], [.91, .047]] }, far: { im: 'pole-can', p: .8, dx: -160, lean: .07, ax: .157, ins: [[.19, .004], [.84, .009]], sink: 260 } };
+  function poleAt(k) { const Q = POLES[k], cx = cam.cx, z = cam.z, wl = cam.wl, hor = cam.wl - 140 * cam.z, mx = HX + FERRY * FT(WIRE_U)[0] - 40, s = z * Q.p * .72, gx = ((mx + Q.dx) * Q.p - cx * Q.p) * z + VW / 2;
+    const gy = hor + (wl - hor) * (Q.p - .3) / .7 + (Q.dy || 0) * s; return { Q, gx, gy, s }; }
+  function poleDraw(c, nm, P, a) { const im = PROPS[nm]; if (!im) return; const { Q, gx, gy, s } = P, w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = (Q.sink || 0) * s, col = tone(.62 - .4 * Math.min(1, Q.p));
+    c.save(); c.globalAlpha = a; if (Q.sink) { c.beginPath(); c.rect(gx - w * 2, -1e4, w * 4, gy + 1e4); c.clip(); } c.translate(gx, gy + sk); c.rotate(Q.lean); if (Q.flip) c.scale(-1, 1); c.drawImage(propToned(nm, col), -Q.ax * w, -h, w, h); c.restore();
+    return (u, v) => { const lx = (u - Q.ax) * w, ly = -h + v * h; return [gx + lx * Math.cos(Q.lean) - ly * Math.sin(Q.lean), gy + sk + lx * Math.sin(Q.lean) + ly * Math.cos(Q.lean)]; }; }
+  function drawNearPole(c, a) { if (!PROPS.pole || !PROPS['pole-can'] || !['ferry', 'look', 'help'].includes(ph)) return; const N = poleAt('near'), F = poleAt('far');
+    if (Math.max(N.gx, F.gx) < -400 || Math.min(N.gx, F.gx) > VW + 400) return;
+    const at = (P, u, v) => { const { Q, gx, gy, s } = P, im = PROPS[Q.im], w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = (Q.sink || 0) * s, lx = (u - Q.ax) * w * (Q.flip ? -1 : 1), ly = -h + v * h; return [gx + lx * Math.cos(Q.lean) - ly * Math.sin(Q.lean), gy + sk + lx * Math.sin(Q.lean) + ly * Math.cos(Q.lean)]; };
+    // the two wires, from the near pole's insulators to the far pole's, each a hanging curve (sampled as a catenary), thicker near us
+    c.save(); c.globalAlpha = a; c.strokeStyle = css(tone(.16), .85); c.lineCap = 'round';
+    for (let i = 0; i < 2; i++) { const [x0, y0] = at(N, ...N.Q.ins[i]), [x1, y1] = at(F, ...F.Q.ins[i]), sag = 38 * cam.z + 10 * i * cam.z;
+      for (let k = 0; k < 24; k++) { const t0 = k / 24, t1 = (k + 1) / 24, y = t => lerp(y0, y1, t) + sag * 4 * t * (1 - t) * (1 + .15 * Math.cosh(2 * (t - .5)) - .15);
+        c.lineWidth = Math.max(.7, lerp(2.4, 1, t0) * cam.z * 1.6); c.beginPath(); c.moveTo(lerp(x0, x1, t0), y(t0)); c.lineTo(lerp(x0, x1, t1), y(t1)); c.stroke(); } }
+    c.restore();
+    // build 646 (owner: "you should be able to see the base in the water with ripples around it"): its foot in the water, a faint broken
+    // reflection under it and slow rings round it
+    { const im = PROPS.pole, { Q, gx, gy, s } = N, w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = Q.sink * s, col = tone(.5);
+      c.save(); c.globalAlpha = a * .28; c.beginPath(); c.rect(gx - w, gy, 2 * w, 110 * cam.z); c.clip(); c.translate(gx, gy); c.scale(-1, -1); c.translate(0, -sk); c.drawImage(propToned('pole', col), -Q.ax * w, -h, w, h); c.restore();
+      c.save(); c.strokeStyle = css(mix(tone(.45), LIGHT, .35)); c.lineWidth = Math.max(.6, 1.3 * cam.z);
+      for (let k = 0; k < 3; k++) { const u = ((G.t / 150 + k / 3) % 1); c.globalAlpha = a * .45 * (1 - u); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1, (14 + 50 * u) * s * 3, (2 + 5 * u) * s * 3, 0, 0, Math.PI * 2); c.stroke(); }
+      c.fillStyle = css(tone(.3), .55 * a); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1, 15 * s * 3, 2.2 * s * 3, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
+    poleDraw(c, 'pole', N, a); }
   const FTHINGS = [['mailbox', -560, .8, .55, .42, .1], ['tyre', 760, .66, 1.5, .5, 0], ['tractor', 1250, .97, 3.4, .48, .04], ['pallet', 3250, .86, 1.2, .6, .03], ['rowboat', 4450, .74, 3, .5, -.03]];      // its width in the flotsam's own units (about 98 to the metre)
   function propToned(n, col) { const key = n + col.join(','); let c = PROPT.get(key); if (c) return c; const im = PROPS[n]; c = mk(im.width, im.height); const k = c.getContext('2d');
     k.drawImage(im, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(mix(col, LIGHT, .25)); k.fillRect(0, 0, c.width, c.height);
@@ -881,7 +906,7 @@ const SL = (() => {
     // the last words ended; a finger only walks him if it went down after that) still held Level 1's clock, thousands
     // of ticks ahead, so no finger counted until the clock caught up. Keys were never affected, so the tests passed.
     G.calm = 0;
-    C2.seat = null; C2.rt = 0; C2.sp = null; C2.sw = 0; C2.dip = null; C2.dipDone = false; C2.rf = null; C2.handGo = false; C2.whoAsked = false; whoT = 0; C2.tv = null; C2.fy = null; C2.md = null; C2.rq0 = null; C2.q = 0; C2.hf = null; C2.hb = 0; C2.reachGo = false; C2.handT = 0; C2.tr = false; C2.tp = 0; C2.trF = 27; drops = []; churns = []; fReset(); strings = []; RECS = {}; for (const k in MS) delete MS[k]; C2.D = 0;
+    C2.seat = null; C2.rt = 0; C2.sp = null; C2.sw = 0; C2.pt = null; C2.dip = null; C2.dipDone = false; C2.rf = null; C2.handGo = false; C2.whoAsked = false; whoT = 0; C2.tv = null; C2.fy = null; C2.md = null; C2.rq0 = null; C2.q = 0; C2.hf = null; C2.hb = 0; C2.reachGo = false; C2.handT = 0; C2.tr = false; C2.tp = 0; C2.trF = 27; drops = []; churns = []; fReset(); strings = []; RECS = {}; for (const k in MS) delete MS[k]; C2.D = 0;
     ph = 'plain'; Object.assign(C2, { x: START, y: bankY(START) + 4, face: 1, anim: 12, alpha: 1, sink: 0, reach: 0, stand: 1, sd: 0, st: 0, faceA: 1, done: 0, hg: null });      // build 306 (owner: "when we first see pilgrim his legs are wide apart ... make sure he's standing when he's not being moved"): QUIET[0] is the old stand's clock; for the 2100 man it put him on his start clip's last frame, mid stride
     // build 69 (owner: "alone in level 2 if he doesn't get joined"): if the young man stayed in town at the end of Level 1
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
@@ -1073,7 +1098,7 @@ const SL = (() => {
   // forth without body moving, could we use turns from other levels"): Level 1's turning video (TURN, left to right),
   // played backwards to turn him to the left. C2.tv = its clock; d = the way he will face; k = how fast (twice as fast in
   // the mire, where only his head and the sack show). Without the pack: the old dissolve.
-  function turnC(d, k = 1) { if (C2.face === d) return; if ((NEWP() && C2.y <= 2) || (NEWR() && C2.y > 2)) { C2.face = C2.faceA = d; return; } if (TURN.length) C2.tv = { t: d > 0 ? 0 : TURN.length - 1, d, k }; else C2.face = d; }
+  function turnC(d, k = 1) { if (C2.face === d) return; if (PTN.ready && !C2.pt && ['drawn', 'ferry', 'look', 'hist', 'onway', 'on'].includes(ph)) { C2.pt = { t: 0, d }; return; }      /* build 646 (owner: "the turn needs work (it just flips in instant)", "dont' we have video for this"): on the boat and the far bank he turns by his own filmed turn (PTN, Level 1's head-first turn, kept loaded), mirrored for a turn to the right */ if (((NEWP() && C2.y <= 2) || (NEWR() && C2.y > 2)) && !(TURN.length && ['drawn', 'ferry', 'look', 'hist', 'onway', 'on'].includes(ph))) {      /* build 646: on the boat and the far bank he turns by his own turning clip, never a flip */ C2.face = C2.faceA = d; return; } if (TURN.length) C2.tv = { t: d > 0 ? 0 : TURN.length - 1, d, k }; else C2.face = d; }
   function finish() {
     G.state = 'end'; G.ended = false;
     const e = document.getElementById('endc');
@@ -1651,6 +1676,7 @@ const SL = (() => {
     if (C2.tv) { C2.tv.p = Math.min(1, (C2.tv.p || 0) + 1 / TURN_TICKS); const e = C2.tv.p * C2.tv.p * (3 - 2 * C2.tv.p), N1 = TURN.length - 1;
       C2.tv.t = C2.tv.d > 0 ? e * N1 : (1 - e) * N1;
       if (C2.tv.p >= 1 || (ph === 'on' && want)) { C2.face = C2.faceA = C2.tv.d; C2.tv = null; } }
+    if (C2.pt) { C2.pt.t += PT_SP; if (C2.pt.t >= PTN.length - 1) { C2.face = C2.faceA = C2.pt.d; C2.pt = null; } }
     // --- Christian ---
     if (ph === 'plain' || ph === 'on') {
       // stop points for the words (owner, build 106; as in Level 1): while the storyteller or the two of them are still
@@ -1847,7 +1873,8 @@ const SL = (() => {
       // as the lights find the steps (Help's line of the steps), then "Go on your way", and Help goes
       if (C2.done >= 1 && ph === 'drawn' && G.state === 'play' && !saying()) { ph = 'ferry'; ferryT = 0; }
     }
-    if (C2.seat) { if (C2.seat.up == null) C2.seat.t++; else if (++C2.seat.up >= SUPP.length * SIT_TPF) C2.seat = null; }      // build 461: sitting, seated, standing
+    if (C2.seat) { if (C2.seat.up == null) C2.seat.t++; else if (++C2.seat.up >= SUPP.length * SIT_TPF + SEAT_XF) C2.seat = null; }
+    if (C2.seat && C2.seat.up === SUPP.length * SIT_TPF) C2.face = C2.faceA = -1;      // build 646 (owner: "the turn needs work (it just flips in instant)"): the stand-up clip faces the stern, so his standing picture under it does too; his turn to the bank after is his turning clip (turnC), no flip      // build 461: sitting, seated, standing
     if (help && help.give != null) { help.give++; if (help.give > WHIS.length * SIT_TPF * 2 + 150) help.give = null; }      // build 461: the whistle held out, held, and the arm back down
     if (wsnd && ph !== 'ferry') waterSet(0, help && !help.gone && ['look', 'hist', 'onway', 'on'].includes(ph) ? .45 : 0);      // build 448: the lapping goes on by the bank while the boat is there
     if (ph === 'ferry') {
@@ -2251,14 +2278,10 @@ const SL = (() => {
           if (hi && ha > .01) { const hh = 98 * hi.height / 200, hw = hh * hi.width / hi.height, fx = fl > 0 ? 2.6 * fl + .012 * fl * fl : 0, fy = fl > 0 ? -1.1 * fl - .004 * fl * fl : 0;
             const ht = propToned(fr, mix(col, tone(.3), .3)); ctx.globalAlpha = aT * ha; ctx.scale(s, s); ctx.drawImage(ht, .16 * w - hw / 2 + fx, sk * h - .64 * h - hh + 4 + fy, hw, hh); } }
         ctx.restore(); }
-      // the power line: a leaning pole close in front of us and another back across the water, the wire between them sagging over the boat
-      const fp0 = FT(WIRE_U)[0], mx = HX + FERRY * fp0 - 40; if (aT > .01 && ['ferry', 'look', 'help'].includes(ph)) {
-        const top = (wx, p, ln, ht) => { const sc = z * p * .72, gx = (wx * p - cx * p) * z + VW / 2, gy = hor + (wl - hor) * (p - .3) / .7; return { gx, gy, sc, tx: gx + Math.sin(ln) * ht * sc, ty: gy - Math.cos(ln) * ht * sc }; };
-        const A = top(mx + 260, 1.3, -.06, 560), B = top(mx - 120, .8, .1, 760);
-        if (Math.max(A.gx, B.gx) > -300 && Math.min(A.gx, B.gx) < VW + 300) { ctx.save(); ctx.globalAlpha = aT;
-          for (const [P, c, wd] of [[B, tone(.36), 16], [A, tone(.24), 17]]) { ctx.fillStyle = css(c); ctx.beginPath(); ctx.moveTo(P.gx - wd * P.sc, P.gy + 40 * P.sc); ctx.lineTo(P.tx - wd * .8 * P.sc, P.ty); ctx.lineTo(P.tx + wd * .8 * P.sc, P.ty); ctx.lineTo(P.gx + wd * P.sc, P.gy + 40 * P.sc); ctx.fill();
-            ctx.fillRect(P.tx, P.ty + 30 * P.sc, 60 * P.sc, 9 * P.sc); }      /* one-sided brackets only, never a crossarm */
-          ctx.strokeStyle = css(tone(.2), .85); ctx.lineWidth = Math.max(.8, 2.2 * z); ctx.beginPath(); ctx.moveTo(A.tx + 55 * A.sc, A.ty + 30 * A.sc); ctx.quadraticCurveTo((A.tx + B.tx) / 2, Math.max(A.ty, B.ty) + 110 * z, B.tx + 55 * B.sc, B.ty + 30 * B.sc); ctx.stroke(); ctx.restore(); } } }
+      // the power line (build 646, owner: "The near telephone pole should be in front of the boat. So they kind of pass under the line and between
+      // the two poles ... the base can almost be going into the water off screen in front of us"): the far pole, with its transformer, stands
+      // in the water across the way (here, so it is mirrored); the near one and the wires are drawn in front of the boat (drawNearPole)
+      if (aT > .01 && PROPS['pole-can'] && ['ferry', 'look', 'help'].includes(ph)) { const P = poleAt('far'); if (P.gx > -200 && P.gx < VW + 200) poleDraw(ctx, 'pole-can', P, aT); } }
     // the shrubs in the swamp and the fibre caught on them (SHRUBS, see build()); they come in with the mire's things, each
     // standing in the mire's rows at its own depth as the drums do, its foot sunk a little
     { const dk = inV(.55, .95); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
@@ -2799,6 +2822,7 @@ const SL = (() => {
         const w = VW * 1.5, h = VH * .42, x = lerp(VW + 40, -w - 40, u), a = am * Math.sin(Math.PI * u);
         ctx.globalAlpha = a; ctx.drawImage(M, x, VH * yk - h / 2, w, h); }
       ctx.globalAlpha = 1; }
+    { ctx.setTransform(S, 0, 0, S, 0, 0); drawNearPole(ctx, inV(.7, 1)); }      // build 646: the near power pole and the wires, in front of the boat
     // A BANK OF MIST ON THE WATER (build 454, owner: "bank of mist"): lying still on the flood where the ride is longest, so the boat runs
     // into it, the far things go, and the far bank and the oak come up out of it as it runs out the other side. Fixed in the world (it is the
     // boat that moves), soft at both ends and top and bottom (one small baked veil, stretched), never quite hiding the two men; slow folds
@@ -2972,7 +2996,10 @@ const SL = (() => {
   function drawChr(n, fig, alpha) {
     if (alpha <= 0) return;
     if (C2.seat && SITP.length && SUPP.length) { const S0 = C2.seat, up = S0.up != null, P = up ? SUPP : SITP, f = Math.min(P.length - 1, Math.floor((up ? S0.up : S0.t) / SIT_TPF));      // build 461: sitting down, seated, standing up
-      figure(n, 'chr0', P[f], up ? SUP_META : SIT_META, C2.x, C2.y, C2.face, fig, false, alpha * C2.alpha); return; }
+      const xf = up ? clamp((S0.up - SUPP.length * SIT_TPF) / SEAT_XF) : 0, wet = FIG_WET; FIG_WET = null;      /* build 646 (owner: "he resizes himself a little bit when he stands up ... a shadow kind of around his midsection when he's sitting"): no wet band on him seated (it fell across his waist), and the stand-up melts into his standing picture over SEAT_XF ticks, no swap */
+      if (xf > 0) { FIG_WET = wet; C2.seat = null; drawChr(n, fig, alpha); C2.seat = S0; FIG_WET = null; }      /* his standing picture solid underneath, the stand-up's last fading off over it: never two see-through figures */
+      figure(n, 'chr0', P[f], up ? SUP_META : SIT_META, C2.x, C2.y, C2.face, fig, false, alpha * C2.alpha * (1 - xf)); FIG_WET = wet; return; }
+    if (C2.pt && PTN.ready) { figure(n, 'chr0', PTN[Math.min(PTN.length - 1, Math.floor(C2.pt.t))], PTN_META, C2.x, C2.y, C2.pt.d > 0 ? -1 : 1, fig, false, alpha * C2.alpha); return; }      // build 646: his filmed turn on the boat
     if (C2.hg && TBK.ready && C2.hg.f != null) { FIG_GREY = 1; figure(n, 'chr0', TBK[Math.round(C2.hg.f)], TBK_META, C2.x, C2.y, 1, fig, false, alpha * C2.alpha); FIG_GREY = 0; return; }      // build 516 (owner: "He should face bush not viewer"): a clip of his own turn AWAY from us, his back to us facing into the field
     if (C2.hg && PTN.ready) { const u = clamp(C2.hg.i), N1 = PTN.length - 1, a = alpha * C2.alpha;      /* build 512 (owner: "He should face bush not viewer when he turns"): no longer through the turn's front-facing middle; a quick melt from his profile facing right (picture 0) to his profile facing left (the last), toward the tree */
       if (PTN.dxc == null) { const mid = im => { const c = mk(im.width, im.height), k = c.getContext('2d'); k.drawImage(im, 0, 0); const d = k.getImageData(0, 0, im.width, im.height).data; let sx = 0, sw = 0; for (let y = Math.floor(im.height * .6); y < im.height; y += 2) for (let x = 0; x < im.width; x++) { const w = d[(y * im.width + x) * 4 + 3]; sx += w * x; sw += w; } return sw ? sx / sw : im.width / 2; }; PTN.dxc = (mid(PTN[0]) - mid(PTN[N1])) * CHR_K; }      /* the two profiles' legs on one centre (the pack lies on opposite sides), so the pivot happens in one place */
