@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 606 · Dec 18 2026</div>
+  <div id="build">build 607 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2191,7 +2191,8 @@ function levelNo() { const m = newLevelOn(); return m ? m.n : CR.on ? 5 : RM.on 
 function update() {
   G.t++;
   if (typeof L3 !== 'undefined' && !L3.on && L3.colourOff) L3.colourOff();
-  if (loadLate.p && levelNo() !== 1) freeLate();      // build 600: Level 1's second half let go while another level runs      // build 493: Level 3's colour traveler handed back when another level runs
+  if (loadLate.p && levelNo() !== 1) freeLate();
+  if (!SL.on && SL.freeAll) SL.freeAll();      // build 607: Level 2's figures and the fields' pictures let go while another level runs      // build 600: Level 1's second half let go while another level runs      // build 493: Level 3's colour traveler handed back when another level runs
   musTick(); sfxTick();
   if (G.crayon && ++G.crayon.t > 330) G.crayon = null;      // build 443: the children's drawing, a passing memory (every level runs this)
   if (G.whistle) G.whistle.t++; if (G.hint === 'whistle' && --G.whistleT <= 0) clearHint('whistle');      // build 393: the boatman's whistle, into the tray

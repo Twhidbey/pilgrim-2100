@@ -17,7 +17,7 @@
 const SL = (() => {
   // build 600 (memory, the Studio chat): Level 2's own paintings (the boat, the burning tree, the props, the mud, the harvester and its legs, the shed)
   // were fetched and baked as the page opened, so every level and the book held about 130 MB of Level 2; now each is fetched when Level 2 starts (preload)
-  const L2Q = [], l2Later = f => L2Q.push(f);
+  const L2Q = [], L2M = [], l2Later = (f, again) => { L2Q.push(f); if (again) L2M.push(f); };      // again: the harvester's and the shed's, let go once he is in the water (fieldFree) and fetched again if the level starts over
   const BT = 'Boatman', H = BT;      // build 98: the book's Help, never named
   const DARK = [17, 19, 27], LIGHT = [247, 243, 233], GOLD = [255, 205, 120];
   const tone = v => mix(DARK, LIGHT, clamp(v));
@@ -681,8 +681,28 @@ const SL = (() => {
   // he wades to his own bank and rises out of the water as he walks into the mist.
   function preload() {
     while (L2Q.length) L2Q.shift()();
-    if (!loading) loading = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('help-rise', RISE).catch(() => {}), loadPack('pilgrim-sit', SITP).catch(() => {}), loadPack('pilgrim-knock', KNOCKP).catch(() => {}), loadPack('pilgrim-wake', WAKEP).catch(() => {}), loadPack('pilgrim-standup', SUPP).catch(() => {}), loadPack('help-whistle', WHIS).catch(() => {}), loadPack('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
+    if (!loading) loading = Promise.all([loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('pilgrim-knock', KNOCKP).catch(() => {}), loadPack('pilgrim-wake', WAKEP).catch(() => {})]).catch(() => {});      // build 607: the drone fields' own figures
     return loading;
+  }
+  // BUILD 607 (memory, the Studio chat): the water's figures (the swim, the reach, the boatman's rise, kneel and haul, the boarding, the seat,
+  // the whistle: about 530 MB as pictures) were fetched with the level's start; now only once he reaches the shed (waterLoad, from update), well
+  // before the water's edge, which already waits for them (NEWR); and the fields' own figures and pictures are let go once he is swimming (fieldFree)
+  let loadingW = null;
+  function waterLoad() {
+    if (!loadingW) loadingW = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('help-rise', RISE).catch(() => {}), loadPack('pilgrim-sit', SITP).catch(() => {}), loadPack('pilgrim-standup', SUPP).catch(() => {}), loadPack('help-whistle', WHIS).catch(() => {}), loadPack('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
+    return loadingW;
+  }
+  let fieldGone = false, allGone = true;
+  const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, SITP, SUPP, WHIS, BOARD];
+  function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; }
+  // once another level runs, all of Level 2's figures and the fields' pictures are let go (from the engine's update); start() fetches them again
+  function freeAll() { if (allGone) return; allGone = true; waterFree(); fieldGone = false; fieldFree(true); }
+  function fieldFree(all) {
+    if (!fieldGone) { fieldGone = true; for (const a of [DROPP, UPP, KNOCKP, WAKEP, TBK]) { a.length = 0; a.ready = false; } loading = null; }
+    const far = x => all || x < C2.x - 3000;      // well off the picture's left, and he only goes on to the right from here
+    if ((BOOM.sliced || all) && !BOOM.slicing && (!FLD || FLD.blasts.every(b => far(b.x)))) { BOOM.fs = BOOM.fg = null; BOOM.im = []; BOOM.glow = null; BOOM.sliced = false; BOOM.asked = false; }
+    const mc = COVERS.find(q => q.kind === 'mech');
+    if ((NMECH || NSHED || MFAR) && far(mc.x + mc.w)) { NMECH = NSHED = NSHED_IN = MFAR = null; for (const nm in MLEGS) delete MLEGS[nm]; L2Q.push(...L2M); }
   }
   // the middle of Pliable in a frame of his climbing video (measured once per frame, on a small copy), to mirror him about himself
   const plCenC = {};
@@ -813,7 +833,7 @@ const SL = (() => {
     Object.assign(cam, { cx: -240, z: .6, wl: 392 }); Object.assign(look, { mist: .55, veil: 0, gold: .12, disc: 1, sky: .5 });
   }
   function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); if (!TBK.length) loadPack('pilgrim-turnback-c', TBK); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
-    SL.on = true; SL.show = false; build(); preload();
+    SL.on = true; SL.show = false; if (!allGone) waterFree(); fieldGone = false; allGone = false; build(); preload();
     document.getElementById('title').style.display = 'none';
     document.getElementById('endc').className = 'card';
     document.body.classList.add('playing', 'slough'); G.opening = null; hush();
@@ -1082,7 +1102,7 @@ const SL = (() => {
   // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
   // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
   { const im = new Image(); im.onload = () => {      // build 299: the harvester painting (sources/harvester/, assets/mech-near.webp); build 305: dark and soft (darkPic); build 306: full size, loaded with the level's script so it is ready long before it is seen
-        const c = darkPic(im, .36), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; { const mc = COVERS.find(q => q.kind === 'mech'), pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, c.width / kk * MECH_S, pyOf(120), pyOf(60)); } }; l2Later(() => { im.src = 'assets/mech-near.webp?v=4'; }); }      // build 313 (owner: "need higher resolutions parts of mech"): painted again sharp (sources/harvester/harvester-sharp.png, gen-sharp.py), its flat dark lighter (.36) so the detail reads
+        const c = darkPic(im, .36), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; { const mc = COVERS.find(q => q.kind === 'mech'), pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, c.width / kk * MECH_S, pyOf(120), pyOf(60)); } }; l2Later(() => { im.src = 'assets/mech-near.webp?v=4'; }, 1); }      // build 313 (owner: "need higher resolutions parts of mech"): painted again sharp (sources/harvester/harvester-sharp.png, gen-sharp.py), its flat dark lighter (.36) so the detail reads
   // THE LEGS CLOSE UP (build 317, owner: "can we just do legs really big? need that level of detail you can only get with zoom"; "make super
   // realistics detailed - maybe have fable subagent figure out prompt"): each leg group painted again close up (sources/harvester/gen-leg.py,
   // prompts by a Fable agent, leg-prompts.json), cut by cut-legs.py and laid exactly over the machine (LEG_AT: where, in mech-near.webp's px)
@@ -1094,12 +1114,12 @@ const SL = (() => {
     const side = (x0, y0, x1, y1) => { const g = k.createLinearGradient(x0, y0, x1, y1); const L = Math.hypot(x1 - x0, y1 - y0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(F / L, 'rgba(0,0,0,0)'); g.addColorStop(2 * F / L, '#000'); g.addColorStop(1, '#000'); k.fillStyle = g; k.fillRect(0, 0, m.width, m.height); };      // the old fades out just inside where the new is whole, so the two never leave a see-through seam
     if (fe.includes('t')) side(0, 0, 0, lh); if (fe.includes('l')) side(0, 0, lw, 0); if (fe.includes('r')) side(lw, 0, 0, 0); if (fe.includes('b')) side(0, lh, 0, 0);
     const c = NMECH.c.getContext('2d'); c.globalCompositeOperation = 'destination-out'; c.drawImage(m, lx, ly); c.globalCompositeOperation = 'source-over'; }
-  for (const nm in LEG_AT) { const im = new Image(); im.onload = () => { MLEGS[nm] = darkPic(im, .36); }; l2Later(() => { im.src = 'assets/mech-leg-' + nm + '.webp?v=3'; }); }
+  for (const nm in LEG_AT) { const im = new Image(); im.onload = () => { MLEGS[nm] = darkPic(im, .36); }; l2Later(() => { im.src = 'assets/mech-leg-' + nm + '.webp?v=3'; }, 1); }
   // build 337 (owner: "pilgrim should go in front of further two legs but behind close two legs ... further two legs can't protect from drone"):
   // once the machine and its close-ups are in, they are laid into one picture and split by the far legs' mask (sources/harvester/far-mask.py):
   // the far legs (NMECH.back) are drawn on the land's layer before him, the rest in front; the cover is read again from the front alone
   const FAR_LEG_T = .42, FAR_LEG_A = .45, FAR_LEGS = false, MECH_SHADE = false, MISS_D = 200;      // build 582: the far legs (flat dark shapes painted like shadows) not drawn; FAR_LEGS true brings them back hazed
-  let MFAR = null; { const im = new Image(); im.onload = () => { MFAR = im; }; l2Later(() => { im.src = 'assets/mech-far-mask.png?v=4'; }); }
+  let MFAR = null; { const im = new Image(); im.onload = () => { MFAR = im; }; l2Later(() => { im.src = 'assets/mech-far-mask.png?v=4'; }, 1); }
   function mechSplit() { if (NMECH.split || !MFAR || Object.keys(LEG_AT).some(nm => !MLEGS[nm])) return false;
     const c = NMECH.c, k = c.getContext('2d'), w = c.width, h = c.height;
     for (const nm in LEG_AT) if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; }      // every erase first: an erase after a close-up is drawn in would cut a hole in it
@@ -1110,7 +1130,7 @@ const SL = (() => {
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const d = darkPic(im), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
       k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css(tone(.2), .95);
       for (const [x, y, w, h] of SHED_HOLES) { const sx = d.width / 2752, r = [x * sx, y * sx, w * sx, h * sx]; k.fillRect(...r); ki.fillRect(...r); }
-      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(() => { im.src = 'assets/shed.webp?v=2'; }); }
+      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(() => { im.src = 'assets/shed.webp?v=2'; }, 1); }
   // build 306 (owner: "can we make shed 25% smaller (now too big) ... he can 'go thru' shed and appear in door and window"): its door and
   // window are open (cut out of the front, in the painting's px), a dim inside drawn behind him, so passing behind it he shows in them
   const SHED_HOLES = [[462, 662, 176, 556], [1452, 728, 196, 180]], SHED_W = 7 * 136 * .5;      // half its build 305 size: true scale against him would be about a third; at half his head shows in the window
@@ -1579,6 +1599,7 @@ const SL = (() => {
     for (const [b, sd] of L) if (b && b.c && !b.fib) { if (sd >= 300) drapes(b, sd, 1, 1); else drapes(b, sd); return; } }
   function update() {
     warmDrapes();
+    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree();      // build 607: memory (waterLoad, fieldFree)
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
     const want = (G.state === 'play' && (keys.r || held())) || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg);      // build 556: he walks to the burning tree by himself
     fStep();
@@ -2969,5 +2990,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { jumpDrone2, cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, boom: !!BOOM.sliced, hg: C2.hg && C2.hg.st, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { jumpDrone2, freeAll, cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, boom: !!BOOM.sliced, hg: C2.hg && C2.hg.st, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();
