@@ -155,15 +155,37 @@ function drawMan(name, p, toS, k, rt, set) {
 // little above and climbs by himself; the child's hold moves the traveler only once he is LEAD_GO moves ahead; he keeps LEAD_AHEAD moves
 // ahead, out of sight above, and a ROPE runs from the traveler's harness up the crack to his, or up out of the picture
 const LEAD_GO = 2.6, LEAD_AHEAD = 6, HARN = {};
+// build 610 (owner: "the rope should be tied to pinned poles that are clipped into the rock ... most of those should be in the crack itself
+// ... the rope can hang from those, kind of in an arc, a gentle arc ... it should flip into like his waist ... hides behind his body ...
+// just entering the side, like where his pocket would be"): the leader's PROTECTION in the crack every PRO_GAP (a small piece set in the
+// crack, a short sling, a clip), only between the traveler (who takes them out as he passes) and the leader (who places them); the rope
+// runs from the leader's harness down through each clip in a gentle arc bowing out from the rock, and into the traveler's side at the hip
+const PRO_GAP = 150;
 function drawRope(k, viewH) {
   const t = HARN.trav, pr = HARN.prof; if (!t) return;
-  const W2 = sy => camY + viewH - sy / k, ty = W2(t[2]), top = camY + viewH + 30;
-  const py = pr && W2(pr[2]) < top ? W2(pr[2]) : top, ox0 = t[0] - lineX(ty), ox1 = pr && py < top ? pr[0] - lineX(py) : 7;
-  if (py <= ty + 4) return;
-  cx.strokeStyle = 'rgba(118,72,58,.92)'; cx.lineWidth = Math.max(1, 1.3 * k); cx.lineCap = 'round'; cx.beginPath();
-  for (let i = 0; i <= 24; i++) {
-    const u = i / 24, y = ty + (py - ty) * u, x = lineX(y) + ox0 + (ox1 - ox0) * u + 5 * Math.sin(Math.PI * u);   // a little slack, hanging out from the rock
-    const X = (x - camX) * k, Y = (camY + viewH - y) * k; i ? cx.lineTo(X, Y) : cx.moveTo(X, Y);
+  const W2 = sy => camY + viewH - sy / k, S = (x, y) => [(x - camX) * k, (camY + viewH - y) * k];
+  const ty = W2(t[2]), tx = t[0], top = camY + viewH + 60;
+  const py = pr ? W2(pr[2]) : top, px = pr ? pr[0] : lineX(top) + 6;
+  const pts = [[px, py]];                                          // from the leader down through each piece to the traveler
+  for (let y = Math.floor((py - 30 - Y0()) / PRO_GAP) * PRO_GAP + Y0(); y > ty + 22; y -= PRO_GAP) pts.push([lineX(y) + 1, y, 1]);
+  pts.push([tx + 13, ty - 4]);                                    // his right hip, where his pocket is: the rope goes in behind him
+  cx.lineCap = 'round';
+  for (const [x, y, pro] of pts) if (pro) {                       // the piece in the crack, its sling and clip
+    const [X, Y] = S(x, y), u = k;
+    if (Y < -20 || Y > viewH * k + 20) continue;
+    cx.fillStyle = 'rgba(70,68,72,.95)'; cx.fillRect(X - 1.6 * u, Y - 2 * u, 3.2 * u, 3.4 * u);
+    cx.strokeStyle = 'rgba(96,104,120,.95)'; cx.lineWidth = Math.max(1, 1.1 * u); cx.beginPath(); cx.moveTo(X, Y + 1.4 * u); cx.lineTo(X + .6 * u, Y + 7 * u); cx.stroke();
+    cx.strokeStyle = 'rgba(205,205,200,.95)'; cx.lineWidth = Math.max(1, .8 * u); cx.beginPath(); cx.ellipse(X + .6 * u, Y + 9 * u, 1.6 * u, 2.3 * u, .15, 0, 7); cx.stroke();
+  }
+  cx.strokeStyle = 'rgba(118,72,58,.92)'; cx.lineWidth = Math.max(1, 1.3 * k); cx.beginPath();
+  for (let i = 0; i < pts.length - 1; i++) {                       // each span a gentle arc, bowing out to the right and sagging a little
+    const [x0, y0, p0] = pts[i], [x1, y1, p1] = pts[i + 1];
+    const a = S(x0, y0 - (p0 ? 9 : 0)), b = S(x1, y1 - (p1 ? 9 : 0)), L = Math.abs(y1 - y0);
+    const c = S((x0 + x1) / 2 + Math.min(10, L * .06), (y0 + y1) / 2 - (p0 ? 9 : 0) - Math.min(6, L * .03));
+    if (!i) cx.moveTo(a[0], a[1]);
+    if (i === pts.length - 2) {                                     // the last length swings out past his right side and in to his hip
+      const c1 = S(x1 + 42, y1 + 60), c2 = S(x1 + 42, y1 - 2); cx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], b[0], b[1]);
+    } else cx.quadraticCurveTo(c[0], c[1], b[0], b[1]);
   }
   cx.stroke();
 }
