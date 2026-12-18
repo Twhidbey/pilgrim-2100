@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 642 · Dec 18 2026</div>
+  <div id="build">build 643 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2193,6 +2193,7 @@ function update() {
   if (loadLate.p && levelNo() !== 1) freeLate();
   if (!SL.on && SL.freeAll) SL.freeAll();      // build 607: Level 2's figures and the fields' pictures let go while another level runs
   if (PHS.length && levelNo() !== 1) { PHS.length = PHP.length = 0; PHS.ready = PHP.ready = false; }      // build 611: Phillip let go while another level runs      // build 600: Level 1's second half let go while another level runs      // build 493: Level 3's colour traveler handed back when another level runs
+  l1Past();      // build 643: in Level 1, what he has left behind is let go (Phillip, the onlookers, the two men)
   musTick(); sfxTick();
   if (G.crayon && ++G.crayon.t > 330) G.crayon = null;      // build 443: the children's drawing, a passing memory (every level runs this)
   if (G.whistle) G.whistle.t++; if (G.hint === 'whistle' && --G.whistleT <= 0) clearHint('whistle');      // build 393: the boatman's whistle, into the tray
@@ -3254,6 +3255,7 @@ function start() {
   const quick = QUICK; QUICK = false;
   for (const m of PLUGS) m.on = false;      // build 625: a level that plugs in (3, 4) is switched off when Level 1 starts (picked from its in-play note it stayed on, and Level 1 never showed); it tidies up after itself (L3.colourOff, Level 4's stop)
   if (!SCN.length) streetUp();      // build 625
+  if (L1FREED) { L1FREED = false; freeLate(); }      // build 643: a new walk fetches what the last one let go
   if (!PHS.length) { loadPack('phillip-stand', PHS).catch(() => {}); loadPack('phillip-point', PHP).catch(() => {}); }      // build 611: Phillip only for Level 1 (was fetched before the book for every level); let go in the others (update)
   bookless(false);
   store.set(1); CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; document.body.classList.remove('slough');
@@ -4044,6 +4046,16 @@ function loadLate(at) {      /* build 523: a jump or link names where he will la
 // BUILD 600 (memory, the Studio chat; owner: "save memory at each level"): once another level runs, Level 1's second half (the climb, the two
 // men, the onlookers, the sentry, the tank and its roll, the barricade's paintings and flags, about 370 MB held as pictures) is let go, back to
 // how it was before he met Phillip; if Level 1 is played again it loads again the same way (loadLate, by place or by a jump). Nothing drawn changes.
+// BUILD 643 (memory, the Studio chat; owner: "let's trim level one, letting go of the stuff that's past ... moving on without bringing those
+// back"): once he has run on to the two men, Phillip and the onlookers are let go; once he is well past the two men (they have gone home off the
+// left, out of even the wall's widest view, which starts near 8900), their figures are let go too. They are not fetched again on this walk; if
+// Level 1 starts again (Walk again, a jump from the menu), start() lets the whole second half go (freeLate) so it all loads afresh as before.
+let L1FREED = false;
+const emptyPack = a => { if (!a.length) return; a.length = 0; a.ready = false; L1FREED = true; };
+function l1Past() { if (levelNo() !== 1 || typeof P === 'undefined' || !P) return;
+  if (P.x > NEIGH_X) { emptyPack(PHS); emptyPack(PHP); for (const w of CROWD) emptyPack(w.pk); }
+  const away = o => !o || o.mode === 'gone' || o.x < P.x - 1500;
+  if (P.x > NEIGH_X + 1700 && G.nchose && away(G.obst) && away(G.pli)) for (const a of [BMT, BMG, YMG, YMT, BMW, YMW, BMS, YMS, BMP]) emptyPack(a); }
 function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done = false;
   for (const a of [CLB, BMT, BMG, YMG, YMT, BMW, YMW, BMS, YMS, BMP, SNT, SNA, TROLL, ...CROWD.map(w => w.pk)]) { a.length = 0; a.ready = false; }
   TROLL.ld = false; TROLL_C = null; GATE_P = WALL_P = CW_P = BF_P = BB_P = TANK_IM = FLAG_P = RING_P = null; }
