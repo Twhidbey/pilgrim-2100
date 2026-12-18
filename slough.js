@@ -1055,7 +1055,7 @@ const SL = (() => {
   // build 299 (owner: "the drone dodge part needs to be about twice as long"): START -6900 (was -4700); two sheds and two harvesters to hide by.
   // Cover is only what really hides him (owner: "hide behind harvester legs, or behind shed (shed should be 'filled in' to count). trees are not
   // filled in enough"): the sheds (walls now, drawn in front of him) and the harvesters' legs; the bare trees are only on the way.
-  const FD_ATK = -8040, SNAG_X = -7730, FD_END = HOME0 - 20 - 410;      // build 325 (owner: "he should be vulnerable to attack from drones until he's at waters edge... but no drone should come when he's within ten feet or so"): the passes run on to about 3 m (410 units) short of the water's edge (were -2450, build 306)      // build 306 (owner: "once we see bog, no drone should appear till were at waters edge then it shows up and we run in"): the passes end before the bog comes into view (was -1720)
+  const FD_ATK = -7540, SNAG_X = -7230,      /* build 536 (owner: "That first drone strike can be moved forward a little", "In levels"): the first drone, its strike and the burning tree 500 further on (were -8040 and -7650) */ FD_END = HOME0 - 20 - 410;      // build 325 (owner: "he should be vulnerable to attack from drones until he's at waters edge... but no drone should come when he's within ten feet or so"): the passes run on to about 3 m (410 units) short of the water's edge (were -2450, build 306)      // build 306 (owner: "once we see bog, no drone should appear till were at waters edge then it shows up and we run in"): the passes end before the bog comes into view (was -1720)
   // build 305 (owner: "only one harvester and one shed... a lot of open ground is fine")
   // build 321 (owner: "can you move shed and trees further from mech"): the harvester spans about -4700 to -2700; the shed and the next tree a good walk clear of it
   // build 332 (review): the first tree a little clear of the shed; a restart mark (kind 'mark', nothing drawn) between the harvester and the next tree
@@ -1063,7 +1063,7 @@ const SL = (() => {
   // the burning tree stands a little back in the field, its foot BACK_DY up the field and drawn BACK_K its size; a strike that misses him because
   // he lies flat (and the first drone's, by the tree) lands at that same depth, as far back and as much smaller
   const BACK_DY = -26, BACK_K = .8;
-  const COVERS = [{ x: -7650, w: 150, kind: 'tree', seed: 23, s: .62 * BACK_K, dy: BACK_DY }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
+  const COVERS = [{ x: -7150, w: 150, kind: 'tree', seed: 23, s: .62 * BACK_K, dy: BACK_DY }, { x: -5650, w: 420, kind: 'barn' }, { x: -3700, w: 760, kind: 'mech' }, { x: -2850, w: 200, kind: 'mark' }, { x: -2050, w: 150, kind: 'tree', seed: 37, s: .6 },
     { x: -1500, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
   let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FSUN = null, FZ = 1, SHADE = null;      // SHADE: build 441's small canvas for the covers' soft shadows
