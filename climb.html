@@ -44,9 +44,9 @@ fetch('assets/climb/route.json?v=13').then(r => r.json()).then(j => {
 // Each cycle lifts him 112 px (1.17 m); its last picture is its first one cycle higher, so cycles run on up the cliff. His body is kept
 // centred on the crack line (route.json 'line'), so the crack runs up between his hands. At a ledge (route.json 'rests') he holds still
 // at the end of a cycle for about two seconds. Hold to climb, the camera follows him; the professor climbs ahead. Drag to look.
-let prog = 0, pprog = 1.2, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
+let prog = -1, pprog = 1.2, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
 let CL = null; const CPIC = {};
-fetch('assets/climb/climbers.json?v=5').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im;
+fetch('assets/climb/climbers.json?v=6').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im;
   for (const s of Object.values(CL.men[n].seqs || {})) { const q = new Image(); q.src = 'assets/climb/' + s.file + '?v=1'; CPIC[s.file] = q; } } });
 // build 592 (owner: "his left hand is not going in the crack ... make sure his fingers stay in the crack", "multiple different styles in the
 // same animation"): the TRAVELER climbs from clip 3 (sources/level3/climb/clip3/, cut-clip3.py), both hands in the crack, in three pieces
@@ -60,20 +60,27 @@ function restCycles() {                                          // the cycles t
   for (const [i] of (M.rests && M.rests[String(loops)]) || []) out.add(Math.max(1, Math.round((S[i][5] - Y0()) / CL.rise)));
   return out;
 }
-function restKind(c, set) {                                      // the traveler at the ledge ending cycle c: 'stem' or 'shake', by turns
-  const k = [...set].sort((a, b) => a - b).indexOf(c); return k < 0 ? null : k % 2 ? 'shake' : 'stem';
+// build 621 (owner: "we should do where he gets on the wall animation ... a variety of moves. Where one animation starts, the other animation
+// can start"): clip 4's pieces (sources/level3/climb/clip4/), each starting and ending in clip 3's settled pose: 'geton' (from standing on
+// the ground, played as the move before the first: he waits on the ground while the professor leads), 'look' (a pause leaning back to look
+// up the crack, a third kind of ledge rest) and 'reach' (one move up by a long reach, every third move in place of the plain one)
+function restKind(c, set) {                                      // the traveler at the ledge ending cycle c: 'stem', 'shake' or 'look', by turns
+  const k = [...set].sort((a, b) => a - b).indexOf(c); return k < 0 ? null : ['stem', 'shake', 'look'][k % 3];
 }
-function seqOf(name, c, set) {                                    // the piece of clip 3 the traveler plays from cycle c to c + 1
+function seqOf(name, c, set) {                                    // the piece the traveler plays from cycle c to c + 1
   const q = CL.men[name].seqs; if (!q) return null;
-  return restKind(c + 1, set) === 'stem' ? q.stem : q.cycle;
+  if (c < 0) return q.geton || q.cycle;
+  if (restKind(c + 1, set) === 'stem') return q.stem;
+  return c % 3 === 2 && q.reach ? q.reach : q.cycle;
 }
+const restMs = (name, kind) => kind === 'look' && CL.men[name].seqs.look ? CYC_MS * CL.men[name].seqs.look.n / CL.men[name].seqs.cycle.n : SHAKE_MS;
 function advance(p, dt, done, rt, set, name) {                   // returns [prog, restT]
   if (rt > 0) return [p, rt - dt];
   const sq = seqOf(name, Math.floor(p), set), ms = sq ? CYC_MS * sq.n / CL.men[name].seqs.cycle.n : CYC_MS;
   let nx = Math.min(NCYC(), p + dt / ms);
   for (const c of set) if (c > p && c <= nx && !done.has(c)) {
     done.add(c); if (!sq) return [c, 2200];
-    return [c, restKind(c, set) === 'shake' ? SHAKE_MS : 0];      // after a stem cycle he climbs straight on
+    const rk = restKind(c, set); return [c, rk === 'shake' || rk === 'look' ? restMs(name, rk) : 0];   // after a stem cycle he climbs straight on
   }
   return [nx, 0];
 }
@@ -127,7 +134,8 @@ function drawMan(name, p, toS, k, rt, set) {
   const m0 = CL.men[name]; let m = m0, im = CPIC[name];
   const c = Math.floor(p); let f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
   if (m0.seqs) {                                                  // clip 3: which piece, and which picture of it
-    if (rt > 0 && restKind(c, set) === 'shake') { m = m0.seqs.shake; f = 0; fi = Math.min(m.n - 1, Math.floor((1 - rt / SHAKE_MS) * m.n * 1.25)); }
+    const rk = rt > 0 && restKind(c, set);
+    if (rk === 'shake' || (rk === 'look' && m0.seqs.look)) { m = m0.seqs[rk]; f = 0; fi = Math.min(m.n - 1, Math.floor((1 - rt / restMs(name, rk)) * m.n * (rk === 'shake' ? 1.25 : 1))); }
     else { m = seqOf(name, c, set); fi = Math.min(m.n - 1, Math.floor(f * m.n)); }
     im = CPIC[m.file];
   }
@@ -146,7 +154,7 @@ function drawMan(name, p, toS, k, rt, set) {
   cx.drawImage(im, (fi % cols) * m.w * r, Math.floor(fi / cols) * m.h * r, m.w * r, m.h * r, -hx, -hy, m.w * k, m.h * k);
   cx.restore();
   if (name === 'trav') travX = Rx;
-  { const cxh = m.w / 2 * k - hx, cyh = (m.top - CL.rise * f * (m === m0.seqs?.shake ? 0 : 1) - 88) * k - hy;   // his harness, for the rope
+  { const hr = m.harn && m.harn[fi], cxh = (hr ? hr[0] : m.w / 2) * k - hx, cyh = (hr ? hr[1] : m.top - CL.rise * f - 88) * k - hy;   // his hip, for the rope (add-harn.py)
     HARN[name] = [(sx + hx + cxh * Math.cos(ang) - cyh * Math.sin(ang)) / k + camX, null, sy + hy + cxh * Math.sin(ang) + cyh * Math.cos(ang)]; }
   return Ry + CL.rise * f;
 }
@@ -168,7 +176,7 @@ function drawRope(k, viewH) {
   const py = pr ? W2(pr[2]) : top, px = pr ? pr[0] : lineX(top) + 6;
   const pts = [[px, py]];                                          // from the leader down through each piece to the traveler
   for (let y = Math.floor((py - 30 - Y0()) / PRO_GAP) * PRO_GAP + Y0(); y > ty + 22; y -= PRO_GAP) pts.push([lineX(y) + 1, y, 1]);
-  pts.push([tx + 13, ty - 4]);                                    // his right hip, where his pocket is: the rope goes in behind him
+  pts.push([tx, ty]);                                             // his right hip, where his pocket is (measured per picture): the rope goes in behind him
   cx.lineCap = 'round';
   for (const [x, y, pro] of pts) if (pro) {                       // the piece in the crack, its sling and clip
     const [X, Y] = S(x, y), u = k;
@@ -191,7 +199,7 @@ function drawRope(k, viewH) {
 }
 function frameClimb(dt, k, viewH, toS, viewW) {
   if (!CL) return;
-  const set = restCycles(), led = pprog - prog >= LEAD_GO || pprog >= NCYC();
+  const set = restCycles(), led = pprog - Math.max(0, prog) >= LEAD_GO || pprog >= NCYC();
   document.getElementById('msg').textContent = led ? 'Hold to climb. Drag to look up and down.' : 'The professor leads the way.';
   if (hold && !drag && led) { [prog, restT] = advance(prog, dt, restDone, restT, set, 'trav'); follow = true; }
   else if (restT > 0) restT -= dt;
@@ -253,7 +261,7 @@ const btn = (id, f) => document.getElementById(id).addEventListener('click', e =
 btn('bRoute', b => { showRoute = !showRoute; b.classList.toggle('on', showRoute); });
 btn('bHolds', b => { showHolds = !showHolds; b.classList.toggle('on', showHolds); });
 btn('bLoops', () => { const f = prog / Math.max(1, NCYC()); loops = loops % 3 + 1; build(); restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = Math.round(f * NCYC()); pprog = prog + LEAD_AHEAD; follow = true; });
-btn('bBottom', () => { restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = 0; pprog = 1.2; follow = true; camY = 0; }); btn('bTop', () => { restT = prestT = 0; prog = NCYC(); pprog = NCYC(); follow = true; camY = total; });
+btn('bBottom', () => { restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = -1; pprog = 1.2; follow = true; camY = 0; }); btn('bTop', () => { restT = prestT = 0; prog = NCYC(); pprog = NCYC(); follow = true; camY = total; });
 for (const b of document.querySelectorAll('#bar button')) for (const ev of ['pointerdown', 'touchstart']) b.addEventListener(ev, e => e.stopPropagation());
 cv.addEventListener('pointerdown', e => { hold = true; drag = { y: e.clientY, cam: camY, moved: false }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 8) drag.moved = true; if (drag.moved) { follow = false; camY = drag.cam + dy * (cv.width / innerWidth) / scaleK; } });
