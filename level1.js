@@ -1607,8 +1607,7 @@ const UP_STRAIGHT = .12, UP_EASE = .3, UP_TAIL = .3, UP_GIRDERS = 8, UP_STATIONS
 function upCaps(c, lipY, y, k, TOPY, wm) {      /* build 595 (owner: "supports need to go between the beams at the same layer ... sort of horizontally instead of out of the page and into the page"): a concrete cap beam along each ROW of columns; build 599 (owner: "beams need to be completely horizontal. They can't be dipping with the road. The road is dipping because it's turning ... So the beam should just be straight horizontal, even in the distance"): each row's beam LEVEL across the picture at its row's height, seen only under the deck (clipped to the soffit above its far edge), so where the road has turned away above it the beam passes out of sight behind the deck's edge; beams sloping with the deck's edge: do not bring back */
   const cc = (q, a) => css(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, q), a), h = 26 * (1 - k * .72);
   c.save(); c.beginPath(); c.moveTo(-80, TOPY - 2); c.lineTo(VW + 80, TOPY - 2); for (let i = 0; i <= 96; i++) { const x = VW + 80 - i * (VW + 160) / 96; c.lineTo(x, lipY(x) + 1); } c.closePath(); c.clip();
-  c.fillStyle = cc(.95, 1); c.fillRect(-80, y - 2, VW + 160, h + 2); c.fillStyle = 'rgba(4,6,10,.35)'; c.fillRect(-80, y - 2, VW + 160, h * .5);      // its face toward us
-  c.fillStyle = cc(.05, .95); c.fillRect(-80, y + h * .7, VW + 160, h * .3); c.restore(); }      // its underside, catching the sky from the far edge
+  c.fillStyle = cc(.95, 1); c.fillRect(-80, y - 2, VW + 160, h + 2); c.restore(); }      // build 603 (owner: "why do the girders have 3 layers ... I don't see why it can't just be one color"): the beam ONE flat colour, its shadowed top band and lit underside band out: do not bring back
 function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
@@ -1652,8 +1651,7 @@ function underpass(cam, part) {
         { const span = Math.max(1, x1 - x0), dq = 64 / span, K = 18;
           for (let q = dq * .5; q < qEnd; q += dq) { const P = []; for (let j = 0; j <= K; j++) { const k = j / K, [px, py] = lip(k, q); P.push([px, py, 20 * (1 - k * .8)]); }
             if (P[0][0] < -40 && P[K][0] < -40 || P[0][0] > VW + 40 && P[K][0] > VW + 40) continue;
-            c.fillStyle = 'rgba(4,6,10,.34)'; c.beginPath(); P.forEach(([px, py, w], j) => j ? c.lineTo(px + w * .5, py) : c.moveTo(px + w * .5, py)); for (let j = K; j >= 0; j--) c.lineTo(P[j][0] + P[j][2] * 1.3, P[j][1]); c.closePath(); c.fill();      // its shadow on the soffit
-            c.fillStyle = cg(.6, .95); c.beginPath(); P.forEach(([px, py, w], j) => j ? c.lineTo(px - w * .5, py) : c.moveTo(px - w * .5, py)); for (let j = K; j >= 0; j--) c.lineTo(P[j][0] + P[j][2] * .5, P[j][1]); c.closePath(); c.fill(); } }      // its underside, a little lighter than the deck
+            c.fillStyle = cg(.3, 1); c.beginPath(); P.forEach(([px, py, w], j) => j ? c.lineTo(px - w * .5, py) : c.moveTo(px - w * .5, py)); for (let j = K; j >= 0; j--) c.lineTo(P[j][0] + P[j][2] * .5, P[j][1]); c.closePath(); c.fill(); } }      // its underside, a little lighter than the deck
         /* build 599 (owner: "there's some sort of like lines now ... behind the beams ... those need to be removed. It just be a dark shadow of the underside of the road"): no girders drawn under the deck, only its dark shadowed underside; build 593's layered girders: do not bring back */ } }
     for (const [par, d, w, xs0] of rows) { const far = part === 'far', rk = rowK(par), xs = far ? UP_STATIONS : xs0;
       for (const a of xs) { const q = (x1 - (lineUp(a, LEVELS.home.par) - cam * LEVELS.home.par)) / Math.max(1, x1 - x0); if (far && (q < -.05 || q > qEnd)) continue;
