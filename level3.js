@@ -439,7 +439,29 @@ const L3 = (() => {
   // its foot under one cold lamp; no crosses. The door true size (about 2.4 m); the camera draws back as he walks up to show it (`monZoom`). Nobody
   // is seen. The onion-domed paintings (monastery.png, monastery-v1.png) are out: do not bring back.
   const MON = { w: 2337, h: 1282, door: [1780, 1254], lamp: [1779, 1018] };
-  let monIm = null;
+  let monIm = null, MONV = null, FOGP = null;
+  // FOG TO BLEND THE PAINTING IN (owner, Dec 18 2026: "Need some fog to blend in painted image"): free, in code. (1) The painting veiled
+  // once, by the dusk's own air: its top (the cliff and the tower) sinks toward the dark smoke of the sky, its middle a breath of grey
+  // haze, its foot toward the pale ash mist, so its tones sit in the scene's range and no edge of it stands out against the sky
+  // (monVeiled, baked once, only over its own pixels). (2) Banks of ash fog drifting slowly across it at two heights, one soft puff
+  // stretched wide and drawn a few times a frame (monFog), thicker low down, thin round the porch, a wisp across the cliff.
+  function monVeiled() {
+    if (MONV) return MONV; if (!monIm || !monIm.complete || !monIm.naturalWidth) return null;
+    const o = document.createElement('canvas'); o.width = MON.w; o.height = MON.h; const q = o.getContext('2d'); q.drawImage(monIm, 0, 0, MON.w, MON.h);
+    q.globalCompositeOperation = 'source-atop';
+    let g = q.createLinearGradient(0, 0, 0, MON.h); g.addColorStop(0, 'rgba(38,38,50,.55)'); g.addColorStop(.3, 'rgba(56,54,62,.32)'); g.addColorStop(.6, 'rgba(110,104,100,.12)'); g.addColorStop(.85, 'rgba(160,150,140,.14)'); g.addColorStop(1, 'rgba(180,170,158,.3)');
+    q.fillStyle = g; q.fillRect(0, 0, MON.w, MON.h);
+    g = q.createLinearGradient(MON.w * .55, 0, MON.w, 0); g.addColorStop(0, 'rgba(46,45,56,0)'); g.addColorStop(1, 'rgba(46,45,56,.3)'); q.fillStyle = g; q.fillRect(0, 0, MON.w, MON.h * .7);      // the cliff's far side into the dark
+    return MONV = o;
+  }
+  function monFog(c, x0, top) {
+    if (!FOGP) { FOGP = document.createElement('canvas'); FOGP.width = 256; FOGP.height = 64; const q = FOGP.getContext('2d'); const g = q.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(184,174,162,1)'); g.addColorStop(.45, 'rgba(184,174,162,.55)'); g.addColorStop(1, 'rgba(184,174,162,0)'); q.save(); q.scale(1, .25); q.fillStyle = g; q.fillRect(0, 0, 256, 256); q.restore(); }
+    const T = G.t, W = MON.w + 900;
+    const banks = [[.97, 1700, 230, .55, .10], [.9, 1300, 170, .42, -.07], [.84, 1000, 130, .3, .13], [.74, 1400, 150, .24, -.09], [.62, 900, 110, .18, .06], [.4, 1200, 170, .16, .05], [.22, 1000, 200, .14, -.04], [1.0, 2200, 260, .4, -.05]];
+    for (let i = 0; i < banks.length; i++) { const [fy, w, h, a, v] = banks[i]; const x = ((i * 733 + T * v) % W + W) % W - 450;
+      c.globalAlpha = a * (.8 + .2 * Math.sin(T * .004 + i)); c.drawImage(FOGP, x0 + x - w / 2, top + MON.h * fy - h / 2, w, h); c.drawImage(FOGP, x0 + x - w / 2 + (v > 0 ? -W : W), top + MON.h * fy - h / 2, w, h); }
+    c.globalAlpha = 1;
+  }
   const monX = () => DOOR_X + .55 * M - MON.door[0];      // its left edge in the world: its door where the old door stood
   // THE LODGE'S FOOT (build 488, owner, through the ride chat: "the bottom of the monastery, it's not blending in with the ground. So maybe we
   // have some like rocks there or something to kind of blend it in, some mist"): a ragged bank of ash and scree heaped along the foot of its
@@ -474,7 +496,8 @@ const L3 = (() => {
     const x0 = monX() - cam, top = GY + 6 - MON.door[1];
     if (x0 > VW + 60 || x0 + MON.w < -60) return;
     if (monIm.complete && monIm.naturalWidth) {
-      c.drawImage(monIm, x0, top, MON.w, MON.h);
+      c.drawImage(monVeiled() || monIm, x0, top, MON.w, MON.h);
+      monFog(c, x0, top);
       // build 490 (owner: "the bottom of the lodge, there's like a gap, and then I can see the lodge again down there ... like the picture has been both overlaid and also stretched down"): its stone wall is no longer copied down in strips to the slope; the scree bank (trackSide) rises under it instead
     }
     { const sk = monSkirt(); if (sk) c.drawImage(sk.cv, sk.x0 - cam, sk.y0, sk.w, sk.h); }      // build 491: rocks heaped along its foot on the level meadow (the ride chat's footLip covers its left part, where the track still climbs)

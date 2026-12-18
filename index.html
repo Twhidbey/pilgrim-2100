@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 541 · Dec 18 2026</div>
+  <div id="build">build 542 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1624,7 +1624,7 @@ async function voxBuf(v) {
 // it more organic"). Each recording's loudness is measured once (20 values a second: voiceEnv); while a line is being
 // said, whoever says it leans and lifts a hair with the rise and fall of their own voice (talkMove(who), used through
 // TALKM in drawFrame here and in Level 2's figure()). Listeners only breathe. Nothing moves without a recording.
-let SPK = null, TALKM = null;
+let SPK = null, TALKM = null; const TALK_STRETCH = false;
 function voiceEnv(buf) {
   if (buf.env) return buf.env;
   const d = buf.getChannelData(0), n = Math.floor(buf.sampleRate / 20), env = []; let top = 1e-4;
@@ -1632,6 +1632,7 @@ function voiceEnv(buf) {
   return buf.env = env.map(v => Math.min(1, v / top * 1.6));
 }
 function talkMove(who) {
+  if (TALK_STRETCH === false) return null;      // Dec 18 2026 (owner: "remove the stretches of sprites when they talk"): no lean or stretch with the voice in any level: do not bring back
   if (!SPK || SPK.who !== who || !AC) return null;
   const i = (AC.currentTime - SPK.t0) * 20, e = SPK.env; if (i < 0 || i > e.length + 8) return null;
   let lv = 0; for (let k = -5; k <= 0; k++) lv += e[Math.floor(i) + k] || 0; lv /= 6;      // the last third of a second, so it is soft
@@ -4096,7 +4097,7 @@ function loadLate() {
 <script src="editor.js?v=666"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
-<script src="level3.js?v=75"></script>
+<script src="level3.js?v=76"></script>
 <script src="level4.js?v=18"></script>
 <script src="arrange.js?v=1"></script>
 </body>
