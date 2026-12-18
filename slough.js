@@ -392,6 +392,14 @@ const SL = (() => {
       for (const [x0, y, w] of p) { if (w < T) break; const x = x0 * (1 - (1 - BURN_SQ) * Math.min(1, -y / H * 1.6)), d = Math.min(1, Math.hypot(x, y) / H), A = BURN_A * d * d; const kx = x + A * Math.sin(y * .11 + x * .07 + seed), ky = y + A * .55 * Math.cos(x * .09 - y * .05 + seed * .3), cs = Math.cos(BURN_LEAN), sn = Math.sin(BURN_LEAN); q.push([kx * cs - ky * sn, kx * sn + ky * cs, w]); } if (q.length >= 2) out.push(q); }
     return out; }
   const CTREES_B = {};
+  // build 529 (owner: "Can we do a painted bush here ... You could have painted one do before after explosion"): the burning tree PAINTED, before and after
+  // the strike, one 2K sheet on green (sources/burning-bush/, about 15 cents), cut by cut-bush.py. Each made into a bake putTree can draw: its foot at
+  // the code tree's, as tall as the code tree (the stripped one .93 of it), darkened toward the field's tree tone with its washes kept.
+  const BUSHPIC = {}, BUSH_FX = { before: 479.5, after: 400.9 }, BUSH_H = { before: 1, after: .93 }, BUSH_INK = .72;
+  ['before', 'after'].forEach(n => { const im = new Image(); im.onload = () => { BUSHPIC[n] = im; }; im.src = 'assets/l2-bush-' + n + '.webp?v=1'; });
+  function bushBake(n, code, col) { const im = BUSHPIC[n]; if (!im || !code) return null; const Hw = -code.y0 * BUSH_H[n], k = im.height / Hw, c = mk(im.width, im.height), g = c.getContext('2d');
+    g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css(col, BUSH_INK); g.fillRect(0, 0, c.width, c.height);
+    return { c, x0: -BUSH_FX[n] / k, y0: -Hw, k, n }; }
   function bakeTree(tree, col, k) {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const p of tree) for (const [x, y, w] of p) { x0 = Math.min(x0, x - w); x1 = Math.max(x1, x + w); y0 = Math.min(y0, y - w); y1 = Math.max(y1, y + w); }
@@ -1305,7 +1313,11 @@ const SL = (() => {
   // of light ADDED, flickering in its own time and leaning a little with the wind; a warm glow round it and a soft pool on the ground; a few
   // sparks rising slowly. It catches from the side nearest the strike and spreads over about two seconds. A quiet fire's breath in the sound.
   let BUSHPTS = null, FLAME = null, BUSHSND = null;
-  function bushPts(c) { if (BUSHPTS && BUSHPTS.seed === c.seed) return BUSHPTS; const tr = burntOak(c.seed);      /* build 511: on the stripped tree */ let H = 0; for (const p of tr) for (const q of p) H = Math.min(H, q[1]);
+  function bushPts(c) { if (BUSHPTS && BUSHPTS.seed === c.seed) return BUSHPTS;
+    const PB = CTREES_B[c.seed]; if (PB && PB.n) { const w = PB.c.width, h = PB.c.height, d = PB.c.getContext('2d').getImageData(0, 0, w, h).data, cand = [];      /* build 529: the flames on the painted tree's own branches, found from its picture; above the trunk, thin limbs favoured */
+      for (let y = 4; y < h * .8; y += 5) for (let x = 2; x < w - 2; x += 5) if (d[(y * w + x) * 4 + 3] > 200) { let th = 0; for (let k = -6; k <= 6; k++) if (d[(y * w + Math.min(w - 1, Math.max(0, x + k))) * 4 + 3] > 128) th++; if (th < 10) cand.push([x, y]); }
+      const pts = []; for (let i = 0; i < 85 && cand.length; i++) { const j = Math.floor((((Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1 + 1) % 1) * cand.length), [x, y] = cand.splice(j, 1)[0]; pts.push([(x / PB.k + PB.x0) * c.s, (y / PB.k + PB.y0) * c.s, 2]); }
+      return BUSHPTS = { seed: c.seed, pts, H: -PB.y0 * c.s }; } const tr = burntOak(c.seed);      /* build 511: on the stripped tree */ let H = 0; for (const p of tr) for (const q of p) H = Math.min(H, q[1]);
     const pts = []; let i = 0; for (const p of tr) for (const [x, y, w] of p) { if (y < H * .18 && w > .55 && (i++ % 3 === 0)) pts.push([x * c.s, y * c.s, Math.max(1, w * c.s)]); }
     const keep = pts.filter((q, j) => j % Math.max(1, Math.round(pts.length / 85)) === 0);      /* build 520 (owner: "Less and smaller fire - more twigs"): about 55 tongues, was 110; build 522 (owner: "Not that twiggy, still need to match original tree. Little more fire now"): about 85 */      /* build 498 (owner: "a little more flame, but smaller, spread out, and maybe a little more variety"): about 110 tongues, from lower down the crown and out along thinner branches (were about 44) */ return BUSHPTS = { seed: c.seed, pts: keep, H: -H * c.s }; }      /* about 44 tongues along its branches */
   let FLAMEB = null;
@@ -1416,6 +1428,7 @@ const SL = (() => {
     if (!FLD) return; const land = tone(.065);
     // build 332: the snag tree is no longer drawn (the first drone bursts ahead of him since build 312; two bare trees stood together at the start)
     for (const c of COVERS) { if (c.x + 300 < x0 || c.x - 300 > x1) continue; const g = bankY(c.x) + 4 + (c.dy || 0);
+      if (c === COVERS[0] && CTREES[c.seed] && !CTREES[c.seed].n && BUSHPIC.before && BUSHPIC.after) { const code = CTREES[c.seed]; CTREES_B[c.seed] = bushBake('after', code, tone(.05)); CTREES[c.seed] = bushBake('before', code, tone(.06)); BUSHPTS = null; }      // build 529: the painted pair, once both are in
       if (c.kind === 'tree' && CTREES[c.seed]) { putTree(n, (FLD.bush && FLD.bush.c === c && CTREES_B[c.seed]) || CTREES[c.seed], c.x, g, c.s); if (FLD.bush && FLD.bush.c === c) bushFlames(n, x => x, y => y, 1); }
       else if (c.kind === 'barn' && NSHED_IN) { const W = SHED_W, H = W * NSHED_IN.height / NSHED_IN.width; n.drawImage(NSHED_IN, c.x - W / 2, g + 6 - H, W, H); } }
     { const c = COVERS.find(q => q.kind === 'mech'); if (NMECH && NMECH.back && c.x + 2600 > x0 && c.x - 2600 < x1) { n.save(); n.translate(c.x, bankY(c.x) + 14); putTree(n, { ...NMECH, c: NMECH.back }, 0, 0, MECH_S); n.restore(); } }      // build 337: the far legs, behind him
