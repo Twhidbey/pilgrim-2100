@@ -155,7 +155,7 @@ const SL = (() => {
   // the blast knocks him off his feet, flat onto his front (pilgrim-knock, from its 4th picture, where he is first pushed); lying flat he lifts
   // his head, dazed, and lays it down again (pilgrim-wake). He lands KNOCK_BACK pack px behind where the dive clip leaves him; the waking
   // picture lies WAKE_DX px right of its own anchor so it falls exactly on the knock's last picture
-  const KNOCKP = [], WAKEP = [], KNOCK_META = { ax: 306, ground: 318 }, WAKE_META = { ax: 306, ground: 357 }, KNOCK0 = 4, WAKE_DX = 56, KNOCK_BACK = 123, KO_DARK = 70, WAKE_SAY = 85;
+  const KNOCKP = [], WAKEP = [], KNOCK_META = { ax: 306, ground: 318 }, WAKE_META = { ax: 306, ground: 357 }, KNOCK0 = 4, WAKE_DX = 56, KNOCK_BACK = 123, KO_DARK = 45, WAKE_SAY = 85, UP_SP = 1.4, WAKE_SP = 1.25;
   const SITP = [], SUPP = [], WHIS = [], SIT_META = { ax: 101, ground: 285 }, SUP_META = { ax: 101.5, ground: 285 }, WHIS_META = { ax: 726.4, ground: 292.1 }, SIT_TPF = 5;
   // build 325 (owner: "boatman needs to sit lower in boat and go back to engine before he drives to shore"): seated he sits SEAT_DY lower,
   // easing to his true height as he stands (RISE frames 25 to 45); after the haul, before the boat moves, he walks back to the stern on his
@@ -1139,12 +1139,12 @@ const SL = (() => {
     if (!FLD) fdReset(); const F = FLD;
     // his own moves: down flat (the drop, 21 pictures at 12 a second), lying still, and up again (44 pictures)
     if (F.duckTo && (!F.pose || F.pose.k === 'up')) { F.pose = { k: 'drop', t: F.pose ? 40 : 0 }; F.dropT = G.t; }      // build 337: down again while getting up, so an early drop can be mended
-    if (F.pose) { const P0 = F.pose; P0.t += P0.k === 'drop' ? (P0.sp || 1) : 1;
+    if (F.pose) { const P0 = F.pose; P0.t += P0.k === 'drop' ? (P0.sp || 1) : P0.k === 'up' ? UP_SP : P0.k === 'wake' ? WAKE_SP : 1;      /* build 575 (owner: "he needs to get up slightly faster especially with drone frequency"): up again at 1.4 times its pace, coming to at 1.25, a shorter dark, a shorter wait flat before he rises */
       if (P0.k === 'drop' && P0.t >= (DROP_META.frames - 1) * 5) { P0.k = 'down'; P0.t = 0; }
       if (P0.k === 'knock' && P0.t >= (KNOCKP.length - 1 - KNOCK0) * 5) { P0.k = 'out'; P0.t = 0; }      /* build 486: thrown down; out for a moment in the dark */
       if (P0.k === 'out' && P0.t >= KO_DARK) { P0.k = 'wake'; P0.t = 0; }
-      if (P0.k === 'wake') { if (P0.t === WAKE_SAY) caption(COMETO); if (P0.t >= (WAKEP.length - 1) * 5) { C2.x -= KNOCK_BACK * CHR_K; P0.k = 'down'; P0.t = 0; F.duckTo = 0; F.hitUp = 0; } }
-      if (P0.k === 'down' && !F.duckTo && P0.t > 30) { P0.k = 'up'; P0.t = 0; }
+      if (P0.k === 'wake') { if (!P0.said && P0.t >= WAKE_SAY) { P0.said = 1; caption(COMETO); } if (P0.t >= (WAKEP.length - 1) * 5) { C2.x -= KNOCK_BACK * CHR_K; P0.k = 'down'; P0.t = 0; F.duckTo = 0; F.hitUp = 0; } }
+      if (P0.k === 'down' && !F.duckTo && P0.t > 16) { P0.k = 'up'; P0.t = 0; }
       if (P0.k === 'up' && P0.t >= (UP_META.frames - 1) * 5) { F.pose = null; C2.x += UP_END_DX * CHR_K; C2.sd = 0; C2.sp = null; C2.stand = 1; } }
     F.duck = F.pose ? 1 : 0;
     // the first drone (build 306, owner: "when drone first shows up can it dive, pilgrim lays down (very quickly) and it blow up in front of him
@@ -1195,7 +1195,7 @@ const SL = (() => {
    
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      F.quiet++; if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or tap the ground just as it dives.'); }      // the first: as he comes under the first tree
+      if (!F.pose || F.pose.k === 'down' && F.duckTo) F.quiet++;      /* build 575: the gap before the next drone counts only while he is up (or lying low by choice), not while he is knocked down, coming to or getting up */ if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or tap the ground just as it dives.'); }      // the first: as he comes under the first tree
       else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx + VW / 2 / cam.z + 700, y: -515, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
     const Pz = F.pass;
     if (Pz) { Pz.t++;
