@@ -1060,8 +1060,8 @@ const L3 = (() => {
     P.x += R.v; R.spin += R.v / MXR();
     // his legs: pedal while he gets going, coast above a calm turn a second, stand on the pedals over the stones; every change at a join
     if (MOTO && HT) {      // the hardtail: coasting fast (pedals level), pedalling when slower or holding on uphill, each stroke crossfaded back to its top
-      const coast = R.v > 7.5 && !R.line; if (coast !== !!R.coast && R.mode === 'ride') { fadeFrom(); R.coast = coast; }
-      if (!R.coast) { const m0 = R.mt || 0, m1 = m0 + .16 * (.7 + clamp(R.v / 8, 0, 1)); if (Math.floor(m1 / 13) !== Math.floor(m0 / 13) && R.mode === 'ride') fadeFrom(); R.mt = m1; } }
+      const coast = !R.line && R.v > 17 && Math.sin(R.tick * .011) > .45;      /* build 594 (owner: "he doesn't pedal as he goes downhill"): he pedals down the hill too, coasting with the pedals level only in short spells (about a third of the time) when fast; was coasting whenever faster than 7.5 */ if (coast !== !!R.coast && R.mode === 'ride') { fadeFrom(); R.coast = coast; }
+      if (!R.coast) { const m0 = R.mt || 0, m1 = m0 + .16 * (.7 + clamp(R.v / 8, 0, 1) + clamp((R.v - 8) / 30, 0, .5)); if (Math.floor(m1 / 13) !== Math.floor(m0 / 13) && R.mode === 'ride') fadeFrom(); R.mt = m1; } }
     else if (MOTO) R.mt = (R.mt || 0) + .2 * (.6 + clamp(R.v / 10, 0, 1.2));      // the ride's pictures quicker with speed
     const want3 = (R.pump > 0 && want) || (onStones && R.v > .5) ? 'stand' : want && R.v < 7 ? 'pedal' : 'coast', f = R.rf, pr = .2 * clamp(R.v / 4, 1, 1.8);      // pedalling quicker with speed
     if (want3 === 'stand') { const sr = R.pump > 0 ? .45 : .2; R.rf = f < 72 ? f + sr : (R.dir = (f >= 95 ? -1 : f <= 72 ? 1 : R.dir || 1), f + sr * R.dir); }
@@ -1120,10 +1120,13 @@ const L3 = (() => {
     let src = figC; for (let i = 0; i < 2; i++) { const b = BLC[i], bw = Math.max(1, Math.ceil(W / (2 << i))), bh = Math.max(1, Math.ceil(H / (2 << i))); if (b.width !== bw || b.height !== bh) { b.width = bw; b.height = bh; } const x = b.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, bw, bh); x.drawImage(src, 0, 0, bw, bh); src = b; }
     { const x = BLC[1].getContext('2d'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(60,54,50,.35)'; x.fillRect(0, 0, BLC[1].width, BLC[1].height); x.globalCompositeOperation = 'source-over'; }      // the soft copy a touch darker, so it never glows pale round him
     f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-atop'; f.globalAlpha = 1; f.fillStyle = BL_HAZE; f.fillRect(0, 0, W, H); f.globalCompositeOperation = 'source-over';
-    const soft = BLC[1], ga = c.globalAlpha, m = sstep(10, 30, R.v);
+    const soft = BLC[1], half = BLC[0], ga = c.globalAlpha, m = sstep(10, 30, R.v), mv = sstep(5, 26, R.v);
     for (let j = 3; j >= 1 && m > .01; j--) { c.globalAlpha = ga * al * .12 * m * (1 - j * .2); c.drawImage(soft, dx - j * R.v * .7, dy, w, h); }      // the smear, only when he is fast
-    c.globalAlpha = ga * al * .4; c.drawImage(soft, dx - .5, dy - .5, w + 1, h + 1);      // the soft edge
-    c.globalAlpha = ga * al * .9; c.drawImage(figC, dx, dy, w, h); c.globalAlpha = ga;
+    c.globalAlpha = ga * al * .5; c.drawImage(soft, dx - 1, dy - 1, w + 2, h + 2);      // the soft edge
+    // build 594 (owner: "the edges are still a little harsh, kind of looks like a sticker still ... a little more blurred, especially when he's moving fast"): the sharp picture laid over a half-sharp copy and partly see-through at its edges, and as he speeds up, half-sharp copies drawn a little behind one another along the road (a motion blur), the sharp picture fading back under them
+    for (let j = 4; j >= 1 && mv > .01; j--) { c.globalAlpha = ga * al * .22 * mv; c.drawImage(half, dx - j * (.6 + R.v * .09), dy, w, h); }
+    c.globalAlpha = ga * al; c.drawImage(half, dx, dy, w, h);      // a solid half-sharp body, so nothing behind ever shows through him
+    c.globalAlpha = ga * al * (.7 - .25 * mv); c.drawImage(figC, dx, dy, w, h); c.globalAlpha = ga;
   }
   function drawMoto(c) {
     const S = RS(), PK = S.pack, PM = S.meta; if (!PK.ready) return;
@@ -1621,9 +1624,10 @@ const L3 = (() => {
       const g = q.createLinearGradient(0, 0, 0, o.height); for (const [p, al] of [[0, .7], [.12, 0], [.88, 0], [1, .7]]) g.addColorStop(p, `rgba(70,60,55,${al})`); q.fillStyle = g; q.fillRect(0, 0, o.width, o.height); }      // its broken ends sunk in mud
     return { x, v, a, ph: Math.random() * 6, tilt: (Math.random() - .5) * .3, w: (Math.random() < .5 ? -1 : 1) * (.008 + Math.random() * .01), len, cv: o, age: 0 }; }
   function lahReset() { Object.assign(LH, { on: false, k: 0, cl: 0, trees: [], logs: [], t: 0, drops: [] }); lahSilence(); }
+  const LAHAR_ON = false;      // build 594 (owner: "we can just remove the Lahar flow for right now. It's sort of distracting"): the lahar no longer follows him on the ride; it is to come back as one moment up on the mountain at the start (owner: "Up on the mountain", "you could almost have it roll over monastery"), never chasing him. Its code kept
   function lahTick() {
     if (!lhMud) { lhMud = img('assets/l3-lahar-mud.webp'); lhCloud = img('assets/l3-lahar-cloud.webp'); lhPuff = puffSprite(); lhBand = img('assets/l3-lahar-band.webp?v=468'); lhCrest = img('assets/l3-lahar-crest.webp?v=468'); lhFront = img('assets/l3-lahar-front.webp?v=468'); }
-    const live = (place === 'd2' && P.x > LH_FROM) || (place === 'down' && P.x < PUSH_X - 900);
+    const live = LAHAR_ON && ((place === 'd2' && P.x > LH_FROM) || (place === 'down' && P.x < PUSH_X - 900));
     if (!LH.on) { if (!live) { lahSilence(); return; } Object.assign(LH, { on: true, x: P.x - 900, k: 0, trees: [], logs: [], nextTree: P.x - 500 }); }
     LH.t++; LH.k = clamp(LH.k + (live ? .01 : -.006)); if (!live && LH.k <= 0) { LH.on = false; return; }
     LH.cl = LH.k * clamp(1 - (P.x - LH.x - LH_NEAR) / 950); lahSound(LH.cl);      // build 463: louder the closer it is
