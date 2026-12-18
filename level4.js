@@ -26,6 +26,7 @@ const L4 = (() => {
     there: [[PG, 'There it is.']],
     wind: [[PG, 'They can\'t see in this.']],
     notyet: [[PG, 'Not yet.']],
+    shelter: [[PG, 'You are my shelter in the storm.']],      /* the owner's line (Isaiah 25:4), whispered once, flat in the grass as the light swings toward him */
     please: [[PG, 'Please.']],
     hatch: [[K, 'Who\'s there?'], [PG, 'Just me. From the city.'], [K, 'Then come in. Quick.']],
     inside: [[PG, 'What was that?'], [K, 'They watch this door. They\'d rather you never got through it.']],
@@ -334,6 +335,9 @@ const L4 = (() => {
     const want = G.state === 'play' && (keys.r || held());
     if (mode === 'in') { insideTick(want); return; }
     heliTick(); lieTick(want);
+    // the first time he lies flat and the light comes swinging toward him, he prays in a whisper (owner: "When he lays on ground he prays
+    // in a whisper - you are my shelter in the storm"); once only, so it stays a quiet moment
+    if (!st.prayed && st.atTree && !st.caught && st.door.ph === 'none' && st.lie && st.lie.k === 'down' && st.lie.t > 20 && (st.beam.ph === 'come' || st.beam.ph === 'glare')) { st.prayed = true; caption(L4_WORDS.shelter); }
     if (st.caught) { caughtTick(); } else if (st.door.ph !== 'none') { doorTick(); walk(0, STAND, false); }
     else {
       if (want) clearHint('l4');
