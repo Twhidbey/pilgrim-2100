@@ -11,7 +11,7 @@ canvas{display:block;width:100vw;height:100vh}
 #msg{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font:italic 14px Georgia,serif;color:#eee2c8;text-shadow:0 1px 3px #000;pointer-events:none}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="bar"><button id="bRoute" class="on">Next holds</button><button id="bHolds">All holds</button><button id="bLoops">Loops: 1</button><button id="bBottom">Bottom</button><button id="bTop">Top</button></div>
+<div id="bar"><button id="bRoute" class="on">Crack line</button><button id="bHolds">All holds</button><button id="bLoops">Loops: 1</button><button id="bBottom">Bottom</button><button id="bTop">Top</button></div>
 <div id="msg">Hold to climb. Drag to look up and down.</div>
 <script>
 // Level 3's climb on its own, to look at (owner, Dec 17 2026: "Can you put wall in game so I can see it and then find a rout up wall that looks
@@ -34,63 +34,50 @@ fetch('assets/climb/route.json?v=5').then(r => r.json()).then(j => {
   M = j; for (const [n, p] of Object.entries(M.pieces)) pics[n] = p.tiles.map(([fn, h]) => { const im = new Image(); im.src = 'assets/climb/' + fn; return { im, h }; });
   build(); camY = 0; requestAnimationFrame(frame);
 });
-// THE CLIMBERS (stick figures, standing in for the painted clips): the plan's stances (route.json 'stances', made by plan-limbs.py) move ONE
-// limb at a time, hands and feet always on holds the plan found on the rock. Hold to climb: the traveler goes on from stance to stance and
-// the camera follows him; the professor climbs the same holds a little ahead. Drag to look; holding again brings the camera back to him.
-let prog = 0, follow = true, restT = 0, restDone = new Set(), now = 0;
-const RESTS = () => (M.rests && M.rests[String(loops)]) || [];
-const restAt = i => RESTS().find(r => r[0] === i);   // [stance, the hand that hangs free]
-const ST = () => M.stances[String(loops)];
-function stanceAt(t) {                                         // t counts stances; the moving limb lifts off and swings to its next hold
-  const S = ST(), i = Math.max(0, Math.min(S.length - 1, Math.floor(t))), j = Math.min(S.length - 1, i + 1), f = Math.max(0, Math.min(1, t - i));
-  const a = S[i], b = S[j], e = f * f * (3 - 2 * f), out = [];
-  for (let q = 0; q < 4; q++) {
-    const ax = a[2 * q], ay = a[2 * q + 1], bx = b[2 * q], by = b[2 * q + 1], mv = Math.hypot(bx - ax, by - ay) > .5;
-    out.push(mv ? [ax + (bx - ax) * e, ay + (by - ay) * e + Math.sin(Math.PI * e) * (q < 2 ? 10 : 6)] : [ax, ay]);
-  }
+// THE CLIMBERS, PAINTED (build 528): one looping climbing cycle for each man from clip 1 (sources/level3/climb/clip1/, filmed on a strip
+// of the real crack, cut by cut-clip1.py into assets/climb/climb-trav.webp and climb-prof.webp, 57 pictures a cycle, 1 px = 1 painting px).
+// Each cycle lifts him 112 px (1.17 m); its last picture is its first one cycle higher, so cycles run on up the cliff. His body is kept
+// centred on the crack line (route.json 'line'), so the crack runs up between his hands. At a ledge (route.json 'rests') he holds still
+// at the end of a cycle for about two seconds. Hold to climb, the camera follows him; the professor climbs ahead. Drag to look.
+let prog = 0, pprog = 2.5, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
+let CL = null; const CPIC = {};
+fetch('assets/climb/climbers.json?v=1').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(); im.src = 'assets/climb/climb-' + n + '.webp?v=1'; CPIC[n] = im; } });
+const CYC_MS = 3400, Y0 = () => Math.round(M.pieces.foot.h * .12);
+const lineX = y => { const L = M.line[String(loops)]; if (y <= L[0][1]) return L[0][0]; for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const f = (y - L[i - 1][1]) / (L[i][1] - L[i - 1][1]); return L[i - 1][0] + (L[i][0] - L[i - 1][0]) * f; } return L[L.length - 1][0]; };
+const NCYC = () => Math.floor((total - 588 - 170 - Y0()) / CL.rise);
+function restCycles() {                                          // the cycles that end on a ledge (where the plan's rest stood)
+  const S = M.stances[String(loops)], out = new Set();
+  for (const [i] of (M.rests && M.rests[String(loops)]) || []) out.add(Math.max(1, Math.round((S[i][5] - Y0()) / CL.rise)));
   return out;
 }
-function drawClimber(L, toS, k, col, pack) {                   // L: [LH, RH, LF, RF] up from the foot; seen from behind
-  const [LH, RH, LF, RF] = L.map(toS), u = M.man * k;
-  const hy = (LH[1] + RH[1]) / 2, fy = (LF[1] + RF[1]) / 2, mx = (LH[0] + RH[0] + LF[0] + RF[0]) / 4, span = fy - hy;
-  const sh = [mx + ((LH[0] + RH[0]) / 2 - mx) * .5, hy + Math.min(span * .3, u * .34)];
-  const hip = [mx + ((LF[0] + RF[0]) / 2 - mx) * .5, Math.max(sh[1] + u * .28, fy - Math.min(span * .46, u * .48))];
-  const S1 = [[sh[0] - u * .1, sh[1]], [sh[0] + u * .1, sh[1]]], H1 = [[hip[0] - u * .06, hip[1]], [hip[0] + u * .06, hip[1]]];
-  const line = (pts, w) => { cx.lineWidth = w; cx.beginPath(); cx.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) cx.lineTo(q[0], q[1]); cx.stroke(); };
-  const bent = (a, b, len, out) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), h = Math.sqrt(Math.max(0, len * len / 4 - d * d / 4)); return [(a[0] + b[0]) / 2 + out * h, (a[1] + b[1]) / 2]; };
-  cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = col;
-  line([H1[0], bent(H1[0], LF, u * .5, -1), LF], u * .07); line([H1[1], bent(H1[1], RF, u * .5, 1), RF], u * .07);
-  line([S1[0], bent(S1[0], LH, u * .44, -1), LH], u * .055); line([S1[1], bent(S1[1], RH, u * .44, 1), RH], u * .055);
-  line([sh, hip], u * .2);
-  cx.fillStyle = pack; cx.fillRect(sh[0] - u * .1, sh[1] + u * .02, u * .2, u * .25);
-  cx.fillStyle = col; cx.beginPath(); cx.arc(sh[0], sh[1] - u * .1, u * .07, 0, 7); cx.fill();
-  for (const [q, c] of [[LH, '#ffcf7a'], [RH, '#ffcf7a'], [LF, '#8fd0ff'], [RF, '#8fd0ff']]) { cx.fillStyle = c; cx.beginPath(); cx.arc(q[0], q[1], Math.max(3, u * .035), 0, 7); cx.fill(); }
+function advance(p, dt, done, rt, set) {                         // returns [prog, restT]
+  if (rt > 0) return [p, rt - dt];
+  let nx = Math.min(NCYC(), p + dt / CYC_MS);
+  for (const c of set) if (c > p && c <= nx && !done.has(c)) { done.add(c); return [c, 2200]; }
+  return [nx, 0];
+}
+function drawMan(name, p, toS, k) {
+  const m = CL.men[name], im = CPIC[name]; if (!im || !im.complete || !im.naturalWidth) return 0;
+  const c = Math.floor(p), f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
+  const Ry = Y0() + c * CL.rise, Rx = lineX(Ry + CL.rise * f + 90) - m.bodyDx;   // body centred on the crack where his chest is
+  const [sx, sy] = toS([Rx + m.dx, Ry + m.top]);
+  cx.drawImage(im, (fi % m.cols) * m.w, Math.floor(fi / m.cols) * m.h, m.w, m.h, sx, sy, m.w * k, m.h * k);
+  return Ry + CL.rise * f;
 }
 function frameClimb(dt, k, viewH, toS) {
-  const S = ST();
-  now += dt;
-  if (restT > 0) restT -= dt;                                   // resting on a ledge: about two seconds, whether held or not
-  else if (hold && !drag) {
-    let nx = Math.min(S.length - 1, prog + dt * .0016);
-    const r = RESTS().find(r => r[0] > prog && r[0] <= nx && !restDone.has(r[0]));
-    if (r) { nx = r[0]; restDone.add(r[0]); restT = 2200; }
-    prog = nx; follow = true;
+  if (!CL) return;
+  const set = restCycles();
+  if (hold && !drag) { [prog, restT] = advance(prog, dt, restDone, restT, set); follow = true; }
+  else if (restT > 0) restT -= dt;
+  if (hold && !drag || prestT > 0) { [pprog, prestT] = advance(pprog, dt, prestDone, prestT, set); pprog = Math.min(pprog, prog + 3); }
+  if (showRoute) {                                             // the crack line he climbs (faint)
+    const Lc = M.line[String(loops)];
+    cx.strokeStyle = 'rgba(255,240,210,.3)'; cx.lineWidth = 2; cx.setLineDash([6, 6]); cx.beginPath(); Lc.forEach((p, i) => { const q = toS(p); i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); cx.stroke(); cx.setLineDash([]);
   }
-  const me = stanceAt(prog), myR = restAt(Math.round(prog));
-  if (myR && Math.abs(prog - Math.round(prog)) < .02) me[myR[1]][0] += Math.sin(now / 160) * 5;   // shaking out the free arm
-  const myY = me.reduce((a, q) => a + q[1], 0) / 4;
-  if (follow) camY += ((myY - viewH * .42) - camY) * Math.min(1, dt * .004);
-  if (showRoute) {                                             // the next holds: hands gold rings, feet blue rings
-    const Lc = M.line && M.line[String(loops)];                     // the crack line the plan climbs (faint)
-    if (Lc) { cx.strokeStyle = 'rgba(255,240,210,.35)'; cx.lineWidth = 2; cx.setLineDash([6, 6]); cx.beginPath(); Lc.forEach((p, i) => { const q = toS(p); i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); cx.stroke(); cx.setLineDash([]); }
-    for (let i = Math.ceil(prog); i < Math.min(S.length, Math.ceil(prog) + 12); i++) for (let q = 0; q < 4; q++) {
-      const rr = restAt(i); if (rr && rr[1] === q) continue;      // a hanging hand holds nothing
-      const [x, y] = toS([S[i][2 * q], S[i][2 * q + 1]]); cx.strokeStyle = q < 2 ? 'rgba(255,207,122,.75)' : 'rgba(143,208,255,.75)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, Math.max(4, 6 * k), 0, 7); cx.stroke();
-    }
-  }
-  drawClimber(stanceAt(Math.min(S.length - 1, prog + 26)), toS, k, 'rgba(60,92,72,.95)', 'rgba(90,98,118,.95)');   // the professor, ahead
-  drawClimber(me, toS, k, 'rgba(96,92,62,.98)', 'rgba(160,140,100,.95)');                                          // the traveler
-  if (prog >= S.length - 1) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, cv.height * .2); }
+  drawMan('prof', pprog, toS, k);
+  const myY = drawMan('trav', prog, toS, k) || Y0();
+  if (follow) camY += ((myY + 60 - viewH * .45) - camY) * Math.min(1, dt * .004);
+  if (prog >= NCYC()) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, cv.height * .2); }
 }
 function frame(t) {
   const dt = Math.min(50, t - (last || t)); last = t;
@@ -112,8 +99,8 @@ function frame(t) {
 const btn = (id, f) => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); f(e.target); });
 btn('bRoute', b => { showRoute = !showRoute; b.classList.toggle('on', showRoute); });
 btn('bHolds', b => { showHolds = !showHolds; b.classList.toggle('on', showHolds); });
-btn('bLoops', () => { const f = prog / Math.max(1, ST().length); loops = loops % 3 + 1; build(); restDone.clear(); restT = 0; prog = f * ST().length; follow = true; });
-btn('bBottom', () => { restDone.clear(); restT = 0; prog = 0; follow = true; camY = 0; }); btn('bTop', () => { restT = 0; prog = ST().length - 1; follow = true; camY = total; });
+btn('bLoops', () => { const f = prog / Math.max(1, NCYC()); loops = loops % 3 + 1; build(); restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = Math.round(f * NCYC()); pprog = prog + 2.5; follow = true; });
+btn('bBottom', () => { restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = 0; pprog = 2.5; follow = true; camY = 0; }); btn('bTop', () => { restT = prestT = 0; prog = NCYC(); pprog = NCYC(); follow = true; camY = total; });
 for (const b of document.querySelectorAll('#bar button')) for (const ev of ['pointerdown', 'touchstart']) b.addEventListener(ev, e => e.stopPropagation());
 cv.addEventListener('pointerdown', e => { hold = true; drag = { y: e.clientY, cam: camY, moved: false }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 8) drag.moved = true; if (drag.moved) { follow = false; camY = drag.cam + dy * (M.w / innerWidth); } });
