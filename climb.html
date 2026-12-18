@@ -134,6 +134,7 @@ function drawHolds(toS, k) {
 // a little more shadowy or flatter"; an agent's study, option B of three): the climbers' colour held back part way (as Level 3's FIG_LOOK.desat),
 // their lights and darks drawn together toward a dark warm grey, a warm-grey multiply; his own edge kept by a final 'destination-in'; no ctx.filter
 const FIG_DESAT = .5, FIG_FLAT = .25, FIG_FLATC = '88,83,76', FIG_MUL = '#c9bfb2', figC = document.createElement('canvas');
+const FIG_SHADOW = .6, FIG_SHOFF = [9, 12], shC = document.createElement('canvas');   // build 636 (owner: "add some shadows underneath him ... so he doesn't just blend in")
 function drawMan(name, p, toS, k, rt, set) {
   const m0 = CL.men[name]; let m = m0, im = CPIC[name];
   const c = Math.floor(p); let f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
@@ -164,6 +165,15 @@ function drawMan(name, p, toS, k, rt, set) {
     c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(${FIG_FLATC},${FIG_FLAT})`; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'multiply'; c.fillStyle = FIG_MUL; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'destination-in'; c.drawImage(im, sx0, sy0, m.w * r, m.h * r, 0, 0, W, H);
+    if (FIG_SHADOW) {                                               // his soft shadow on the rock, a little down and right (light from above left)
+      const sw = Math.max(8, Math.ceil(W / 6)), sh = Math.max(8, Math.ceil(H / 6));
+      if (shC.width !== sw || shC.height !== sh) { shC.width = sw; shC.height = sh; }
+      const g = shC.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, sw, sh);
+      g.drawImage(im, sx0, sy0, m.w * r, m.h * r, 0, 0, sw, sh);    // painted small, drawn big: soft without ctx.filter
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1e1c1a'; g.fillRect(0, 0, sw, sh);
+      cx.globalAlpha = FIG_SHADOW; cx.drawImage(shC, -hx + FIG_SHOFF[0] * k - m.w * k * .04, -hy + FIG_SHOFF[1] * k - m.h * k * .02, m.w * k * 1.08, m.h * k * 1.04);
+      cx.globalAlpha = FIG_SHADOW * .6; cx.drawImage(shC, -hx - m.w * k * .05, -hy - m.h * k * .02, m.w * k * 1.1, m.h * k * 1.04); cx.globalAlpha = 1;   // and a breath of dark close round him
+    }
     cx.drawImage(figC, -hx, -hy, m.w * k, m.h * k); }
   cx.restore();
   if (name === 'trav') travX = Rx;
