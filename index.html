@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 624 · Dec 18 2026</div>
+  <div id="build">build 625 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3134,6 +3134,7 @@ function fpsShow(ts, drawMs, upMs) {
 function loop(ts) {
   if (KS.paused) { lastT = ts; acc = 0; requestAnimationFrame(loop); return; }      // the pause menu, the book or the roll is open (keepsakes.js)
   keepUp(ts - lastT); acc += Math.min(100, ts - lastT); lastT = ts; STEPS = 0;
+  if (SCN.length) { if (SL.on || newLevelOn()) streetFree(); } else if (!(SL.on || SL.show || newLevelOn() || HL.on || HL.show || CR.on || RM.on)) streetUp();      // build 625: Level 1's street let go in the other levels, built again before it is seen
   const u0 = FPS ? performance.now() : 0;
   while (acc >= 16.6 && STEPS < 5) { update(); acc -= 16.667; STEPS++; }
   const u1 = FPS ? performance.now() : 0;
@@ -3243,7 +3244,7 @@ function oldFigures() { if (!EVA.ready) loadPack('evangelist', EVA).catch(() => 
   return oldFigures.p; }
 function go3() { if (!/[?&]old3\b/.test(location.search)) { L3.go(); return; }      /* build 291: Level 3 is the 2100 telling (level3.js); ?level=3&old3 still opens the old one (hill.js) for work */
   oldFigures(); CR.on = false; CR.stop(); RM.on = false; RM.stop(); bookless(true); store.set(3); SL.on = false; SL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); oldFigures().then(() => HL.start()); }
-function go2() { CR.on = false; CR.stop(); RM.on = false; RM.stop(); wantNB = true;      /* build 248: Level 2 draws only the 2100 traveler: the old book-less Christian is not fetched */ store.set(2); HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); SL.start(); }
+function go2() { for (const m of PLUGS) m.on = false; CR.on = false; CR.stop(); RM.on = false; RM.stop(); wantNB = true;      /* build 625: Level 3 or 4 switched off, as above */      /* build 248: Level 2 draws only the 2100 traveler: the old book-less Christian is not fetched */ store.set(2); HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); SL.start(); }
 // a room of Level 4 on its own (build 257, a preview: ?room=3)
 function go5() { oldFigures(); CR.on = false; RM.on = false; RM.stop(); bookless(true); store.set(5); SL.on = false; SL.show = false; HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); oldFigures().then(() => CR.start()); }
 function goRoom(id) { if (!id || typeof id !== 'string') { id = new URLSearchParams(location.search).get('room') || 'door'; if (/^[1-7]$/.test(id)) id = 'r' + id; } dropPlace(); if (id === 'door') store.set(4); CR.on = false; CR.stop(); bookless(true); document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); RM.start(id); }
@@ -3264,6 +3265,8 @@ function veil(fn, hold = 120, inMs = 200) {      // build 255: inMs, how slowly 
 }
 function start() {
   const quick = QUICK; QUICK = false;
+  for (const m of PLUGS) m.on = false;      // build 625: a level that plugs in (3, 4) is switched off when Level 1 starts (picked from its in-play note it stayed on, and Level 1 never showed); it tidies up after itself (L3.colourOff, Level 4's stop)
+  if (!SCN.length) streetUp();      // build 625
   if (!PHS.length) { loadPack('phillip-stand', PHS).catch(() => {}); loadPack('phillip-point', PHP).catch(() => {}); }      // build 611: Phillip only for Level 1 (was fetched before the book for every level); let go in the others (update)
   bookless(false);
   store.set(1); CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; document.body.classList.remove('slough');
@@ -4037,6 +4040,12 @@ const EDIT_ALL = false, LATE_X = 2600;
 // Phillip's figures). Now nothing of Level 1 is fetched or baked until a level is picked on the note (or a link is touched): bootL1() does
 // what the boot did before the book (and starts the game's loop); the pick's dark veil waits for it, as every start waits for its pictures.
 let L1READY = null, bootL1 = () => Promise.resolve();
+// BUILD 625 (memory, the Studio chat; owner: "Yes" to letting Level 1's street go while the other levels play): the street's far layers (cut into
+// tiles as they are drawn), the shopfronts' and the back row's tinted copies (about 80 MB) are let go while a 2100 level other than Level 1 runs
+// (streetFree, from the loop) and built again, the same way and from the same fixed seeds, before Level 1 is drawn or started again (streetUp:
+// from the loop once no level runs, and at the top of start()). The trees' and props' bakes are kept (they come from fetched paintings).
+function streetFree() { SCN.length = 0; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
+function streetUp() { buildScenery(); HOUSE = bakeTint(streetFront('h'), HOUSE_DEPTH, HOUSE_DETAIL); for (const key of ['b', 'c']) NB[key] = bakeTint(streetFront(key), HOUSE_DEPTH, HOUSE_DETAIL); buildRow(); bakeBack(); }
 function loadLate(at) {      /* build 523: a jump or link names where he will land (at), so ITS zones come first, not those round his start (all at once, and on a slow line the two men were not in when the jump walked past them) */
   if (loadLate.p) return loadLate.p;
   const needNow = at == null ? zoneNeed() : [...new Set([].concat(at).flatMap(x => zoneNeed(x)))],      /* build 550: at may list several places: every zone a jump walks through comes first */ firstList = []; let go; const first = new Promise(r => { go = r; });      /* build 455: the zones needed where he is are fetched FIRST, the rest only once they are in, so they do not share the line */
