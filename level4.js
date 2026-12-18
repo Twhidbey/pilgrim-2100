@@ -477,9 +477,11 @@ const L4 = (() => {
     FIG_TINT = t0; c.restore(); }
   // a boulder: an uneven lump, flatter on its downhill side, sunk in the grass, a dull edge of moonlight on its top
   const BOUL = [[-70, 6], [-64, -18], [-50, -34], [-38, -38], [-30, -52], [-12, -58], [-2, -54], [14, -62], [30, -50], [44, -46], [56, -28], [66, -14], [74, 6]];
-  function boulder(c, wx) { const x = wx - cam, y = sy(wx) + 10; if (x < -120 || x > VW + 120) return; c.fillStyle = '#12131c'; c.beginPath(); BOUL.forEach(([dx, dy], i) => i ? c.lineTo(x + dx, y + dy) : c.moveTo(x + dx, y + dy)); c.fill();
-    c.strokeStyle = 'rgba(130,138,166,.2)'; c.lineWidth = 1.5; c.beginPath(); BOUL.slice(2, 9).forEach(([dx, dy], i) => i ? c.lineTo(x + dx, y + dy + 1.5) : c.moveTo(x + dx, y + dy + 1.5)); c.stroke(); }
-  function stones(c) { const r = rng(21); c.fillStyle = '#171824'; for (let i = 0; i < 70; i++) { const wx = CUT0 + 60 + r() * (CUT1 - CUT0 - 120), x = wx - cam, w = 6 + r() * 16; if (x < -30 || x > VW + 30) { r(); continue; } const y = sy(wx) + 4 + r() * 18; c.beginPath(); c.ellipse(x, y, w, w * .45, 0, Math.PI, 0); c.fill(); } }
+  // the hill's slope on the screen at world x, as an angle: a rock sits tilted to it, its flat underside on the ground (owner: "make rocks tilt to sit on road in right way")
+  const slopeAt = wx => Math.atan2(sy(wx + 40) - sy(wx - 40), 80);
+  function boulder(c, wx) { const x = wx - cam, y = sy(wx) + 10; if (x < -120 || x > VW + 120) return; c.save(); c.translate(x, y); c.rotate(slopeAt(wx)); c.fillStyle = '#12131c'; c.beginPath(); BOUL.forEach(([dx, dy], i) => i ? c.lineTo(dx, dy) : c.moveTo(dx, dy)); c.lineTo(74, 14); c.lineTo(-70, 14); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(130,138,166,.2)'; c.lineWidth = 1.5; c.beginPath(); BOUL.slice(2, 9).forEach(([dx, dy], i) => i ? c.lineTo(dx, dy + 1.5) : c.moveTo(dx, dy + 1.5)); c.stroke(); c.restore(); }
+  function stones(c) { const r = rng(21); c.fillStyle = '#171824'; for (let i = 0; i < 70; i++) { const wx = CUT0 + 60 + r() * (CUT1 - CUT0 - 120), x = wx - cam, w = 6 + r() * 16; if (x < -30 || x > VW + 30) { r(); continue; } const y = sy(wx) + 4 + r() * 18; c.beginPath(); c.ellipse(x, y, w, w * .45, slopeAt(wx), Math.PI, 0); c.fill(); } }
   // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
   // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its
   // OUTLINE, laid flat black (GUNSIL, made once when it loads). It TURNS in three dimensions (owner: "animation of it turning and changing
