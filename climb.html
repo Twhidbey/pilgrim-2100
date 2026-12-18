@@ -45,7 +45,7 @@ fetch('assets/climb/route.json?v=6').then(r => r.json()).then(j => {
 let prog = 0, pprog = 2.5, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
 let CL = null; const CPIC = {};
 fetch('assets/climb/climbers.json?v=4').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im; } });
-const VIEW_H = 420, CYC_MS = 5600, Y0 = () => Math.round(M.pieces.foot.h * .12);
+const BG_DESAT = .7, BG_VEIL = .38, VIEW_H = 420, CYC_MS = 5600, Y0 = () => Math.round(M.pieces.foot.h * .12);
 const lineX = y => { const L = M.line[String(loops)]; if (y <= L[0][1]) return L[0][0]; for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const f = (y - L[i - 1][1]) / (L[i][1] - L[i - 1][1]); return L[i - 1][0] + (L[i][0] - L[i - 1][0]) * f; } return L[L.length - 1][0]; };
 const NCYC = () => Math.floor((total - 588 - 170 - Y0()) / CL.rise);
 function restCycles() {                                          // the cycles that end on a ledge (where the plan's rest stood)
@@ -118,6 +118,10 @@ function frame(t) {
     if (sy > PH || sy + s.h * k < 0) continue;
     if (showHolds) { cx.fillStyle = 'rgba(120,220,255,.55)'; for (const [x, y] of M.holds[s.n]) { const py = sy + y * k; if (py > -10 && py < PH + 10) { cx.beginPath(); cx.arc((x - camX) * k, py, 3 * Math.max(1, k * 1.5), 0, 7); cx.fill(); } } }
   }
+  // build 559 (owner: "desaturate and lighten (more flat) background so we can see [him]"): the cliff behind the climbers made paler, greyer
+  // and flatter: its colour held back (a grey laid on by 'saturation'), then a pale veil over it, which lifts its darks more than its lights
+  cx.globalCompositeOperation = 'saturation'; cx.fillStyle = `rgba(128,128,128,${BG_DESAT})`; cx.fillRect(0, 0, PW, PH);
+  cx.globalCompositeOperation = 'source-over'; cx.fillStyle = `rgba(214,211,206,${BG_VEIL})`; cx.fillRect(0, 0, PW, PH);
   frameClimb(dt, k, viewH, p => [(p[0] - camX) * k, (camY + viewH - p[1]) * k], viewW);
   cx.restore();
   for (const L of Object.values(pics)) for (const tl of L) if (tl.im && t - tl.seen > 8000) tl.im = null;   // far off a while: let it go
