@@ -1479,7 +1479,7 @@ const SL = (() => {
         if (t < 720) { const D2 = 2, W = Math.ceil(w / D2), H = Math.ceil(h / D2); if (!BOOMC || BOOMC.width < W || BOOMC.height < H) BOOMC = mk(Math.max(W, BOOMC ? BOOMC.width : 0), Math.max(H, BOOMC ? BOOMC.height : 0));
           const k = BOOMC.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, BOOMC.width, BOOMC.height);
           const putk = (f, al) => { if (f < 0 || f >= N || al <= .01) return; const i = f % M.per; k.globalAlpha = al; k.drawImage(M.im[Math.floor(f / M.per)], (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, 0, 0, W, H); };
-          putk(f0, 1); putk(f0 + 1, fr);
+          if (fr > .01 && f0 + 1 < N) { putk(f0, 1 - fr); k.globalCompositeOperation = 'lighter'; putk(f0 + 1, fr); k.globalCompositeOperation = 'source-over'; } else putk(f0, 1);      /* build 541 (owner: "it flickers in a strange way"): a true cross-fade, the two pictures' light and cover summed in their shares; laid one over the other the smoke grew thicker between pictures and thinned again at each, a pulse */
           const sx = clamp(bx / VW), dk = .6 * (FLD.dusk || 0) * (sx < .5 ? lerp(.42, .24, sx / .5) : sx < .85 ? lerp(.24, .08, (sx - .5) / .35) : .06), cv = covered(b.x) ? .11 : 0;      /* the real dusk now falls on it too: 60% of build 442's own darkening */
           k.globalCompositeOperation = 'source-atop'; k.globalAlpha = 1;
           { const g = k.createLinearGradient(0, 0, W, 0), dA = clamp(.24 + dk * 1.1 + cv + .14 * age);      /* lit from the low light on the right, dark on the left */
@@ -1489,15 +1489,15 @@ const SL = (() => {
           if (fire > .01) { const cx = M.ox / M.tw * W, cy = H * .97, r = W * .42, g = k.createRadialGradient(cx, cy, 0, cx, cy, r);      /* the fire lighting the smoke's belly */
             g.addColorStop(0, css([255, 176, 104], .55 * fire * flick)); g.addColorStop(.5, css([230, 150, 96], .18 * fire * flick)); g.addColorStop(1, css([220, 140, 90], 0)); k.fillStyle = g; k.fillRect(0, 0, W, H); }
           k.globalCompositeOperation = 'destination-out';
-          if (age > .01) { const g = k.createLinearGradient(0, 0, 0, H * .6); g.addColorStop(0, css([0, 0, 0], .55 * age)); g.addColorStop(1, css([0, 0, 0], 0)); k.fillStyle = g; k.fillRect(0, 0, W, H * .6); }      /* its top thinning into the dusk */
+          if (age > .01) { const g = k.createLinearGradient(0, 0, 0, H * .6); g.addColorStop(0, css([0, 0, 0], .28 * age)); g.addColorStop(1, css([0, 0, 0], 0)); k.fillStyle = g; k.fillRect(0, 0, W, H * .6); }      /* its top thinning into the dusk */
           { const g = k.createLinearGradient(0, H * .84, 0, H); g.addColorStop(0, css([0, 0, 0], 0)); g.addColorStop(1, css([0, 0, 0], .95)); k.fillStyle = g; k.fillRect(0, H * .84, W, H * .16 + 1); }      /* the clip's flat floor dissolved */
           k.globalCompositeOperation = 'source-over';
-          ctx.globalAlpha = .92 * out; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); ctx.globalAlpha = 1; }
+          ctx.globalAlpha = out; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); { const th = .55 * smooth(40, 160, t) * out; if (th > .01) { ctx.globalAlpha = th; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); } } ctx.globalAlpha = 1; }      /* build 541 (owner: "Smoke shouldn't be as transparent"): once it is smoke it is laid a second time, so it reads thick and solid */
         { const sp = smooth(5, 320, t), q = 1 - smooth(480, 820, t), ear = mix(tone(.12), [92, 78, 62], .3);      /* the dust skirt rolling out along the ground, more to the left with the wind */
           soft(bx - 30 * sp * z, A.by0 - 8 * z, w * (.28 + .36 * sp), (26 + 14 * sp) * z, ear, .55 * q);
           soft(bx - 60 * sp * z, A.by0 - (40 + 16 * sp) * z, w * (.42 + .5 * sp), (32 + 22 * sp) * z, mix(tone(.4), [196, 190, 172], .3), .24 * q * (1 - .5 * age)); }
         if (t > 220) for (let i = 0; i < 3; i++) { const u = clamp((t - 220 - 40 * i) / 560); if (u <= 0) continue;      /* the code smoke carrying on: three soft puffs rising and leaning left, growing and thinning */
-          const px = bx + (-40 + 40 * i - 160 * u) * z, py = A.by0 - (220 + 60 * i + 260 * u) * z, r = (150 + 60 * i + 220 * u) * z, al = .3 * Math.sin(Math.PI * u) * (1 - .25 * i);
+          const px = bx + (-40 + 40 * i - 160 * u) * z, py = A.by0 - (220 + 60 * i + 260 * u) * z, r = (150 + 60 * i + 220 * u) * z, al = .42 * Math.sin(Math.PI * u) * (1 - .25 * i);
           soft(px, py, r, r * .7, mix(DARK, tone(.35), .45), al); }
       } else {
         if (t >= 480) continue; ctx.save(); ctx.globalCompositeOperation = 'lighter';
