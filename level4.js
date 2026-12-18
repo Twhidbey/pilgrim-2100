@@ -174,7 +174,7 @@ const L4 = (() => {
     const H = st.heli, B = st.beam, lo = CUT0 - 150, hi = CUT1 - 150;
     heliSound();
     let tx = H.tgt;
-    if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 330 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
+    if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 440 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
     else if (st.caught) tx = P.x + 120;
     else {      // PASSES (owner: "The helicopter can go across screen then next time it goes other direction be smaller (like in the distance more)"):
       // it flies right across the picture and on out of it; out of sight it turns and takes the other lane, so each pass back is the
@@ -185,7 +185,7 @@ const L4 = (() => {
     const laneK = (st.door.ph !== 'none' || st.caught) ? 1 : H.lane; H.k += (laneK - H.k) * .05;      // chasing him or at the door it comes in near
     // it turns like a real one (owner: "can you do animation of it turning and changing direction"): to go the other way it brakes to a
     // hover, yaws round on the spot (about 2.5 s for a half turn), and only then flies on, nose first, nose dipped into its way
-    const atDoor = st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1' && H.door < 260 && Math.abs(H.x - (DOOR - 330)) < 260;
+    const atDoor = st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1' && H.door < 260 && Math.abs(H.x - (DOOR - 440)) < 260;
     if (atDoor) H.face = 1;      // over the doorstep it turns its nose and light to the door
     else if (Math.abs(tx - H.x) > 40) H.face = Math.sign(tx - H.x);
     const yawTo = H.face > 0 ? 0 : Math.PI; H.yaw += clamp(yawTo - H.yaw, -.021, .021);
@@ -213,7 +213,7 @@ const L4 = (() => {
     else if (B.ph === 'go') { B.d = Math.max(.12, B.d - .011); B.lat += (H.x + Math.cos(H.yaw) * 300 - B.lat) * .02; if (B.d <= .12) { B.ph = 'far'; B.t = 0; B.next = 240 + Math.floor(Math.random() * 200); } }
     B.x = B.lat;
     B.a = 1 - .78 * st.sq;      // the squall's rain hides the beam
-    st.glare = clamp((B.d - .8) / .2) * B.a;
+    st.glare = clamp((B.d - .8) / .2) * B.a * lampOpen();
   }
   let rotor = null;
   function heliBed() {      // the rotor's chop: noise in a band a phone carries, beaten at the blades' pace, and a thin turbine whine
@@ -230,7 +230,9 @@ const L4 = (() => {
     r.g.gain.setTargetAtTime(.22 * k, AC.currentTime, .3); }
   function heliOff() { if (rotor) { try { rotor.g.gain.setTargetAtTime(0, AC.currentTime, .2); const r = rotor; setTimeout(() => { try { r.s.stop(); r.lfo.stop(); r.wh.stop(); r.g.disconnect(); } catch (e) {} }, 800); } catch (e) {} rotor = null; } }
   // seen: standing in the pool as it crosses the path, or upright in the glare when it points at us
-  function beamSees() { const B = st.beam; if (B.a <= .6) return false; if (st.glare > .55) return true; const pl = poolOf(B.d); return Math.abs(B.d - D_PATH) < .1 && Math.abs(B.x - P.x) < pl.rx * .75; }
+  // how open the lamp is to us: once the gunship flies on behind the ring wall the wall blocks its light, fading over a few metres (1 open, 0 hidden)
+  function lampOpen() { if (!GUNSIL) return 1; const sx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0]; return clamp((WALLX - cam - 10 - sx) / 80, 0, 1); }
+  function beamSees() { const B = st.beam; if (B.a <= .6 || lampOpen() < .5) return false; if (st.glare > .55) return true; const pl = poolOf(B.d); return Math.abs(B.d - D_PATH) < .1 && Math.abs(B.x - P.x) < pl.rx * .75; }
   // the pool's offset below the path (up on the far wood when far, down toward us when near), its size and brightness, for a depth d
   function poolOf(d) { const k = d <= D_PATH ? d / D_PATH : 0, n = d > D_PATH ? Math.min(1, (d - D_PATH) / .25) : 0, e = k * k * (3 - 2 * k);
     return d <= D_PATH ? { dy: lerp(-105, 0, e), sc: lerp(.3, 1, k), a: .3 + .7 * k, rx: 70 * lerp(.3, 1, k) } : { dy: lerp(0, 170, n), sc: lerp(1, 3.2, n), a: 1, rx: 70 * lerp(1, 3.2, n) }; }
@@ -441,9 +443,12 @@ const L4 = (() => {
     q.putImageData(im, 0, 0); return c; }
   function searchlight(c) {
     const B = st.beam, H = st.heli; if (mode !== 'out' || !GUNSIL || B.a < .03) return;
-    const [sx, syy] = heliPt(H, GUN.lamp[0], GUN.lamp[1]), pl = poolOf(B.d), a = B.a, g = st.glare;
+    const [sx, syy] = heliPt(H, GUN.lamp[0], GUN.lamp[1]), pl = poolOf(B.d), op = lampOpen(), a = B.a * op, g = st.glare; if (a < .02) return;
     const tx = B.x - cam, ty = sy(B.x) + pl.dy, hill = -Math.atan2(hAt(B.x + 40) - hAt(B.x - 40), 80);      // the pool lies along the slope of the hill under it
     const rx = pl.rx, ry = rx * .28;
+    // the gunship is always behind the ring wall, so its light never falls on the wall's face or over it: that face is cut out of the cone and the lamp (owner: "Spotlight shouldn't be in front of wall")
+    const wx = WALLX - cam, wtop = GY + camY - RISE + 4; c.save();
+    if (wx < VW + 10) { c.beginPath(); c.rect(-10, -10, VW + 20, VH + 20); c.rect(wx, -10, VW - wx + 420, wtop + 10); c.clip('evenodd'); }
     if (!((sx < -300 && tx < -300) || (sx > VW + 300 && tx > VW + 300))) {
       // the cone, from the lamp out to the pool, its far end as wide as the pool: far off a thin dim shaft, coming at us a great widening fan
       const L = Math.hypot(tx - sx, ty - syy), ang = Math.atan2(ty - syy, tx - sx), L2 = L * 2.2, hw = rx * 1.05 / (.07 + .93 / 2.2) / 1.3;      // it runs on well past where it meets the hill, fading out, as wide as before where it meets it
@@ -454,8 +459,8 @@ const L4 = (() => {
     // the lamp, and the GLARE as it points at us: a bloom that swells over the whole picture and a wash of light (he is drawn black after this)
     c.save(); c.globalCompositeOperation = 'lighter';
     { const R0 = 30 + 760 * g, lg = c.createRadialGradient(sx, syy, 0, sx, syy, R0); lg.addColorStop(0, `rgba(244,247,255,${(.85 * a + .1).toFixed(3)})`); lg.addColorStop(.12, `rgba(230,236,252,${(.3 * a + .04 + .38 * g).toFixed(3)})`); lg.addColorStop(.5, `rgba(225,232,250,${(.06 * a + .2 * g).toFixed(3)})`); lg.addColorStop(1, 'rgba(220,228,250,0)'); c.fillStyle = lg; c.fillRect(sx - R0, syy - R0, R0 * 2, R0 * 2); }
-    if (g > .01) { c.fillStyle = `rgba(205,214,240,${(.24 * g).toFixed(3)})`; c.fillRect(0, 0, VW, VH); }
-    c.restore();
+    c.restore(); c.restore();
+    if (g > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(205,214,240,${(.24 * g).toFixed(3)})`; c.fillRect(0, 0, VW, VH); c.restore(); }
   }
   // the far wood behind the cut, laid in 8 px slices that each stand on the ground under them (the hill is too long for one bake to fit)
   function drawWood(c, wb) { for (let x = 0; x < VW; x += 8) { const wx = x + cam, u = x + cam * WB_D; if (u >= wb.width) break; c.drawImage(wb, u, 0, 8, VH, x, sy(wx) - GY - (wx > CUT0 ? 12 : 0), 8, VH); } }
