@@ -439,7 +439,7 @@ const L3 = (() => {
   // its foot under one cold lamp; no crosses. The door true size (about 2.4 m); the camera draws back as he walks up to show it (`monZoom`). Nobody
   // is seen. The onion-domed paintings (monastery.png, monastery-v1.png) are out: do not bring back.
   const MON = { w: 2337, h: 1282, door: [1780, 1254], lamp: [1779, 1018] };
-  let monIm = null, MONV = null, FOGP = null, LAMP3 = null, MISTC = null;
+  let monIm = null, MONV = null, FOGP = null, LAMP3 = null, MISTC = null, STEAMP = null, SMOKP = null;
   // FALLING ASH AT THE MONASTERY (build 543, owner: "Do the falling ash and lamp light"): the ride's torn flakes of char falling over the
   // lodge and the meadow alike, so the painting and the scene share one air; three depths (fine far specks, middling flakes, a few near
   // ones), each sliding with its own depth as the camera moves, drifting left on the wind and tumbling; more as he nears the door (ash.k).
@@ -484,6 +484,16 @@ const L3 = (() => {
     const banks = [[.97, 1700, 230, .55, .10], [.9, 1300, 170, .42, -.07], [.84, 1000, 130, .3, .13], [.74, 1400, 150, .24, -.09], [.62, 900, 110, .18, .06], [.4, 1200, 170, .16, .05], [.22, 1000, 200, .14, -.04], [1.0, 2200, 260, .4, -.05]];
     for (let i = 0; i < banks.length; i++) { const [fy, w, h, a, v] = banks[i]; const x = ((i * 733 + T * v) % W + W) % W - 450;
       c.globalAlpha = a * (.8 + .2 * Math.sin(T * .004 + i)); c.drawImage(FOGP, x0 + x - w / 2, top + MON.h * fy - h / 2, w, h); c.drawImage(FOGP, x0 + x - w / 2 + (v > 0 ? -W : W), top + MON.h * fy - h / 2, w, h); }
+    // build 551 (owner: "Yeah" to the steam and the smoke): steam rising from the painted fissure in the cliff above the roof, soft
+    // puffs that swell, lean left with the wind and thin out; and the mountain's dark smoke drifting slowly over the cliff's upper part
+    // and the sky above the lodge, so the rock's top melts into it and no hard outline stands against the sky. Worked out from the clock.
+    if (!STEAMP) { const mk = (r, g, b) => { const o = document.createElement('canvas'); o.width = o.height = 128; const q = o.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(.5, `rgba(${r},${g},${b},.45)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); return o; }; STEAMP = mk(196, 196, 202); SMOKP = mk(36, 35, 44); }
+    { const sx = x0 + 1685, sy0 = top + 480;
+      for (let i = 0; i < 14; i++) { const a = ((T * .0022 + i / 14) % 1 + 1) % 1, r = 16 + 90 * a, x = sx - 70 * a * a - 30 * a + 9 * Math.sin(T * .02 + i * 2.1), y = sy0 - 460 * a;
+        c.globalAlpha = .3 * Math.sin(Math.PI * Math.min(1, a * 1.25)) * (1 - a * .4); c.drawImage(STEAMP, x - r, y - r, r * 2, r * 2); } }
+    { const span = MON.w + 1600;
+      for (let i = 0; i < 9; i++) { const h1 = hsh(i * 5.3 + 2), h2 = hsh(i * 2.7 + 9), x = ((h1 * span + T * (.12 + .1 * h2)) % span) - 800, y = top - UPX - 80 + (h2 * .8 + .1) * (UPX + 420), r = 260 + 220 * h1;
+        c.globalAlpha = (.22 + .2 * (1 - h2)) * (.85 + .15 * Math.sin(T * .003 + i)); c.drawImage(SMOKP, x0 + x - r * 1.4, y - r * .7, r * 2.8, r * 1.4); } }
     c.globalAlpha = 1;
   }
   const monX = () => DOOR_X + .55 * M - MON.door[0];      // its left edge in the world: its door where the old door stood
