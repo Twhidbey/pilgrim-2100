@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 627 · Dec 18 2026</div>
+  <div id="build">build 628 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4081,8 +4081,10 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
     PROP.road = { lamp: im.lamp && bakeTint(im.lamp, .5, PROP_DETAIL) };
     for (const lv in LEVELS) { PROP[lv] = {}; for (const k in im) if (k !== 'lamp' && im[k]) PROP[lv][k] = bakeTint(im[k], LEVELS[lv].depth, LEVELS[lv].detail); } }
   reset();
-  requestAnimationFrame(t => { lastT = t; loop(t); });
+  bookTick.off = true; requestAnimationFrame(t => { lastT = t; loop(t); });
   })());
+  /* build 628 (owner: "Seems I lost audio in level 1"): the game's loop starts only once a level is picked (build 611), and the music is chosen in that loop (musTick), so the book's cello stopped and could not carry on into the dream; while the book is open a small ticker runs the music alone, until the loop takes over */
+  const bookTick = () => { if (bookTick.off) return; if (AC) { G.t++; try { musTick(); } catch (e) {} } requestAnimationFrame(bookTick); }; requestAnimationFrame(bookTick);
   if (navigator.webdriver) await bootL1();      // the machine tests (playtest, same-stills, memory) call into Level 1 straight after the book opens
   document.getElementById('sub').textContent = 'Touch the book to begin';
   document.body.classList.add('bookready'); liftBoot();
