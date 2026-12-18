@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 613 · Dec 18 2026</div>
+  <div id="build">build 614 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1862,7 +1862,7 @@ function whenIdle(cap = 45000) { return new Promise(res => { const t0 = Date.now
 async function loadPack(name, into) { const z = LZ; pendUp(z); try { return await loadPack0(name, into); } finally { pendDown(z); } }
 async function loadPack0(name, into) {
   const res = await fetch('assets/' + name + '.pack?v=' + PACK_V); if (!res.ok) throw new Error('no ' + name);      // a missing pack is left out
-  const buf = await res.arrayBuffer(), dv = new DataView(buf), n = dv.getUint32(0, true);
+  const buf = await res.arrayBuffer(), dv = new DataView(buf), n = dv.getUint32(0, true); into.bytes = buf.byteLength;      // build 614: its size, so a crop table made for it can tell it is the same pack (slough.js cropPack)
   const jobs = []; let off = 4 + 4 * n;
   for (let i = 0; i < n; i++) {
     const len = dv.getUint32(4 + 4 * i, true), blob = new Blob([buf.slice(off, off + len)], { type: 'image/webp' }); off += len;

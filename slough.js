@@ -17,7 +17,7 @@
 const SL = (() => {
   // build 600 (memory, the Studio chat): Level 2's own paintings (the boat, the burning tree, the props, the mud, the harvester and its legs, the shed)
   // were fetched and baked as the page opened, so every level and the book held about 130 MB of Level 2; now each is fetched when Level 2 starts (preload)
-  const L2Q = [], L2M = [], l2Later = (f, again) => { L2Q.push(f); if (again) L2M.push(f); };      // again: the harvester's and the shed's, let go once he is in the water (fieldFree) and fetched again if the level starts over
+  const L2Q = [], L2M = [], l2Later = (f, again) => { L2Q.push(f); if (again) L2M.push(f); }, dropAfter = im => im.addEventListener('load', () => setTimeout(() => im.removeAttribute('src'), 0), { once: true });      // dropAfter (build 614): a painting baked into its own canvas on load is let go at once      // again: the harvester's and the shed's, let go once he is in the water (fieldFree) and fetched again if the level starts over
   const BT = 'Boatman', H = BT;      // build 98: the book's Help, never named
   const DARK = [17, 19, 27], LIGHT = [247, 243, 233], GOLD = [255, 205, 120];
   const tone = v => mix(DARK, LIGHT, clamp(v));
@@ -681,15 +681,25 @@ const SL = (() => {
   // he wades to his own bank and rises out of the water as he walks into the mist.
   function preload() {
     while (L2Q.length) L2Q.shift()();
-    if (!loading) loading = Promise.all([loadPack('pilgrim-drop', DROPP), loadPack('pilgrim-getup', UPP), loadPack('pilgrim-knock', KNOCKP).catch(() => {}), loadPack('pilgrim-wake', WAKEP).catch(() => {})]).catch(() => {});      // build 607: the drone fields' own figures
+    if (!loading) loading = Promise.all([lpC('pilgrim-drop', DROPP), lpC('pilgrim-getup', UPP), lpC('pilgrim-knock', KNOCKP).catch(() => {}), lpC('pilgrim-wake', WAKEP).catch(() => {})]).catch(() => {});      // build 607: the drone fields' own figures
     return loading;
   }
   // BUILD 607 (memory, the Studio chat): the water's figures (the swim, the reach, the boatman's rise, kneel and haul, the boarding, the seat,
   // the whistle: about 530 MB as pictures) were fetched with the level's start; now only once he reaches the shed (waterLoad, from update), well
   // before the water's edge, which already waits for them (NEWR); and the fields' own figures and pictures are let go once he is swimming (fieldFree)
   let loadingW = null;
+  // BUILD 614 (memory, the Studio chat; owner: "have the memory chat trim the water figures"): each picture of these packs is mostly empty
+  // frame (the figure fills 7 to 49% of the water's); as a pack loads, each picture is cropped to the box its figure fills (tools/pack-crops.py,
+  // assets/pack-crops.json, checked against the pack's byte size) and carries where it was cut (__crop: x, y and the whole picture's size);
+  // figure(), amap() and the wet shadow draw and measure it back at its old place, so the screen is the same. About 645 MB of pictures -> 175.
+  let CROPS = null;
+  const cropsLoad = () => CROPS || (CROPS = fetch('assets/pack-crops.json?v=' + PACK_V).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+  function cropPack(name, arr) { return cropsLoad().then(T => { const t = T[name]; if (!t || arr.bytes !== t.bytes || arr.length !== t.f.length || !window.createImageBitmap) return;
+    return Promise.all(arr.map((im, i) => { const [x, y, w, h, W, H] = t.f[i]; if (!im || im.__crop || im.width !== W || im.height !== H || w * h > .9 * W * H) return;
+      return createImageBitmap(im, x, y, w, h).then(b => { b.__crop = [x, y, W, H]; if (arr[i] === im) arr[i] = b; }).catch(() => {}); })); }); }
+  const lpC = (name, arr) => loadPack(name, arr).then(() => cropPack(name, arr));
   function waterLoad() {
-    if (!loadingW) loadingW = Promise.all([loadPack('pilgrim-swim', SWIM), loadPack('pilgrim-reach', REACHN), loadPack('help-kneel', KNEEL), loadPack('haul', HAUL), loadPack('help-rise', RISE).catch(() => {}), loadPack('pilgrim-sit', SITP).catch(() => {}), loadPack('pilgrim-standup', SUPP).catch(() => {}), loadPack('help-whistle', WHIS).catch(() => {}), loadPack('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
+    if (!loadingW) loadingW = Promise.all([lpC('pilgrim-swim', SWIM), lpC('pilgrim-reach', REACHN), lpC('help-kneel', KNEEL), lpC('haul', HAUL), lpC('help-rise', RISE).catch(() => {}), lpC('pilgrim-sit', SITP).catch(() => {}), lpC('pilgrim-standup', SUPP).catch(() => {}), lpC('help-whistle', WHIS).catch(() => {}), lpC('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loadingW;
   }
   let fieldGone = false, allGone = true;
@@ -735,6 +745,7 @@ const SL = (() => {
     lastRows.set(im, r); return r; }
   function figure(c, slot, im, meta, x, y, face, tint, cut, alpha = 1) {
     if (!im || alpha <= 0) return;
+    const cr = im.__crop, cx = cr ? cr[0] : 0, cy = cr ? cr[1] : 0;      // build 614: a cropped picture is drawn and measured at its old place
     im = solidOf(im);      // build 202: no clear spots inside the figure (solidOf, in index.html)
     const fc = tintC[slot] || (tintC[slot] = mk(8, 8)); if (fc.width !== im.width || fc.height !== im.height) { fc.width = im.width; fc.height = im.height; }
     const f = fc.getContext('2d'); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, fc.width, fc.height);
@@ -743,22 +754,22 @@ const SL = (() => {
     // build 129: the wading and climbing videos painted PALE mud over the men's waists, which read as their bodies fading to
     // white above the surface. FIG_DIP (pack px, set by the caller) darkens that much of the figure above the mud line
     // to the tone of his own dark clothes, so he goes into the mire as a solid body.
-    if (FIG_DIP && cut) { const r0 = meta.ground - y / CHR_K, g = f.createLinearGradient(0, r0 - FIG_DIP, 0, r0), d = [tint[0] * .34, tint[1] * .34, tint[2] * .34];
+    if (FIG_DIP && cut) { const r0 = meta.ground - y / CHR_K - cy, g = f.createLinearGradient(0, r0 - FIG_DIP, 0, r0), d = [tint[0] * .34, tint[1] * .34, tint[2] * .34];
       g.addColorStop(0, css(d, 0)); g.addColorStop(.55, css(d, .8)); g.addColorStop(1, css(d, .96)); f.globalCompositeOperation = 'source-atop'; f.fillStyle = g; f.fillRect(0, r0 - FIG_DIP, im.width, FIG_DIP + 4); }
     // build 143: what has been under the mud stays dark and wet (FIG_WET: D = how far above the picture's ground line the
     // mud reached, or r = that row; x1 = only columns left of it; a = how dark)
-    if (FIG_WET) { const W = FIG_WET, r = W.r ?? meta.ground - W.D / CHR_K, d = [tint[0] * .4, tint[1] * .38, tint[2] * .36];
+    if (FIG_WET) { const W = FIG_WET, r = (W.r ?? meta.ground - W.D / CHR_K) - cy, d = [tint[0] * .4, tint[1] * .38, tint[2] * .36];
       if (r < im.height) { const g = f.createLinearGradient(0, r - 9, 0, r + 5); g.addColorStop(0, css(d, 0)); g.addColorStop(1, css(d, W.a));
-        f.globalCompositeOperation = 'source-atop'; f.fillStyle = g; f.fillRect(0, r - 9, W.x1 ?? im.width, im.height - r + 9); } }
-    if (cut && alpha > .2 && y > -2) SHN.push({ im, meta, x, y, face, a: alpha });      // build 257: for the wet shadow under everyone standing in the mud (drawn the next frame)
-    if (MREC && cut && alpha > .25 && (!RECS[MREC] || alpha >= RECS[MREC].a)) RECS[MREC] = { im, meta, x, y, face, a: alpha };
+        f.globalCompositeOperation = 'source-atop'; f.fillStyle = g; f.fillRect(0, r - 9, W.x1 != null ? W.x1 - cx : im.width, im.height - r + 9); } }
+    if (cut && alpha > .2 && y > -2) SHN.push({ im, cr, meta, x, y, face, a: alpha });      // build 257: for the wet shadow under everyone standing in the mud (drawn the next frame)
+    if (MREC && cut && alpha > .25 && (!RECS[MREC] || alpha >= RECS[MREC].a)) RECS[MREC] = { im, cr, meta, x, y, face, a: alpha };
     f.globalCompositeOperation = 'destination-in'; f.drawImage(im, 0, 0); f.globalCompositeOperation = 'source-over';
     c.save(); c.globalAlpha = alpha;
     if (cut) { c.beginPath(); c.rect(-1e5, -1e5, 2e5, 1e5); c.clip(); }
     if (RCLIP) { const x0 = RCLIP.x0 ?? -1e5, x1 = RCLIP.x1 ?? 1e5; c.beginPath(); c.rect(x0, -1e5, x1 - x0, (RCLIP.y1 ?? 1e5) + 1e5); c.clip(); if (RCLIP.path) { c.beginPath(); RCLIP.path(c); c.clip(); } }
     c.translate(x, y); if (TALKM) c.transform(1, 0, TALKM.sh, 1, 0, 0);      // build 118: whoever is speaking leans a hair with his own voice (talkMove in index.html)
     c.scale(face * CHR_K * FIG_S, CHR_K * FIG_S * (TALKM ? TALKM.sy : 1));
-    if (!HEADM || meta !== META.stuck) c.drawImage(fc, -meta.ax, -meta.ground);
+    if (!HEADM || meta !== META.stuck) c.drawImage(fc, cx - meta.ax, cy - meta.ground);
     else {
       // build 451: the stuck video's calm frames: hood and head (right of x 76, above y 86) turn by HEADM.a about the neck
       // (98, 88); the body is drawn with a few rows of overlap under the head, so no gap opens at the neck
@@ -771,7 +782,7 @@ const SL = (() => {
     // after the fall, or heaving up), the picture ended above the surface and blank paper showed under him. The body's
     // own width at its last row is now carried straight down to the surface as one dark shape, so there is always body where
     // he enters the mud.
-    if (FIG_DIP && cut) { const r0 = meta.ground - y / CHR_K, lr = lastRow(im, fc); if (r0 > lr.r - 1 && lr.x1 > lr.x0) { c.fillStyle = css([tint[0] * .34, tint[1] * .34, tint[2] * .34]); c.fillRect(lr.x0 - meta.ax, lr.r - 1 - meta.ground, lr.x1 - lr.x0, r0 - lr.r + 4); } }
+    if (FIG_DIP && cut) { const r0 = meta.ground - y / CHR_K, l0 = lastRow(im, fc), lr = { r: l0.r > 0 ? l0.r + cy : 0, x0: l0.x0 + cx, x1: l0.x1 + cx }; if (r0 > lr.r - 1 && lr.x1 > lr.x0) { c.fillStyle = css([tint[0] * .34, tint[1] * .34, tint[2] * .34]); c.fillRect(lr.x0 - meta.ax, lr.r - 1 - meta.ground, lr.x1 - lr.x0, r0 - lr.r + 4); } }
     c.restore();
   }
 
@@ -929,9 +940,9 @@ const SL = (() => {
   function fReset() { fh.fill(0); fv.fill(0); }
   // each picture's see-through mask, at half size, measured once (and its last row with body in it)
   const AM = new WeakMap();
-  function amap(im) { let a = AM.get(im); if (a) return a;
-    const w = Math.ceil(im.width / 2), h = Math.ceil(im.height / 2), A = new Uint8Array(w * h); a = { w, h, A: null, lr: h - 1 };
-    try { const c = mk(w, h), k = c.getContext('2d'); k.drawImage(im, 0, 0, w, h); const d = k.getImageData(0, 0, w, h).data;
+  function amap(im, cr) { let a = AM.get(im); if (a) return a;
+    const w = Math.ceil((cr ? cr[2] : im.width) / 2), h = Math.ceil((cr ? cr[3] : im.height) / 2), A = new Uint8Array(w * h); a = { w, h, A: null, lr: h - 1 };
+    try { const c = mk(w, h), k = c.getContext('2d'); if (cr) { const F = mk(cr[2], cr[3]); F.getContext('2d').drawImage(im, cr[0], cr[1]); k.drawImage(F, 0, 0, w, h); } else k.drawImage(im, 0, 0, w, h);      /* build 614: a cropped picture measured whole */ const d = k.getImageData(0, 0, w, h).data;
       for (let i = 0; i < w * h; i++) A[i] = d[i * 4 + 3] > 110 ? 1 : 0; a.A = A;
       for (; a.lr > 0; a.lr--) { let n = 0; for (let x = 0; x < w; x++) n += A[a.lr * w + x]; if (n > 4 && n < w * .9) break; } } catch (e) {}
     AM.set(im, a); return a; }
@@ -958,7 +969,7 @@ const SL = (() => {
     if (G.t - sndT > 10 && audio()) { sndT = G.t; if (!(typeof sfxPlay === 'function' && sfxPlay('bog-suck', 3, .18))) { hiss(650, 2.2, .018, .22); sweep(55, 120, .18, .025); } } }
   function sense() {
     for (const o in RECS) {
-      const r = RECS[o], a = r.am = amap(r.im); if (!a.A) continue;
+      const r = RECS[o], a = r.am = amap(r.im, r.cr); if (!a.A) continue;
       const r0 = (r.meta.ground - r.y / CHR_K) / 2; r.rs = Math.round(Math.min(r0 - 1.5, a.lr - 1));
       const runs = runsAt(a, r.rs).map(([c0, c1]) => { const p = wxOf(r, c0), q = wxOf(r, c1); return [Math.min(p, q), Math.max(p, q)]; })
         .filter(([p, q]) => (p + q) / 2 > HOME0 + 10 && (p + q) / 2 < BANK0 - 4);
@@ -1102,7 +1113,7 @@ const SL = (() => {
   // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
   // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
   { const im = new Image(); im.onload = () => {      // build 299: the harvester painting (sources/harvester/, assets/mech-near.webp); build 305: dark and soft (darkPic); build 306: full size, loaded with the level's script so it is ready long before it is seen
-        const c = darkPic(im, .36), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; { const mc = COVERS.find(q => q.kind === 'mech'), pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, c.width / kk * MECH_S, pyOf(120), pyOf(60)); } }; l2Later(() => { im.src = 'assets/mech-near.webp?v=4'; }, 1); }      // build 313 (owner: "need higher resolutions parts of mech"): painted again sharp (sources/harvester/harvester-sharp.png, gen-sharp.py), its flat dark lighter (.36) so the detail reads
+        const c = darkPic(im, .36), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556 }; { const mc = COVERS.find(q => q.kind === 'mech'), pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, c.width / kk * MECH_S, pyOf(120), pyOf(60)); } }; l2Later(() => { dropAfter(im); im.src = 'assets/mech-near.webp?v=4'; }, 1); }      // build 313 (owner: "need higher resolutions parts of mech"): painted again sharp (sources/harvester/harvester-sharp.png, gen-sharp.py), its flat dark lighter (.36) so the detail reads
   // THE LEGS CLOSE UP (build 317, owner: "can we just do legs really big? need that level of detail you can only get with zoom"; "make super
   // realistics detailed - maybe have fable subagent figure out prompt"): each leg group painted again close up (sources/harvester/gen-leg.py,
   // prompts by a Fable agent, leg-prompts.json), cut by cut-legs.py and laid exactly over the machine (LEG_AT: where, in mech-near.webp's px)
@@ -1114,7 +1125,7 @@ const SL = (() => {
     const side = (x0, y0, x1, y1) => { const g = k.createLinearGradient(x0, y0, x1, y1); const L = Math.hypot(x1 - x0, y1 - y0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(F / L, 'rgba(0,0,0,0)'); g.addColorStop(2 * F / L, '#000'); g.addColorStop(1, '#000'); k.fillStyle = g; k.fillRect(0, 0, m.width, m.height); };      // the old fades out just inside where the new is whole, so the two never leave a see-through seam
     if (fe.includes('t')) side(0, 0, 0, lh); if (fe.includes('l')) side(0, 0, lw, 0); if (fe.includes('r')) side(lw, 0, 0, 0); if (fe.includes('b')) side(0, lh, 0, 0);
     const c = NMECH.c.getContext('2d'); c.globalCompositeOperation = 'destination-out'; c.drawImage(m, lx, ly); c.globalCompositeOperation = 'source-over'; }
-  for (const nm in LEG_AT) { const im = new Image(); im.onload = () => { MLEGS[nm] = darkPic(im, .36); }; l2Later(() => { im.src = 'assets/mech-leg-' + nm + '.webp?v=3'; }, 1); }
+  for (const nm in LEG_AT) { const im = new Image(); im.onload = () => { MLEGS[nm] = darkPic(im, .36); }; l2Later(() => { dropAfter(im); im.src = 'assets/mech-leg-' + nm + '.webp?v=3'; }, 1); }
   // build 337 (owner: "pilgrim should go in front of further two legs but behind close two legs ... further two legs can't protect from drone"):
   // once the machine and its close-ups are in, they are laid into one picture and split by the far legs' mask (sources/harvester/far-mask.py):
   // the far legs (NMECH.back) are drawn on the land's layer before him, the rest in front; the cover is read again from the front alone
@@ -1130,7 +1141,7 @@ const SL = (() => {
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const d = darkPic(im), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
       k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css(tone(.2), .95);
       for (const [x, y, w, h] of SHED_HOLES) { const sx = d.width / 2752, r = [x * sx, y * sx, w * sx, h * sx]; k.fillRect(...r); ki.fillRect(...r); }
-      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(() => { im.src = 'assets/shed.webp?v=2'; }, 1); }
+      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(() => { dropAfter(im); im.src = 'assets/shed.webp?v=2'; }, 1); }
   // build 306 (owner: "can we make shed 25% smaller (now too big) ... he can 'go thru' shed and appear in door and window"): its door and
   // window are open (cut out of the front, in the painting's px), a dim inside drawn behind him, so passing behind it he shows in them
   const SHED_HOLES = [[462, 662, 176, 556], [1452, 728, 196, 180]], SHED_W = 7 * 136 * .5;      // half its build 305 size: true scale against him would be about a third; at half his head shows in the window
@@ -2513,7 +2524,7 @@ const SL = (() => {
       const hx1 = Math.min(x1, HOME0 + 60);
       if (hx1 > x0) { s.save(); s.scale(1, -1.5); s.fillStyle = '#000'; s.beginPath(); s.moveTo(x0, 0); for (let x = x0; x <= hx1; x += 4 / z) s.lineTo(x, bankY(x) < -2 ? bankY(x) - hum(x) : 0); s.lineTo(hx1, 0); s.fill(); s.restore(); }
       if (FIG_SHADOW) for (const r of SH0) { if (r.x < WATER_L - 40) continue; const r0 = r.meta.ground - r.y / CHR_K;
-        s.save(); s.globalAlpha = r.a; s.translate(r.x, 0); s.scale(r.face * CHR_K, -CHR_K * .42); s.drawImage(r.im, -r.meta.ax, -r0); s.restore(); }
+        s.save(); s.globalAlpha = r.a; s.translate(r.x, 0); s.scale(r.face * CHR_K, -CHR_K * .42); s.drawImage(r.im, (r.cr ? r.cr[0] : 0) - r.meta.ax, (r.cr ? r.cr[1] : 0) - r0); s.restore(); }
       s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = 1;
       s.globalCompositeOperation = 'source-in'; s.fillStyle = css(tone(.1)); s.fillRect(0, 0, W, H);
       s.globalCompositeOperation = 'destination-in'; { const g = s.createLinearGradient(0, 0, 0, 58 * z / KY); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.35, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); s.fillStyle = g; s.fillRect(0, 0, W, H); }
