@@ -1227,7 +1227,7 @@ const SL = (() => {
     if (F.tapped) { if ((!F.pose || F.pose.k === 'up') && !covered(C2.x) && C2.x > COVERS[0].x - 260 && C2.x < FD_END && A && A.done && !F.rs) { F.duckTo = 1; F.tapDown = 1; } F.tapped = false; clearHint('dive'); }
     if (F.duckTo && F.hitUp && G.t > F.hitUp && !F.rs) { F.duckTo = 0; F.hitUp = 0; }
     if (F.lost) { F.lost.t++; if (F.lost.t > 45) F.lost = null; }
-    for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 600);
+    for (const b of F.blasts) b.t++; F.blasts = F.blasts.filter(b => b.t < 1500);      // build 535: kept until its smoke has thinned away (about 25 s)
     // three lights out: the picture darkens, and he stands again at the last cover he reached
     if (F.rs) { F.rs.t++; if (F.rs.t === 70) { C2.x = F.lastCover || COVERS[0].x; C2.y = bankY(C2.x) + 4; F.pose = null; F.duckTo = 0; F.hitUp = 0; C2.sd = 0; C2.sp = null; C2.stand = 1; F.lives = LIVES; F.restarts++; F.pass = null; F.quiet = 0; cam.cx = C2.x + 150; }
       if (F.rs.t > 140) { F.rs = null; F.glowT = G.t; hint('cover', 'Try again from here. Tap the ground as it dives.'); } }
@@ -1459,12 +1459,12 @@ const SL = (() => {
   // build 483 (owner: "Need drone hit to match sound - still delay"): the clip now STARTS at its fourth picture, where the fire is already up (the first
   // three are a thin streak and two dark pictures, about a quarter second before the fireball filled out after the bang), and a hot flash sits on
   // the ground point itself for the first sixth of a second (pass 1), so the eye sees the hit on the same frame as the crack
-  const blastTc = t => t < 6 ? 25 + t * 2.5 : 40 + (t - 6) * .85;      /* build 498 (owner: "there seems to be a lag ... it should seem like boom"): the clip's fire is a third of its peak at T 15 and full only at T 30 to 40 (measured), so it now starts at T 25 and races to T 40 in the 6 ticks before the touch (PRE_T): at the touch the fire is at its height; then .85 for the smoke */      /* build 489 (owner: "the explosion itself can slow down a little bit once it has that initial bang"): the bang at 1.6 times, then the fire and smoke at .85 */
+  const blastTc = t => t < 6 ? 25 + t * 2.5 : t < 136 ? 40 + (t - 6) * .85 : 150.5 + (t - 136) * .55;      /* build 535 (owner: "Smoke clears too fast"): once the fire is past (T 150) the smoke plays at .55 */      /* build 498 (owner: "there seems to be a lag ... it should seem like boom"): the clip's fire is a third of its peak at T 15 and full only at T 30 to 40 (measured), so it now starts at T 25 and races to T 40 in the 6 ticks before the touch (PRE_T): at the touch the fire is at its height; then .85 for the smoke */      /* build 489 (owner: "the explosion itself can slow down a little bit once it has that initial bang"): the bang at 1.6 times, then the fire and smoke at .85 */
   function blastAt(b, X, Y, z) { const M = BOOM, T = M.t, N = T.length, t = blastTc(b.t); let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;
     const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, wind = -.22 * Math.max(0, t - 60), lift = .1 * Math.max(0, t - 150), grow = 1 + Math.max(0, t - 200) / 900;
     const bk = b.k || 1, bx = X(b.x + wind * bk), by = Y(bgy(b)) - lift * z * bk, w = M.tw * M.k * z * grow * bk, h = M.th * M.k * z * grow * bk;
     return { M, T, N, t, f0, fr, bx, by, bx0: X(b.x), by0: Y(bgy(b)), w, h, x0: bx - M.ox * M.k * z * grow * bk, y0: by + 3 * z * bk - M.oy * M.k * z * grow * bk,
-      out: 1 - smooth(300, 480, t), fire: 1 - smooth(20, 150, t), age: smooth(40, 280, t), flick: .85 + .15 * Math.sin(t * .73) * Math.sin(t * .29 + 1) }; }
+      out: 1 - smooth(380, 720, t), fire: 1 - smooth(20, 150, t), age: smooth(40, 280, t), flick: .85 + .15 * Math.sin(t * .73) * Math.sin(t * .29 + 1) }; }
   function drawBlasts(ctx, X, Y, z, pass) {
     if (!FLD) return; const BI = BOOM.im[0] && BOOM.im[1] && BOOM.glow;      /* build 441: until its pictures are in nothing is drawn for it (build 406: never a stand-in) */
     const soft = (cx, cy, rx, ry, col, al) => { if (al <= .005 || rx <= .5) return; const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, css(col, al)); g.addColorStop(.6, css(col, al * .45)); g.addColorStop(1, css(col, 0)); ctx.save(); ctx.translate(cx, cy); ctx.scale(rx, ry); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); };
@@ -1476,7 +1476,7 @@ const SL = (() => {
         g.addColorStop(0, css([255, 250, 230], .95 * k)); g.addColorStop(.35, css([255, 214, 140], .6 * k)); g.addColorStop(1, css([255, 170, 90], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); ctx.restore(); }
       if (!BI) continue; const A = blastAt(b, X, Y, z), { M, N, f0, fr, bx, by, w, h, x0, y0, out, fire, age, flick } = A;
       if (pass === 0) {
-        if (t < 480) { const D2 = 2, W = Math.ceil(w / D2), H = Math.ceil(h / D2); if (!BOOMC || BOOMC.width < W || BOOMC.height < H) BOOMC = mk(Math.max(W, BOOMC ? BOOMC.width : 0), Math.max(H, BOOMC ? BOOMC.height : 0));
+        if (t < 720) { const D2 = 2, W = Math.ceil(w / D2), H = Math.ceil(h / D2); if (!BOOMC || BOOMC.width < W || BOOMC.height < H) BOOMC = mk(Math.max(W, BOOMC ? BOOMC.width : 0), Math.max(H, BOOMC ? BOOMC.height : 0));
           const k = BOOMC.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, BOOMC.width, BOOMC.height);
           const putk = (f, al) => { if (f < 0 || f >= N || al <= .01) return; const i = f % M.per; k.globalAlpha = al; k.drawImage(M.im[Math.floor(f / M.per)], (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, 0, 0, W, H); };
           putk(f0, 1); putk(f0 + 1, fr);
@@ -1493,10 +1493,10 @@ const SL = (() => {
           { const g = k.createLinearGradient(0, H * .84, 0, H); g.addColorStop(0, css([0, 0, 0], 0)); g.addColorStop(1, css([0, 0, 0], .95)); k.fillStyle = g; k.fillRect(0, H * .84, W, H * .16 + 1); }      /* the clip's flat floor dissolved */
           k.globalCompositeOperation = 'source-over';
           ctx.globalAlpha = .92 * out; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); ctx.globalAlpha = 1; }
-        { const sp = smooth(5, 320, t), q = 1 - smooth(380, 600, t), ear = mix(tone(.12), [92, 78, 62], .3);      /* the dust skirt rolling out along the ground, more to the left with the wind */
+        { const sp = smooth(5, 320, t), q = 1 - smooth(480, 820, t), ear = mix(tone(.12), [92, 78, 62], .3);      /* the dust skirt rolling out along the ground, more to the left with the wind */
           soft(bx - 30 * sp * z, A.by0 - 8 * z, w * (.28 + .36 * sp), (26 + 14 * sp) * z, ear, .55 * q);
           soft(bx - 60 * sp * z, A.by0 - (40 + 16 * sp) * z, w * (.42 + .5 * sp), (32 + 22 * sp) * z, mix(tone(.4), [196, 190, 172], .3), .24 * q * (1 - .5 * age)); }
-        if (t > 220) for (let i = 0; i < 3; i++) { const u = clamp((t - 220 - 40 * i) / 380); if (u <= 0) continue;      /* the code smoke carrying on: three soft puffs rising and leaning left, growing and thinning */
+        if (t > 220) for (let i = 0; i < 3; i++) { const u = clamp((t - 220 - 40 * i) / 560); if (u <= 0) continue;      /* the code smoke carrying on: three soft puffs rising and leaning left, growing and thinning */
           const px = bx + (-40 + 40 * i - 160 * u) * z, py = A.by0 - (220 + 60 * i + 260 * u) * z, r = (150 + 60 * i + 220 * u) * z, al = .3 * Math.sin(Math.PI * u) * (1 - .25 * i);
           soft(px, py, r, r * .7, mix(DARK, tone(.35), .45), al); }
       } else {
