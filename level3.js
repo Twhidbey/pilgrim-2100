@@ -447,8 +447,8 @@ const L3 = (() => {
   let CLOUDP = null;
   function cloudBand(c, k) {
     if (k < .01) return;
-    if (!CLOUDP) { CLOUDP = document.createElement('canvas'); CLOUDP.width = CLOUDP.height = 128; const q = CLOUDP.getContext('2d'), g = q.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(84,82,90,1)'); g.addColorStop(.5, 'rgba(80,78,86,.5)'); g.addColorStop(1, 'rgba(76,74,82,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128); }
-    let g = c.createLinearGradient(0, -110, 0, 150); g.addColorStop(0, 'rgba(60,59,68,0)'); g.addColorStop(.38, `rgba(66,64,72,${.78 * k})`); g.addColorStop(.55, `rgba(74,71,76,${.7 * k})`); g.addColorStop(1, 'rgba(90,86,86,0)');
+    if (!CLOUDP) { CLOUDP = document.createElement('canvas'); CLOUDP.width = CLOUDP.height = 128; const q = CLOUDP.getContext('2d'), g = q.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(78,79,88,1)'); g.addColorStop(.5, 'rgba(74,75,84,.5)'); g.addColorStop(1, 'rgba(70,71,80,0)');      /* build 566: a cool grey slate, high and far (never blue: no blue banks in Level 3) */ q.fillStyle = g; q.fillRect(0, 0, 128, 128); }
+    let g = c.createLinearGradient(0, -110, 0, 150); g.addColorStop(0, 'rgba(58,59,68,0)'); g.addColorStop(.38, `rgba(64,65,74,${.78 * k})`); g.addColorStop(.55, `rgba(72,72,80,${.7 * k})`); g.addColorStop(1, 'rgba(88,87,90,0)');
     c.fillStyle = g; c.fillRect(-10, -110, VW + 20, 260);
     const T = G.t, span = VW + 900;
     for (let i = 0; i < 22; i++) { const h1 = hsh(i * 3.7 + 41), h2 = hsh(i * 9.1 + 7), d = .3 + .5 * h2, x = ((h1 * span - cam * d * .4 - T * (.08 + .12 * h2)) % span + span) % span - 450, y = -10 + (h2 - .5) * 120, rw = 220 + 260 * h1, rh = 50 + 60 * h2;
@@ -495,15 +495,16 @@ const L3 = (() => {
     return MONV = o;
   }
   function monFog(c, x0, top) {
-    if (!FOGP) { FOGP = document.createElement('canvas'); FOGP.width = 256; FOGP.height = 64; const q = FOGP.getContext('2d'); const g = q.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(184,174,162,1)'); g.addColorStop(.45, 'rgba(184,174,162,.55)'); g.addColorStop(1, 'rgba(184,174,162,0)'); q.save(); q.scale(1, .25); q.fillStyle = g; q.fillRect(0, 0, 256, 256); q.restore(); }
+    if (!FOGP) { const mk = col => { const o = document.createElement('canvas'); o.width = 256; o.height = 64; const q = o.getContext('2d'); const g = q.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(.45, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`); q.save(); q.scale(1, .25); q.fillStyle = g; q.fillRect(0, 0, 256, 256); q.restore(); return o; };
+      FOGP = { warm: mk('196,180,160'), cool: mk('156,158,168') }; }      // build 566 (owner: "Yes please do" to cool on top, warm at the bottom): the fog's low banks a warm ash, its high ones a cool slate
     const T = G.t, W = MON.w + 900;
     const banks = [[.97, 1700, 230, .55, .10], [.9, 1300, 170, .42, -.07], [.84, 1000, 130, .3, .13], [.74, 1400, 150, .24, -.09], [.62, 900, 110, .18, .06], [.4, 1200, 170, .16, .05], [.22, 1000, 200, .14, -.04], [1.0, 2200, 260, .4, -.05]];
     for (let i = 0; i < banks.length; i++) { const [fy, w, h, a, v] = banks[i]; const x = ((i * 733 + T * v) % W + W) % W - 450;
-      c.globalAlpha = a * (.8 + .2 * Math.sin(T * .004 + i)); c.drawImage(FOGP, x0 + x - w / 2, top + MON.h * fy - h / 2, w, h); c.drawImage(FOGP, x0 + x - w / 2 + (v > 0 ? -W : W), top + MON.h * fy - h / 2, w, h); }
+      c.globalAlpha = a * (.8 + .2 * Math.sin(T * .004 + i)); const fp = fy >= .8 ? FOGP.warm : FOGP.cool; c.drawImage(fp, x0 + x - w / 2, top + MON.h * fy - h / 2, w, h); c.drawImage(fp, x0 + x - w / 2 + (v > 0 ? -W : W), top + MON.h * fy - h / 2, w, h); }
     // build 551 (owner: "Yeah" to the steam and the smoke): steam rising from the painted fissure in the cliff above the roof, soft
     // puffs that swell, lean left with the wind and thin out; and the mountain's dark smoke drifting slowly over the cliff's upper part
     // and the sky above the lodge, so the rock's top melts into it and no hard outline stands against the sky. Worked out from the clock.
-    if (!STEAMP) { const mk = (r, g, b) => { const o = document.createElement('canvas'); o.width = o.height = 128; const q = o.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(.5, `rgba(${r},${g},${b},.45)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); return o; }; STEAMP = mk(196, 196, 202); SMOKP = mk(36, 35, 44); }
+    if (!STEAMP) { const mk = (r, g, b) => { const o = document.createElement('canvas'); o.width = o.height = 128; const q = o.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(.5, `rgba(${r},${g},${b},.45)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); return o; }; STEAMP = mk(196, 196, 202); SMOKP = mk(33, 34, 44); }
     { const sx = x0 + 1685, sy0 = top + 480;
       for (let i = 0; i < 14; i++) { const a = ((T * .0022 + i / 14) % 1 + 1) % 1, r = 16 + 90 * a, x = sx - 70 * a * a - 30 * a + 9 * Math.sin(T * .02 + i * 2.1), y = sy0 - 460 * a;
         c.globalAlpha = .3 * Math.sin(Math.PI * Math.min(1, a * 1.25)) * (1 - a * .4); c.drawImage(STEAMP, x - r, y - r, r * 2, r * 2); } }
@@ -551,7 +552,7 @@ const L3 = (() => {
       // build 490 (owner: "the bottom of the lodge, there's like a gap, and then I can see the lodge again down there ... like the picture has been both overlaid and also stretched down"): its stone wall is no longer copied down in strips to the slope; the scree bank (trackSide) rises under it instead
     }
     { const sk = monSkirt(); if (sk) c.drawImage(sk.cv, sk.x0 - cam, sk.y0, sk.w, sk.h); }      // build 491: rocks heaped along its foot on the level meadow (the ride chat's footLip covers its left part, where the track still climbs)
-    { if (!MISTC) { MISTC = document.createElement('canvas'); MISTC.width = MON.w - 700; MISTC.height = 230; const q = MISTC.getContext('2d'); let g = q.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, 'rgba(188,176,162,0)'); g.addColorStop(1, 'rgba(188,176,162,.55)'); q.fillStyle = g; q.fillRect(0, 0, MISTC.width, 230); q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 240, 0); for (let i = 0; i <= 8; i++) { const t = i / 8; g.addColorStop(t, `rgba(0,0,0,${t * t * (3 - 2 * t)})`); } q.fillStyle = g; q.fillRect(0, 0, MISTC.width, 230); }      /* build 549: baked once with one smooth ease: the 4 px strips of build 490 overlapped and drew fine vertical stripes */
+    { if (!MISTC) { MISTC = document.createElement('canvas'); MISTC.width = MON.w - 700; MISTC.height = 230; const q = MISTC.getContext('2d'); let g = q.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, 'rgba(198,180,156,0)'); g.addColorStop(1, 'rgba(198,180,156,.55)'); q.fillStyle = g; q.fillRect(0, 0, MISTC.width, 230); q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 240, 0); for (let i = 0; i <= 8; i++) { const t = i / 8; g.addColorStop(t, `rgba(0,0,0,${t * t * (3 - 2 * t)})`); } q.fillStyle = g; q.fillRect(0, 0, MISTC.width, 230); }      /* build 549: baked once with one smooth ease: the 4 px strips of build 490 overlapped and drew fine vertical stripes */
       c.drawImage(MISTC, x0 + 700, GY + 6 - 230); }      /* build 490: eased in over 240 px in fine steps (12 px steps showed as stripes) */      // its left end eased in, so it never stops on a straight edge      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
     // the one cold lamp over the door (painted), breathing a soft glow; it flickers when he knocks
     const lx = monX() + MON.lamp[0] - cam, ly = top + MON.lamp[1], a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
@@ -809,6 +810,8 @@ const L3 = (() => {
       c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, -EXT, W, GY + EXT); c.restore();      // over the slope and every trunk, the gaps' trunks too, never over the view
     }
     if (up) { const gm = c.createLinearGradient(0, GY - 60, 0, GY + 8); gm.addColorStop(0, 'rgba(190,182,178,0)'); gm.addColorStop(.55, 'rgba(190,182,178,.4)'); gm.addColorStop(1, 'rgba(190,182,178,0)'); c.fillStyle = gm; c.fillRect(0, GY - 60, W, 68); }      /* build 412: cool ash mist behind him, not the peach band */
+    if (up && part === 'near') { const gd = c.createLinearGradient(0, 0, 0, GY - 40); gd.addColorStop(0, 'rgba(58,62,76,.34)'); gd.addColorStop(.6, 'rgba(62,64,74,.22)'); gd.addColorStop(1, 'rgba(66,66,72,.04)');      // build 566 (owner: "Yes please do" to letting the lodge be the focus): the burned hillside on the walk up a step darker and cooler, pushed back behind the lodge; least at the ground he walks on
+      c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = gd; c.fillRect(0, 0, W, GY - 40); c.restore(); }
     return cv;
   }
   // ---------- THE RIDE DOWN (build 292; s18: "hold to go, let go to slow ... a smooth line can hide loose ash: a spill ... on the
