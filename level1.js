@@ -1604,11 +1604,11 @@ function drawCrowd(cam) {
 // The grassy bank behind is the highway's embankment. 'back': the piers (after the houses' row); 'top': the deck, the shade, the lamp.
 const UP = { a: -260, b: 1330, lamp: 430, sx0: 0, sx1: 0, dy: 64 };
 const UP_STRAIGHT = .12, UP_EASE = .3, UP_TAIL = .3, UP_GIRDERS = 8, UP_STATIONS = [-1920, -1480, -1040, -600, -160, 260, 700, 1140], UP_DIP_R = .1, UP_DIP = .58, UP_GREY = [58, 61, 66];      // build 574: how far toward eye height the deck's far edge comes down; the soffit's dark concrete grey
-function upCaps(c, lip, qEnd, ks, wm) {      /* build 595 (owner: "supports need to go between the beams at the same layer ... a beam that's going between those 4 far ones and between the 3 close ones, sort of horizontally instead of out of the page and into the page"): a concrete cap beam along each ROW of columns, at that row's depth under the deck, the girders' way across the picture, the columns' tops standing into it; build 593's beams running back into the picture: do not bring back */
-  const cc = (k, a) => css(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, k), a), N = 80;
-  for (const k of ks) { const h = 26 * (1 - k * .72), P = []; for (let j = 0; j <= N; j++) P.push(lip(k, -.05 + j / N * (qEnd + .05)));
-    c.fillStyle = cc(.58 - k * .12, 1); c.beginPath(); P.forEach(([px, py], j) => j ? c.lineTo(px, py - 2) : c.moveTo(px, py - 2)); for (let j = N; j >= 0; j--) c.lineTo(P[j][0], P[j][1] + h); c.closePath(); c.fill();      // its face toward us
-    c.fillStyle = cc(.25, .9); c.beginPath(); P.forEach(([px, py], j) => j ? c.lineTo(px, py + h * .78) : c.moveTo(px, py + h * .8)); for (let j = N; j >= 0; j--) c.lineTo(P[j][0], P[j][1] + h); c.closePath(); c.fill(); } }      // its underside, catching the sky from the far edge
+function upCaps(c, lipY, y, k, TOPY, wm) {      /* build 595 (owner: "supports need to go between the beams at the same layer ... sort of horizontally instead of out of the page and into the page"): a concrete cap beam along each ROW of columns; build 599 (owner: "beams need to be completely horizontal. They can't be dipping with the road. The road is dipping because it's turning ... So the beam should just be straight horizontal, even in the distance"): each row's beam LEVEL across the picture at its row's height, seen only under the deck (clipped to the soffit above its far edge), so where the road has turned away above it the beam passes out of sight behind the deck's edge; beams sloping with the deck's edge: do not bring back */
+  const cc = (q, a) => css(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, q), a), h = 26 * (1 - k * .72);
+  c.save(); c.beginPath(); c.moveTo(-80, TOPY - 2); c.lineTo(VW + 80, TOPY - 2); for (let i = 0; i <= 96; i++) { const x = VW + 80 - i * (VW + 160) / 96; c.lineTo(x, lipY(x) + 1); } c.closePath(); c.clip();
+  c.fillStyle = cc(.95, 1); c.fillRect(-80, y - 2, VW + 160, h + 2); c.fillStyle = 'rgba(4,6,10,.35)'; c.fillRect(-80, y - 2, VW + 160, h * .5);      // its face toward us
+  c.fillStyle = cc(.05, .95); c.fillRect(-80, y + h * .7, VW + 160, h * .3); c.restore(); }      // its underside, catching the sky from the far edge
 function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
@@ -1648,19 +1648,16 @@ function underpass(cam, part) {
         const le = lip(1, qEnd)[0] - 40; c.fillStyle = sg; c.beginPath(); c.moveTo(Math.min(x0, le), TOPY - 2); c.lineTo(x1, TOPY - 2); c.lineTo(x1, DY); curveTo(1); c.lineTo(le, lip(1, qEnd)[1]); c.lineTo(Math.min(x0, le), TOPY - 2); c.closePath(); c.fill();
         c.strokeStyle = cg(.35, .9); c.lineWidth = 3; c.beginPath(); c.moveTo(xb, yR - 1); curveTo(1); c.stroke();      // the far edge's lip
         /* build 593 (owner: "the girders kind of in layers, spaced about the right distance going into the picture and also between each other ... some sort of support underneath each of the girders, like almost like a beam, concrete"): the girders are concrete beams hanging under the deck, evenly spaced across it and so closer together on the screen going back (in perspective, gk), each a shadowed face toward us with a lit underside, the nearer ones overlapping the farther; under them, at every line of supports, a concrete cap beam runs back across the deck from column to column (upCaps) */
-        const gk = d => d * 2.6 / (1 + d * 1.6);
-        for (let i = UP_GIRDERS; i >= 1; i--) { const k = gk(i / (UP_GIRDERS + 1)), gh = 15 * (1 - k * .82), N = 60, pts = []; for (let j = 0; j <= N; j++) pts.push(lip(k, j / N * qEnd));
-          c.fillStyle = cg(.82, 1); c.beginPath(); c.moveTo(pts[0][0], pts[0][1] - 1); for (const [px, py] of pts) c.lineTo(px, py - 1); for (let j = N; j >= 0; j--) c.lineTo(pts[j][0], pts[j][1] + gh); c.closePath(); c.fill();
-          c.strokeStyle = cg(.28, .55 - k * .3); c.lineWidth = Math.max(.8, gh * .22); c.beginPath(); pts.forEach(([px, py], j) => j ? c.lineTo(px, py + gh) : c.moveTo(px, py + gh)); c.stroke(); } } }      // the girders, lit underside
+        /* build 599 (owner: "there's some sort of like lines now ... behind the beams ... those need to be removed. It just be a dark shadow of the underside of the road"): no girders drawn under the deck, only its dark shadowed underside; build 593's layered girders: do not bring back */ } }
     for (const [par, d, w, xs0] of rows) { const far = part === 'far', rk = rowK(par), xs = far ? UP_STATIONS : xs0;
       for (const a of xs) { const q = (x1 - (lineUp(a, LEVELS.home.par) - cam * LEVELS.home.par)) / Math.max(1, x1 - x0); if (far && (q < -.05 || q > qEnd)) continue;
-        const [x, RY] = far ? lip(rk, q) : [lineUp(a, par) - cam * par, DY]; if (x < -60 || x > VW + 60) continue;
+        const x = far ? lip(rk, q)[0] : lineUp(a, par) - cam * par, RY = far ? Math.min(lerp(DY, yL, rk), lipY(x)) : DY; if (x < -60 || x > VW + 60) continue;      // build 599: a far row's columns all rise to its level beam, or to the deck's far edge where the deck has turned away above it
         const bl = far ? gyAt(x - w * .5) : base0, br = far ? gyAt(x + w * .5) : base0, base = Math.max(bl, br);
         c.fillStyle = col(d); c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, RY - 2); c.lineTo(x + w * .5, RY - 2); c.lineTo(x + w * .5, br); c.fill();
         const cy = c.createLinearGradient(x - w * .5, 0, x + w * .5, 0), sa = far ? .5 : 1;      // the round of the column
         cy.addColorStop(0, `rgba(8,10,16,${.22 * sa})`); cy.addColorStop(.3, 'rgba(8,10,16,0)'); cy.addColorStop(.68, `rgba(225,232,242,${.075 * sa})`); cy.addColorStop(.86, 'rgba(225,232,242,0)'); cy.addColorStop(1, `rgba(8,10,16,${.18 * sa})`);
         c.fillStyle = cy; c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, RY - 2); c.lineTo(x + w * .5, RY - 2); c.lineTo(x + w * .5, br); c.fill();
-        const tg = c.createLinearGradient(0, RY - 2, 0, RY + 26); tg.addColorStop(0, 'rgba(8,10,16,.3)'); tg.addColorStop(1, 'rgba(8,10,16,0)'); c.fillStyle = tg; c.fillRect(x - w * .5, RY - 2, w, 28);      // in the deck's shadow at the top
+        const sd = mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, .8), tL = far ? 34 : 90, tg = c.createLinearGradient(0, RY - 2, 0, RY + tL); tg.addColorStop(0, css(sd, .92)); tg.addColorStop(.35, css(sd, .55)); tg.addColorStop(1, css(sd, 0)); c.fillStyle = tg; c.fillRect(x - w * .5 - .5, RY - 2, w + 1, tL + 2);      // build 599 (owner: "shadow the tops of the columns so you don't see that harsh line, we just sort of see it blurring into the road above"): the top of each column in the deck's shadow, deep at the top and easing out down it      // in the deck's shadow at the top
         if (far) continue;
         const r = n => { const v = Math.sin(a * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
         const tide = base - 58 - r(1) * 16, gr = c.createLinearGradient(0, tide - 6, 0, base);      // grime and splash, darkest at the foot, below a soft tide line
@@ -1676,7 +1673,7 @@ function underpass(cam, part) {
           for (const f of [-1, 0, 1]) { const h = gh * (f ? .75 : 1), lean = f * 2.6 + (r(30 + i) - .5) * 1.5; c.moveTo(gx + f * .8, gy); c.quadraticCurveTo(gx + lean * .2, gy - h * .6, gx + lean, gy - h); } }
         c.stroke();
       }
-      upCaps(c, lip, qEnd, [far ? rk : .035], wm);      // each row's beam drawn with its own columns, so a nearer row's columns stand in front of a farther row's beam
+      upCaps(c, lipY, far ? lerp(DY, yL, rk) : DY + 2, far ? rk : .035, TOPY, wm);      // each row's beam drawn with its own columns, so a nearer row's columns stand in front of a farther row's beam
     }
     return;
   }
@@ -1685,8 +1682,7 @@ function underpass(cam, part) {
   g.addColorStop(0, 'rgba(8,10,16,0)'); g.addColorStop(Math.min(.5, e), 'rgba(8,10,16,.34)'); g.addColorStop(Math.max(.5, 1 - e), 'rgba(8,10,16,.34)'); g.addColorStop(1, 'rgba(8,10,16,0)');
   c.fillStyle = g; c.fillRect(x0 - 60, DY, x1 - x0 + 120, GY - DY + 40);
   // the deck itself: a deep dark slab across the top of the picture, the girders' ends along its lip, a lighter edge where it ends
-  const dk = col(1.05); c.fillStyle = dk; c.fillRect(x0, TOPY - 2, x1 - x0, DY - TOPY + 2);
-  c.fillStyle = col(.92); c.fillRect(x0, DY - 9, x1 - x0, 3); for (let x = x0 + 18; x < x1 - 10; x += 46) c.fillRect(x, DY - 6, 9, 6);
+  const dk = css(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, .72)); c.fillStyle = dk; c.fillRect(x0, TOPY - 2, x1 - x0, DY - TOPY + 6);      // build 599 (owner: "a gap between the very top ... the very closest beam, and the sky that needs to be filled in, where the road continues on toward us, above us"): the road's underside carried on over us to the top of the picture in the soffit's own dark, down into the near beam; the lighter lip strip and its row of girder ends taken out
   c.fillStyle = col(.8); c.fillRect(x0, TOPY - 2, 5, DY - TOPY + 2); c.fillRect(x1 - 5, TOPY - 2, 5, DY - TOPY + 2);
   // the one lamp still working, and its light on the wet road
   const lx = UP.lamp - cam, fl = .9 + .1 * Math.sin(G.t * .07) * Math.sin(G.t * .013), on = Math.sin(G.t * .21) > -.985 ? 1 : .35;      // it hums and, now and then, blinks
