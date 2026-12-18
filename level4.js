@@ -117,7 +117,7 @@ const L4 = (() => {
   function alarm() { if (!audio()) return; sweep(880, 1320, .35, .05, true); sweep(880, 1320, .35, .05, true, .45); }      // seen: a far whoop from the fortress, high enough for a phone
   // ---------- state ----------
   function fresh() {
-    return { t: 0, gust: { ph: 'calm', t: 0, next: 420 }, sq: 0, beam: { x: CUT0 + 300, a: 1, d: .15, lat: CUT0 + 900, ph: 'far', t: 0, next: 260 }, glare: 0, heli: { x: CUT0 + 900, vx: 0, face: -1, yaw: Math.PI, tgt: CUT1 - 200, door: 0, tilt: 0 }, lie: null, caught: null, tries: 0, sawThere: false, atTree: false,
+    return { t: 0, gust: { ph: 'calm', t: 0, next: 420 }, sq: 0, beam: { x: CUT0 + 300, a: 1, d: .15, lat: CUT0 + 900, ph: 'far', t: 0, next: 260 }, glare: 0, heli: { x: CUT0 + 900, vx: 0, face: -1, yaw: Math.PI, k: 1, lane: 1, dir: -1, tgt: CUT1 - 200, door: 0, tilt: 0 }, lie: null, caught: null, tries: 0, sawThere: false, atTree: false,
       windSaid: false, door: { ph: 'none', t: 0, knocks: 0, hatch: 0, open: 0, fade: 0 }, inside: null, endT: 0 };
   }
   // ---------- the traveler walks and runs by the engine's own pictures ----------
@@ -176,7 +176,13 @@ const L4 = (() => {
     let tx = H.tgt;
     if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 330 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
     else if (st.caught) tx = P.x + 120;
-    else if (Math.abs(H.x - H.tgt) < 30) H.tgt = H.tgt > (lo + hi) / 2 ? lo + Math.random() * 400 : hi - Math.random() * 400;
+    else {      // PASSES (owner: "The helicopter can go across screen then next time it goes other direction be smaller (like in the distance more)"):
+      // it flies right across the picture and on out of it; out of sight it turns and takes the other lane, so each pass back is the
+      // other way and at the other distance, near then far off and smaller, then near again
+      tx = H.dir > 0 ? cam + VW + 420 : cam - 420;
+      if ((H.dir > 0 && H.x > cam + VW + 300) || (H.dir < 0 && H.x < cam - 300)) { H.dir = -H.dir; H.lane = H.lane === 1 ? .55 : 1; H.face = H.dir; H.yaw = H.dir > 0 ? 0 : Math.PI; H.vx = 0; tx = H.dir > 0 ? cam + VW + 420 : cam - 420; }
+    }
+    const laneK = (st.door.ph !== 'none' || st.caught) ? 1 : H.lane; H.k += (laneK - H.k) * .05;      // chasing him or at the door it comes in near
     // it turns like a real one (owner: "can you do animation of it turning and changing direction"): to go the other way it brakes to a
     // hover, yaws round on the spot (about 2.5 s for a half turn), and only then flies on, nose first, nose dipped into its way
     const atDoor = st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1' && H.door < 260 && Math.abs(H.x - (DOOR - 330)) < 260;
@@ -185,7 +191,7 @@ const L4 = (() => {
     const yawTo = H.face > 0 ? 0 : Math.PI; H.yaw += clamp(yawTo - H.yaw, -.021, .021);
     const fast = st.door.ph !== 'none' ? 2.5 : 1, nose = Math.cos(H.yaw), going = nose * Math.sign(tx - H.x) > .85;
     const ax = going ? clamp((tx - H.x) * .0009 - H.vx * .03, -.03 * fast, .03 * fast) : -H.vx * .05;
-    H.vx = clamp(H.vx + ax, -1.9 * fast, 1.9 * fast); H.x += H.vx;
+    const vmax = 1.9 * fast * (.55 + .45 * H.k); H.vx = clamp(H.vx + ax, -vmax, vmax); H.x += H.vx;      // further off, slower across the picture
     H.tilt += (H.vx * .06 - H.tilt) * .05;
     beamTick(H, B);
   }
@@ -220,7 +226,7 @@ const L4 = (() => {
       const wh = AC.createOscillator(); wh.type = 'sine'; wh.frequency.value = 2650; const wg = AC.createGain(); wg.gain.value = .025; wh.connect(wg); wg.connect(g);
       s.start(); lfo.start(); wh.start(); rotor = { g, s, lfo, wh }; } catch (e) { rotor = null; }
     return rotor; }
-  function heliSound(off) { const r = heliBed(); if (!r) return; const d = Math.abs(st.heli.x - P.x), k = off ? 0 : (1 - .45 * st.sq) / (1 + d / 700);
+  function heliSound(off) { const r = heliBed(); if (!r) return; const d = Math.abs(st.heli.x - P.x), k = off ? 0 : (1 - .45 * st.sq) / (1 + d / 700) * (.4 + .6 * st.heli.k);
     r.g.gain.setTargetAtTime(.22 * k, AC.currentTime, .3); }
   function heliOff() { if (rotor) { try { rotor.g.gain.setTargetAtTime(0, AC.currentTime, .2); const r = rotor; setTimeout(() => { try { r.s.stop(); r.lfo.stop(); r.wh.stop(); r.g.disconnect(); } catch (e) {} }, 800); } catch (e) {} rotor = null; } }
   // seen: standing in the pool as it crosses the path, or upright in the glare when it points at us
@@ -428,7 +434,7 @@ const L4 = (() => {
   // dimmer with distance; stretched each frame from the lamp to past the ground (one drawImage, no bands)
   let CONE = null;
   function coneTex() { const W = 512, H = 128, c = mk(W, H), q = c.getContext('2d'), im = q.createImageData(W, H), d = im.data;
-    for (let x = 0; x < W; x++) { const u = x / (W - 1), h = (.07 + .93 * u) * H / 2, along = (1.35 - .55 * u) * (u < .02 ? u / .02 : 1) * (u > .8 ? Math.max(0, 1 - (u - .8) / .2) : 1);      // and fades out past the ground, so it never ends on a straight cut
+    for (let x = 0; x < W; x++) { const u = x / (W - 1), h = (.07 + .93 * u) * H / 2, along = 1.5 * (u < .02 ? u / .02 : 1) * Math.pow(1 - u, 1.7);      /* like a torch in rain far off (owner: "It can just keep going and fade toward the end. Think how flashlight looks in distance"): brightest at the lamp, dimming smoothly all the way out to nothing, no end */      // and fades out past the ground, so it never ends on a straight cut
       for (let y = 0; y < H; y++) { const t = Math.abs(y + .5 - H / 2) / h, k = t >= 1.25 ? 0 : t <= 0 ? 1 : Math.pow(Math.max(0, 1 - Math.pow(t / 1.25, 2)), 2.2), o = (x + y * W) * 4;
         d[o] = 215; d[o + 1] = 226; d[o + 2] = 248; d[o + 3] = Math.round(255 * Math.min(1, .3 * k * along)); } }
     q.putImageData(im, 0, 0); return c; }
@@ -439,7 +445,7 @@ const L4 = (() => {
     const rx = pl.rx, ry = rx * .28;
     if (!((sx < -300 && tx < -300) || (sx > VW + 300 && tx > VW + 300))) {
       // the cone, from the lamp out to the pool, its far end as wide as the pool: far off a thin dim shaft, coming at us a great widening fan
-      const L = Math.hypot(tx - sx, ty - syy), ang = Math.atan2(ty - syy, tx - sx), L2 = L * 1.25, hw = rx * 1.05 / .8 * 1.25 / 1.3;
+      const L = Math.hypot(tx - sx, ty - syy), ang = Math.atan2(ty - syy, tx - sx), L2 = L * 2.2, hw = rx * 1.05 / (.07 + .93 / 2.2) / 1.3;      // it runs on well past where it meets the hill, fading out, as wide as before where it meets it
       c.save(); c.globalCompositeOperation = 'lighter'; c.translate(sx, syy); c.rotate(ang); c.globalAlpha = a * (.45 + .55 * pl.a);
       if (!CONE) CONE = coneTex(); c.drawImage(CONE, 0, -hw * 1.3, L2, hw * 2.6); c.restore();
       // no pool at its end (owner: "The searchlight doesn't need a elliptical end"): the cone simply fades out where it lands
@@ -474,12 +480,13 @@ const L4 = (() => {
   const GUN_INK = '#1d2032', GUN_RGB = '29,32,50';      // a storm-dark blue-grey between the far wood and the cloud, not black, so it sits IN the storm (owner: "Helicopter should blend into stormy background more")
   let GUNPIC = null, GUNSIL = null;
   function gunLoad() { if (GUNPIC) return; const im = new Image(); im.onload = () => { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = GUN_INK; q.fillRect(0, 0, c.width, c.height); GUNSIL = c; GUNPIC = im; }; im.src = GUN.src; }
-  function heliPt(H, px, py) { const k = GUN.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
-    return [H.x - cam + X0 * cs - Y0 * sn, sy(H.x) - HALT + X0 * sn + Y0 * cs]; }
+  const heliY = H => sy(H.x) - HALT * H.k - (1 - H.k) * 150;      // further off it hangs a little nearer the far horizon
+  function heliPt(H, px, py) { const k = GUN.k * H.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
+    return [H.x - cam + X0 * cs - Y0 * sn, heliY(H) + X0 * sn + Y0 * cs]; }
   function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNSIL || hx < -260 || hx > VW + 260) return;
-    const [ax, ay] = heliPt(H, GUN.hub[0], GUN.hub[1]), cs = Math.cos(H.yaw), sn = Math.abs(Math.sin(H.yaw)), k = GUN.k, m = HS;      // m: screen px a metre
+    const [ax, ay] = heliPt(H, GUN.hub[0], GUN.hub[1]), cs = Math.cos(H.yaw), sn = Math.abs(Math.sin(H.yaw)), k = GUN.k * H.k, m = HS * H.k;      // m: screen px a metre
     const sx = (cs < 0 ? -1 : 1) * Math.max(Math.abs(cs), .07), P = (px, py) => [(px - GUN.hub[0]) * k * cs, (py - GUN.hub[1]) * k];
-    c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = GUN_INK; c.globalAlpha = .88 * (1 - .5 * st.sq);      // the rain veils it, more in a squall
+    c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = GUN_INK; c.globalAlpha = .88 * (1 - .5 * st.sq) * (.55 + .45 * H.k);      // further off, more veiled by the rain      // the rain veils it, more in a squall
     // the body: its side outline narrowed, swept across its width
     const n = sn > .08 ? 7 : 1;
     for (let i = 0; i < n; i++) { const off = n > 1 ? (i / (n - 1) * 2 - 1) * .45 * m * sn : 0; c.save(); c.translate(off, 0); c.scale(k * sx, k); c.drawImage(GUNSIL, -GUN.hub[0], -GUN.hub[1]); c.restore(); }
