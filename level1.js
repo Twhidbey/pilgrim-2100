@@ -1193,7 +1193,7 @@ function trailDraw(c, T, X, Y, ex, ey, col, a, w = 1) { if (!T || !T.p.length ||
   // build 543 (owner: "cable looks a little to sharp and not rounded"): the links' corners eased twice and drawn as one smooth curve through
   // their midpoints, its two ends where they were (the spool's end held)
   let P = T.p.map(q => [X(q[0]), Y(q[1])]); if (ex != null) P.push([ex, ey]);
-  for (let r = 0; r < 2 && P.length > 2; r++) P = P.map((q, i) => i === 0 || i === P.length - 1 ? q : [(P[i - 1][0] + 2 * q[0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * q[1] + P[i + 1][1]) / 4]);
+  for (let r = 0; r < (T.smooth || 2) && P.length > 2; r++) P = P.map((q, i) => i === 0 || i === P.length - 1 ? q : [(P[i - 1][0] + 2 * q[0] + P[i + 1][0]) / 4, (P[i - 1][1] + 2 * q[1] + P[i + 1][1]) / 4]);
   c.moveTo(P[0][0], P[0][1]); if (P.length < 3) for (let i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]);
   else { for (let i = 1; i < P.length - 1; i++) c.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); c.lineTo(P[P.length - 1][0], P[P.length - 1][1]); }
   c.stroke(); c.restore(); }
