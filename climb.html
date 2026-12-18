@@ -44,7 +44,7 @@ fetch('assets/climb/route.json?v=13').then(r => r.json()).then(j => {
 // Each cycle lifts him 112 px (1.17 m); its last picture is its first one cycle higher, so cycles run on up the cliff. His body is kept
 // centred on the crack line (route.json 'line'), so the crack runs up between his hands. At a ledge (route.json 'rests') he holds still
 // at the end of a cycle for about two seconds. Hold to climb, the camera follows him; the professor climbs ahead. Drag to look.
-let prog = 0, pprog = 2.5, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
+let prog = 0, pprog = 1.2, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
 let CL = null; const CPIC = {};
 fetch('assets/climb/climbers.json?v=5').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im;
   for (const s of Object.values(CL.men[n].seqs || {})) { const q = new Image(); q.src = 'assets/climb/' + s.file + '?v=1'; CPIC[s.file] = q; } } });
@@ -146,21 +146,43 @@ function drawMan(name, p, toS, k, rt, set) {
   cx.drawImage(im, (fi % cols) * m.w * r, Math.floor(fi / cols) * m.h * r, m.w * r, m.h * r, -hx, -hy, m.w * k, m.h * k);
   cx.restore();
   if (name === 'trav') travX = Rx;
+  { const cxh = m.w / 2 * k - hx, cyh = (m.top - CL.rise * f * (m === m0.seqs?.shake ? 0 : 1) - 88) * k - hy;   // his harness, for the rope
+    HARN[name] = [(sx + hx + cxh * Math.cos(ang) - cyh * Math.sin(ang)) / k + camX, null, sy + hy + cxh * Math.sin(ang) + cyh * Math.cos(ang)]; }
   return Ry + CL.rise * f;
+}
+// build 605 (owner: "see the professor sort of climb ahead of us, and then we jump on the wall and do the climbing ... once he climbs up, we
+// don't really need to see him anymore. Just there's like a rope hanging from him down to us, like he's the lead climber"): he starts a
+// little above and climbs by himself; the child's hold moves the traveler only once he is LEAD_GO moves ahead; he keeps LEAD_AHEAD moves
+// ahead, out of sight above, and a ROPE runs from the traveler's harness up the crack to his, or up out of the picture
+const LEAD_GO = 2.6, LEAD_AHEAD = 6, HARN = {};
+function drawRope(k, viewH) {
+  const t = HARN.trav, pr = HARN.prof; if (!t) return;
+  const W2 = sy => camY + viewH - sy / k, ty = W2(t[2]), top = camY + viewH + 30;
+  const py = pr && W2(pr[2]) < top ? W2(pr[2]) : top, ox0 = t[0] - lineX(ty), ox1 = pr && py < top ? pr[0] - lineX(py) : 7;
+  if (py <= ty + 4) return;
+  cx.strokeStyle = 'rgba(118,72,58,.92)'; cx.lineWidth = Math.max(1, 1.3 * k); cx.lineCap = 'round'; cx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const u = i / 24, y = ty + (py - ty) * u, x = lineX(y) + ox0 + (ox1 - ox0) * u + 5 * Math.sin(Math.PI * u);   // a little slack, hanging out from the rock
+    const X = (x - camX) * k, Y = (camY + viewH - y) * k; i ? cx.lineTo(X, Y) : cx.moveTo(X, Y);
+  }
+  cx.stroke();
 }
 function frameClimb(dt, k, viewH, toS, viewW) {
   if (!CL) return;
-  const set = restCycles();
-  if (hold && !drag) { [prog, restT] = advance(prog, dt, restDone, restT, set, 'trav'); follow = true; }
+  const set = restCycles(), led = pprog - prog >= LEAD_GO || pprog >= NCYC();
+  document.getElementById('msg').textContent = led ? 'Hold to climb. Drag to look up and down.' : 'The professor leads the way.';
+  if (hold && !drag && led) { [prog, restT] = advance(prog, dt, restDone, restT, set, 'trav'); follow = true; }
   else if (restT > 0) restT -= dt;
-  if (hold && !drag || prestT > 0) { [pprog, prestT] = advance(pprog, dt, prestDone, prestT, set, 'prof'); pprog = Math.min(pprog, prog + 3); }
+  if (pprog < prog + LEAD_AHEAD || prestT > 0) { [pprog, prestT] = advance(pprog, dt, prestDone, prestT, set, 'prof'); pprog = Math.min(pprog, prog + LEAD_AHEAD); }
   if (showRoute) {                                             // the crack line he climbs (faint)
     const Lc = M.line[String(loops)];
     cx.strokeStyle = 'rgba(255,240,210,.3)'; cx.lineWidth = 2; cx.setLineDash([6, 6]); cx.beginPath(); Lc.forEach((p, i) => { const q = toS(p); i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); cx.stroke(); cx.setLineDash([]);
   }
-  drawMan('prof', pprog, toS, k, prestT, set);
+  drawRope(k, viewH);                                          // behind them both: it is tied in at the front of each harness
+  const prY = drawMan('prof', pprog, toS, k, prestT, set), prX = travX;
   const myY = drawMan('trav', prog, toS, k, restT, set) || Y0();
-  if (follow) camY += ((myY + 60 - viewH * .45) - camY) * Math.min(1, dt * .004);
+  const watch = !led && prY;                                   // while he leads the camera watches him, then comes down to the traveler
+  if (follow) camY += (((watch ? prY : myY) + 60 - viewH * .45) - camY) * Math.min(1, dt * (watch ? .0025 : .004));
   camX += ((travX - viewW * .5) - camX) * Math.min(1, dt * .004);
   if (prog >= NCYC()) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, viewH * k * .2); }
 }
@@ -208,8 +230,8 @@ function frame(t) {
 const btn = (id, f) => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); f(e.target); });
 btn('bRoute', b => { showRoute = !showRoute; b.classList.toggle('on', showRoute); });
 btn('bHolds', b => { showHolds = !showHolds; b.classList.toggle('on', showHolds); });
-btn('bLoops', () => { const f = prog / Math.max(1, NCYC()); loops = loops % 3 + 1; build(); restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = Math.round(f * NCYC()); pprog = prog + 2.5; follow = true; });
-btn('bBottom', () => { restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = 0; pprog = 2.5; follow = true; camY = 0; }); btn('bTop', () => { restT = prestT = 0; prog = NCYC(); pprog = NCYC(); follow = true; camY = total; });
+btn('bLoops', () => { const f = prog / Math.max(1, NCYC()); loops = loops % 3 + 1; build(); restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = Math.round(f * NCYC()); pprog = prog + LEAD_AHEAD; follow = true; });
+btn('bBottom', () => { restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = 0; pprog = 1.2; follow = true; camY = 0; }); btn('bTop', () => { restT = prestT = 0; prog = NCYC(); pprog = NCYC(); follow = true; camY = total; });
 for (const b of document.querySelectorAll('#bar button')) for (const ev of ['pointerdown', 'touchstart']) b.addEventListener(ev, e => e.stopPropagation());
 cv.addEventListener('pointerdown', e => { hold = true; drag = { y: e.clientY, cam: camY, moved: false }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 8) drag.moved = true; if (drag.moved) { follow = false; camY = drag.cam + dy * (cv.width / innerWidth) / scaleK; } });
