@@ -439,7 +439,7 @@ const L3 = (() => {
   // its foot under one cold lamp; no crosses. The door true size (about 2.4 m); the camera draws back as he walks up to show it (`monZoom`). Nobody
   // is seen. The onion-domed paintings (monastery.png, monastery-v1.png) are out: do not bring back.
   const MON = { w: 2337, h: 1282, door: [1780, 1254], lamp: [1779, 1018] };
-  let monIm = null, MONV = null, FOGP = null, LAMP3 = null;
+  let monIm = null, MONV = null, FOGP = null, LAMP3 = null, MISTC = null;
   // FALLING ASH AT THE MONASTERY (build 543, owner: "Do the falling ash and lamp light"): the ride's torn flakes of char falling over the
   // lodge and the meadow alike, so the painting and the scene share one air; three depths (fine far specks, middling flakes, a few near
   // ones), each sliding with its own depth as the camera moves, drifting left on the wind and tumbling; more as he nears the door (ash.k).
@@ -470,6 +470,12 @@ const L3 = (() => {
     let g = q.createLinearGradient(0, 0, 0, MON.h); g.addColorStop(0, 'rgba(38,38,50,.55)'); g.addColorStop(.3, 'rgba(56,54,62,.32)'); g.addColorStop(.6, 'rgba(110,104,100,.12)'); g.addColorStop(.85, 'rgba(160,150,140,.14)'); g.addColorStop(1, 'rgba(180,170,158,.3)');
     q.fillStyle = g; q.fillRect(0, 0, MON.w, MON.h);
     g = q.createLinearGradient(MON.w * .55, 0, MON.w, 0); g.addColorStop(0, 'rgba(46,45,56,0)'); g.addColorStop(1, 'rgba(46,45,56,.3)'); q.fillStyle = g; q.fillRect(0, 0, MON.w, MON.h * .7);      // the cliff's far side into the dark
+    // build 549 (owner: "Yes" to mending the lodge's left foot): the painting's own strip of flat ground under its left part ended on a
+    // straight line and a square corner; it is worn away from below on a ragged edge, deepest at the far left, to nothing before the door
+    q.globalCompositeOperation = 'destination-out'; const DX = MON.door[0];
+    for (let x = 0; x < DX - 120; x += 3) { const k = 1 - smooth(DX - 420, DX - 140, x), d = (46 + 34 * hsh(Math.floor(x / 9) * 1.7 + 5) + 14 * Math.sin(x * .031)) * k + 70 * (1 - smooth(560, 900, x));
+      if (d < 2) continue; const y0 = MON.h - d, g2 = q.createLinearGradient(0, y0, 0, y0 + d * .7); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = g2; q.fillRect(x, y0, 3, d + 2); }      /* exactly 3 wide: overlapping strips would erase twice and stripe */
+    q.globalCompositeOperation = 'source-over';
     return MONV = o;
   }
   function monFog(c, x0, top) {
@@ -519,7 +525,8 @@ const L3 = (() => {
       // build 490 (owner: "the bottom of the lodge, there's like a gap, and then I can see the lodge again down there ... like the picture has been both overlaid and also stretched down"): its stone wall is no longer copied down in strips to the slope; the scree bank (trackSide) rises under it instead
     }
     { const sk = monSkirt(); if (sk) c.drawImage(sk.cv, sk.x0 - cam, sk.y0, sk.w, sk.h); }      // build 491: rocks heaped along its foot on the level meadow (the ride chat's footLip covers its left part, where the track still climbs)
-    { const f = GY + 6, g = c.createLinearGradient(0, f - 230, 0, f); g.addColorStop(0, 'rgba(188,176,162,0)'); g.addColorStop(1, 'rgba(188,176,162,.55)'); c.fillStyle = g; const m0 = x0 + 700; for (let i = 0; i < 60; i++) { const t = (i + .5) / 60; c.globalAlpha = t * t * (3 - 2 * t); c.fillRect(m0 + i * 4, f - 230, 4.5, 230); } c.globalAlpha = 1; c.fillRect(m0 + 240, f - 230, MON.w - 940, 230); }      /* build 490: eased in over 240 px in fine steps (12 px steps showed as stripes) */      // its left end eased in, so it never stops on a straight edge      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
+    { if (!MISTC) { MISTC = document.createElement('canvas'); MISTC.width = MON.w - 700; MISTC.height = 230; const q = MISTC.getContext('2d'); let g = q.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, 'rgba(188,176,162,0)'); g.addColorStop(1, 'rgba(188,176,162,.55)'); q.fillStyle = g; q.fillRect(0, 0, MISTC.width, 230); q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 240, 0); for (let i = 0; i <= 8; i++) { const t = i / 8; g.addColorStop(t, `rgba(0,0,0,${t * t * (3 - 2 * t)})`); } q.fillStyle = g; q.fillRect(0, 0, MISTC.width, 230); }      /* build 549: baked once with one smooth ease: the 4 px strips of build 490 overlapped and drew fine vertical stripes */
+      c.drawImage(MISTC, x0 + 700, GY + 6 - 230); }      /* build 490: eased in over 240 px in fine steps (12 px steps showed as stripes) */      // its left end eased in, so it never stops on a straight edge      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
     // the one cold lamp over the door (painted), breathing a soft glow; it flickers when he knocks
     const lx = monX() + MON.lamp[0] - cam, ly = top + MON.lamp[1], a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
     let g = c.createRadialGradient(lx, ly, 0, lx, ly, 60); g.addColorStop(0, `rgba(200,220,245,${.22 * a})`); g.addColorStop(1, 'rgba(200,220,245,0)'); c.fillStyle = g; c.fillRect(lx - 60, ly - 60, 120, 120);
