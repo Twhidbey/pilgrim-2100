@@ -846,20 +846,32 @@ const L3 = (() => {
   let MOTO = true; const MXP = [], MXM = { ax: 235, ground: 318, frames: 96 };
   const MX = { foot: 312.5, front: [389.4, 262.2, 38.1, 9], rear0: [192, 262.9, 34.2, 8], rear1: [177, 264.2, 34.2, 8] };      // pack px: hub x, y, spoke length, hub radius
   const mxRear = f => { const t = sstep(31, 42, f); return MX.rear0.map((v, i) => v + (MX.rear1[i] - v) * t); };
-  const MXREF = f => (mxRear(f)[0] + MX.front[0]) / 2;      // the picture's point that sits on P.x: halfway between the hubs
-  const MXR = () => MOTO ? 50.2 * CHR_K : BIKE.tyre * BK;      // the rolling radius in game px (the front tyre's)
+  const MXREF = f => (RS().rear(f)[0] + RS().front()[0]) / 2;      // the picture's point that sits on P.x: halfway between the hubs
+  // THE HARDTAIL (build 586, owner: "Ok let's do another one for 56 cents ... can we get three or four animations in one go?", "Cut it in"): the
+  // bicycle answer rides it, in colour like the motocross: ONE paid clip of him and the hardtail on magenta (sources/level3/bikes2/mtb-alone/,
+  // video-ht.py, recipe pilgrim-ht), held still by track.py and its spokes taken out by ht-prep.py; 0..39 the Bible away, a step up and on;
+  // 44..56 one pedal stroke; 52..62 sitting up, the near foot down; 73..85 the foot up, pushing off. No engine, no exhaust. Riding fast he
+  // COASTS with the pedals level (48), as a rider does downhill; slower he pedals (44..56, the stroke crossfaded back to its top).
+  let HT = false; const HTP = [], HTM = { ax: 235, ground: 318, frames: 96 };
+  const HTG = { foot: 313.5, front: [373.8, 257.4, 47, 5], rear: [185.4, 257.4, 47, 5] };      // pack px: hub x, y, spoke length, hub radius
+  const RIDES = {
+    mx: { k: 'mx', pack: MXP, meta: MXM, foot: MX.foot, front: () => MX.front, rear: mxRear, tyre: 50.2, spokes: 18, ink: 'rgba(52,47,46,.75)', on: [0, 45], seatOn: [36, 45], toDown: [76, 84], down: 84, brake: [74, 84], go: [86, 95] },
+    ht: { k: 'ht', pack: HTP, meta: HTM, foot: HTG.foot, front: () => HTG.front, rear: () => HTG.rear, tyre: 56.5, spokes: 32, ink: 'rgba(40,40,38,.55)', on: [0, 40], seatOn: [32, 40], toDown: [52, 62], down: 62, brake: [52, 62], go: [73, 85] } };
+  const RS = () => RIDES[HT ? 'ht' : 'mx'];
+  const MXR = () => MOTO ? RS().tyre * CHR_K : BIKE.tyre * BK;      // the rolling radius in game px (the front tyre's)
   // a move between two of his places on the bike; each pair played the way that reads (MOTO) or the bicycle's mount clip as before
   function mClip(a, b, then, rate = .2) {
     if (!MOTO) return clipTo('mount', { start: 0, beside: 24, seated: SIT, down: DOWN }[a], { start: 0, beside: 24, seated: SIT, down: DOWN }[b], then, rate);
-    if (a === 'start') return clipTo('mx', 0, 45, then, .2);
-    if (b === 'down') { fadeFrom(); return clipTo('mx', 76, 84, then, rate); }
-    if (a === 'down' && b === 'beside') return clipTo('mx', 84, 84, then, rate);
-    if (a === 'beside' && R.mode === 'mount') return clipTo('mx', 36, 45, then, .2);      // a fresh start at a milepost: the last of swinging on
-    fadeFrom(); return clipTo('mx', 86, 95, then, rate);      // the boot up, leaning into the ride
+    const S = RS();
+    if (a === 'start') return clipTo(S.k, S.on[0], S.on[1], then, .2);
+    if (b === 'down') { fadeFrom(); return clipTo(S.k, S.toDown[0], S.toDown[1], then, rate); }
+    if (a === 'down' && b === 'beside') return clipTo(S.k, S.down, S.down, then, rate);
+    if (a === 'beside' && R.mode === 'mount') return clipTo(S.k, S.seatOn[0], S.seatOn[1], then, .2);      // a fresh start at a milepost: the last of swinging on
+    fadeFrom(); return clipTo(S.k, S.go[0], S.go[1], then, rate);      // the boot up, leaning into the ride
   }
   const bikesAsked = {};
-  function loadBikes() { const k0 = MOTO ? 'mx' : 'bi'; if (bikesAsked[k0]) return; bikesAsked[k0] = true; pics(); if (MOTO) { loadPack('pilgrim-mx', MXP).catch(() => {}); engineLoad(); } else for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
-  const bikesIn = () => MOTO ? MXP.ready : BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready && BP.race.ready;
+  function loadBikes() { const k0 = MOTO ? RS().k : 'bi'; if (bikesAsked[k0]) return; bikesAsked[k0] = true; pics(); if (MOTO && HT) loadPack('pilgrim-ht', HTP).catch(() => {}); else if (MOTO) { loadPack('pilgrim-mx', MXP).catch(() => {}); engineLoad(); } else for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
+  const bikesIn = () => MOTO ? RS().pack.ready : BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready && BP.race.ready;
   const BTINT = {}, RIDE_TINT = '#6c6966';      // on the ride he and the bicycle are toned a neutral grey, to sit in the ash (owner: "tint him grey")
   function bikeTint(k) { const im = pics()[k]; if (!im.complete || !im.naturalWidth) return null; if (BTINT[k]) return BTINT[k];
     const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d'); q.drawImage(im, 0, 0);
@@ -904,11 +916,13 @@ const L3 = (() => {
   // too"; sources/level3/bike/video-race.py, recipe pilgrim-bike-race): him and the bicycle as one picture; 48..62 he sits up as he slows
   // and puts his near boot down, 62..82 the boot comes up and he stands on the pedals for two hard pumps, then rides on
   const R_SLOW = 48, R_DOWN = 62, R_GO = 82;
-  function raceStart() { R.mode = 'brake'; if (MOTO) { fadeFrom(); clipTo('mx', 86, 95, () => { fadeFrom(); R.clip = null; R.mode = 'ride'; R.pump = 30; }, .3); R.clip.go = 'start'; return; } clipTo('race', R_DOWN, R_GO, () => { fadeFrom(); R.clip = null; R.mode = 'ride'; R.rf = 21; R.pump = 30; }, .3); R.clip.go = 'start'; }
+  function raceStart() { R.mode = 'brake'; if (MOTO) { fadeFrom(); clipTo(RS().k, RS().go[0], RS().go[1], () => { fadeFrom(); R.clip = null; R.mode = 'ride'; R.pump = 30; }, .3); R.clip.go = 'start'; return; } clipTo('race', R_DOWN, R_GO, () => { fadeFrom(); R.clip = null; R.mode = 'ride'; R.rf = 21; R.pump = 30; }, .3); R.clip.go = 'start'; }
   function pumpOff() { R.clip = null; R.mode = 'ride'; R.rf = 60; R.pump = 60; R.v = Math.max(R.v, 1.6); }
   function fadeFrom() { const p = ridePose(); if (p) R.fade = { p, t: 0, n: 10 }; }
   function ridePose() {      // [pack, meta, picture] of him now
     if (R.clip) return [R.clip.k, Math.round(R.clip.f)];
+    if (MOTO && HT) { if (R.mode === 'ride' || R.mode === 'brake' || R.mode === 'push' || R.mode === 'top') return ['ht', R.coast ? 48 : 44 + Math.floor((R.mt || 0) % 13)];      // coasting, pedals level; or one stroke, 44..56
+      return ['ht', R.mode === 'stop' || R.mode === 'back' ? 62 : 0]; }
     if (MOTO) { if (R.mode === 'ride' || R.mode === 'brake' || R.mode === 'push' || R.mode === 'top') { const t = (R.mt || 0) % 48; return ['mx', 48 + Math.floor(t < 24 ? t : 48 - t)]; }      // riding: back and forth through 48..72, so it never jumps
       return ['mx', R.mode === 'stop' || R.mode === 'back' ? 84 : 0]; }
     if (R.mode === 'ride' || R.mode === 'brake') return ['ride', Math.floor(R.rf)];
@@ -993,7 +1007,7 @@ const L3 = (() => {
   // starts to draw back, as if he came by the professor's car (way 'car', so Phillip at the door says the car-way lines)
   function jumpMon(x = 1650) { way = 'car'; remember('way', 'car'); clearHint('l3'); setPlace('south', x); car.on = false; stg.a = stg.to = 0; phl.a = phl.to = 0;
     L.heavy = x >= HEAVY_X ? 1 : 0; L.wrong = x >= WRONG_X ? 1 : 0; ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }
-  function jumpRide(p, x) { if (p === 'd1') p = 'd2'; way = 'car'; MOTO = true; enterRide(); clearHint('l3'); RK.mile = { place: p, x }; restartAtMile(); }
+  function jumpRide(p, x) { if (p === 'd1') p = 'd2'; way = 'car'; MOTO = true; HT = /[?&]bike=(hardtail|bicycle)/.test(location.search); enterRide(); clearHint('l3'); RK.mile = { place: p, x }; restartAtMile(); }
   function restartAtMile() {
     const m = RK.mile; for (const k in bakes) if (k !== BK_OF(m.place) && k !== 'road' && !POOL.includes(k)) delete bakes[k];
     setPlace(m.place, m.x); RK.lives = 2; RK.lost = null; lahReset();
@@ -1045,7 +1059,10 @@ const L3 = (() => {
     if (want && R.mode === 'ride') R.v += R.v < vmax ? (R.pump > 0 ? .14 : .06) : -.12; else { R.pump = 0; R.v = Math.max(0, R.v - Math.max(.16, .22 - sl * .25)); }      // he brakes hard: about a second from full speed
     P.x += R.v; R.spin += R.v / MXR();
     // his legs: pedal while he gets going, coast above a calm turn a second, stand on the pedals over the stones; every change at a join
-    if (MOTO) R.mt = (R.mt || 0) + .2 * (.6 + clamp(R.v / 10, 0, 1.2));      // the ride's pictures quicker with speed
+    if (MOTO && HT) {      // the hardtail: coasting fast (pedals level), pedalling when slower or holding on uphill, each stroke crossfaded back to its top
+      const coast = R.v > 7.5 && !R.line; if (coast !== !!R.coast && R.mode === 'ride') { fadeFrom(); R.coast = coast; }
+      if (!R.coast) { const m0 = R.mt || 0, m1 = m0 + .16 * (.7 + clamp(R.v / 8, 0, 1)); if (Math.floor(m1 / 13) !== Math.floor(m0 / 13) && R.mode === 'ride') fadeFrom(); R.mt = m1; } }
+    else if (MOTO) R.mt = (R.mt || 0) + .2 * (.6 + clamp(R.v / 10, 0, 1.2));      // the ride's pictures quicker with speed
     const want3 = (R.pump > 0 && want) || (onStones && R.v > .5) ? 'stand' : want && R.v < 7 ? 'pedal' : 'coast', f = R.rf, pr = .2 * clamp(R.v / 4, 1, 1.8);      // pedalling quicker with speed
     if (want3 === 'stand') { const sr = R.pump > 0 ? .45 : .2; R.rf = f < 72 ? f + sr : (R.dir = (f >= 95 ? -1 : f <= 72 ? 1 : R.dir || 1), f + sr * R.dir); }
     else if (f >= 60) R.rf = f - (R.v > 3 ? .45 : .2);      // back down onto the saddle
@@ -1056,7 +1073,7 @@ const L3 = (() => {
     if (--R.boomT <= 0) { R.boomT = 520 + Math.random() * 300; if (++R.flareN % 3 === 0) { R.flareT = 0; R.flareBoom = 40; } else boom(.45); }      /* build 428: every third breath of the mountain is an eruption: its red light first, its boom two thirds of a second later */
     R.flareT++; if (R.flareBoom && --R.flareBoom === 0) boom(.9);
     R.idle = want ? 0 : (R.idle || 0) + 1;
-    if (R.mode === 'ride' && !want && R.v < 3.5 && near > 30) { fadeFrom(); R.mode = 'brake'; clipTo(MOTO ? 'mx' : 'race', MOTO ? 74 : R_SLOW, MOTO ? 84 : R_DOWN, () => { R.clip = null; R.mode = 'stop'; R.v = 0; }, .3); R.clip.go = 'stop'; }      // slowing, he sits up and puts a boot down
+    if (R.mode === 'ride' && !want && R.v < 3.5 && near > 30) { fadeFrom(); R.mode = 'brake'; clipTo(MOTO ? RS().k : 'race', MOTO ? RS().brake[0] : R_SLOW, MOTO ? RS().brake[1] : R_DOWN, () => { R.clip = null; R.mode = 'stop'; R.v = 0; }, .3); R.clip.go = 'stop'; }      // slowing, he sits up and puts a boot down
     if (MOTO && place === 'down' && P.x >= RIDE_END && R.mode === 'ride' && G.state === 'play') { R.mode = 'top'; G.state = 'wait'; engineOff();      // the last rise ridden up: the road, and he walks on east
       veil(() => { setPlace('road', BACK_X); FIG_TINT = hex('#6b6966'); phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; ash.k = .3; heavyK = 1; ph = 'back'; play(); }, 700, 600); }
     if (!MOTO && near <= 30 && R.v < .5 && R.mode === 'ride') { R.v = 0; R.mode = 'brake'; G.state = 'wait'; fadeFrom(); clipTo('mount', SIT, 24, () => { fadeFrom(); R.clip = null; R.mode = 'push'; R.pf = 0; play(); hint('l3', 'The last rise. Hold to walk the bicycle up.'); }); }
@@ -1072,7 +1089,7 @@ const L3 = (() => {
     if (!bikesIn()) return;
     if (R.clip) { const c = R.clip, d = Math.sign(c.to - c.f) || 1;
       const pf = c.f; c.f += (c.rate || .2) * d; if ((d > 0 && c.f >= c.to) || (d < 0 && c.f <= c.to)) { c.f = c.to; const t = c.then; c.then = null; if (t) t(); }
-      if (c.k === 'race' || (c.k === 'mx' && c.go)) { if (c.go === 'stop') R.v = Math.max(0, R.v - .12); else R.v = Math.min(10, R.v + .16); P.x += R.v; R.spin += R.v / MXR(); }
+      if (c.k === 'race' || ((c.k === 'mx' || c.k === 'ht') && c.go)) { if (c.go === 'stop') R.v = Math.max(0, R.v - .12); else R.v = Math.min(10, R.v + .16); P.x += R.v; R.spin += R.v / MXR(); }
       if (c.k === 'spill') { if (pf < 12) { R.v *= .9; P.x += R.v; R.spin += R.v / MXR(); }
         if (pf < 14 && c.f >= 14) { puff(P.x + 20, sy(P.x + 20) + R.lineY, 9, 1.3); sweep(70, 34, .5, .07, false); hiss(420, .7, .07, .9, 'lowpass'); } } }
     if (R.mode === 'stop' && want) raceStart();      // the boot up, two hard pumps, and off
@@ -1088,28 +1105,28 @@ const L3 = (() => {
         if (pf >= 20) { const dx = .2 * 9.5 * CHR_K; P.x += dx; R.spin += dx / MXR(); } }
       if (P.x >= RIDE_END && G.state === 'play') { R.mode = 'top'; G.state = 'wait';      // the road: he leaves the bicycle and walks on east
         veil(() => { setPlace('road', BACK_X); FIG_TINT = hex('#6b6966'); phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; ash.k = .3; heavyK = 1; ph = 'back'; play(); }, 700, 600); } }      // back on the road: the road's dusk light on him again
-    if (MOTO) { R.eng = R.mode !== 'top' && R.mode !== 'out' && !(R.mode === 'mount' && R.clip && R.clip.f < 40); engineSet(R.eng, R.v); }      // the kick-start catches at about picture 40
+    if (MOTO && !HT) { R.eng = R.mode !== 'top' && R.mode !== 'out' && !(R.mode === 'mount' && R.clip && R.clip.f < 40); engineSet(R.eng, R.v); }      // the kick-start catches at about picture 40
     rideTick(want); lahTick();
   }
   // the motocross bike drawn: its spokes (code, behind), then his picture with the bike in it, pitched with the stones under each tyre;
   // a soft puff of exhaust now and then while the engine runs (the clip's own puffs were pinked by the magenta screen)
   function drawMoto(c) {
-    if (!MXP.ready) return;
-    const [, f0] = ridePose(), f = clamp(f0, 0, MXP.length - 1), K = CHR_K, ref = MXREF(f), rear = mxRear(f), fr = MX.front;
+    const S = RS(), PK = S.pack, PM = S.meta; if (!PK.ready) return;
+    const [, f0] = ridePose(), f = clamp(f0, 0, PK.length - 1), K = CHR_K, ref = MXREF(f), rear = S.rear(f), fr = S.front();
     const x = P.x - cam, rearX = P.x + (rear[0] - ref) * K, frontX = P.x + (fr[0] - ref) * K;
     const hr = R.line ? 0 : bump(rearX), hf = R.line ? 0 : bump(frontX), pitch = Math.atan2(sy(frontX) + hf - sy(rearX) - hr, frontX - rearX), lift = (hr + hf) / 2;
     const footY = sy(P.x) + 4 + R.lineY + lift;
     c.save();
     c.fillStyle = 'rgba(20,14,18,.35)'; c.beginPath(); c.ellipse(x + 8, sy(P.x + 8) + 5 + R.lineY, 66, 3, Math.atan(slopeAt(P.x)) * .9, 0, 7); c.fill();
     c.translate(x, footY); c.rotate(pitch);
-    c.strokeStyle = 'rgba(52,47,46,.75)'; c.lineWidth = .7;
-    for (const [hx, hy, L, hub] of [rear, fr]) { const cx = (hx - ref) * K, cy = (hy - MX.foot) * K; c.beginPath();
-      for (let i = 0; i < 18; i++) { const an = R.spin + i / 18 * Math.PI * 2, tw = (i % 2 ? .12 : -.12); c.moveTo(cx + Math.cos(an + tw) * hub * K, cy + Math.sin(an + tw) * hub * K); c.lineTo(cx + Math.cos(an) * L * K, cy + Math.sin(an) * L * K); }
+    c.strokeStyle = S.ink; c.lineWidth = HT ? .5 : .7;
+    for (const [hx, hy, L, hub] of [rear, fr]) { const cx = (hx - ref) * K, cy = (hy - S.foot) * K; c.beginPath();
+      for (let i = 0; i < S.spokes; i++) { const an = R.spin + i / S.spokes * Math.PI * 2, tw = (i % 2 ? .12 : -.12); c.moveTo(cx + Math.cos(an + tw) * hub * K, cy + Math.sin(an + tw) * hub * K); c.lineTo(cx + Math.cos(an) * L * K, cy + Math.sin(an) * L * K); }
       c.stroke(); }
-    const him = (p, al) => { const im = MXP[clamp(p[1], 0, MXP.length - 1)]; drawFrame(im, MXM, (MXM.ax - ref) * K, (MXM.ground - MX.foot) * K - FEET_SINK, 1, al); };
-    const np = NO_PATCH; NO_PATCH = true; him(ridePose(), 1); if (R.fade && R.fade.p[0] === 'mx') him(R.fade.p, Math.pow(1 - R.fade.t / R.fade.n, 2) * .85); NO_PATCH = np;
+    const him = (p, al) => { const im = PK[clamp(p[1], 0, PK.length - 1)]; drawFrame(im, PM, (PM.ax - ref) * K, (PM.ground - S.foot) * K - FEET_SINK, 1, al); };
+    const np = NO_PATCH; NO_PATCH = true; him(ridePose(), 1); if (R.fade && R.fade.p[0] === S.k) him(R.fade.p, Math.pow(1 - R.fade.t / R.fade.n, 2) * .85); NO_PATCH = np;
     c.restore();
-    if (R.eng && (R.tick % Math.max(5, Math.round(22 - R.v * 2)) === 0)) { const ex = P.x + (150 - ref) * K, ey = footY + (205 - MX.foot) * K; R.puffs.push({ x: ex - 4, y: ey, r: 3 + R.v * .3, vx: -.5 - R.v * .25, vy: -.12, a: .32, t: 0 }); }
+    if (R.eng && (R.tick % Math.max(5, Math.round(22 - R.v * 2)) === 0)) { const ex = P.x + (150 - ref) * K, ey = footY + (205 - S.foot) * K; R.puffs.push({ x: ex - 4, y: ey, r: 3 + R.v * .3, vx: -.5 - R.v * .25, vy: -.12, a: .32, t: 0 }); }
     for (const p of R.puffs) { const g = c.createRadialGradient(p.x - cam, p.y, 0, p.x - cam, p.y, p.r); g.addColorStop(0, `rgba(176,160,160,${p.a})`); g.addColorStop(1, 'rgba(176,160,160,0)'); c.fillStyle = g; c.fillRect(p.x - cam - p.r, p.y - p.r, p.r * 2, p.r * 2); }
   }
   // THE ENGINE (build 576, owner: "Here's motocross sound effect"): the owner's own recording of a dirt bike (Pixabay, freesound_community),
@@ -1379,7 +1396,7 @@ const L3 = (() => {
     if (k === 'ask4') { const then = () => talk(L3_WORDS.door, () => asked('ask5', ['The dirt bike.', 'The bicycle.'])); i === 1 ? (G.state = 'wait', wait(110, () => talk(L3_WORDS.ask4[1], then))) : talk(L3_WORDS.ask4[i === 0 ? 0 : 2], then); return; }
     if (k === 'ask5') {      // the ride down is still to come (steps 2 and 3): under a veil he is back on the road east
       remember('bike', i === 0 ? 'dirt' : 'bicycle');      // (two ways only: a third answer cannot come)
-      MOTO = i === 0; loadBikes();      // the dirt bike: the motocross (build 515); the bicycle: the old grey ride until the mountain bike's clip is made
+      MOTO = true; HT = i === 1; loadBikes();      /* build 586: the bicycle answer rides the hardtail clip */      // the dirt bike: the motocross (build 515); the bicycle: the old grey ride until the mountain bike's clip is made
       { talk(L3_WORDS.ask5[i], () => { ph = 'veil'; G.state = 'wait'; veil(() => { phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; enterRide(); }, 700, 600); }); return; }      // build 292: the bicycle, the ride down
 
     }
