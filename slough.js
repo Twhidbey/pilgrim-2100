@@ -193,8 +193,29 @@ const SL = (() => {
   // heard through two cowling resonances (700 Hz and 1.8 kHz: a phone's speaker carries those, the old 52 Hz buzz under a 340 Hz filter it
   // did not); the exhaust's bark is noise beating at the firing rate, deep at idle (putt-putt), shallower under way (a buzz); a soft low
   // burble for headphones; a lumpy idle from two slow wobbles. v: throttle 0..1 (0 = off); sp: the boat's speed 0..1 (the load)
+  // THE OUTBOARD, RECORDED (build 640, owner: "here's outboard motor"): the owner's Pixabay recording, one steady stretch made a seamless
+  // loop (sources/level2/outboard/make-outboard.py, assets/sfx/l2-outboard.mp3), played looped and pitched and levelled by the throttle:
+  // a slow low putter at idle, higher and louder opened up. Fetched as he gets stuck in the water, long before the boat comes. Until it is
+  // in, the code motor below stands in (sound only); once it is, the code motor is silenced.
+  const HERON_VOL = .55, OB_VOL = .5, OBS = [.08, 3.18]; let OB_BUF = null, obLoading = false, obm = null;
+  function obLoad() { if (OB_BUF || obLoading || typeof AC === 'undefined' || !AC) return; obLoading = true;
+    fetch('assets/sfx/l2-outboard.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { OB_BUF = d; }).catch(() => { obLoading = false; }); }
+  let HR_BUF = null, hrLoading = false;      // build 640 (owner: "here's heron"): its call, played once as it lifts off, from where it is on the screen
+  function heronLoad() { if (HR_BUF || hrLoading || typeof AC === 'undefined' || !AC) return; hrLoading = true;
+    fetch('assets/sfx/l2-heron.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { HR_BUF = d; }).catch(() => { hrLoading = false; }); }
+  function heronCall(sx) { if (!HR_BUF || !audio() || typeof SFXG === 'undefined') return; try { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = HR_BUF; g.gain.value = HERON_VOL;
+      let out = g; try { const pn = AC.createStereoPanner(); pn.pan.value = clamp((sx / VW - .5) * 1.4, -.8, .8); g.connect(pn); out = pn; } catch (e) {} src.connect(g); out.connect(SFXG); src.start(); } catch (e) {} }
   function motorSet(v, sp = 0) {
     if (!audio() || typeof SFXG === 'undefined' || !NOISE) return;
+    obLoad();
+    if (OB_BUF) { const now = AC.currentTime, on = v > .001;
+      if (!obm) { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = OB_BUF; src.loop = true; src.loopStart = OBS[0]; src.loopEnd = OBS[1]; g.gain.value = 0;
+        let out = g; try { const pn = AC.createStereoPanner(); pn.pan.value = -.2; g.connect(pn); out = pn; } catch (e) {}
+        src.connect(g); out.connect(SFXG); src.start(0, OBS[0]); obm = { src, g, v: -1 }; if (motor) motor.g.gain.setTargetAtTime(0, now, .05); }
+      if (Math.abs(v - obm.v) > .005) { obm.v = v; const k = Math.min(1, v);
+        obm.src.playbackRate.setTargetAtTime(on ? .72 + .38 * k * (.85 + .15 * sp) : .72, now, .3);
+        obm.g.gain.setTargetAtTime(on ? OB_VOL * (.3 + .7 * k) : 0, now, on ? .25 : .1); }
+      return; }
     if (!motor) { const o = AC.createOscillator(), b1 = AC.createBiquadFilter(), b2 = AC.createBiquadFilter(), eg = AC.createGain(), nz = AC.createBufferSource(), ng = AC.createGain(), nb = AC.createBiquadFilter(),
         am = AC.createOscillator(), amg = AC.createGain(), bl = AC.createBiquadFilter(), bg = AC.createGain(), w1 = AC.createOscillator(), w1g = AC.createGain(), w2 = AC.createOscillator(), w2g = AC.createGain(), g = AC.createGain();
       let out = g; try { const pn = AC.createStereoPanner(); pn.pan.value = -.2; g.connect(pn); out = pn; } catch (e) {}
@@ -846,7 +867,7 @@ const SL = (() => {
 
   // the picture behind the title page when Level 2 is the child's level (build 119): the oak over the bog, nobody in it
   function title() {
-    build(); preload(); SL.show = true; ph = 'plain'; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; pli = null; fogH = 0; steps = []; rings = []; motes = [];
+    build(); preload(); SL.show = true; ph = 'plain'; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor || obm) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; pli = null; fogH = 0; steps = []; rings = []; motes = [];
     Object.assign(cam, { cx: -240, z: .6, wl: 392 }); Object.assign(look, { mist: .55, veil: 0, gold: .12, disc: 1, sky: .5 });
   }
   function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); if (!TBK.length) loadPack('pilgrim-turnback-c', TBK); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
@@ -866,7 +887,7 @@ const SL = (() => {
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
     alone = true;      // build 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle ... that simplifies level two"): he always leaves at the barricade, so Level 2 is always the traveler alone (the young man's Level 2 code is kept, unused)
     pli = alone ? null : { x: START - 80, y: 0, face: 1, anim: 0, alpha: 1, sink: 0, mode: 'follow', px: START - 80, stop: { t: 50, x0: START - 80 - 72.5 * CHR_K, cx: START } };      // he starts standing (his stop video's breathing part)      // he starts standing (his stop video's breathing part)
-    prints = []; mudA = 1; coughT = 0; HERON.t0 = 0; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
+    prints = []; mudA = 1; coughT = 0; HERON.t0 = 0; HERON.called = 0; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor || obm) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
     motes = [...Array(LAST.length)].map((_, i) => ({ ox: -30 - Math.random() * 50, oy: -112 - Math.random() * 40, x: START, y: -150, tw: Math.random() * 6, i }));
     // BUILD 98, THE DROWNED ROAD (scene 2): a line of leaning marker posts runs along the road from the plain, down into the
     // flood and on out across it to the far bank, showing where the road still is, under the water. The steps are the posts:
@@ -1759,7 +1780,7 @@ const SL = (() => {
       if (--fearT <= 0) { fearT = 260 + Math.random() * 260; sfxS.fear(); }
       if (G.state === 'play' && !want && G.cap <= 0 && !G.capQ.length && G.t % 600 === 300) hint('wade', 'Hold to swim on.');
       if (want) clearHint('wade');
-      if (C2.x >= STUCK_X) { ph = 'stuck'; strain = 0; slipT = 0; }
+      if (C2.x >= STUCK_X) { ph = 'stuck'; strain = 0; slipT = 0; obLoad(); heronLoad(); }
     } else if (ph === 'stuck') {
       // (build 119: Help walks in while the storyteller says he came; he speaks when he has come)
       // THE HEART OF THE LEVEL: he cannot get out alone. Holding does nothing but strain; he slips back; then Help comes.
@@ -2226,7 +2247,7 @@ const SL = (() => {
         ctx.fillStyle = css(mix(tone(.4), tone(.84), Math.pow(1 - (p - .3) / .7, 1.1)), .8); ctx.beginPath(); ctx.ellipse(0, .5 * s, w * .45 * s, 4 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
         if (nm === 'tractor') { const H = HERON; if (!H.t0 && ph === 'ferry' && C2.x > meet - 330) H.t0 = G.t;
           const t = H.t0 ? G.t - H.t0 : -1, fl = t - 26, fr = t < 0 ? 'heron-stand' : t < 26 ? 'heron-crouch' : ['heron-up', 'heron-down2', 'heron-down', 'heron-up2'][Math.floor(fl / 9) % 4], hi = PROPS[fr];
-          const ha = t < 0 ? 1 : 1 - smooth(170, 260, fl);
+          const ha = t < 0 ? 1 : 1 - smooth(170, 260, fl); if (t >= 22 && !H.called) { H.called = 1; heronCall(gx); }
           if (hi && ha > .01) { const hh = 98 * hi.height / 200, hw = hh * hi.width / hi.height, fx = fl > 0 ? 2.6 * fl + .012 * fl * fl : 0, fy = fl > 0 ? -1.1 * fl - .004 * fl * fl : 0;
             const ht = propToned(fr, mix(col, tone(.3), .3)); ctx.globalAlpha = aT * ha; ctx.scale(s, s); ctx.drawImage(ht, .16 * w - hw / 2 + fx, sk * h - .64 * h - hh + 4 + fy, hw, hh); } }
         ctx.restore(); }
