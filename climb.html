@@ -11,7 +11,7 @@ canvas{display:block;width:100vw;height:100vh}
 #msg{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font:italic 14px Georgia,serif;color:#eee2c8;text-shadow:0 1px 3px #000;pointer-events:none}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="bar"><button id="bRoute" class="on">Crack line</button><button id="bHolds">All holds</button><button id="bLoops">Loops: 1</button><button id="bBottom">Bottom</button><button id="bTop">Top</button></div>
+<div id="bar"><button id="bRoute">Crack line</button><button id="bHolds">All holds</button><button id="bLoops">Loops: 1</button><button id="bBottom">Bottom</button><button id="bTop">Top</button></div>
 <div id="msg">Hold to climb. Drag to look up and down.</div>
 <script>
 // Level 3's climb on its own, to look at (owner, Dec 17 2026: "Can you put wall in game so I can see it and then find a rout up wall that looks
@@ -19,7 +19,7 @@ canvas{display:block;width:100vw;height:100vh}
 // more for each extra loop, then TOP. The ROUTE is holds found on the rock itself (the lip of a ledge or block), one reach apart, the same in
 // every loop. Hold to climb (the view rises at a climber's pace); drag to look; the buttons show the route, every hold found, and the loops.
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
-let M = null, loops = 1, showRoute = true, showHolds = false, camY = 0, camX = null, travX = 0, scaleK = 1, seq = [], total = 0, hold = false, drag = null, last = 0;
+let M = null, loops = 1, showRoute = false,   /* build 631 (owner: "remove a little dotted line that was there to distinguish the crack"): off at the start; the button still shows it */ showHolds = false, camY = 0, camX = null, travX = 0, scaleK = 1, seq = [], total = 0, hold = false, drag = null, last = 0;
 const pics = {}, PATCH = {};
 function build() {
   const names = ['foot', 'xfirst', 'y', 'z']; for (let i = 1; i < loops; i++) names.push('x', 'y', 'z'); names.push('top');
