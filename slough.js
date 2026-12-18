@@ -88,6 +88,7 @@ const SL = (() => {
   // build 299 (owner: "water should be about twice to three times as long too (so boat can actually run)"): the far bank is WIDEN 3334 off
   // (was 1200) and the rescue SW 700 further out; the mire's mud and pools keep their old extent (BANK_MUD, the old far bank, so the baked
   // mud pictures still fit), and beyond them lies open water the boat runs across
+  const DIP_AT = .8, DIP_DY = 115, tireK = () => ph === 'wade' ? lerp(1, .55, smooth(.5, 1, clamp((C2.x - WADE0) / (STUCK_X - WADE0)))) * (C2.dipDone ? .85 : 1) : 1;
   const SWIM_V0 = .78, SWIM_V1 = .58, SWIM_Z0 = 1.02, SWIM_Z1 = .95, WIDEN = 5334, BANK0 = -160 + WIDEN, HOME0 = -1010, BANK_MUD = 1040, SW = 100;      /* build 447 (owner: "The swim can be shorter but the ride in the boat much longer"): the rescue 600 nearer the near bank (SW 100, was 700) and the far bank 2000 further (WIDEN 5334, was 3334): the swim about half, the ride about twice */      // build 86 (owner: "The space between shores should be much longer"): 1200, was 520
                         // where each bank meets the water
   const WU = u => HOME0 + u * (BANK_MUD - HOME0);      // a place a fraction u of the way across (the pools were laid out in fractions of the old width)
@@ -228,8 +229,9 @@ const SL = (() => {
   // puttering off; opened up (the bow lifts, the motor flares); a cruise; throttled back to a troll while they talk (as boatmen do to talk);
   // opened up again; near the bank throttle off, a glide on the water's drag, the motor cut, the bow slides onto the mud. The position is the
   // speed summed and scaled to land exactly at FERRY. FT(u): [where, throttle], u = ferryT / FERRY_T
-  const FPLAN = (() => { const N = 600, sp = u => smooth(0, .07, u)  * (1 - smooth(.8, 1, u) * (2 - smooth(.8, 1, u))) + .002,
-      th = u => u < .006 ? 0 : (.15 + .85 * smooth(.012, .05, u))  * (1 - smooth(.78, .81, u)), P = [0];
+  const WIRE_U = .36, wireDip = u => Math.exp(-Math.pow((u - WIRE_U) / .035, 2));      /* build 638 (owner chose the ride's moments): throttled back to slip under a sagging power line */
+  const FPLAN = (() => { const N = 600, sp = u => (smooth(0, .07, u)  * (1 - smooth(.8, 1, u) * (2 - smooth(.8, 1, u))) + .002) * (1 - .55 * wireDip(u)),
+      th = u => u < .006 ? 0 : (.15 + .85 * smooth(.012, .05, u))  * (1 - smooth(.78, .81, u)) * (1 - .6 * wireDip(u)), P = [0];
     for (let i = 1; i <= N; i++) P.push(P[i - 1] + sp((i - .5) / N)); return { P: P.map(q => q / P[N]), th, N }; })();
   const FT = u => { u = clamp(u); const i = u * FPLAN.N, a = Math.floor(i), b = Math.min(FPLAN.N, a + 1); return [lerp(FPLAN.P[a], FPLAN.P[b], i - a), FPLAN.th(u)]; };
   // THE BOAT ON THE WATER (build 448): it sits and moves: trim (the stern squats and the bow lifts as it takes the throttle, overshooting once
@@ -430,7 +432,9 @@ const SL = (() => {
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
   const PROPS = {}, PROPT = new Map();
   ['bale', 'gate'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/prop-' + n + '.webp?v=1'; }); });
-  const PROP_W = { bale: 147, gate: 343 };      // its width in the flotsam's own units (about 98 to the metre)
+  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'tractor', 'mailbox', 'pallet', 'tyre', 'rowboat'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
+  const PROP_W = { bale: 147, gate: 343 };
+  const FTHINGS = [['mailbox', -560, .8, .55, .42, .1], ['tyre', 760, .66, 1.5, .5, 0], ['tractor', 1250, .97, 3.4, .48, .04], ['pallet', 3250, .86, 1.2, .6, .03], ['rowboat', 4450, .74, 3, .5, -.03]];      // its width in the flotsam's own units (about 98 to the metre)
   function propToned(n, col) { const key = n + col.join(','); let c = PROPT.get(key); if (c) return c; const im = PROPS[n]; c = mk(im.width, im.height); const k = c.getContext('2d');
     k.drawImage(im, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(mix(col, LIGHT, .25)); k.fillRect(0, 0, c.width, c.height);
     k.globalCompositeOperation = 'destination-in'; k.drawImage(im, 0, 0); PROPT.set(key, c); return c; }
@@ -489,7 +493,7 @@ const SL = (() => {
         pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
       P.push({ pts, w: lw || Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
     if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
-  let mudA = 1; const MUD_OPEN = .3;
+  let mudA = 1, coughT = 0; const MUD_OPEN = .3, HERON = { t0: 0 };
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -856,13 +860,13 @@ const SL = (() => {
     // the last words ended; a finger only walks him if it went down after that) still held Level 1's clock, thousands
     // of ticks ahead, so no finger counted until the clock caught up. Keys were never affected, so the tests passed.
     G.calm = 0;
-    C2.seat = null; C2.rt = 0; C2.sp = null; C2.sw = 0; C2.rf = null; C2.handGo = false; C2.whoAsked = false; whoT = 0; C2.tv = null; C2.fy = null; C2.md = null; C2.rq0 = null; C2.q = 0; C2.hf = null; C2.hb = 0; C2.reachGo = false; C2.handT = 0; C2.tr = false; C2.tp = 0; C2.trF = 27; drops = []; churns = []; fReset(); strings = []; RECS = {}; for (const k in MS) delete MS[k]; C2.D = 0;
+    C2.seat = null; C2.rt = 0; C2.sp = null; C2.sw = 0; C2.dip = null; C2.dipDone = false; C2.rf = null; C2.handGo = false; C2.whoAsked = false; whoT = 0; C2.tv = null; C2.fy = null; C2.md = null; C2.rq0 = null; C2.q = 0; C2.hf = null; C2.hb = 0; C2.reachGo = false; C2.handT = 0; C2.tr = false; C2.tp = 0; C2.trF = 27; drops = []; churns = []; fReset(); strings = []; RECS = {}; for (const k in MS) delete MS[k]; C2.D = 0;
     ph = 'plain'; Object.assign(C2, { x: START, y: bankY(START) + 4, face: 1, anim: 12, alpha: 1, sink: 0, reach: 0, stand: 1, sd: 0, st: 0, faceA: 1, done: 0, hg: null });      // build 306 (owner: "when we first see pilgrim his legs are wide apart ... make sure he's standing when he's not being moved"): QUIET[0] is the old stand's clock; for the 2100 man it put him on his start clip's last frame, mid stride
     // build 69 (owner: "alone in level 2 if he doesn't get joined"): if the young man stayed in town at the end of Level 1
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
     alone = true;      // build 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle ... that simplifies level two"): he always leaves at the barricade, so Level 2 is always the traveler alone (the young man's Level 2 code is kept, unused)
     pli = alone ? null : { x: START - 80, y: 0, face: 1, anim: 0, alpha: 1, sink: 0, mode: 'follow', px: START - 80, stop: { t: 50, x0: START - 80 - 72.5 * CHR_K, cx: START } };      // he starts standing (his stop video's breathing part)      // he starts standing (his stop video's breathing part)
-    prints = []; mudA = 1; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
+    prints = []; mudA = 1; coughT = 0; HERON.t0 = 0; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
     motes = [...Array(LAST.length)].map((_, i) => ({ ox: -30 - Math.random() * 50, oy: -112 - Math.random() * 40, x: START, y: -150, tw: Math.random() * 6, i }));
     // BUILD 98, THE DROWNED ROAD (scene 2): a line of leaning marker posts runs along the road from the plain, down into the
     // flood and on out across it to the far bank, showing where the road still is, under the water. The steps are the posts:
@@ -1716,7 +1720,7 @@ const SL = (() => {
     // 23 to 31, back and forth, C2.trF); held on again, the stroke goes on from where he is. The reach leaves from frame 28, inside it.
     if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) { const L = SWIM.length || 1, fi = ((Math.floor(C2.sw || 0) % L) + L) % L, tread = SWIM.ready && ((ph === 'wade' && !want) || ph === 'stuck' || (ph === 'help' && C2.rf == null));
       if (C2.tr) { if (!tread) { C2.sw = C2.trF; C2.tr = false; } else { C2.tp += .042; C2.trF = 27 + 4 * Math.sin(C2.tp); } }
-      else { C2.sw = (C2.sw || 0) + (calm || ph === 'help' ? .24 : .4); if (tread && fi >= 23 && fi <= 31) { C2.tr = true; C2.tp = Math.asin(clamp((fi - 27) / 4, -1, 1)); C2.trF = fi; } } }
+      else { C2.sw = (C2.sw || 0) + (calm || ph === 'help' ? .24 : .4) * (ph === 'wade' ? tireK() : 1); if (tread && fi >= 23 && fi <= 31) { C2.tr = true; C2.tp = Math.asin(clamp((fi - 27) / 4, -1, 1)); C2.trF = fi; } } }
     // build 121 (owner: "struggling feels a bit repetitive"): they struggle in bursts with a breath between, each at his own
     // changing pace (burst(k): 0 resting .. 1 heaving), so no two heaves fall alike; drops fly while they heave
     const burst = k => smooth(.3, .7, .5 + .5 * Math.sin(G.t / (52 + 9 * k) + 2.2 * Math.sin(G.t / (131 + 17 * k) + k)));
@@ -1736,13 +1740,19 @@ const SL = (() => {
       // build 120 (owner: "can we make christian move across possibly happen quicker? it's a bit of a slog"): he makes more
       // ground with each heave (.55 a tick, was .32: about 14 s of holding, was 24); the tune still has a note for each footfall
       const p = clamp((C2.x - WADE0) / (STUCK_X - WADE0)), v = want && !C2.tv ? lerp(SWIM_V0, SWIM_V1, smooth(0, 1, p)) * (NEWR() ? 1.35 : 1) : 0;      // build 406 (owner: "draw out his movement across slough a tad"): .58 a tick slowing to .42 by the far bank (was .7 all the way), as the going gets heavier      // (build 183: DEEP 8, was 22: more of him shows at the far bank, head, shoulders and chest; owner: "show a bit more of Christian at the far bank")
-      C2.x = Math.min(STUCK_X, C2.x + v); if (!C2.tv) C2.face = 1;
+      const dv = C2.dip ? 0 : v * tireK(); C2.x = Math.min(STUCK_X, C2.x + dv); if (!C2.tv) C2.face = 1;
       waStep(v ? .2 : .08);
       if (v) { C2.anim += v / CHR_STEP * 3; footfall(); } else C2.anim = stepAnim(C2.anim, 0, CHR_STEP, CHR_META);
       // build 114 (owner: "make christian sink even further as he moves from one end of pond to other (till just head is
       // barely above water)"): deeper and deeper as he wades (DEEP below where he fell in, by the far bank only his head
       // shows); reaching up for Help's hand he heaves back up to where the grip needs him (see drawChr, 'help')
       C2.y = C_SINK + (SINK + DEEP - C_SINK) * smooth(0, .9, p);
+      // build 634 (owner chose "he tires in the swim"): near the far side he slips under once, the water closing over his head, and comes up
+      // again with a splash, then swims on more slowly (tireK); the strokes have been slowing since half way
+      if (!C2.dipDone && !C2.dip && p > DIP_AT && want) { C2.dip = { t: 0 }; rings.push({ x: C2.x, y: 0, t: 0, k: 1.1 }); if (audio()) sfxS.wade(); }
+      if (C2.dip) { const t = ++C2.dip.t, d = smooth(0, 26, t) * (1 - smooth(70, 112, t)); C2.y += DIP_DY * CHR_K * d;
+        if (t === 76) { splash(C2.x, 10, 1.2); rings.push({ x: C2.x, y: 0, t: 0, k: 1.3 }); if (audio() && !(typeof sfxPlay === 'function' && sfxPlay('bog-heave', 2, .35))) sfxS.wade(); }
+        if (t >= 120) { C2.dip = null; C2.dipDone = true; } }
       if (p > .1 && !struggleSaid && quiet(90)) { struggleSaid = true; caption(STRUGGLE); }      // build 411
       if (p > .38 && struggleSaid && !fearsSaid && quiet(110)) { fearsSaid = true; caption(FEARS); fearT2 = 0; }      // build 380: only after a quiet breath since the last line
       if (p > .78 && fearsSaid && !stillSaid && fearT2 > 300 && quiet(110)) { stillSaid = true; caption(STILL); }      // build 411: as the dark grows
@@ -1826,7 +1836,9 @@ const SL = (() => {
       if (!C2.seat && SITP.length && SUPP.length && help && (help.back ?? 0) > BACK_WALK * .3) C2.seat = { t: 0 };      /* build 461: he sits down on the middle bench as the boatman goes back to the motor */
       if (C2.seat && C2.seat.up == null && ferryT >= FERRY_T - 170) C2.seat.up = 0;      /* and stands as it glides in, up by the time it touches */
       const run = ferryT > 0 && fu < .845; if (ferryT === 1) boatFx('gear'); if (fu >= .845 && !help.cut) { help.cut = 1; boatFx('cut'); } if (fu >= .995 && !help.grounded) { help.grounded = 1; boatFx('ground'); BM.rockAt = G.t + 70; }
-      motorSet(run ? Math.max(.06, thr) : (ferryT === 0 && help && help.back > BACK_WALK ? .06 : 0), clamp(dv / 3)); waterSet(clamp(dv / 3), 1 - clamp(dv / 1.5)); boatMotion(dv, thr);
+      if (!coughT && C2.x > BANK0 - 2650) coughT = G.t;      // build 638: the motor coughs twice as they run into the mist, and picks up
+      const ck = coughT ? G.t - coughT : 999, cough = 1 - .85 * Math.max(smooth(0, 3, ck) * (1 - smooth(9, 14, ck)), smooth(26, 29, ck) * (1 - smooth(36, 42, ck)), .5 * smooth(58, 61, ck) * (1 - smooth(64, 70, ck)));
+      motorSet(run ? Math.max(.06, thr * cough) : (ferryT === 0 && help && help.back > BACK_WALK ? .06 : 0), clamp(dv / 3)); waterSet(clamp(dv / 3), 1 - clamp(dv / 1.5)); boatMotion(dv, thr);
       if (ferryT % 4 === 0 && dv > .3) WAKE.push({ x: HX + boatOff + MIR * STERN, t: G.t, v: dv });
       if (ferryT === 60 && help && !help.histSaid && HIST.length) { help.histSaid = true; talk(HIST, () => {}); }      // build 337: the owner's crossing exchange
       if (ferryT % 9 === 0 && dv > .2) rings.push({ x: HX + boatOff + MIR * STERN, y: 0, t: 0, k: .9 });
@@ -2200,6 +2212,32 @@ const SL = (() => {
             ctx.globalAlpha = aD * .7 * Math.sin(Math.PI * u); ctx.beginPath(); ctx.arc(gx + ((k * 37) % 50 - 25) * s, gy - 2 * s - u * 6 * s, (2.5 + k % 3) * s, 0, Math.PI * 2); ctx.fill(); }
           ctx.restore(); }
       }); }
+    // BUILD 635 (owner: "for the heron, we can do a generated heron ... a bunch of interesting items that would be kind of in that landscape"):
+    // a few farm things in the flood, one of each, spread out (the calm rule), from one painted sheet: a mailbox on its post in the swim, a
+    // tyre and a pallet floating, a tractor sunk to its bonnet with a GREY HERON standing on it, an upturned rowboat near the far bank. The
+    // heron lifts off as the boat comes: it crouches, then flies off ahead and up into the mist, wings beating slowly (four painted
+    // poses). The one bird in the game, at the owner's word (the old rule: no birds). [name, x where he passes it, depth, metres wide, share under water, tilt]
+    { const aT = inV(.7, 1); if (aT > .01) for (const [nm, meet, p, mw, sk, tl] of FTHINGS) { const im = PROPS[nm]; if (!im) continue;
+        const s = z * p * .72, x = meet * p, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * (p - .3) / .7, w = mw * 98, h = w * im.height / im.width;
+        if (gx < -w * s - 200 || gx > VW + w * s + 200) continue;
+        const col = tone(.7 - .4 * p), t = propToned(nm, col), bob = nm === 'tractor' || nm === 'mailbox' ? 0 : Math.sin(G.t * .012 + meet);
+        ctx.save(); ctx.globalAlpha = aT; ctx.translate(gx, gy); ctx.save(); ctx.beginPath(); ctx.rect(-w * s, -h * 2 * s, 2 * w * s, h * 2 * s); ctx.clip();
+        ctx.scale(s, s); ctx.translate(0, sk * h + 2 * bob); ctx.rotate(tl + .02 * bob); ctx.drawImage(t, -w / 2, -h, w, h); ctx.restore();
+        ctx.fillStyle = css(mix(tone(.4), tone(.84), Math.pow(1 - (p - .3) / .7, 1.1)), .8); ctx.beginPath(); ctx.ellipse(0, .5 * s, w * .45 * s, 4 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
+        if (nm === 'tractor') { const H = HERON; if (!H.t0 && ph === 'ferry' && C2.x > meet - 330) H.t0 = G.t;
+          const t = H.t0 ? G.t - H.t0 : -1, fl = t - 26, fr = t < 0 ? 'heron-stand' : t < 26 ? 'heron-crouch' : ['heron-up', 'heron-down2', 'heron-down', 'heron-up2'][Math.floor(fl / 9) % 4], hi = PROPS[fr];
+          const ha = t < 0 ? 1 : 1 - smooth(170, 260, fl);
+          if (hi && ha > .01) { const hh = 98 * hi.height / 200, hw = hh * hi.width / hi.height, fx = fl > 0 ? 2.6 * fl + .012 * fl * fl : 0, fy = fl > 0 ? -1.1 * fl - .004 * fl * fl : 0;
+            const ht = propToned(fr, mix(col, tone(.3), .3)); ctx.globalAlpha = aT * ha; ctx.scale(s, s); ctx.drawImage(ht, .16 * w - hw / 2 + fx, sk * h - .64 * h - hh + 4 + fy, hw, hh); } }
+        ctx.restore(); }
+      // the power line: a leaning pole close in front of us and another back across the water, the wire between them sagging over the boat
+      const fp0 = FT(WIRE_U)[0], mx = HX + FERRY * fp0 - 40; if (aT > .01 && ['ferry', 'look', 'help'].includes(ph)) {
+        const top = (wx, p, ln, ht) => { const sc = z * p * .72, gx = (wx * p - cx * p) * z + VW / 2, gy = hor + (wl - hor) * (p - .3) / .7; return { gx, gy, sc, tx: gx + Math.sin(ln) * ht * sc, ty: gy - Math.cos(ln) * ht * sc }; };
+        const A = top(mx + 260, 1.3, -.06, 560), B = top(mx - 120, .8, .1, 760);
+        if (Math.max(A.gx, B.gx) > -300 && Math.min(A.gx, B.gx) < VW + 300) { ctx.save(); ctx.globalAlpha = aT;
+          for (const [P, c, wd] of [[B, tone(.36), 16], [A, tone(.24), 17]]) { ctx.fillStyle = css(c); ctx.beginPath(); ctx.moveTo(P.gx - wd * P.sc, P.gy + 40 * P.sc); ctx.lineTo(P.tx - wd * .8 * P.sc, P.ty); ctx.lineTo(P.tx + wd * .8 * P.sc, P.ty); ctx.lineTo(P.gx + wd * P.sc, P.gy + 40 * P.sc); ctx.fill();
+            ctx.fillRect(P.tx, P.ty + 30 * P.sc, 60 * P.sc, 9 * P.sc); }      /* one-sided brackets only, never a crossarm */
+          ctx.strokeStyle = css(tone(.2), .85); ctx.lineWidth = Math.max(.8, 2.2 * z); ctx.beginPath(); ctx.moveTo(A.tx + 55 * A.sc, A.ty + 30 * A.sc); ctx.quadraticCurveTo((A.tx + B.tx) / 2, Math.max(A.ty, B.ty) + 110 * z, B.tx + 55 * B.sc, B.ty + 30 * B.sc); ctx.stroke(); ctx.restore(); } } }
     // the shrubs in the swamp and the fibre caught on them (SHRUBS, see build()); they come in with the mire's things, each
     // standing in the mire's rows at its own depth as the drums do, its foot sunk a little
     { const dk = inV(.55, .95); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
