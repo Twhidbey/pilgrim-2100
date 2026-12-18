@@ -1169,7 +1169,7 @@ const L3 = (() => {
     if (!PED) return;
     if (!on) { const E = PED; PED = null; E.out.gain.setTargetAtTime(0, t, .15); setTimeout(() => { try { E.easy.s.stop(); E.hard.s.stop(); E.out.disconnect(); } catch (e) {} }, 1000); return; }
     const x = sstep(3, 9, v);
-    PED.out.gain.setTargetAtTime((coast ? .22 : .55) * clamp(v / 2, 0, 1), t, .2);
+    PED.out.gain.setTargetAtTime((coast ? .055 : .14) * clamp(v / 2, 0, 1), t, .2);
     PED.easy.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t, .2); PED.hard.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), t, .2);
     PED.easy.s.playbackRate.setTargetAtTime(clamp(.85 + v / 14, .85, 1.3), t, .2); PED.hard.s.playbackRate.setTargetAtTime(clamp(.85 + v / 24, .85, 1.2), t, .2);
   }
