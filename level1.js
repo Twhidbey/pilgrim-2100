@@ -1604,13 +1604,11 @@ function drawCrowd(cam) {
 // The grassy bank behind is the highway's embankment. 'back': the piers (after the houses' row); 'top': the deck, the shade, the lamp.
 const UP = { a: -260, b: 1330, lamp: 430, sx0: 0, sx1: 0, dy: 64 };
 const UP_STRAIGHT = .12, UP_EASE = .3, UP_TAIL = .3, UP_GIRDERS = 8, UP_STATIONS = [-1920, -1480, -1040, -600, -160, 260, 700, 1140], UP_DIP_R = .1, UP_DIP = .58, UP_GREY = [58, 61, 66];      // build 574: how far toward eye height the deck's far edge comes down; the soffit's dark concrete grey
-function upCaps(c, lip, qEnd, x0, x1, cam, wm) {      // build 593: a concrete cap beam under the girders along each line of supports, from the near column back to the far one, thinner going back
-  const cc = (k, a) => css(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, k), a);
-  for (const a of UP_STATIONS) { const q = (x1 - (lineUp(a, LEVELS.home.par) - cam * LEVELS.home.par)) / Math.max(1, x1 - x0); if (q < -.05 || q > qEnd) continue;
-    const N = 24, P = []; for (let j = 0; j <= N; j++) { const k = j / N, [px, py] = lip(k, q); P.push([px, py, 22 * (1 - k * .8), 30 * (1 - k * .62)]); }
-    if (P.every(p => p[0] < -60) || P.every(p => p[0] > VW + 60)) continue;
-    c.fillStyle = cc(.86, 1); c.beginPath(); P.forEach(([px, py, h, w], j) => j ? c.lineTo(px - w * .5, py - 2) : c.moveTo(px - w * .5, py - 2)); for (let j = N; j >= 0; j--) { const [px, py, h, w] = P[j]; c.lineTo(px + w * .5, py + h); } c.closePath(); c.fill();      // its face toward us
-    c.fillStyle = cc(.5, .9); c.beginPath(); P.forEach(([px, py, h, w], j) => j ? c.lineTo(px - w * .5, py + h * .8) : c.moveTo(px - w * .5, py + h * .8)); for (let j = N; j >= 0; j--) { const [px, py, h, w] = P[j]; c.lineTo(px + w * .5, py + h); } c.closePath(); c.fill(); } }      // its underside, catching the sky from the far edge
+function upCaps(c, lip, qEnd, ks, wm) {      /* build 595 (owner: "supports need to go between the beams at the same layer ... a beam that's going between those 4 far ones and between the 3 close ones, sort of horizontally instead of out of the page and into the page"): a concrete cap beam along each ROW of columns, at that row's depth under the deck, the girders' way across the picture, the columns' tops standing into it; build 593's beams running back into the picture: do not bring back */
+  const cc = (k, a) => css(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, k), a), N = 80;
+  for (const k of ks) { const h = 26 * (1 - k * .72), P = []; for (let j = 0; j <= N; j++) P.push(lip(k, -.05 + j / N * (qEnd + .05)));
+    c.fillStyle = cc(.58 - k * .12, 1); c.beginPath(); P.forEach(([px, py], j) => j ? c.lineTo(px, py - 2) : c.moveTo(px, py - 2)); for (let j = N; j >= 0; j--) c.lineTo(P[j][0], P[j][1] + h); c.closePath(); c.fill();      // its face toward us
+    c.fillStyle = cc(.25, .9); c.beginPath(); P.forEach(([px, py], j) => j ? c.lineTo(px, py + h * .78) : c.moveTo(px, py + h * .8)); for (let j = N; j >= 0; j--) c.lineTo(P[j][0], P[j][1] + h); c.closePath(); c.fill(); } }      // its underside, catching the sky from the far edge
 function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
@@ -1678,8 +1676,8 @@ function underpass(cam, part) {
           for (const f of [-1, 0, 1]) { const h = gh * (f ? .75 : 1), lean = f * 2.6 + (r(30 + i) - .5) * 1.5; c.moveTo(gx + f * .8, gy); c.quadraticCurveTo(gx + lean * .2, gy - h * .6, gx + lean, gy - h); } }
         c.stroke();
       }
+      upCaps(c, lip, qEnd, [far ? rk : .035], wm);      // each row's beam drawn with its own columns, so a nearer row's columns stand in front of a farther row's beam
     }
-    if (part === 'far') upCaps(c, lip, qEnd, x0, x1, cam, wm);
     return;
   }
   // the shade under the deck, soft at both ends
