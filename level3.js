@@ -439,6 +439,22 @@ const L3 = (() => {
   // its foot under one cold lamp; no crosses. The door true size (about 2.4 m); the camera draws back as he walks up to show it (`monZoom`). Nobody
   // is seen. The onion-domed paintings (monastery.png, monastery-v1.png) are out: do not bring back.
   const MON = { w: 2337, h: 1282, door: [1780, 1254], lamp: [1779, 1018] };
+  // THE CLOUD BANK OVER THE TOP OF THE LAND (build 562, owner: "Can we have a cloud layer that blends line of transition"): when the
+  // camera draws back on the walk up, the painted hillside and its trunks end where the picture's top was, against the sky it opens.
+  // A long bank of low cloud lies over that line: one soft continuous band (so no part of the line shows through), and on it soft
+  // billows of several sizes drifting slowly left with the wind at their own pace, the sky's slate above, the hill's ash grey below.
+  // It comes in only as the camera draws back (k). Worked out from the clock; one puff baked once.
+  let CLOUDP = null;
+  function cloudBand(c, k) {
+    if (k < .01) return;
+    if (!CLOUDP) { CLOUDP = document.createElement('canvas'); CLOUDP.width = CLOUDP.height = 128; const q = CLOUDP.getContext('2d'), g = q.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(84,82,90,1)'); g.addColorStop(.5, 'rgba(80,78,86,.5)'); g.addColorStop(1, 'rgba(76,74,82,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128); }
+    let g = c.createLinearGradient(0, -110, 0, 150); g.addColorStop(0, 'rgba(60,59,68,0)'); g.addColorStop(.38, `rgba(66,64,72,${.78 * k})`); g.addColorStop(.55, `rgba(74,71,76,${.7 * k})`); g.addColorStop(1, 'rgba(90,86,86,0)');
+    c.fillStyle = g; c.fillRect(-10, -110, VW + 20, 260);
+    const T = G.t, span = VW + 900;
+    for (let i = 0; i < 22; i++) { const h1 = hsh(i * 3.7 + 41), h2 = hsh(i * 9.1 + 7), d = .3 + .5 * h2, x = ((h1 * span - cam * d * .4 - T * (.08 + .12 * h2)) % span + span) % span - 450, y = -10 + (h2 - .5) * 120, rw = 220 + 260 * h1, rh = 50 + 60 * h2;
+      c.globalAlpha = k * (.35 + .35 * (1 - h2)) * (.85 + .15 * Math.sin(T * .004 + i)); c.drawImage(CLOUDP, x - rw, y - rh, rw * 2, rh * 2); }
+    c.globalAlpha = 1;
+  }
   let monIm = null, MONV = null, FOGP = null, LAMP3 = null, MISTC = null, STEAMP = null, SMOKP = null;
   // FALLING ASH AT THE MONASTERY (build 543, owner: "Do the falling ash and lamp light"): the ride's torn flakes of char falling over the
   // lodge and the meadow alike, so the painting and the scene share one air; three depths (fine far specks, middling flakes, a few near
@@ -1716,6 +1732,7 @@ const L3 = (() => {
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(43,43,52,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(43,43,52,0)'); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
+      if (ext > 0) cloudBand(c, smooth(0, 160, ext));      // build 562 (owner: "Can we have a cloud layer that blends line of transition"): a drifting bank of cloud over the line where the painted land ends and the opened sky begins
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
       c.save(); c.translate(0, dy); drawDoor(c); c.restore(); footLip(c); monAsh(c, 0, dy); monAsh(c, 1, dy);
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
