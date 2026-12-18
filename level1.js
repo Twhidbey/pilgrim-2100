@@ -1603,6 +1603,7 @@ function drawCrowd(cam) {
 // its light a soft pool on the wet road; it is dry under the deck (the rain stops at its edges, drops fall from its lip) and darker.
 // The grassy bank behind is the highway's embankment. 'back': the piers (after the houses' row); 'top': the deck, the shade, the lamp.
 const UP = { a: -260, b: 1330, lamp: 430, sx0: 0, sx1: 0, dy: 64 };
+const UP_DIP = .62, UP_GREY = [58, 61, 66];      // build 574: how far toward eye height the deck's far edge comes down; the soffit's dark concrete grey
 function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
@@ -1623,16 +1624,25 @@ function underpass(cam, part) {
   if (part === 'far' || part === 'back') {
     const rows = part === 'far' ? [[.36, .45, 13, [160, 600, 1040]], [.5, .55, 15.4, [-60, 380, 820, 1260]]] : [[LEVELS.home.par, .86, 30, [-160, 260, 700, 1140]]];
     const N2 = SCN[2], gyAt = sx => Math.min(GY, N2.gy(sx + cam * N2.par) + 3), base0 = LEVELS.home.base + 3;
-    for (const [par, d, w, xs] of rows) { const far = part === 'far';
-      if (far) { const xa = lineUp(UP.a, par) - cam * par, xb = lineUp(UP.b, par) - cam * par;      // its own stretch of the deck, farther back and paler: no column stands in the open past the near deck's end
-        if (xb > 0 && xa < VW) { c.fillStyle = col(d + .1); c.fillRect(xa, TOPY - 2, xb - xa, DY - TOPY); c.fillStyle = col(d); c.fillRect(xa, DY - 5, xb - xa, 3); } }
+    /* build 574 (owner, with a sketch: "Overpass road needs to come down in distance to make it realistic ... dark shadow concrete grey should be color"): the deck's
+       underside seen from below in perspective: the near edge high at the top of the picture, the far edge low toward eye height, so each row of columns
+       going back is shorter (UP_DY); between them the soffit, one plane of dark shadowed concrete grey, paler and hazier toward the far edge */
+    const HP = LEVELS.home.par, HZ = GY - 96, rowDY = par => DY + (HZ - DY) * UP_DIP * clamp((HP - par) / (HP - .36));
+    if (part === 'far') { const P2 = .36, xa = lineUp(UP.a, P2) - cam * P2, xb = lineUp(UP.b, P2) - cam * P2, fy = rowDY(P2);
+      if (Math.max(x1, xb) > 0 && Math.min(x0, xa) < VW) {
+        const sg = c.createLinearGradient(0, DY, 0, fy), cg = (k, a) => css(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, k), a);
+        sg.addColorStop(0, cg(.72, 1)); sg.addColorStop(.6, cg(.6, 1)); sg.addColorStop(1, cg(.42, 1));
+        c.fillStyle = sg; c.beginPath(); c.moveTo(x0, TOPY - 2); c.lineTo(x1, TOPY - 2); c.lineTo(x1, DY); c.lineTo(xb, fy); c.lineTo(xa, fy); c.lineTo(x0, DY); c.closePath(); c.fill();
+        c.strokeStyle = cg(.35, .9); c.lineWidth = 3; c.beginPath(); c.moveTo(xa, fy - 1); c.lineTo(xb, fy - 1); c.stroke();      // the far edge's lip
+        for (const k of [.3, .55, .78]) { const yy = lerp(DY, fy, k), xl = lerp(x0, xa, k), xr = lerp(x1, xb, k); c.strokeStyle = `rgba(10,12,16,${.16 - k * .08})`; c.lineWidth = 2.2 - k; c.beginPath(); c.moveTo(xl, yy); c.lineTo(xr, yy); c.stroke(); } } }      // the girders' lines across the soffit, closer together as it goes back
+    for (const [par, d, w, xs] of rows) { const far = part === 'far', RY = rowDY(par);
       for (const a of xs) { const x = lineUp(a, par) - cam * par; if (x < -60 || x > VW + 60) continue;
         const bl = far ? gyAt(x - w * .5) : base0, br = far ? gyAt(x + w * .5) : base0, base = Math.max(bl, br);
-        c.fillStyle = col(d); c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, DY - 2); c.lineTo(x + w * .5, DY - 2); c.lineTo(x + w * .5, br); c.fill();
+        c.fillStyle = col(d); c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, RY - 2); c.lineTo(x + w * .5, RY - 2); c.lineTo(x + w * .5, br); c.fill();
         const cy = c.createLinearGradient(x - w * .5, 0, x + w * .5, 0), sa = far ? .5 : 1;      // the round of the column
         cy.addColorStop(0, `rgba(8,10,16,${.22 * sa})`); cy.addColorStop(.3, 'rgba(8,10,16,0)'); cy.addColorStop(.68, `rgba(225,232,242,${.075 * sa})`); cy.addColorStop(.86, 'rgba(225,232,242,0)'); cy.addColorStop(1, `rgba(8,10,16,${.18 * sa})`);
-        c.fillStyle = cy; c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, DY - 2); c.lineTo(x + w * .5, DY - 2); c.lineTo(x + w * .5, br); c.fill();
-        const tg = c.createLinearGradient(0, DY - 2, 0, DY + 26); tg.addColorStop(0, 'rgba(8,10,16,.3)'); tg.addColorStop(1, 'rgba(8,10,16,0)'); c.fillStyle = tg; c.fillRect(x - w * .5, DY - 2, w, 28);      // in the deck's shadow at the top
+        c.fillStyle = cy; c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, RY - 2); c.lineTo(x + w * .5, RY - 2); c.lineTo(x + w * .5, br); c.fill();
+        const tg = c.createLinearGradient(0, RY - 2, 0, RY + 26); tg.addColorStop(0, 'rgba(8,10,16,.3)'); tg.addColorStop(1, 'rgba(8,10,16,0)'); c.fillStyle = tg; c.fillRect(x - w * .5, RY - 2, w, 28);      // in the deck's shadow at the top
         if (far) continue;
         const r = n => { const v = Math.sin(a * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
         const tide = base - 58 - r(1) * 16, gr = c.createLinearGradient(0, tide - 6, 0, base);      // grime and splash, darkest at the foot, below a soft tide line
@@ -1667,6 +1677,7 @@ function underpass(cam, part) {
     // cast housing with a sloped top, the glass bowl under it glowing with its hot core, a wire guard over the bowl;
     // its light warms the deck's underside round it. Drawn small: it hangs from a great slab.
     const fx = lx + 2, fy = DY + 14, a = .55 * fl * on;
+    { c.save(); c.globalCompositeOperation = 'screen'; c.translate(fx, fy - 2); c.scale(1, .5); const sp = c.createRadialGradient(0, 0, 0, 0, 0, 150); sp.addColorStop(0, `rgba(255,196,124,${.3 * a})`); sp.addColorStop(.45, `rgba(255,196,124,${.1 * a})`); sp.addColorStop(1, 'rgba(255,196,124,0)'); c.fillStyle = sp; c.fillRect(-150, -150, 300, 300); c.restore(); }      /* build 574: the lamp lights the dark soffit behind it in a soft warm pool, so its fixture shows dark against it */
     c.fillStyle = col(.98); c.fillRect(lx - 150, DY + .5, 136, 2.4); c.fillRect(lx - 150, DY - 1, 3, 5);      // the conduit along the soffit, and its strap
     c.fillStyle = col(1.08); c.fillRect(lx - 17, DY - .5, 11, 8); c.fillStyle = col(.9); c.fillRect(lx - 17, DY + 6.5, 11, 1);      // the junction box
     c.fillStyle = col(1.12); c.fillRect(lx - 13, DY + 7, 3.2, 9); c.fillRect(lx - 13, DY + 13.5, 9, 3);      // the bracket, down then across
