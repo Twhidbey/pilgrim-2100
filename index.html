@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 610 · Dec 18 2026</div>
+  <div id="build">build 611 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2192,7 +2192,8 @@ function update() {
   G.t++;
   if (typeof L3 !== 'undefined' && !L3.on && L3.colourOff) L3.colourOff();
   if (loadLate.p && levelNo() !== 1) freeLate();
-  if (!SL.on && SL.freeAll) SL.freeAll();      // build 607: Level 2's figures and the fields' pictures let go while another level runs      // build 600: Level 1's second half let go while another level runs      // build 493: Level 3's colour traveler handed back when another level runs
+  if (!SL.on && SL.freeAll) SL.freeAll();      // build 607: Level 2's figures and the fields' pictures let go while another level runs
+  if (PHS.length && levelNo() !== 1) { PHS.length = PHP.length = 0; PHS.ready = PHP.ready = false; }      // build 611: Phillip let go while another level runs      // build 600: Level 1's second half let go while another level runs      // build 493: Level 3's colour traveler handed back when another level runs
   musTick(); sfxTick();
   if (G.crayon && ++G.crayon.t > 330) G.crayon = null;      // build 443: the children's drawing, a passing memory (every level runs this)
   if (G.whistle) G.whistle.t++; if (G.hint === 'whistle' && --G.whistleT <= 0) clearHint('whistle');      // build 393: the boatman's whistle, into the tray
@@ -3263,6 +3264,7 @@ function veil(fn, hold = 120, inMs = 200) {      // build 255: inMs, how slowly 
 }
 function start() {
   const quick = QUICK; QUICK = false;
+  if (!PHS.length) { loadPack('phillip-stand', PHS).catch(() => {}); loadPack('phillip-point', PHP).catch(() => {}); }      // build 611: Phillip only for Level 1 (was fetched before the book for every level); let go in the others (update)
   bookless(false);
   store.set(1); CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; document.body.classList.remove('slough');
   document.querySelectorAll('#endc h1, #endc p').forEach((e, i) => { e.textContent = END1[i]; }); document.getElementById('on2').style.display = '';
@@ -3716,7 +3718,7 @@ function wakeEyes(then) {
   requestAnimationFrame(frame);
 }
 let entered = false;
-for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const first = ev && !entered && !navigator.webdriver && +b.dataset.lv === 1; entered = true; const go = () => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev && !first, start()); if (ev && !first) veil(go); else if (first) { primeVids(); veil(go, 120, 600); } else go(); }; }      /* build 255 (owner: "Music from opening book to opening scene needs transition"): the first pick dims the open book over .6 s, the cello playing on (the videos are primed by the touch itself, as a phone needs) */      /* build 195: the first pick of the city on the note (the book just opened from its cover) plays the whole opening, the dream and his waking; later picks go in quickly */      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
+for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const first = ev && !entered && !navigator.webdriver && +b.dataset.lv === 1; entered = true; const go = () => bootL1().then(() => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev && !first, start())); if (ev && !first) veil(go); else if (first) { primeVids(); veil(go, 120, 600); } else go(); }; }      /* build 255 (owner: "Music from opening book to opening scene needs transition"): the first pick dims the open book over .6 s, the cello playing on (the videos are primed by the touch itself, as a phone needs) */      /* build 195: the first pick of the city on the note (the book just opened from its cover) plays the whole opening, the dream and his waking; later picks go in quickly */      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
 // THE GAME'S RETURNING PICTURE AT NIGHT (build 663), for the opening screen and the cover's window: a great dusk-blue
 // sky with a few stars, six misty ridges going back (pale far, dark near), the far light low on the right third behind
 // the second ridge, made to glow by the dark round it (Kuindzhi), and the pilgrim small on a near ridge at the left
@@ -4030,6 +4032,11 @@ document.getElementById('on2').onclick = () => newLevelOn() && newLevelOn().next
 // gone past the start (update: LATE_X), or at once for a link or jump past it. Build 223 (owner: "I think the issue was having the whole
 // level load in editor mode" ... "Lag issue that is"): editor mode loads the same way (EDIT_ALL is false); its jumps fetch what they need.
 const EDIT_ALL = false, LATE_X = 2600;
+// BUILD 611 (memory, the Studio chat; owner: "the book is way too big ... Can we reduce this significantly, like down to 50 megabytes? This is
+// just a menu"): the book held about 190 MB, nearly all of it Level 1 made ready under it (the street's bakes and tiles, the traveler's and
+// Phillip's figures). Now nothing of Level 1 is fetched or baked until a level is picked on the note (or a link is touched): bootL1() does
+// what the boot did before the book (and starts the game's loop); the pick's dark veil waits for it, as every start waits for its pictures.
+let L1READY = null, bootL1 = () => Promise.resolve();
 function loadLate(at) {      /* build 523: a jump or link names where he will land (at), so ITS zones come first, not those round his start (all at once, and on a slow line the two men were not in when the jump walked past them) */
   if (loadLate.p) return loadLate.p;
   const needNow = at == null ? zoneNeed() : [...new Set([].concat(at).flatMap(x => zoneNeed(x)))],      /* build 550: at may list several places: every zone a jump walks through comes first */ firstList = []; let go; const first = new Promise(r => { go = r; });      /* build 455: the zones needed where he is are fetched FIRST, the rest only once they are in, so they do not share the line */
@@ -4053,6 +4060,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
   setTimeout(liftBoot, 20000);      // (whatever happens, never dark for more than twenty seconds)
   await new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());      // build 229: every script on the page has run (Level 1's own lives in level1.js, loaded after this one)
   await new Promise(r => setTimeout(r, 30));
+  bootL1 = () => L1READY || (L1READY = (async () => {
   const chr = Promise.all([loadPack('pilgrim-walk', PW), loadPack('pilgrim-run', PR), loadPack('pilgrim-start', PST), loadPack('pilgrim-turn', PTN),      /* build 248 (owner: "There some left over stuff from pilgrims progress in the levels 1 and 2 - can you remove this"): the 2100 traveler's own pictures are waited for, so the old 1678 figure never stands in; the old ones load only for the hidden Levels 3 and 5 (oldFigures) */ 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
     // house and its row, the trees, his wife in the door) now loads before "Open the book" appears, not after
@@ -4064,6 +4072,9 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
     PROP.road = { lamp: im.lamp && bakeTint(im.lamp, .5, PROP_DETAIL) };
     for (const lv in LEVELS) { PROP[lv] = {}; for (const k in im) if (k !== 'lamp' && im[k]) PROP[lv][k] = bakeTint(im[k], LEVELS[lv].depth, LEVELS[lv].detail); } }
   reset();
+  requestAnimationFrame(t => { lastT = t; loop(t); });
+  })());
+  if (navigator.webdriver) await bootL1();      // the machine tests (playtest, same-stills, memory) call into Level 1 straight after the book opens
   document.getElementById('sub').textContent = 'Touch the book to begin';
   document.body.classList.add('bookready'); liftBoot();
   // (build 466, owner: "when you give link to location, why does it still take me to home screen - can we jump to game
@@ -4079,18 +4090,11 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
   if (/[?&](level|at|room|lay)=/.test(location.search) && !navigator.webdriver) {
     document.getElementById('sub').textContent = 'Touch to begin';
     window.addEventListener('pointerup', function jump(e) { window.removeEventListener('pointerup', jump, true); e.stopPropagation();      /* build 234 (owner: "When I go link it takes me to menu"): a touch on the cover too; the cover's own touch only opens the book now (build 195), so nothing starts twice */      // build 116: a touch on the cover starts it itself (it started twice)
-      const room = new URLSearchParams(location.search).has('room'); let begin = () => {}; veil(() => begin(), 120, 0);      /* (the dark comes down at once, before the book opens under it, and lifts only when the linked place's pictures are in: no open book, no half-loaded scene) */ openBook(); tpShow(false);
+      const room = new URLSearchParams(location.search).has('room'); let begin = () => {}; veil(() => bootL1().then(() => begin()), 120, 0);      /* (the dark comes down at once, before the book opens under it, and lifts only when the linked place's pictures are in: no open book, no half-loaded scene) */ openBook(); tpShow(false);
       begin = () => { document.documentElement.classList.remove('linked');      /* build 496: under the dark now, so the book is itself again for the in-play menu */ const lay = new URLSearchParams(location.search).get('lay'), plug = lay && PLUGS.find(m => m.key === lay);      // build 233: ?lay=test opens a level written as a layout (runner.js)
       if (plug) plug.go(); else if (!room && linkMoment()) {} else if (!room) { const n = +new URLSearchParams(location.search).get('level') || LV, b = document.querySelector('.lv[data-lv="' + n + '"]'); if (b) b.onclick(); } };
     }, true);
   }
-  requestAnimationFrame(t => { lastT = t; loop(t); });
-  // the weeping (second opening line) is no longer waited for before "Open the book": a third less to fetch first.
-  // If it is not ready by its line he simply stands (WEEP.ready is checked there).
-  // build 149 (owner: "Game is taking a while to load"): the fence climb (1.9 MB) is not waited for before the book opens; it comes a little
-  // after the first pictures (fenceRun waits for it if need be); the crouch and the mount (2.3 MB) load only if the shelved tank way starts (tankWayPacks)
-  Promise.all([loadPack('phillip-stand', PHS).catch(() => {}), loadPack('phillip-point', PHP).catch(() => {})])      /* build 248: no old Evangelist stand-in, family in the door, back view, old runs or neighbours (oldFigures loads what Levels 3 and 5 need) */
-    .then(() => { if (EDIT_ALL) loadLate(); });      /* build 192: the second half only when needed (loadLate) */
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
