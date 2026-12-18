@@ -81,5 +81,6 @@ l2-outboard.mp3 (build 640: Level 2, the boatman's outboard motor)
 
 l2-heron.mp3 (build 640: Level 2, the heron lifting off ahead of the boat)
   "Purple heron flight call recorded in November 2009 at Sangli", Wikimedia Commons, given by the game's owner.
-  Author and licence: TO CONFIRM from the file's Commons page (Commons files are free licences, most need the author credited here).
+  By Sharadapte (https://commons.wikimedia.org/wiki/User:Sharadapte), own work, November 2009, Sangli; used under the free licence
+  stated on its Commons page (https://commons.wikimedia.org/wiki/File:Purple_heron_flight_call_recorded_in_November_2009_at_Sangli.wav).
   Changes: the rumble below 250 Hz cut, lifted a little round 1.2 kHz, levelled, short fades (sources/level2/heron-sound/make-heron.py).
