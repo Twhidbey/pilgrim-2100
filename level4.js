@@ -314,7 +314,7 @@ const L4 = (() => {
   }
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
-    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); boughLoad();
+    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); firLoad();
     if (!DRP.length) { loadPack('pilgrim-drop', DRP).catch(() => {}); loadPack('pilgrim-getup', GUP).catch(() => {}); }
     if (prevNoWords == null) { prevNoWords = document.body.classList.contains('nowords'); document.body.classList.remove('nowords'); }      // no line is recorded yet: the words show
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
@@ -416,14 +416,14 @@ const L4 = (() => {
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
-    for (const tx of [2380, 2520, 2700, 2860, 3050]) { const w = 30 + (tx % 7) * 3; trunk(c, tx - cam, sy(tx), w, '#0d0e15'); boughs(c, tx - cam, sy(tx), w, tx); }
+    [2380, 2520, 2700, 2860, 3050].forEach((tx, i) => nearFir(c, i, tx - cam, sy(tx)));
     stones(c);
     // the traveler
     const a = 1 - st.door.fade;
     if (a > 0) { if (P.x > CUT0 - 60 && P.x < CUT0 + 120) { const lg = c.createRadialGradient(P.x - cam, sy(P.x) - 70, 0, P.x - cam, sy(P.x) - 70, 120); lg.addColorStop(0, 'rgba(110,118,146,.24)'); lg.addColorStop(1, 'rgba(110,118,146,0)'); c.fillStyle = lg; c.fillRect(P.x - cam - 120, sy(P.x) - 190, 240, 240); }
       const lit = st.caught ? .9 : 0; FIG_TINT = lit ? mix(C.fig, [210, 218, 240], .6) : st.glare > .02 ? mix(C.fig, [8, 9, 14], .85 * st.glare) : C.fig;      // in the glare he stands black against it
       if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a); }
-    trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12'); boughs(c, TREE + 40 - cam, sy(TREE), 46, TREE);
+    nearFir(c, 5, TREE + 40 - cam, sy(TREE));
     for (const x of CPS.slice(1)) boulder(c, x + 46);
     ferns(c);
     rain(c);
@@ -449,6 +449,16 @@ const L4 = (() => {
       c.save(); c.translate(x + side * w * .32, y); c.rotate(a); c.scale(side, 1);
       c.drawImage(BOUGHPIC, q[0], q[1], q[2], q[3], -q[4] * k, -q[5] * k, q[2] * k, q[3] * k); c.restore();
       y -= 38 + r() * 30; if (r() < .82) side = -side; } }
+  // the wood's near trees: six painted Douglas firs of one kind (owner, build 597: "Put them in"; sources/level4/boughs/gen-boughs6.py, cut-firs.py), no bough below 10 ft;
+  // [x, y, w, h, foot x, game px per atlas px] in the atlas; each drawn in bands that lean further the higher they are, stirring in the gale, bowing in a squall
+  const FIRS = { src: 'assets/l4-firs.webp?v=1', r: [[2, 0, 259, 922, 133.5, .621], [265, 0, 261, 922, 137.4, .635], [530, 0, 263, 922, 140.1, .735], [797, 0, 256, 922, 132.6, .707], [1057, 0, 265, 922, 134.7, .721], [1326, 0, 267, 922, 137.1, .697]] };
+  let FIRPIC = null;
+  function firLoad() { if (FIRPIC) return; const im = new Image(); im.onload = () => { FIRPIC = im; }; im.src = FIRS.src; }
+  function nearFir(c, i, x, base) { const q = FIRS.r[i], k = q[5]; if (!FIRPIC || x < -q[4] * k - 120 || x > VW + (q[2] - q[4]) * k + 120) return;
+    const N = 12, bh = q[3] / N, y0 = base + 16 - q[3] * k, ph = i * 1.7;
+    const sway = (2.5 + 6 * st.sq) * Math.sin(st.t * (.021 + .004 * i) + ph) + 4 * Math.sin(st.t * .057 + ph * 2) * (.3 + st.sq) + 14 * st.sq;
+    for (let j = 0; j < N; j++) { const f = 1 - (j + .5) / N, dx = sway * f * f;
+      c.drawImage(FIRPIC, q[0], q[1] + j * bh, q[2], bh + .6, x - q[4] * k + dx, y0 + j * bh * k, q[2] * k, (bh + .6) * k); } }
   function trunk(c, x, base, w, col) { if (x < -80 || x > VW + 80) return; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .62, base + 18); c.quadraticCurveTo(x - w * .5, base - 60, x - w * .46, 0); c.lineTo(x + w * .46, 0); c.quadraticCurveTo(x + w * .5, base - 60, x + w * .62, base + 18); c.fill();
     c.fillStyle = 'rgba(120,128,160,.10)'; c.fillRect(x - w * .46, 0, 2, base); }
   function car(c, x, y) { if (x < -150 || x > VW + 50) return; const k = 1.3; c.fillStyle = '#13141d'; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x + 4 * k, y - 14 * k); c.lineTo(x + 26 * k, y - 16 * k); c.lineTo(x + 36 * k, y - 28 * k); c.lineTo(x + 70 * k, y - 29 * k); c.lineTo(x + 84 * k, y - 16 * k); c.lineTo(x + 104 * k, y - 13 * k); c.lineTo(x + 106 * k, y + 4); c.fill(); c.fillStyle = 'rgba(150,160,190,.16)'; c.fillRect(x + 30 * k, y - 28 * k, 48 * k, 1.2); }
