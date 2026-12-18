@@ -77,6 +77,49 @@ function advance(p, dt, done, rt, set, name) {                   // returns [pro
   }
   return [nx, 0];
 }
+// build 597 (owner: "his left hand is still kind of hanging, like there's a ledge there ... put a rock, like a little painted rock kind of where his
+// hand would be ... Same with the feet"): small HOLDS painted in code in the repainted rock's own hand (no ink: a thin pale lit lip, a narrow
+// face, a soft warm grey-brown shadow under it), where his low fist and his two boots rest in clip 3's settled pose (measured from its first
+// picture, route px from his jammed upper hand: [dx, dy below, width, kind]), one set for every move (they repeat every rise), tilted with him.
+const HOLDS_ON = false;   // the code-drawn holds read as indoor climbing holds (owner: "not be like indoor climbing holds"): off; painted patches next
+const HOLD_AT = [[-6, 20, 15, 'edge'], [-17, 123, 22, 'ledge'], [21, 167, 18, 'ledge']], HOLD_S = 6, HOLD_PIC = {};
+function holdPic(kind, w, v) {                                    // baked once: a small flake of rock seen from just below, at HOLD_S px a route px
+  const key = kind + w + v; if (HOLD_PIC[key]) return HOLD_PIC[key];
+  let sd = v * 7919 + w * 31 + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const H = kind === 'edge' ? 4 : 6, W = w, c = document.createElement('canvas'); c.width = (W + 8) * HOLD_S; c.height = (H + 12) * HOLD_S;
+  const g = c.getContext('2d'); g.scale(HOLD_S, HOLD_S); g.translate(4, 3);
+  const N = 12, top = [], bot = [], pk = .3 + rnd() * .4;        // lopsided: its thickest point off centre
+  for (let i = 0; i <= N; i++) {                                  // a lip that thickens toward its peak and tapers to nothing at both ends
+    const u = i / N, t = Math.pow(Math.sin(Math.PI * (u < pk ? u / pk * .5 : .5 + (u - pk) / (1 - pk) * .5)), .7);
+    top.push([u * W, (1 - t) * H * .5 + (rnd() - .5) * .9]); bot.push([u * W, H * (.5 + .5 * t) + (rnd() - .5) * .7]);
+  }
+  const path = (a, b) => { g.beginPath(); a.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); [...b].reverse().forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); };
+  for (let j = 0; j < 8; j++) {                                   // the soft shadow it throws down the rock (light from above), feathered by layering
+    const d = .6 + j * 1.0; g.fillStyle = `rgba(92,82,74,${.13 - j * .014})`;
+    path(bot.map(([x, y]) => [x, y - .3]), bot.map(([x, y], i) => [x - j * .15, y + d * (.25 + .75 * Math.sin(Math.PI * i / N))])); g.fill();
+  }
+  g.fillStyle = 'rgba(110,100,92,.10)'; path(top, bot); g.fill(); // its face: the rock's own tone, a breath darker (it faces a little down)
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(96,86,78,.32)'; g.lineWidth = .5; g.beginPath(); bot.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+  for (const [lw, al] of [[1.3, .16], [.6, .42]]) {               // its lit lip, soft then bright
+    g.strokeStyle = `rgba(250,247,242,${al})`; g.lineWidth = lw; g.beginPath(); top.slice(1, -1).forEach(([x, y], i) => i ? g.lineTo(x, y + .3) : g.moveTo(x, y + .3)); g.stroke();
+  }
+  return HOLD_PIC[key] = { c, W, H };
+}
+function drawHolds(toS, k) {
+  const m = CL && CL.men.trav.seqs && CL.men.trav.seqs.cycle; if (!m) return;
+  const up = m.top - m.hands[0][1];                               // his hand point above the cycle's base in the settled pose
+  for (let c = 0; c <= NCYC(); c++) {
+    const Y = Y0() + c * CL.rise + up, [sx, sy] = toS([lineX(Y), Y]);
+    if (sy < -300 * k || sy > (VIEW_H + 300) * k) continue;
+    const ang = Math.max(-.2, Math.min(.2, Math.atan2(lineX(Y) - lineX(Y - 150), 150))), co = Math.cos(ang), si = Math.sin(ang);
+    HOLD_AT.forEach(([dx, dy, w, kind], i) => {
+      const hp = holdPic(kind, w, (c * 3 + i) % 5), vx = dx * k, vy = dy * k;
+      cx.save(); cx.translate(sx + vx * co - vy * si, sy + vx * si + vy * co); cx.rotate(ang);
+      cx.drawImage(hp.c, -(hp.W / 2 + 4) * k, -3 * k, hp.c.width / HOLD_S * k, hp.c.height / HOLD_S * k); cx.restore();
+    });
+  }
+}
 function drawMan(name, p, toS, k, rt, set) {
   const m0 = CL.men[name]; let m = m0, im = CPIC[name];
   const c = Math.floor(p); let f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
@@ -147,6 +190,7 @@ function frame(t) {
     if (sy > PH || sy + s.h * k < 0) continue;
     if (showHolds) { cx.fillStyle = 'rgba(120,220,255,.55)'; for (const [x, y] of M.holds[s.n]) { const py = sy + y * k; if (py > -10 && py < PH + 10) { cx.beginPath(); cx.arc((x - camX) * k, py, 3 * Math.max(1, k * 1.5), 0, 7); cx.fill(); } } }
   }
+  if (CL && HOLDS_ON) drawHolds(p => [(p[0] - camX) * k, (camY + viewH - p[1]) * k], k);
   // build 559 (owner: "desaturate and lighten (more flat) background so we can see [him]"): the cliff behind the climbers made paler, greyer
   // and flatter: its colour held back (a grey laid on by 'saturation'), then a pale veil over it, which lifts its darks more than its lights
   cx.globalCompositeOperation = 'saturation'; cx.fillStyle = `rgba(128,128,128,${BG_DESAT})`; cx.fillRect(0, 0, PW, PH);
