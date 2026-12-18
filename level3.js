@@ -444,11 +444,20 @@ const L3 = (() => {
   // A long bank of low cloud lies over that line: one soft continuous band (so no part of the line shows through), and on it soft
   // billows of several sizes drifting slowly left with the wind at their own pace, the sky's slate above, the hill's ash grey below.
   // It comes in only as the camera draws back (k). Worked out from the clock; one puff baked once.
+  // THE LOW SKY WARMED (build 570, owner: "Sure sounds good" to warming the low sky behind the hill): on the walk up the sky over the
+  // hills was one dark slate to the ground; now, behind the hills (drawn after the far land, before the nearer ones), it warms low down
+  // to the road east's amber-taupe dusk, so the walk up is the same evening as the rest of the level; the slate stays high, the warmth
+  // never reaches above the cloud bank, and it is soft, a glow behind the land, never a band.
+  function warmSky(c, ext) {
+    const top = -Math.min(ext, 160) - 40, bot = VH * .62, g = c.createLinearGradient(0, top, 0, bot);
+    g.addColorStop(0, 'rgba(120,104,92,0)'); g.addColorStop(.35, 'rgba(132,114,98,.32)'); g.addColorStop(.7, 'rgba(150,128,104,.5)'); g.addColorStop(1, 'rgba(160,136,108,.42)');
+    c.fillStyle = g; c.fillRect(-10, top, VW + 20, bot - top);
+  }
   let CLOUDP = null;
   function cloudBand(c, k) {
     if (k < .01) return;
     if (!CLOUDP) { CLOUDP = document.createElement('canvas'); CLOUDP.width = CLOUDP.height = 128; const q = CLOUDP.getContext('2d'), g = q.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(78,79,88,1)'); g.addColorStop(.5, 'rgba(74,75,84,.5)'); g.addColorStop(1, 'rgba(70,71,80,0)');      /* build 566: a cool grey slate, high and far (never blue: no blue banks in Level 3) */ q.fillStyle = g; q.fillRect(0, 0, 128, 128); }
-    let g = c.createLinearGradient(0, -110, 0, 150); g.addColorStop(0, 'rgba(58,59,68,0)'); g.addColorStop(.38, `rgba(64,65,74,${.78 * k})`); g.addColorStop(.55, `rgba(72,72,80,${.7 * k})`); g.addColorStop(1, 'rgba(88,87,90,0)');
+    let g = c.createLinearGradient(0, -110, 0, 150); g.addColorStop(0, 'rgba(58,59,68,0)'); g.addColorStop(.38, `rgba(64,65,74,${.78 * k})`); g.addColorStop(.55, `rgba(92,84,80,${.7 * k})`); g.addColorStop(1, 'rgba(126,108,92,0)');      /* build 570: the bank's underside warmed by the low dusk light, its top still cool */
     c.fillStyle = g; c.fillRect(-10, -110, VW + 20, 260);
     const T = G.t, span = VW + 900;
     for (let i = 0; i < 22; i++) { const h1 = hsh(i * 3.7 + 41), h2 = hsh(i * 9.1 + 7), d = .3 + .5 * h2, x = ((h1 * span - cam * d * .4 - T * (.08 + .12 * h2)) % span + span) % span - 450, y = -10 + (h2 - .5) * 120, rw = 220 + 260 * h1, rh = 50 + 60 * h2;
@@ -1719,7 +1728,7 @@ const L3 = (() => {
   function drawScene0(z) {
     const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
     const b = bakePlace(place), ext = VH * (1 - z) / z; UPX = ext;
-    for (const part of ['far', 'mid', 'near']) { const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
+    for (const part of ['far', 'mid', 'near']) { if (part === 'mid' && place === 'south' && !RIDING()) warmSky(c, ext); const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
       const hd = WRAP[place] && b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;
       if (part === 'near' && RIDING()) { nearSlices(c, im, hd, hw, u, y, w, h, ext); continue; }
       if (!WRAP[place]) { c.drawImage(im, -u, y, w, h); continue; }      // the wrapping stretch: its head first, then the land round and round
@@ -1734,7 +1743,7 @@ const L3 = (() => {
       drawWrecks(c); drawTrack(c); drawRocks(c); drawLahar(c); drawRide(c); drawLights(c); c.fillStyle = 'rgba(160,142,144,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s, f.s); drawFlakes(c);      /* build 397: steam and the spells of falling ash */
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
-      if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(43,43,52,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(43,43,52,0)'); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
+      if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(92,80,72,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(120,104,90,0)');      /* build 570: warming below the land's top line toward the road east's dusk */ c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
       if (ext > 0) cloudBand(c, smooth(0, 160, ext));      // build 562 (owner: "Can we have a cloud layer that blends line of transition"): a drifting bank of cloud over the line where the painted land ends and the opened sky begins
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
       c.save(); c.translate(0, dy); drawDoor(c); c.restore(); footLip(c); monAsh(c, 0, dy); monAsh(c, 1, dy);
