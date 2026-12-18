@@ -44,7 +44,7 @@ fetch('assets/climb/route.json?v=6').then(r => r.json()).then(j => {
 // at the end of a cycle for about two seconds. Hold to climb, the camera follows him; the professor climbs ahead. Drag to look.
 let prog = 0, pprog = 2.5, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
 let CL = null; const CPIC = {};
-fetch('assets/climb/climbers.json?v=3').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im; } });
+fetch('assets/climb/climbers.json?v=4').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im; } });
 const VIEW_H = 420, CYC_MS = 5600, Y0 = () => Math.round(M.pieces.foot.h * .12);
 const lineX = y => { const L = M.line[String(loops)]; if (y <= L[0][1]) return L[0][0]; for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const f = (y - L[i - 1][1]) / (L[i][1] - L[i - 1][1]); return L[i - 1][0] + (L[i][0] - L[i - 1][0]) * f; } return L[L.length - 1][0]; };
 const NCYC = () => Math.floor((total - 588 - 170 - Y0()) / CL.rise);
@@ -62,10 +62,19 @@ function advance(p, dt, done, rt, set) {                         // returns [pro
 function drawMan(name, p, toS, k) {
   const m = CL.men[name], im = CPIC[name]; if (!im || !im.complete || !im.naturalWidth) return 0;
   const c = Math.floor(p), f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
-  const Ry = Y0() + c * CL.rise, Rx = lineX(Ry + CL.rise * f + 90) - m.bodyDx;   // body centred on the crack where his chest is
+  const Ry = Y0() + c * CL.rise; let Rx = lineX(Ry + CL.rise * f + 90) - m.bodyDx;   // body centred on the crack where his chest is
+  const hd = m.hd, r = hd ? hd.res : 1, cols = hd ? hd.cols : m.cols, hp = m.hands && m.hands[fi];
+  // build 557 (owner: "Can you move and rotate slightly the sprite so his hands follow the crack"): his hands (the top of him in this
+  // picture, hands-clip2.py) put ON the crack line, and the picture tilted about them to the crack's lean over the next metre and a half down
+  let ang = 0, hx = 0, hy = 0;
+  if (hp) {
+    const Y = Ry + m.top - hp[1], X = lineX(Y); Rx = X - m.dx - hp[0];
+    ang = Math.max(-.2, Math.min(.2, Math.atan2(X - lineX(Y - 150), 150))); hx = hp[0] * k; hy = hp[1] * k;
+  }
   const [sx, sy] = toS([Rx + m.dx, Ry + m.top]);
-  const hd = m.hd, r = hd ? hd.res : 1, cols = hd ? hd.cols : m.cols;
-  cx.drawImage(im, (fi % cols) * m.w * r, Math.floor(fi / cols) * m.h * r, m.w * r, m.h * r, sx, sy, m.w * k, m.h * k);
+  cx.save(); cx.translate(sx + hx, sy + hy); cx.rotate(ang);
+  cx.drawImage(im, (fi % cols) * m.w * r, Math.floor(fi / cols) * m.h * r, m.w * r, m.h * r, -hx, -hy, m.w * k, m.h * k);
+  cx.restore();
   if (name === 'trav') travX = Rx;
   return Ry + CL.rise * f;
 }
