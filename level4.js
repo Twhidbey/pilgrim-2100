@@ -314,7 +314,8 @@ const L4 = (() => {
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
     downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; mode = 'out'; st = fresh();
     Object.assign(P, { x: START, face: 1, vx: 0, anim: 1, sp: null, stand: { t: QUIET[0], st: 0 }, blend: null, run: false, climb: null, crouch: null, turnV: null, weep: null });
-    FIG_TINT = C.fig; cam = camFor(P.x); camY = 0;
+    if (/^(helicopter|the-hill|hill)$/.test(new URLSearchParams(location.search).get('m') || '')) P.x = THERE - 160;      /* build 528: ?lay=l4&m=helicopter starts just short of the treeline, where the gunship and its light begin */
+    FIG_TINT = C.fig; cam = camFor(P.x); camY = P.x > START ? camYFor(P.x) : 0;
     hint('l4', 'Hold anywhere to walk.');
   }
   function stop() {      // leaving the level: give back what it took
