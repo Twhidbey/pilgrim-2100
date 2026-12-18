@@ -217,18 +217,26 @@ const L4 = (() => {
     st.glare = clamp((B.d - .8) / .2) * B.a * lampOpen();
   }
   let rotor = null;
-  function heliBed() {      // the rotor's chop: noise in a band a phone carries, beaten at the blades' pace, and a thin turbine whine
+  // the rotor (owner: "Didn't hear rotors on iPhone"): the old chop was noise in the wind's own band (700 to 800 Hz) at a quarter of the
+  // wind's loudness, so the gale buried it. Now each blade's pass is a SLAP: a short burst with a sharp attack and a quick fall, baked once
+  // into a looped buffer at the blades' pace (about 10.8 a second, a two-blade rotor), its body pitched round 1.3 kHz where a phone's
+  // speaker is strongest and above the wind, a little crack higher up, and a thin turbine whine; louder, and falling off more gently with distance
+  let ROTOR_BUF = null;
+  function rotorBuf() { if (ROTOR_BUF) return ROTOR_BUF; const sr = AC.sampleRate, per = Math.round(sr / 10.8), n = per * 4, b = AC.createBuffer(1, n, sr), d = b.getChannelData(0), r = rng(31);
+    for (let k = 0; k < 4; k++) { const amp = k % 2 ? .78 : 1; for (let i = 0; i < per; i++) { const t = i / sr, env = Math.min(1, t / .003) * Math.exp(-t / .028); d[k * per + i] = (r() * 2 - 1) * env * amp; } }
+    return ROTOR_BUF = b; }
+  function heliBed() {
     if (rotor || !audio()) return rotor; try {
       const g = AC.createGain(); g.gain.value = 0; g.connect(OUT);
-      const s = AC.createBufferSource(); s.buffer = NOISE; s.loop = true;
-      const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 820; bp.Q.value = 1.3;
-      const chop = AC.createGain(); chop.gain.value = .45; const lfo = AC.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 10.5; const dep = AC.createGain(); dep.gain.value = .45; lfo.connect(dep); dep.connect(chop.gain);
-      s.connect(bp); bp.connect(chop); chop.connect(g);
-      const wh = AC.createOscillator(); wh.type = 'sine'; wh.frequency.value = 2650; const wg = AC.createGain(); wg.gain.value = .025; wh.connect(wg); wg.connect(g);
-      s.start(); lfo.start(); wh.start(); rotor = { g, s, lfo, wh }; } catch (e) { rotor = null; }
+      const s = AC.createBufferSource(); s.buffer = rotorBuf(); s.loop = true;
+      const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = .9;
+      const hi = AC.createBiquadFilter(); hi.type = 'highpass'; hi.frequency.value = 2600; const hg = AC.createGain(); hg.gain.value = .35;
+      s.connect(bp); bp.connect(g); s.connect(hi); hi.connect(hg); hg.connect(g);
+      const wh = AC.createOscillator(); wh.type = 'sine'; wh.frequency.value = 2650; const wg = AC.createGain(); wg.gain.value = .03; wh.connect(wg); wg.connect(g);
+      s.start(); wh.start(); rotor = { g, s, lfo: { stop() {} }, wh }; } catch (e) { rotor = null; }
     return rotor; }
-  function heliSound(off) { const r = heliBed(); if (!r) return; const d = Math.abs(st.heli.x - P.x), k = off ? 0 : (1 - .45 * st.sq) / (1 + d / 700) * (.4 + .6 * st.heli.k);
-    r.g.gain.setTargetAtTime(.22 * k, AC.currentTime, .3); }
+  function heliSound(off) { const r = heliBed(); if (!r) return; const d = Math.abs(st.heli.x - P.x), k = off ? 0 : (1 - .35 * st.sq) / (1 + d / 1600) * (.45 + .55 * st.heli.k);
+    r.g.gain.setTargetAtTime(.9 * k, AC.currentTime, .3); }
   function heliOff() { if (rotor) { try { rotor.g.gain.setTargetAtTime(0, AC.currentTime, .2); const r = rotor; setTimeout(() => { try { r.s.stop(); r.lfo.stop(); r.wh.stop(); r.g.disconnect(); } catch (e) {} }, 800); } catch (e) {} rotor = null; } }
   // seen: standing in the pool as it crosses the path, or upright in the glare when it points at us
   // how open the lamp is to us: once the gunship flies on behind the ring wall the wall blocks its light, fading over a few metres (1 open, 0 hidden)
