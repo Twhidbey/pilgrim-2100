@@ -118,7 +118,7 @@ const L4 = (() => {
   // ---------- state ----------
   function fresh() {
     return { t: 0, gust: { ph: 'calm', t: 0, next: 420 }, sq: 0, beam: { x: CUT0 + 300, a: 1, d: .15, lat: CUT0 + 900, ph: 'far', t: 0, next: 260 }, glare: 0, heli: { x: CUT0 + 900, vx: 0, face: -1, yaw: Math.PI, k: 1, lane: 1, dir: -1, tgt: CUT1 - 200, door: 0, tilt: 0 }, lie: null, caught: null, tries: 0, sawThere: false, atTree: false,
-      windSaid: false, mech: null, mechUsed: false, door: { ph: 'none', t: 0, knocks: 0, hatch: 0, open: 0, fade: 0 }, inside: null, endT: 0 };
+      windSaid: false, door: { ph: 'none', t: 0, knocks: 0, hatch: 0, open: 0, fade: 0 }, inside: null, endT: 0 };
   }
   // ---------- the traveler walks and runs by the engine's own pictures ----------
   function walk(dir, limit, run) {
@@ -175,14 +175,14 @@ const L4 = (() => {
     heliSound();
     let tx = H.tgt;
     if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 440 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
-    else if (st.caught || (st.mech && st.mech.ph === 'hold')) tx = P.x + 120;
+    else if (st.caught) tx = P.x + 120;
     else {      // PASSES (owner: "The helicopter can go across screen then next time it goes other direction be smaller (like in the distance more)"):
       // it flies right across the picture and on out of it; out of sight it turns and takes the other lane, so each pass back is the
       // other way and at the other distance, near then far off and smaller, then near again
       tx = H.dir > 0 ? cam + VW + 420 : cam - 420;
       if ((H.dir > 0 && H.x > cam + VW + 300) || (H.dir < 0 && H.x < cam - 300)) { H.dir = -H.dir; H.lane = H.lane === 1 ? .55 : 1; H.face = H.dir; H.yaw = H.dir > 0 ? 0 : Math.PI; H.vx = 0; tx = H.dir > 0 ? cam + VW + 420 : cam - 420; }
     }
-    const laneK = (st.door.ph !== 'none' || st.caught || (st.mech && st.mech.ph === 'hold')) ? 1 : st.mech ? .55 : H.lane; H.k += (laneK - H.k) * .05;      // chasing him or at the door it comes in near
+    const laneK = (st.door.ph !== 'none' || st.caught) ? 1 : H.lane; H.k += (laneK - H.k) * .05;      // chasing him or at the door it comes in near
     // it turns like a real one (owner: "can you do animation of it turning and changing direction"): to go the other way it brakes to a
     // hover, yaws round on the spot (about 2.5 s for a half turn), and only then flies on, nose first, nose dipped into its way
     const atDoor = st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1' && H.door < 260 && Math.abs(H.x - (DOOR - 440)) < 260;
@@ -204,8 +204,7 @@ const L4 = (() => {
   const D_PATH = .6;
   function beamTick(H, B) {
     if (st.door.ph === 'shut' || st.door.ph === 'inside') { H.door++; B.lat += (DOOR - 40 + Math.sin(H.door * .05) * 60 - B.lat) * .1; B.d += (D_PATH - B.d) * .1; B.a = 1; B.x = B.lat; st.glare = 0; return; }
-    if (st.mech && st.mech.ph !== 'hold' && B.ph !== 'go') { B.ph = 'far'; B.t = 0; }      // while the walker walks, the gunship's light keeps far off
-    if (st.caught || (st.mech && st.mech.ph === 'hold')) { B.lat += (P.x - B.lat) * .2; B.d += (D_PATH - B.d) * .2; B.a = 1; B.x = B.lat; st.glare *= .9; return; }
+    if (st.caught) { B.lat += (P.x - B.lat) * .2; B.d += (D_PATH - B.d) * .2; B.a = 1; B.x = B.lat; st.glare *= .9; return; }
     B.t++;
     if (B.ph === 'far') { B.d += (.12 + .1 * Math.sin(st.t * .013) - B.d) * .04; B.lat += (clamp(H.x + Math.sin(st.t * .009) * 380, CUT0 - 300, CUT1 + 200) - B.lat) * .02;
       if (B.t > B.next && st.atTree) { B.ph = 'come'; B.t = 0; } }
@@ -240,7 +239,6 @@ const L4 = (() => {
   const onCut = () => P.x > CUT0 + 10 && P.x < CUT1 + 10;
   function seen() {
     if (st.lie) { st.lie = null; poseChange(8, true); }
-    if (!st.mechUsed && P.x > CUT0 + 150) { mechStart(); return; }
     st.caught = { t: 0, to: CPS.filter(x => x < P.x - 20).pop() || TREE }; st.tries++; if (st.tries === 1) remember('wait', 'now');
     G.state = 'wait'; P.vx = 0; if (P.run) { P.run = false; } P.stand = { t: 0, st: 0 }; alarm(); clearHint('l4');
   }
@@ -250,82 +248,6 @@ const L4 = (() => {
     if (c.t > 70) {      // he runs back down to the trees (a story move: the child does not have to hold)
       if (P.x > c.to) walk(-1, LEN, true); else { P.x = c.to; P.run = false; P.face = 1; P.stand = { t: 0, st: 0 }; st.caught = null; G.state = 'play'; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Run when the light is away. Let go to lie flat.'); }
     }
-  }
-  // ---------- the WALKER (owner: "if he gets spotted then maybe they should send a robot to get him - mech style from the woods . He can
-  // hide to avoid it. Goes past just once"): the first time the light finds him on the hill it holds on him, a far horn answers, and
-  // a tall patrol machine steps out of the wood at the foot and walks up the cut. It looks for him with one lamp thrown on the ground
-  // ahead of it. Flat in the grass he is safe and it stalks on past him and away up the hill; upright in its lamp, it stops, holds its
-  // lamp on him, and he is back behind the boulder below (a short dark, never a restart). It comes only once. PG: it only searches.
-  // Drawn in code as a dark silhouette in the rain (two heavy legs walked by a gait worked out from the distance it has gone, a low
-  // wide hull, a sensor pod with the lamp), a little further up the hill than he is, so he lies in front of it.
-  const MECH_V = 2.3, MECH_HUNT = 4.3, MECH_M = 70;      // its stalking pace, and its pace when it sees him up and moving ahead (faster than his run: he cannot outrun it, only hide), px to the metre (a step further off than he is)
-  function mechStart() {
-    st.mechUsed = true; st.mech = { ph: 'hold', t: 0, x: 0, p: 0, last: [0, 0] };
-    G.state = 'wait'; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; alarm(); clearHint('l4');
-    if (audio()) { sweep(300, 286, 2.2, .07, true, .9); sweep(600, 572, 2.2, .035, true, .9); sweep(900, 860, 2.2, .015, true, .9); }      // a far horn from the fortress, its body above 400 Hz for a phone
-  }
-  function mechFoot(M, i) {      // a leg's foot, as [x offset in metres from the hull, lift in metres]: planted while the hull walks over it, then swung forward
-    const S = 1.7, q = (M.p + i * .5) % 1;
-    return q < .6 ? [S * (.5 - q / .6), 0] : [S * (-.5 + (q - .6) / .4), Math.sin(Math.PI * (q - .6) / .4) * .45];
-  }
-  function mechLampX(M) { return M.x + MECH_M * (4.2 + 1.3 * Math.sin(st.t * .021)); }      // where its lamp falls on the ground ahead, sweeping a little
-  function mechTick(want) {
-    const M = st.mech; M.t++;
-    if (M.ph === 'hold') {      // the gunship's light holds on him; then the walker comes out of the wood
-      if (M.t > 110) { M.ph = 'walk'; M.t = 0; M.x = Math.max(TREE - 260, P.x - 820); G.state = 'play'; st.beam.ph = 'go'; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Something is coming. Lie flat and let it pass.'); }
-      return;
-    }
-    if (M.ph === 'walk') {
-      M.v = (M.v || MECH_V) + (((!(st.lie && st.lie.k !== 'up') && P.x > M.x) ? MECH_HUNT : MECH_V) - (M.v || MECH_V)) * .03; const ox = M.x; M.x += M.v; M.p += (M.x - ox) / MECH_M * .6 / 1.7;
-      for (let i = 0; i < 2; i++) { const q = (M.p + i * .5) % 1; if (q < M.last[i]) mechStep(M); M.last[i] = q; }      // a foot comes down
-      const lx = mechLampX(M);
-      const down = st.lie && st.lie.k !== 'up';      // going down already counts: it looks for a man on his feet
-      if (M.t > 70 && !down && M.x - cam > 20 && P.x > M.x + 20 && P.x < lx + 120 && P.x < STAND - 1) { M.ph = 'found'; M.t = 0; G.state = 'wait'; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; alarm(); clearHint('l4'); return; }
-      if (M.x > Math.max(P.x, cam) + VW + 300 || M.x > CUT1 - 60) { st.mech = null; if (st.door.ph === 'none') clearHint('l4'); }      // gone on up the hill, for good
-      return;
-    }
-    if (M.ph === 'found') {      // it stops, its lamp on him; a short dark and he is back behind the boulder below
-      if (M.t === 50) caption(L4_WORDS.notyet);
-      if (M.t === 90) veil(() => { P.x = CPS.filter(x => x < M.x - 40).pop() || TREE; P.face = 1; P.run = false; P.vx = 0; P.stand = { t: 0, st: 0 }; st.lie = null; st.mech = null; st.tries++;
-        cam = camFor(P.x); camY = camYFor(P.x); G.state = 'play'; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Run when the light is away. Let go to lie flat.'); }, 60, 300);
-    }
-  }
-  function mechStep(M) {      // a heavy footfall: a low thud and a dull clank of metal (most of it above 400 Hz, for a phone), louder the nearer
-    if (!audio()) return; const k = 1 / (1 + Math.abs(M.x - P.x) / 500);
-    hiss(160, 1.2, .3 * k, .3, 'lowpass'); hiss(520, 3, .1 * k, .18); hiss(1400, 8, .035 * k, .12); sweep(460, 330, .14, .03 * k, true);
-  }
-  function drawMech(c) {
-    const M = st.mech; if (!M || M.ph === 'hold') return;
-    const hx = M.x - cam; if (hx < -300 || hx > VW + 300) return;
-    const m = MECH_M, gy = x => sy(x) - 16, ink = '#181a27', far = '#141622', rim = 'rgba(120,128,162,.2)', a = (.92 - .35 * st.sq) * clamp((CUT1 - 60 - M.x) / 260);      /* near the wall it turns off into the trees on the flank: it fades into the rain */
-    const bob = Math.cos(M.p * Math.PI * 4) * .08 * m, hipY = gy(M.x) - 3.05 * m + bob, lean = (hAt(M.x + 60) - hAt(M.x - 60)) / 120, rot = -lean * .6;
-    c.save(); c.globalAlpha = a; c.lineCap = 'round'; c.lineJoin = 'round';
-    // the legs, the far one first and a step darker: a long thigh, the knee bent forward, a long shin with a ram along it, a clawed foot
-    for (const i of [1, 0]) {
-      const [fx, lift] = mechFoot(M, i), wx = M.x + fx * m, footY = gy(wx) - lift * m, hipX = hx + (i ? .2 : -.2) * m, col = i ? far : ink;
-      const ax = wx - cam, ay = footY - .22 * m, L1 = 1.7 * m, L2 = 1.65 * m, dx = ax - hipX, dy = ay - hipY, d = Math.min(Math.hypot(dx, dy), L1 + L2 - 1);
-      const base = Math.atan2(dy, dx), A = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), kx = hipX + Math.cos(base - A) * L1, ky = hipY + Math.sin(base - A) * L1;
-      c.strokeStyle = col; c.fillStyle = col;
-      c.lineWidth = .3 * m; c.beginPath(); c.moveTo(hipX, hipY); c.lineTo(kx, ky); c.stroke();
-      c.lineWidth = .17 * m; c.beginPath(); c.moveTo(kx, ky); c.lineTo(ax, ay); c.stroke();
-      const nx = -(ay - ky) / L2, ny = (ax - kx) / L2; c.lineWidth = .07 * m; c.beginPath(); c.moveTo(kx + nx * .16 * m + (ax - kx) * .1, ky + ny * .16 * m + (ay - ky) * .1); c.lineTo(kx + nx * .12 * m + (ax - kx) * .7, ky + ny * .12 * m + (ay - ky) * .7); c.stroke();      // the ram along the shin
-      c.beginPath(); c.arc(kx, ky, .17 * m, 0, 7); c.fill(); c.beginPath(); c.arc(hipX, hipY, .2 * m, 0, 7); c.fill();
-      c.beginPath(); c.moveTo(ax - .32 * m, footY + 3); c.lineTo(ax - .12 * m, ay); c.lineTo(ax + .1 * m, ay); c.lineTo(ax + .48 * m, footY + 3); c.lineTo(ax + .1 * m, footY - .02 * m); c.closePath(); c.fill();      // the foot, its toes splayed forward
-    }
-    // the hull: a low armoured wedge tipped with the hill, a pack slung under it, the sensor pod under its nose with the lamp, a whip mast
-    c.translate(hx, hipY); c.rotate(rot); c.fillStyle = ink;
-    c.beginPath(); c.moveTo(-1.05 * m, -.05 * m); c.lineTo(-.9 * m, -.42 * m); c.lineTo(-.2 * m, -.5 * m); c.lineTo(-.05 * m, -.62 * m); c.lineTo(.45 * m, -.62 * m); c.lineTo(1.05 * m, -.3 * m); c.lineTo(1.18 * m, -.05 * m); c.lineTo(.9 * m, .2 * m); c.lineTo(-.7 * m, .24 * m); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(-.55 * m, .2 * m); c.lineTo(.35 * m, .2 * m); c.lineTo(.25 * m, .5 * m); c.lineTo(-.45 * m, .5 * m); c.closePath(); c.fill();      // the pack slung under
-    c.beginPath(); c.moveTo(.85 * m, .02 * m); c.lineTo(1.42 * m, .06 * m); c.lineTo(1.46 * m, .3 * m); c.lineTo(.92 * m, .34 * m); c.closePath(); c.fill();      // the sensor pod
-    c.fillRect(-.7 * m, -1.15 * m, .045 * m, .75 * m);      // a thin whip mast, nothing across it
-    c.strokeStyle = rim; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-.9 * m, -.42 * m); c.lineTo(-.2 * m, -.5 * m); c.lineTo(-.05 * m, -.62 * m); c.lineTo(.45 * m, -.62 * m); c.lineTo(1.05 * m, -.3 * m); c.stroke();      // a dull edge of the sky's light on its top
-    c.restore();
-    // its lamp at the pod's nose: a short cone thrown down onto the ground ahead (one baked cone, added as light), and a small hot point
-    const lampX = 1.44 * m, lampY = .2 * m, cs = Math.cos(rot), sn = Math.sin(rot), sx = hx + lampX * cs - lampY * sn, syy = hipY + lampX * sn + lampY * cs;
-    const lx = (M.ph === 'found' ? P.x : mechLampX(M)) - cam, ly = sy(lx + cam) - 6, L = Math.hypot(lx - sx, ly - syy), ang = Math.atan2(ly - syy, lx - sx), op = 1 - .6 * st.sq;
-    if (!CONE) CONE = coneTex();
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .5 * op * a; c.translate(sx, syy); c.rotate(ang); c.drawImage(CONE, 0, -44, L * 1.4, 88); c.restore();
-    c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(sx, syy, 0, sx, syy, 22); g.addColorStop(0, `rgba(240,244,255,${(.95 * op * a).toFixed(3)})`); g.addColorStop(.18, `rgba(225,232,252,${(.35 * op * a).toFixed(3)})`); g.addColorStop(1, 'rgba(220,228,250,0)'); c.fillStyle = g; c.fillRect(sx - 22, syy - 22, 44, 44); c.restore();
   }
   // ---------- the door ----------
   function doorTouch(sx, sy) {
@@ -395,8 +317,7 @@ const L4 = (() => {
     downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; mode = 'out'; st = fresh();
     Object.assign(P, { x: START, face: 1, vx: 0, anim: 1, sp: null, stand: { t: QUIET[0], st: 0 }, blend: null, run: false, climb: null, crouch: null, turnV: null, weep: null });
     const mq = new URLSearchParams(location.search).get('m') || '';
-    if (/^(helicopter|the-hill|hill)$/.test(mq)) P.x = THERE - 160;
-    if (/^(walker|mech|robot)$/.test(mq)) { P.x = CUT0 + 660; st.atTree = st.sawThere = true; st.walkerAt = 100; }      /* ?lay=l4&m=walker: on the hill by the first boulder, and the light finds him a moment later */      /* build 528: ?lay=l4&m=helicopter starts just short of the treeline, where the gunship and its light begin */
+    if (/^(helicopter|the-hill|hill)$/.test(mq)) P.x = THERE - 160;      /* build 528: ?lay=l4&m=helicopter starts just short of the treeline, where the gunship and its light begin */
     FIG_TINT = C.fig; cam = camFor(P.x); camY = P.x > START ? camYFor(P.x) : 0;
     hint('l4', 'Hold anywhere to walk.');
   }
@@ -413,9 +334,7 @@ const L4 = (() => {
     const want = G.state === 'play' && (keys.r || held());
     if (mode === 'in') { insideTick(want); return; }
     heliTick(); lieTick(want);
-    if (st.walkerAt && --st.walkerAt === 0 && !st.mechUsed) seen();
-    if (st.mech) mechTick(want);
-    if (st.caught) { caughtTick(); } else if (st.mech && (st.mech.ph === 'hold' || st.mech.ph === 'found')) { walk(0, STAND, false); } else if (st.door.ph !== 'none') { doorTick(); walk(0, STAND, false); }
+    if (st.caught) { caughtTick(); } else if (st.door.ph !== 'none') { doorTick(); walk(0, STAND, false); }
     else {
       if (want) clearHint('l4');
       const onHill = st.atTree;
@@ -425,7 +344,7 @@ const L4 = (() => {
       if (!st.sawThere && P.x > THERE) { st.sawThere = true; caption(L4_WORDS.there); }
       if (!st.atTree && P.x >= TREE - .5) { st.atTree = true; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Hold to run. Let go to lie flat.'); }
       if (st.atTree && !st.windSaid && st.gust.ph === 'squall' && st.gust.t > 20 && P.x < CUT0) { st.windSaid = true; caption(L4_WORDS.wind); }
-      if (onCut() && !hidden() && !st.mech && beamSees()) seen();
+      if (onCut() && !hidden() && beamSees()) seen();
       if (onCut() && st.tries === 0 && st.sq > .6) { remember('wait', 'wind'); st.tries = -1; }
       if (P.x >= STAND - .5 && !st.lie) { P.run = false; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.ph = 'knock'; st.door.t = 0; hint('l4', 'Touch the door to knock.'); }
     }
@@ -487,14 +406,13 @@ const L4 = (() => {
     car(c, 820 - cam, sy(820)); jersey(c, 1500 - cam, sy(1500), 0); jersey(c, 1575 - cam, sy(1575), .08);
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
-    drawMech(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
     for (const tx of [2380, 2520, 2700, 2860, 3050]) trunk(c, tx - cam, sy(tx), 30 + (tx % 7) * 3, '#0d0e15');
     stones(c);
     // the traveler
     const a = 1 - st.door.fade;
     if (a > 0) { if (P.x > CUT0 - 60 && P.x < CUT0 + 120) { const lg = c.createRadialGradient(P.x - cam, sy(P.x) - 70, 0, P.x - cam, sy(P.x) - 70, 120); lg.addColorStop(0, 'rgba(110,118,146,.24)'); lg.addColorStop(1, 'rgba(110,118,146,0)'); c.fillStyle = lg; c.fillRect(P.x - cam - 120, sy(P.x) - 190, 240, 240); }
-      const lit = st.caught || (st.mech && (st.mech.ph === 'hold' || st.mech.ph === 'found')) ? .9 : 0; FIG_TINT = lit ? mix(C.fig, [210, 218, 240], .6) : st.glare > .02 ? mix(C.fig, [8, 9, 14], .85 * st.glare) : C.fig;      // in the glare he stands black against it
+      const lit = st.caught ? .9 : 0; FIG_TINT = lit ? mix(C.fig, [210, 218, 240], .6) : st.glare > .02 ? mix(C.fig, [8, 9, 14], .85 * st.glare) : C.fig;      // in the glare he stands black against it
       if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a); }
     trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12');
     for (const x of CPS.slice(1)) boulder(c, x + 46);
