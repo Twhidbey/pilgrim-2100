@@ -388,6 +388,10 @@ const L3 = (() => {
   // a cool shrug ("Suit yourself."). Each waits for its own pack; a move not yet in is simply not made.
   const STW = [], STG = [], STW_META = { ax: 129, ground: 376, frames: 39, vpx: 6.1 }, STG_META = { ax: 129, ground: 381, frames: 34 }, ST_V = 1;
   const STM = { talk: [], point: [], invite: [], shrug: [] };
+  // build 617 (memory, the Studio chat; owner: "look at the level 3"): the professor's seven moves (about 150 MB as pictures) are let go once he
+  // has gone for good (the car has taken him off, or driven him south), and fetched again when the level starts over (strangerPacks)
+  function strangerFree() { if (!STW.asked || stg.to !== 0 || stg.a > .005 || !(place !== 'road' || ['road', 'kept', 'on', 'back', 'end'].includes(ph))) return;
+    STW.asked = 0; for (const a of [STW, STG, ...Object.values(STM)]) { a.length = 0; a.ready = false; } }
   function strangerPacks() { if (STW.asked) return; STW.asked = 1; loadPack('professor-walk', STW).catch(() => {}); loadPack('professor-gesture', STG).catch(() => {});
     for (const k in STM) loadPack('professor-' + k, STM[k]).catch(() => {}); }
   const stMoves = () => STW.ready && STG.ready;
@@ -1469,7 +1473,7 @@ const L3 = (() => {
   function update() {
     travColour(true); if ((R.eng || PED) && !RIDING()) engineOff();
     if (timer && G.t >= timer.at) { const f = timer.f; timer = null; f(); }
-    phl.a += (phl.to - phl.a) * .04; phl.st += .4; stg.a += (stg.to - stg.a) * .06; stTick();
+    phl.a += (phl.to - phl.a) * .04; phl.st += .4; stg.a += (stg.to - stg.a) * .06; stTick(); strangerFree();
     if (door.flick > 0) door.flick--;
     // the car: rolls in, brakes to a stop ahead of him; drives off; carries him south
     if (car.on) {

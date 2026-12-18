@@ -281,7 +281,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 616 · Dec 18 2026</div>
+  <div id="build">build 617 · Dec 18 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3235,7 +3235,7 @@ function bookLoaded(k) { BK[k] = ({ CHR, STD, TURN })[k].slice(); bookSync(); }
 function bookSync() { const T = { CHR, STD, TURN };
   for (const k in T) { const src = wantNB && NOBOOK[k].ready ? NOBOOK[k] : BK[k]; if (!src || !src.length) continue; for (let i = 0; i < src.length; i++) T[k][i] = src[i]; T[k].length = src.length; } }
 function nbLoad() { if (NOBOOK.loading) return; NOBOOK.loading = true; Promise.all([loadPack('christian-walk-nb', NOBOOK.CHR), loadPack('christian-stand-nb', NOBOOK.STD), loadPack('christian-turn-nb', NOBOOK.TURN)]).catch(() => {}).then(bookSync); }
-function bookless(on) { wantNB = on; if (on) nbLoad(); bookSync(); }
+function bookless(on) { wantNB = on; if (on && oldFigures.p) nbLoad(); bookSync(); }      // build 617 (memory): the old book-less Christian (about 28 MB) only for the old hidden levels (go3 with ?old3, go5), which ask oldFigures() first; Levels 3 and 4 of 2100 never draw him
 // the old 1678 figures the hidden Levels 3 and 5 still draw (the Evangelist, his standing loop, the plain run): fetched when one of them starts
 // (build 223: since build 192 they no longer load with Level 1)
 function oldFigures() { if (!EVA.ready) loadPack('evangelist', EVA).catch(() => {}); if (!EVS.ready) loadPack('evangelist-stand', EVS).catch(() => {}); if (!RUNP.ready) loadPack('christian-run-plain', RUNP).catch(() => {}); if (!RUN.ready) loadPack('christian-run', RUN).catch(() => {});
