@@ -1085,7 +1085,7 @@ const L3 = (() => {
     if (nx && P.x > PLACE[place].len - 3200 && !bakes[BK_OF(nx)]) warmPlace(nx);
     if (nx && P.x >= PLACE[place].len - 420) hairpin(nx);      // the painted trunks came in late: bake again once
     if (R.fade && ++R.fade.t >= R.fade.n) R.fade = null;
-    for (const p of R.puffs) { p.x += p.vx; p.y += p.vy; p.r += .25; p.t++; p.a = .5 * Math.max(0, 1 - p.t / 110); } R.puffs = R.puffs.filter(p => p.a > .01);
+    for (const p of R.puffs) { p.x += p.vx; p.y += p.vy; p.r += p.life ? .35 : .25; p.t++; p.a = (p.a0 || .5) * Math.max(0, 1 - p.t / (p.life || 110)); } R.puffs = R.puffs.filter(p => p.a > .01);
     if (!bikesIn()) return;
     if (R.clip) { const c = R.clip, d = Math.sign(c.to - c.f) || 1;
       const pf = c.f; c.f += (c.rate || .2) * d; if ((d > 0 && c.f >= c.to) || (d < 0 && c.f <= c.to)) { c.f = c.to; const t = c.then; c.then = null; if (t) t(); }
@@ -1111,24 +1111,45 @@ const L3 = (() => {
   }
   // the motocross bike drawn: its spokes (code, behind), then his picture with the bike in it, pitched with the stones under each tyre;
   // a soft puff of exhaust now and then while the engine runs (the clip's own puffs were pinked by the magenta screen)
+  // BLENDED INTO THE HILLSIDE (build 592, owner: "the bike doesn't blend in ... It sort of looks like a layer on top, like a sticker almost"):
+  // the figure drawFrame has just made (figC) is given a little of the slope's ash haze, laid over a soft copy of itself (made by halving it
+  // twice, never ctx.filter) so its outline softens into the ground behind, and, as he goes fast, soft copies trail behind him (a motion smear).
+  const BLC = [document.createElement('canvas'), document.createElement('canvas')], BL_HAZE = 'rgba(150,140,133,.16)';
+  function blendIn(c, im, dx, dy, al) {
+    const w = im.width * CHR_K, h = im.height * CHR_K, W = figC.width, H = figC.height, f = figC.getContext('2d');
+    let src = figC; for (let i = 0; i < 2; i++) { const b = BLC[i], bw = Math.max(1, Math.ceil(W / (2 << i))), bh = Math.max(1, Math.ceil(H / (2 << i))); if (b.width !== bw || b.height !== bh) { b.width = bw; b.height = bh; } const x = b.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, bw, bh); x.drawImage(src, 0, 0, bw, bh); src = b; }
+    { const x = BLC[1].getContext('2d'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(60,54,50,.35)'; x.fillRect(0, 0, BLC[1].width, BLC[1].height); x.globalCompositeOperation = 'source-over'; }      // the soft copy a touch darker, so it never glows pale round him
+    f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-atop'; f.globalAlpha = 1; f.fillStyle = BL_HAZE; f.fillRect(0, 0, W, H); f.globalCompositeOperation = 'source-over';
+    const soft = BLC[1], ga = c.globalAlpha, m = sstep(10, 30, R.v);
+    for (let j = 3; j >= 1 && m > .01; j--) { c.globalAlpha = ga * al * .12 * m * (1 - j * .2); c.drawImage(soft, dx - j * R.v * .7, dy, w, h); }      // the smear, only when he is fast
+    c.globalAlpha = ga * al * .4; c.drawImage(soft, dx - .5, dy - .5, w + 1, h + 1);      // the soft edge
+    c.globalAlpha = ga * al * .9; c.drawImage(figC, dx, dy, w, h); c.globalAlpha = ga;
+  }
   function drawMoto(c) {
     const S = RS(), PK = S.pack, PM = S.meta; if (!PK.ready) return;
     const [, f0] = ridePose(), f = clamp(f0, 0, PK.length - 1), K = CHR_K, ref = MXREF(f), rear = S.rear(f), fr = S.front();
     const x = P.x - cam, rearX = P.x + (rear[0] - ref) * K, frontX = P.x + (fr[0] - ref) * K;
     const hr = R.line ? 0 : bump(rearX), hf = R.line ? 0 : bump(frontX), pitch = Math.atan2(sy(frontX) + hf - sy(rearX) - hr, frontX - rearX), lift = (hr + hf) / 2;
     const footY = sy(P.x) + 4 + R.lineY + lift;
+    if (R.v > 3 && !R.line && Math.random() < .4 + .6 * sstep(3, 16, R.v)) { const k = sstep(3, 22, R.v);      // build 592 (owner: "maybe even some dust or something behind him"): ash and dust thrown up behind the back tyre, more the faster
+      R.puffs.push({ x: rearX - 10 - Math.random() * 14, y: sy(rearX) + 3 - Math.random() * 4 + R.camY, w: 1, r: 3 + 5 * k + Math.random() * 3, vx: R.v * (.35 + Math.random() * .25), vy: -.15 - Math.random() * .35 * (.4 + k), a0: .12 + .16 * k, life: 45 + 40 * k, t: 0, a: .12 + .16 * k }); }
+    for (const p of R.puffs) { const g = c.createRadialGradient(0, 0, 0, 0, 0, p.r); g.addColorStop(0, `rgba(170,158,150,${p.a})`); g.addColorStop(1, 'rgba(170,158,150,0)'); c.fillStyle = g; c.save(); c.translate(p.x - cam, p.w ? p.y - R.camY : p.y); if (p.life) c.scale(2.2, .8); c.fillRect(-p.r, -p.r, p.r * 2, p.r * 2); c.restore(); }      // drawn behind him; the dust in low streaks along the road
     c.save();
     c.fillStyle = 'rgba(20,14,18,.35)'; c.beginPath(); c.ellipse(x + 8, sy(P.x + 8) + 5 + R.lineY, 66, 3, Math.atan(slopeAt(P.x)) * .9, 0, 7); c.fill();
     c.translate(x, footY); c.rotate(pitch);
     c.strokeStyle = S.ink; c.lineWidth = HT ? .5 : .7;
-    for (const [hx, hy, L, hub] of [rear, fr]) { const cx = (hx - ref) * K, cy = (hy - S.foot) * K; c.beginPath();
-      for (let i = 0; i < S.spokes; i++) { const an = R.spin + i / S.spokes * Math.PI * 2, tw = (i % 2 ? .12 : -.12); c.moveTo(cx + Math.cos(an + tw) * hub * K, cy + Math.sin(an + tw) * hub * K); c.lineTo(cx + Math.cos(an) * L * K, cy + Math.sin(an) * L * K); }
-      c.stroke(); }
-    const him = (p, al) => { const im = PK[clamp(p[1], 0, PK.length - 1)]; drawFrame(im, PM, (PM.ax - ref) * K, (PM.ground - S.foot) * K - FEET_SINK, 1, al); };
+    const sp = sstep(3, 16, R.v), ga = c.globalAlpha;      // build 592 (owner: "even some blurring of the wheel might be useful to sort of give it a sense of speed"): the faster, the more the spokes smear round into a soft spinning disc
+    for (const [hx, hy, L, hub] of [rear, fr]) { const cx = (hx - ref) * K, cy = (hy - S.foot) * K;
+      if (sp > .01) { const g = c.createRadialGradient(cx, cy, hub * K, cx, cy, L * K); g.addColorStop(0, `rgba(70,64,60,${.22 * sp})`); g.addColorStop(.85, `rgba(70,64,60,${.12 * sp})`); g.addColorStop(1, 'rgba(70,64,60,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, L * K, 0, 7); c.fill(); }
+      const N = sp > .01 ? 4 : 1, da = Math.min(.5, R.v / MXR() * .9) / N;      // the spokes laid again a little behind themselves: a turning blur, fainter as it speeds
+      for (let j = 0; j < N; j++) { c.globalAlpha = ga * (N > 1 ? (1 - .85 * sp) * (j ? .45 : 1) : 1); c.beginPath();
+        for (let i = 0; i < S.spokes; i++) { const an = R.spin - j * da + i / S.spokes * Math.PI * 2, tw = (i % 2 ? .12 : -.12); c.moveTo(cx + Math.cos(an + tw) * hub * K, cy + Math.sin(an + tw) * hub * K); c.lineTo(cx + Math.cos(an) * L * K, cy + Math.sin(an) * L * K); }
+        c.stroke(); } }
+    c.globalAlpha = ga;
+    const him = (p, al) => { const im = PK[clamp(p[1], 0, PK.length - 1)]; if (!im) return; drawFrame(im, PM, (PM.ax - ref) * K, (PM.ground - S.foot) * K - FEET_SINK, 1, 0); blendIn(c, im, -ref * K, -S.foot * K, al); };      // build 592: drawn by blendIn, so he and the bike sit in the hillside's air
     const np = NO_PATCH; NO_PATCH = true; him(ridePose(), 1); if (R.fade && R.fade.p[0] === S.k) him(R.fade.p, Math.pow(1 - R.fade.t / R.fade.n, 2) * .85); NO_PATCH = np;
     c.restore();
     if (R.eng && (R.tick % Math.max(5, Math.round(22 - R.v * 2)) === 0)) { const ex = P.x + (150 - ref) * K, ey = footY + (205 - S.foot) * K; R.puffs.push({ x: ex - 4, y: ey, r: 3 + R.v * .3, vx: -.5 - R.v * .25, vy: -.12, a: .32, t: 0 }); }
-    for (const p of R.puffs) { const g = c.createRadialGradient(p.x - cam, p.y, 0, p.x - cam, p.y, p.r); g.addColorStop(0, `rgba(176,160,160,${p.a})`); g.addColorStop(1, 'rgba(176,160,160,0)'); c.fillStyle = g; c.fillRect(p.x - cam - p.r, p.y - p.r, p.r * 2, p.r * 2); }
   }
   // THE ENGINE (build 576, owner: "Here's motocross sound effect"): the owner's own recording of a dirt bike (Pixabay, freesound_community),
   // cut by sources/level3/motocross/sound/make-engine.py into one small file: the kicks and the catch played once as it starts, then an IDLE
@@ -1519,7 +1540,7 @@ const L3 = (() => {
   const VENT = 520, VENT_D = () => depthOf(place, 'near');      // a vent every so often on the hillside, in the near layer's own coordinates
   let UPX = 0;      // build 481: how far above the picture's top the drawn-back camera sees (drawScene's ext)
   const NEAR_FOOT = GY - 112, NEAR_EXT = 200;      // build 429: the trunks' feet in the near bake
-  const nearSlide = x => clamp(Math.min(VH * (.5 + .25 * x / VW), sy(cam + x + 4) - 75) - NEAR_FOOT, -NEAR_EXT, NEAR_EXT);      // build 458: how far the hillside is slid down at screen x (nearSlices), for anything that stands on it
+  const nearSlide = x => clamp(VH * (1 / 3 + x / (3 * VW)) - NEAR_FOOT, -NEAR_EXT, NEAR_EXT);      /* build 592 (owner: "make like a diagonal line from about a third from the top on the left to about a third from the bottom on the right ... not keying off the contours"): the trunks' feet on one FIXED line on the screen, never pushed up by the road, so the forest no longer rises and falls with his speed; the road's cut bank covers their feet where it comes up: do not bring back keying them to the road */      // build 458: how far the hillside is slid down at screen x (nearSlices), for anything that stands on it
   function nearSlices(c, im, hd, hw, u, y, w, h, ext) {      // build 429 (owner: "have the trees follow the contour of the road"): the hillside laid in 8 px columns, each stretched so the trunks' feet follow the road's line on the screen (the trunks stay upright)
     const y0 = GY, wrap = !!WRAP[place];      // build 431 (owner: "Base of trunks shouldn't hit road later - space should be uniform"): measured from the road itself, not from where he is, so the gap above the cut stays the same wherever the camera sits
     const piece = (src, sx, sw, dx, s) => c.drawImage(src, sx * BAKE_K, 0, sw * BAKE_K, src.height, dx, y - NEAR_EXT + s, sw + .5, h);      // build 433 (owner: "Yes shift for sure - that's more realistic"): each column SLID by the road's height there, never stretched, so every tree keeps its painted shape
