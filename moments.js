@@ -52,8 +52,8 @@ const MO = (() => {
     const [lv, , ps] = POINTS[i], direct = ps[j][3]; let cond = ps[j][1]; begin(lv);      // a moment with a 4th item goes there directly once the level has begun
     const t0 = Date.now(), poll = setInterval(() => {
       if ((G.state === 'wait' || G.state === 'title') && Date.now() - t0 < 10000) return;
-      if (lv === 1 && j >= 2 && typeof loadLate === 'function') loadLate(j === 2 ? NEIGH_X - 1200 : j <= 4 ? NEIGH_X : j === 5 ? NEIGH_X + 600 : GATE);      // build 192: a jump past Phillip fetches the level's second half first
-      if (lv === 1 && j >= 3 && typeof OBS !== 'undefined' && Date.now() - t0 < 90000 && !(j <= 4 ? BMW.ready && YMW.ready && !PZ.friends : j === 5 ? !!TANK_IM && BMW.ready && YMW.ready && !PZ.friends && !PZ.tank : j === 6 ? !PZ.wall && CLB.ready && BMW.ready && YMW.ready : true)) return;      /* build 455 (owner: lag on jumps): each jump waits only for what its own scene needs (the two men; the tank; the wall), not the whole second half */      // build 188: the two men's pictures must be in, or a jump runs straight past where they stand
+      if (lv === 1 && j >= 2 && typeof loadLate === 'function') loadLate(j === 2 ? NEIGH_X - 1200 : j <= 4 ? NEIGH_X : j === 5 ? [NEIGH_X, NEIGH_X + 600] : [NEIGH_X, NEIGH_X + 600, GATE]);      // build 192: a jump past Phillip fetches the level's second half first
+      if (lv === 1 && j >= 3 && typeof OBS !== 'undefined' && Date.now() - t0 < 90000 && !(j <= 4 ? BMW.ready && YMW.ready && !PZ.friends : j === 5 ? !!TANK_IM && BMW.ready && YMW.ready && !PZ.friends && !PZ.tank : j === 6 ? !PZ.wall && !PZ.friends && !PZ.tank && CLB.ready && BMW.ready && YMW.ready : true)) return;      /* build 455 (owner: lag on jumps): each jump waits only for what its own scene needs (the two men; the tank; the wall), not the whole second half */      // build 188: the two men's pictures must be in, or a jump runs straight past where they stand
       clearInterval(poll);
       if (direct) { direct(); cond = null; }
       // a time limit, not a tick count: the house changes rooms on real timers, so while a room waits ('wait') the page is
