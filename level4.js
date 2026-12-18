@@ -448,7 +448,8 @@ const L4 = (() => {
   function boughLoad() { if (BOUGHPIC) return; const im = new Image(); im.onload = () => { BOUGHPIC = im; }; im.src = BOUGH.src; }
   function boughs(c, x, base, w, seed) { if (!BOUGHPIC || x < -200 || x > VW + 200) return;
     const r = rng(seed), y0 = base - BOUGH.low; let y = y0 - r() * 16, side = r() < .5 ? -1 : 1;
-    while (y > -70) { const q = BOUGH.r[BOUGH.one[Math.floor(r() * BOUGH.one.length)]], k = (.27 + .1 * r()) * (.75 + .35 * clamp((y + 70) / (y0 + 70))), ph = r() * 6.3;
+    // build 648 (owner: "the branches can all be like the higher up ones, smaller"): one size up the trunk, smaller
+    while (y > -70) { const q = BOUGH.r[BOUGH.one[Math.floor(r() * BOUGH.one.length)]], k = (.27 + .1 * r()) * .68, ph = r() * 6.3;
       // build 598 (owner: "a variety of them and they stick off at slightly different angles"): each its own droop or lift, length and depth
       const tilt = side * (-.14 + .42 * r()), kx = k * (.72 + .56 * r()), ky = k * (.8 + .4 * r());
       const a = (.016 + .04 * st.sq) * Math.sin(st.t * (.03 + .012 * r()) + ph) + .035 * st.sq;      // stirring in the gale, leaning right with a squall
