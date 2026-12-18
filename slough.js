@@ -1308,9 +1308,9 @@ const SL = (() => {
   // down (the child's tap), so it passes just over him and strikes the field beyond him, by the bare tree. Two cubic curves laid end to end, the
   // second leaving the first along its own line (no corner), walked by arc length; the strike starts PRE_T ticks before it touches, as the dive's did.
   function cRun(D, hx) {
-    if (!D.path) { const g = bankY(hx) + 4, ix = hx + D.far, gy = bankY(ix) + 4 + FIRST_DY, P0 = [D.x, D.y], E = [hx - 330, g - 135], C2a = [hx - 610, g - 165], C1b = [E[0] + (E[0] - C2a[0]) * .6, E[1] + (E[1] - C2a[1]) * .6];
+    if (!D.path) { const g = bankY(hx) + 4, ix = hx + D.far, gy = bankY(ix) + 4 + FIRST_DY, P0 = [D.x, D.y], E = [hx - 330, g - 235], C2a = [hx - 600, g - 330], C1b = [E[0] + (E[0] - C2a[0]) * .6, E[1] + (E[1] - C2a[1]) * .6];
       const cub = (a, b, c, d, n, out) => { for (let i = out.length ? 1 : 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u*u*u*a[0] + 3*u*u*t*b[0] + 3*u*t*t*c[0] + t*t*t*d[0], u*u*u*a[1] + 3*u*u*t*b[1] + 3*u*t*t*c[1] + t*t*t*d[1]]); } return out; };
-      const P = cub(P0, [P0[0] - 220, P0[1] - 30], C2a, E, 70, []); cub(E, C1b, [ix - 150, gy - 80], [ix, gy], 70, P);
+      const P = cub(P0, [P0[0] - 220, P0[1] - 30], C2a, E, 70, []); cub(E, C1b, [ix - 120, gy - 170], [ix, gy], 70, P);      /* build 561 (owner: "doesn't have to go quite so far down (can arc more)"): the C's foot higher, about his head's height behind him, and the way across a rounder arc down into the field (were g - 135 and an 80 high approach) */
       const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
       D.path = P; D.pl = L; D.pathL = L[L.length - 1]; D.s = 0; D.sp = 4; D.ix = ix; D.gdy = FIRST_DY; }
     D.sp = Math.min(15, D.sp + .17); D.s = Math.min(D.pathL, D.s + D.sp); const L = D.pl, P = D.path; let i = 1; while (i < L.length - 1 && L[i] < D.s) i++;
