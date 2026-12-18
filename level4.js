@@ -45,7 +45,7 @@ const L4 = (() => {
   const remember = (k, v) => { try { localStorage.setItem('pp-l4-' + k, v); } catch (e) {} };
   const l3Way = () => { try { return localStorage.getItem('pp-l3-way'); } catch (e) { return null; } };
   // ---------- the road outside: the valley floor, the wood at Tiger's foot, the cut up to the door ----------
-  const START = 150, WOOD = 2300, THERE = 3040, TREE = 3200, CUT0 = 3240, CUT1 = 5280, WALLX = 5310, DOOR = 5367, STAND = 5350, LEN = 5660;
+  const START = 150, WOOD = 2300, THERE = 3040, TREE = 3200, CUT0 = 3240, CUT1 = 5280, WALLX = 5310, DOOR = 5367, STAND = 5350, LEN = 5660, NEAR_DOOR = STAND - 101;      // 4 ft short of where he stands at the door
   const RISE = 430, CAMY_CUT = 10;
   const CPS = [TREE, CUT0 + 700, CUT0 + 1400];      // where he lies hidden: the treeline, then behind two boulders on the hill
   const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const u = (x - CUT0) / (CUT1 - CUT0); return RISE * (u * .85 + .15 * u * u * (3 - 2 * u)); };      // how high the ground stands above the valley floor
@@ -171,12 +171,14 @@ const L4 = (() => {
   }
   // ---------- the helicopter: a dark gunship patrolling over the hill, its searchlight sweeping the cut ----------
   const HALT = 240, HS = 15 * .7;      // how high it hangs over the ground under it; its size, px to the metre (it is further off than he is)
+  const doorNear = () => P.x >= NEAR_DOOR || st.door.ph === 'knock' || st.door.ph === 'wait1';
   function heliTick() {
     const H = st.heli, B = st.beam, lo = CUT0 - 150, hi = CUT1 - 150;
     heliSound();
     let tx = H.tgt;
     if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 440 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
     else if (st.caught) tx = P.x + 120;
+    else if (doorNear()) tx = CUT0 - 900;      // at the door it gives up its passes and hangs back far off (owner: "when he gets to door, helicopter no longer run")
     else {      // PASSES (owner: "The helicopter can go across screen then next time it goes other direction be smaller (like in the distance more)"):
       // it flies right across the picture and on out of it; out of sight it turns and takes the other lane, so each pass back is the
       // other way and at the other distance, near then far off and smaller, then near again
@@ -208,7 +210,8 @@ const L4 = (() => {
     if (st.caught) { B.lat += (P.x - B.lat) * .2; B.d += (D_PATH - B.d) * .2; B.a = 1; B.x = B.lat; st.glare *= .9; return; }
     B.t++;
     if (B.ph === 'far') { B.d += (.12 + .1 * Math.sin(st.t * .013) - B.d) * .04; B.lat += (clamp(H.x + Math.sin(st.t * .009) * 380, CUT0 - 300, CUT1 + 200) - B.lat) * .02;
-      if (B.t > B.next && st.atTree) { B.ph = 'come'; B.t = 0; } }
+      if (B.t > B.next && st.atTree && !doorNear()) { B.ph = 'come'; B.t = 0; } }
+    else if ((B.ph === 'come' || B.ph === 'glare') && doorNear()) { B.ph = 'go'; B.t = 0; }
     else if (B.ph === 'come') { B.d = Math.min(1, B.d + .0065); B.lat += (P.x + 40 - B.lat) * .035; if (B.d >= 1) { B.ph = 'glare'; B.t = 0; } }
     else if (B.ph === 'glare') { if (B.t > 45) { B.ph = 'go'; B.t = 0; } }
     else if (B.ph === 'go') { B.d = Math.max(.12, B.d - .011); B.lat += (H.x + Math.cos(H.yaw) * 300 - B.lat) * .02; if (B.d <= .12) { B.ph = 'far'; B.t = 0; B.next = 240 + Math.floor(Math.random() * 200); } }
@@ -347,13 +350,13 @@ const L4 = (() => {
     else {
       if (want) clearHint('l4');
       const onHill = st.atTree;
-      if (onHill && !want && !st.lie && P.x < STAND - 1) lieDown();      // from the trees on: let go and he throws himself flat
+      if (onHill && !want && !st.lie && P.x < NEAR_DOOR) lieDown();      // within 4 ft of the door he no longer lies down (owner)      // from the trees on: let go and he throws himself flat
       if (st.lie) walk(0, STAND, false);
       else walk(want ? 1 : 0, !st.atTree ? TREE : STAND, want && onHill);
       if (!st.sawThere && P.x > THERE) { st.sawThere = true; caption(L4_WORDS.there); }
       if (!st.atTree && P.x >= TREE - .5) { st.atTree = true; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Hold to run. Let go to lie flat.'); }
       if (st.atTree && !st.windSaid && st.gust.ph === 'squall' && st.gust.t > 20 && P.x < CUT0) { st.windSaid = true; caption(L4_WORDS.wind); }
-      if (onCut() && !hidden() && beamSees()) seen();
+      if (onCut() && !hidden() && !doorNear() && beamSees()) seen();
       if (onCut() && st.tries === 0 && st.sq > .6) { remember('wait', 'wind'); st.tries = -1; }
       if (P.x >= STAND - .5 && !st.lie) { P.run = false; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.ph = 'knock'; st.door.t = 0; hint('l4', 'Touch the door to knock.'); }
     }
@@ -523,7 +526,7 @@ const L4 = (() => {
   function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNSIL || hx < -260 || hx > VW + 260) return;
     const [ax, ay] = heliPt(H, GUN.hub[0], GUN.hub[1]), cs = Math.cos(H.yaw), sn = Math.abs(Math.sin(H.yaw)), k = GUN.k * H.k, m = HS * H.k;      // m: screen px a metre
     const sx = (cs < 0 ? -1 : 1) * Math.max(Math.abs(cs), .07), P = (px, py) => [(px - GUN.hub[0]) * k * cs, (py - GUN.hub[1]) * k];
-    c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = GUN_INK; c.globalAlpha = .88 * (1 - .5 * st.sq) * (.55 + .45 * H.k);      // further off, more veiled by the rain      // the rain veils it, more in a squall
+    c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = GUN_INK; c.globalAlpha = .97 * (1 - .3 * st.sq);      // solid, so even far off it reads in front of the far wood (owner: "helo should be in front of backdrop of trees not behind")      // further off, more veiled by the rain      // the rain veils it, more in a squall
     // the body: its side outline narrowed, swept across its width
     const n = sn > .08 ? 7 : 1;
     for (let i = 0; i < n; i++) { const off = n > 1 ? (i / (n - 1) * 2 - 1) * .45 * m * sn : 0; c.save(); c.translate(off, 0); c.scale(k * sx, k); c.drawImage(GUNSIL, -GUN.hub[0], -GUN.hub[1]); c.restore(); }
