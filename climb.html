@@ -46,8 +46,13 @@ fetch('assets/climb/route.json?v=13').then(r => r.json()).then(j => {
 // at the end of a cycle for about two seconds. Hold to climb, the camera follows him; the professor climbs ahead. Drag to look.
 let prog = 0, pprog = 2.5, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
 let CL = null; const CPIC = {};
-fetch('assets/climb/climbers.json?v=4').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im; } });
-const BG_DESAT = .7, BG_VEIL = .38, VIEW_H = 420, CYC_MS = 5600, Y0 = () => Math.round(M.pieces.foot.h * .12);
+fetch('assets/climb/climbers.json?v=5').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im;
+  for (const s of Object.values(CL.men[n].seqs || {})) { const q = new Image(); q.src = 'assets/climb/' + s.file + '?v=1'; CPIC[s.file] = q; } } });
+// build 592 (owner: "his left hand is not going in the crack ... make sure his fingers stay in the crack", "multiple different styles in the
+// same animation"): the TRAVELER climbs from clip 3 (sources/level3/climb/clip3/, cut-clip3.py), both hands in the crack, in three pieces
+// that start and end in the same pose (climbers.json men.trav.seqs): 'cycle' one move up; at the ledges by turns 'stem' (the move up with
+// a wide stem rest in it, he never lets go) and 'shake' (at rest, his low hand shaken out and jammed again). The professor keeps clip 2.
+const BG_DESAT = .7, BG_VEIL = .38, VIEW_H = 490, CYC_MS = 4800, SHAKE_MS = 2200, Y0 = () => Math.round(M.pieces.foot.h * .12);
 const lineX = y => { const L = M.line[String(loops)]; if (y <= L[0][1]) return L[0][0]; for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const f = (y - L[i - 1][1]) / (L[i][1] - L[i - 1][1]); return L[i - 1][0] + (L[i][0] - L[i - 1][0]) * f; } return L[L.length - 1][0]; };
 const NCYC = () => Math.floor((total - 588 - 170 - Y0()) / CL.rise);
 function restCycles() {                                          // the cycles that end on a ledge (where the plan's rest stood)
@@ -55,17 +60,34 @@ function restCycles() {                                          // the cycles t
   for (const [i] of (M.rests && M.rests[String(loops)]) || []) out.add(Math.max(1, Math.round((S[i][5] - Y0()) / CL.rise)));
   return out;
 }
-function advance(p, dt, done, rt, set) {                         // returns [prog, restT]
+function restKind(c, set) {                                      // the traveler at the ledge ending cycle c: 'stem' or 'shake', by turns
+  const k = [...set].sort((a, b) => a - b).indexOf(c); return k < 0 ? null : k % 2 ? 'shake' : 'stem';
+}
+function seqOf(name, c, set) {                                    // the piece of clip 3 the traveler plays from cycle c to c + 1
+  const q = CL.men[name].seqs; if (!q) return null;
+  return restKind(c + 1, set) === 'stem' ? q.stem : q.cycle;
+}
+function advance(p, dt, done, rt, set, name) {                   // returns [prog, restT]
   if (rt > 0) return [p, rt - dt];
-  let nx = Math.min(NCYC(), p + dt / CYC_MS);
-  for (const c of set) if (c > p && c <= nx && !done.has(c)) { done.add(c); return [c, 2200]; }
+  const sq = seqOf(name, Math.floor(p), set), ms = sq ? CYC_MS * sq.n / CL.men[name].seqs.cycle.n : CYC_MS;
+  let nx = Math.min(NCYC(), p + dt / ms);
+  for (const c of set) if (c > p && c <= nx && !done.has(c)) {
+    done.add(c); if (!sq) return [c, 2200];
+    return [c, restKind(c, set) === 'shake' ? SHAKE_MS : 0];      // after a stem cycle he climbs straight on
+  }
   return [nx, 0];
 }
-function drawMan(name, p, toS, k) {
-  const m = CL.men[name], im = CPIC[name]; if (!im || !im.complete || !im.naturalWidth) return 0;
-  const c = Math.floor(p), f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
-  const Ry = Y0() + c * CL.rise; let Rx = lineX(Ry + CL.rise * f + 90) - m.bodyDx;   // body centred on the crack where his chest is
-  const hd = m.hd, r = hd ? hd.res : 1, cols = hd ? hd.cols : m.cols, hp = m.hands && m.hands[fi];
+function drawMan(name, p, toS, k, rt, set) {
+  const m0 = CL.men[name]; let m = m0, im = CPIC[name];
+  const c = Math.floor(p); let f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
+  if (m0.seqs) {                                                  // clip 3: which piece, and which picture of it
+    if (rt > 0 && restKind(c, set) === 'shake') { m = m0.seqs.shake; f = 0; fi = Math.min(m.n - 1, Math.floor((1 - rt / SHAKE_MS) * m.n * 1.25)); }
+    else { m = seqOf(name, c, set); fi = Math.min(m.n - 1, Math.floor(f * m.n)); }
+    im = CPIC[m.file];
+  }
+  if (!im || !im.complete || !im.naturalWidth) return 0;
+  const Ry = Y0() + c * CL.rise; let Rx = lineX(Ry + CL.rise * f + 90) - (m.bodyDx || 0);   // body centred on the crack where his chest is
+  const hd = m.hd, r = m.res || (hd ? hd.res : 1), cols = m.res ? m.cols : hd ? hd.cols : m.cols, hp = m.hands && m.hands[fi];
   // build 557 (owner: "Can you move and rotate slightly the sprite so his hands follow the crack"): his hands (the top of him in this
   // picture, hands-clip2.py) put ON the crack line, and the picture tilted about them to the crack's lean over the next metre and a half down
   let ang = 0, hx = 0, hy = 0;
@@ -83,15 +105,15 @@ function drawMan(name, p, toS, k) {
 function frameClimb(dt, k, viewH, toS, viewW) {
   if (!CL) return;
   const set = restCycles();
-  if (hold && !drag) { [prog, restT] = advance(prog, dt, restDone, restT, set); follow = true; }
+  if (hold && !drag) { [prog, restT] = advance(prog, dt, restDone, restT, set, 'trav'); follow = true; }
   else if (restT > 0) restT -= dt;
-  if (hold && !drag || prestT > 0) { [pprog, prestT] = advance(pprog, dt, prestDone, prestT, set); pprog = Math.min(pprog, prog + 3); }
+  if (hold && !drag || prestT > 0) { [pprog, prestT] = advance(pprog, dt, prestDone, prestT, set, 'prof'); pprog = Math.min(pprog, prog + 3); }
   if (showRoute) {                                             // the crack line he climbs (faint)
     const Lc = M.line[String(loops)];
     cx.strokeStyle = 'rgba(255,240,210,.3)'; cx.lineWidth = 2; cx.setLineDash([6, 6]); cx.beginPath(); Lc.forEach((p, i) => { const q = toS(p); i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); cx.stroke(); cx.setLineDash([]);
   }
-  drawMan('prof', pprog, toS, k);
-  const myY = drawMan('trav', prog, toS, k) || Y0();
+  drawMan('prof', pprog, toS, k, prestT, set);
+  const myY = drawMan('trav', prog, toS, k, restT, set) || Y0();
   if (follow) camY += ((myY + 60 - viewH * .45) - camY) * Math.min(1, dt * .004);
   camX += ((travX - viewW * .5) - camX) * Math.min(1, dt * .004);
   if (prog >= NCYC()) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, viewH * k * .2); }
