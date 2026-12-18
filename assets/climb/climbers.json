@@ -8,7 +8,12 @@
    "cols": 10,
    "dx": -41.5,
    "top": 286.5,
-   "bodyDx": 3.5
+   "bodyDx": 3.5,
+   "hd": {
+    "file": "climb-trav-hd.webp",
+    "cols": 20,
+    "res": 2
+   }
   },
   "prof": {
    "w": 83.0,
@@ -16,7 +21,12 @@
    "cols": 10,
    "dx": -47.5,
    "top": 285.0,
-   "bodyDx": -1.75
+   "bodyDx": -1.75,
+   "hd": {
+    "file": "climb-prof-hd.webp",
+    "cols": 20,
+    "res": 2
+   }
   }
  }
 }
