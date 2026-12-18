@@ -81,8 +81,10 @@ function advance(p, dt, done, rt, set, name) {                   // returns [pro
 // hand would be ... Same with the feet"): small HOLDS painted in code in the repainted rock's own hand (no ink: a thin pale lit lip, a narrow
 // face, a soft warm grey-brown shadow under it), where his low fist and his two boots rest in clip 3's settled pose (measured from its first
 // picture, route px from his jammed upper hand: [dx, dy below, width, kind]), one set for every move (they repeat every rise), tilted with him.
-const HOLDS_ON = false;   // the code-drawn holds read as indoor climbing holds (owner: "not be like indoor climbing holds"): off; painted patches next
-const HOLD_AT = [[-6, 20, 15, 'edge'], [-17, 123, 22, 'ledge'], [21, 167, 18, 'ledge']], HOLD_S = 6, HOLD_PIC = {};
+const HOLDS_ON = true;     // build 602: PAINTED holds (holds.webp, sources/level3/climb/holds/); the code-drawn ones read as indoor climbing holds (owner: "not be like indoor climbing holds"): holdPic is no longer used
+const HOLDS_IMG = new Image(); HOLDS_IMG.src = 'assets/climb/holds.webp?v=1';
+const HOLD_CELLS = { edge: [0, 1], ledge: [2, 3, 4] }, HOLD_FW = 210 / 300;   // the atlas's squares; the feature is about 210 of a square's 300 px wide
+const HOLD_AT = [[0, 25, 15, 'edge'], [-17, 123, 22, 'ledge'], [21, 167, 18, 'ledge']], HOLD_S = 6, HOLD_PIC = {};
 function holdPic(kind, w, v) {                                    // baked once: a small flake of rock seen from just below, at HOLD_S px a route px
   const key = kind + w + v; if (HOLD_PIC[key]) return HOLD_PIC[key];
   let sd = v * 7919 + w * 31 + 1; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -107,16 +109,17 @@ function holdPic(kind, w, v) {                                    // baked once:
   return HOLD_PIC[key] = { c, W, H };
 }
 function drawHolds(toS, k) {
-  const m = CL && CL.men.trav.seqs && CL.men.trav.seqs.cycle; if (!m) return;
+  const m = CL && CL.men.trav.seqs && CL.men.trav.seqs.cycle; if (!m || !HOLDS_IMG.complete || !HOLDS_IMG.naturalWidth) return;
   const up = m.top - m.hands[0][1];                               // his hand point above the cycle's base in the settled pose
   for (let c = 0; c <= NCYC(); c++) {
     const Y = Y0() + c * CL.rise + up, [sx, sy] = toS([lineX(Y), Y]);
     if (sy < -300 * k || sy > (VIEW_H + 300) * k) continue;
     const ang = Math.max(-.2, Math.min(.2, Math.atan2(lineX(Y) - lineX(Y - 150), 150))), co = Math.cos(ang), si = Math.sin(ang);
     HOLD_AT.forEach(([dx, dy, w, kind], i) => {
-      const hp = holdPic(kind, w, (c * 3 + i) % 5), vx = dx * k, vy = dy * k;
+      const cells = HOLD_CELLS[kind], cell = cells[(c * 7 + i * 3) % cells.length], sz = w / HOLD_FW * k, vx = dx * k, vy = dy * k;
       cx.save(); cx.translate(sx + vx * co - vy * si, sy + vx * si + vy * co); cx.rotate(ang);
-      cx.drawImage(hp.c, -(hp.W / 2 + 4) * k, -3 * k, hp.c.width / HOLD_S * k, hp.c.height / HOLD_S * k); cx.restore();
+      cx.globalCompositeOperation = 'overlay';                    // mid grey changes nothing: only its light and shade go into the rock under it
+      cx.drawImage(HOLDS_IMG, cell * 300, 0, 300, 300, -sz / 2, -sz * .47, sz, sz); cx.restore();
     });
   }
 }
