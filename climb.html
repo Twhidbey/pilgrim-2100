@@ -20,7 +20,7 @@ canvas{display:block;width:100vw;height:100vh}
 // every loop. Hold to climb (the view rises at a climber's pace); drag to look; the buttons show the route, every hold found, and the loops.
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
 let M = null, loops = 1, showRoute = true, showHolds = false, camY = 0, camX = null, travX = 0, scaleK = 1, seq = [], total = 0, hold = false, drag = null, last = 0;
-const pics = {};
+const pics = {}, PATCH = {};
 function build() {
   const names = ['foot', 'xfirst', 'y', 'z']; for (let i = 1; i < loops; i++) names.push('x', 'y', 'z'); names.push('top');
   seq = []; let y = 0;                                         // y measured UP from the very foot, in picture pixels
@@ -28,12 +28,14 @@ function build() {
   total = y;
   document.getElementById('bLoops').textContent = 'Loops: ' + loops;
 }
-function size() { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; }
+function size() { const d = Math.min(3, devicePixelRatio || 1);     // build 569: up to 3 (an iPhone's own), was 2, so the fine painting shows
+ cv.width = innerWidth * d; cv.height = innerHeight * d; }
 addEventListener('resize', size); size();
-fetch('assets/climb/route.json?v=8').then(r => r.json()).then(j => {
+fetch('assets/climb/route.json?v=9').then(r => r.json()).then(j => {
   // build 555 (owner: "cliff ... needs more detail and higher resolution"): the FULL-size painting (2 px a route px, `hd` tiles), each tile
   // fetched only when it comes within a screen of the view and let go once it has been far off a while, so a phone holds a few at a time
   M = j; for (const [n, p] of Object.entries(M.pieces)) pics[n] = (p.hd || p.tiles).map(([fn, h]) => ({ fn, h, im: null, seen: 0 }));
+  for (const pt of M.patches || []) (PATCH[pt.piece] = PATCH[pt.piece] || []).push({ ...pt, im: null, seen: 0 });
   build(); camY = 0; requestAnimationFrame(frame);
 });
 // THE CLIMBERS, PAINTED (build 528; build 546: HAND JAMS, clip 2): one looping cycle for each man from clip 2 (sources/level3/climb/clip2/,
@@ -115,6 +117,11 @@ function frame(t) {
       tl.seen = t; if (!tl.im) { tl.im = new Image(); tl.im.src = 'assets/climb/' + tl.fn; }
       if (y1 >= 0 && y0 <= PH && tl.im.complete && tl.im.naturalWidth) cx.drawImage(tl.im, -camX * k, y0, M.w * k, tl.h * k + 1);
     }
+    for (const pt of PATCH[s.n] || []) {                         // build 569: a quarter painted again at 4K, sharper, over the tiles
+      const y0 = sy + pt.y * k; if (y0 > 2 * PH || y0 + pt.h * k < -PH) continue;
+      pt.seen = t; if (!pt.im) { pt.im = new Image(); pt.im.src = 'assets/climb/' + pt.file; }
+      if (y0 <= PH && y0 + pt.h * k >= 0 && pt.im.complete && pt.im.naturalWidth) cx.drawImage(pt.im, (pt.x - camX) * k, y0, pt.w * k, pt.h * k);
+    }
     if (sy > PH || sy + s.h * k < 0) continue;
     if (showHolds) { cx.fillStyle = 'rgba(120,220,255,.55)'; for (const [x, y] of M.holds[s.n]) { const py = sy + y * k; if (py > -10 && py < PH + 10) { cx.beginPath(); cx.arc((x - camX) * k, py, 3 * Math.max(1, k * 1.5), 0, 7); cx.fill(); } } }
   }
@@ -124,7 +131,7 @@ function frame(t) {
   cx.globalCompositeOperation = 'source-over'; cx.fillStyle = `rgba(214,211,206,${BG_VEIL})`; cx.fillRect(0, 0, PW, PH);
   frameClimb(dt, k, viewH, p => [(p[0] - camX) * k, (camY + viewH - p[1]) * k], viewW);
   cx.restore();
-  for (const L of Object.values(pics)) for (const tl of L) if (tl.im && t - tl.seen > 8000) tl.im = null;   // far off a while: let it go
+  for (const L of [...Object.values(pics), ...Object.values(PATCH)]) for (const tl of L) if (tl.im && t - tl.seen > 8000) tl.im = null;   // far off a while: let it go
   const pct = Math.round(100 * camY / Math.max(1, total - viewH));
   cx.fillStyle = 'rgba(240,217,168,.8)'; cx.font = `${12 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText(pct + '% up · ' + (total / 96).toFixed(0) + ' m of cliff', 16, PY + PH - 40 * (devicePixelRatio || 1));
   requestAnimationFrame(frame);
