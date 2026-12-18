@@ -130,6 +130,10 @@ function drawHolds(toS, k) {
     });
   }
 }
+// build 633 (owner: "the character needs to be a little flatter. I like the color, but remember we're kind of desaturating a little bit ...
+// a little more shadowy or flatter"; an agent's study, option B of three): the climbers' colour held back part way (as Level 3's FIG_LOOK.desat),
+// their lights and darks drawn together toward a dark warm grey, a warm-grey multiply; his own edge kept by a final 'destination-in'; no ctx.filter
+const FIG_DESAT = .5, FIG_FLAT = .25, FIG_FLATC = '88,83,76', FIG_MUL = '#c9bfb2', figC = document.createElement('canvas');
 function drawMan(name, p, toS, k, rt, set) {
   const m0 = CL.men[name]; let m = m0, im = CPIC[name];
   const c = Math.floor(p); let f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
@@ -151,7 +155,16 @@ function drawMan(name, p, toS, k, rt, set) {
   }
   const [sx, sy] = toS([Rx + m.dx, Ry + m.top]);
   cx.save(); cx.translate(sx + hx, sy + hy); cx.rotate(ang);
-  cx.drawImage(im, (fi % cols) * m.w * r, Math.floor(fi / cols) * m.h * r, m.w * r, m.h * r, -hx, -hy, m.w * k, m.h * k);
+  { const W = Math.ceil(m.w * k), H = Math.ceil(m.h * k), sx0 = (fi % cols) * m.w * r, sy0 = Math.floor(fi / cols) * m.h * r;
+    if (figC.width !== W || figC.height !== H) { figC.width = W; figC.height = H; }
+    const c = figC.getContext('2d');
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgb(${FIG_FLATC})`; c.fillRect(0, 0, W, H);   // an opaque ground first, so his soft edge takes a dark tone, not a pale halo
+    c.drawImage(im, sx0, sy0, m.w * r, m.h * r, 0, 0, W, H);
+    c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${FIG_DESAT})`; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(${FIG_FLATC},${FIG_FLAT})`; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'multiply'; c.fillStyle = FIG_MUL; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'destination-in'; c.drawImage(im, sx0, sy0, m.w * r, m.h * r, 0, 0, W, H);
+    cx.drawImage(figC, -hx, -hy, m.w * k, m.h * k); }
   cx.restore();
   if (name === 'trav') travX = Rx;
   { const hr = m.harn && m.harn[fi], cxh = (hr ? hr[0] : m.w / 2) * k - hx, cyh = (hr ? hr[1] : m.top - CL.rise * f - 88) * k - hy;   // his hip, for the rope (add-harn.py)
