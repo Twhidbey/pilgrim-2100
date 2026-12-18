@@ -170,7 +170,7 @@ const L4 = (() => {
     windSet(.25 + .75 * Math.max(st.sq, g.ph === 'warn' ? clamp(g.t / 110) : 0), g.ph === 'squall');
   }
   // ---------- the helicopter: a dark gunship patrolling over the hill, its searchlight sweeping the cut ----------
-  const HALT = 240, HS = 15;      // how high it hangs over the ground under it; its size, px to the metre (it is further off than he is)
+  const HALT = 240, HS = 15 * .7;      // how high it hangs over the ground under it; its size, px to the metre (it is further off than he is)
   function heliTick() {
     const H = st.heli, B = st.beam, lo = CUT0 - 150, hi = CUT1 - 150;
     heliSound();
@@ -390,8 +390,7 @@ const L4 = (() => {
     drawWood(c, b.wb);
     // mist along the foot of the wood, behind him
     const mg = c.createLinearGradient(0, GY - 90 + camY, 0, GY + 10 + camY); mg.addColorStop(0, 'rgba(110,118,146,0)'); mg.addColorStop(1, `rgba(110,118,146,${(.22 + .1 * st.sq).toFixed(3)})`); c.fillStyle = mg; c.fillRect(0, GY - 90 + camY, VW, 100);
-    // the helicopter, in the distance and always behind the ring wall (owner: "I like it in the distance like this but always behind gate wall")
-    heli(c);
+    // the helicopter is drawn after the wood's trunks below (owner: "Helicopter should always be on front of trees"), still behind the ring wall
     // the ring wall itself at the top of the cut, rising out of the picture, and the steel door with its lamp
     const wx = WALLX - cam, top = GY + camY - RISE;
     if (wx < VW + 10) { const wg = c.createLinearGradient(wx, 0, wx + 300, 0); wg.addColorStop(0, '#4a4e64'); wg.addColorStop(1, '#30334a'); c.fillStyle = wg; c.fillRect(wx, 0, VW - wx + 400, top + 4);
@@ -414,9 +413,10 @@ const L4 = (() => {
     // the valley's cover: a burned-out car and two tumbled road barriers
     car(c, 820 - cam, sy(820)); jersey(c, 1500 - cam, sy(1500), 0); jersey(c, 1575 - cam, sy(1575), .08);
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
-    searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
     for (const tx of [2380, 2520, 2700, 2860, 3050]) trunk(c, tx - cam, sy(tx), 30 + (tx % 7) * 3, '#0d0e15');
+    // the helicopter in front of every tree (owner: "Helicopter should always be on front of trees"), and always behind the ring wall (owner: "always behind gate wall"): the wall's face is cut out of it
+    heliFront(c, null); searchlight(c);
     stones(c);
     // the traveler
     const a = 1 - st.door.fade;
@@ -424,6 +424,7 @@ const L4 = (() => {
       const lit = st.caught ? .9 : 0; FIG_TINT = lit ? mix(C.fig, [210, 218, 240], .6) : st.glare > .02 ? mix(C.fig, [8, 9, 14], .85 * st.glare) : C.fig;      // in the glare he stands black against it
       if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a); }
     trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12');
+    heliFront(c, TREE + 40 - cam);      // the treeline trunk is drawn in front of him, so the helicopter is laid again over that trunk alone
     for (const x of CPS.slice(1)) boulder(c, x + 46);
     ferns(c);
     rain(c);
@@ -494,13 +495,17 @@ const L4 = (() => {
   // (.9 m) by sin a, so head-on it is a narrow body; the stub wings with their pods, the two skids and the tail rotor are drawn in code so
   // they swing out to both sides as it comes round; the rotor turns in code over the painted hub. GUN: the hub, the searchlight's lens,
   // the tail rotor, the wing and skids in the picture's pixels. Nothing drawn until the picture is in.
-  const GUN = { src: 'assets/l4-gunship.webp', hub: [474.9, 13.4], lamp: [657, 195], tail: [62, 62], wing: [468, 160], skid: [422, 607, 218], k: 16.4 * 15 / 716 };
+  const GUN = { src: 'assets/l4-gunship.webp', hub: [474.9, 13.4], lamp: [657, 195], tail: [62, 62], wing: [468, 160], skid: [422, 607, 218], k: 16.4 * 15 / 716 * .7 };      // .7: the owner's "70% its current size" (build 572)
   const GUN_INK = '#1d2032', GUN_RGB = '29,32,50';      // a storm-dark blue-grey between the far wood and the cloud, not black, so it sits IN the storm (owner: "Helicopter should blend into stormy background more")
   let GUNPIC = null, GUNSIL = null;
   function gunLoad() { if (GUNPIC) return; const im = new Image(); im.onload = () => { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = GUN_INK; q.fillRect(0, 0, c.width, c.height); GUNSIL = c; GUNPIC = im; }; im.src = GUN.src; }
   const heliY = H => sy(H.x) - HALT * H.k - (1 - H.k) * 150;      // further off it hangs a little nearer the far horizon
   function heliPt(H, px, py) { const k = GUN.k * H.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
     return [H.x - cam + X0 * cs - Y0 * sn, heliY(H) + X0 * sn + Y0 * cs]; }
+  function heliFront(c, tx) { if (mode !== 'out' || !GUNSIL) return; const wx = WALLX - cam, wtop = GY + camY - RISE + 4; c.save(); c.beginPath();
+    if (tx != null) { if (tx < -80 || tx > VW + 80) { c.restore(); return; } c.rect(tx - 40, -10, 80, VH + 20); }
+    else { c.rect(-10, -10, VW + 20, VH + 20); if (wx < VW + 10) c.rect(wx, -10, VW - wx + 420, wtop + 10); }
+    c.clip('evenodd'); heli(c); c.restore(); }
   function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNSIL || hx < -260 || hx > VW + 260) return;
     const [ax, ay] = heliPt(H, GUN.hub[0], GUN.hub[1]), cs = Math.cos(H.yaw), sn = Math.abs(Math.sin(H.yaw)), k = GUN.k * H.k, m = HS * H.k;      // m: screen px a metre
     const sx = (cs < 0 ? -1 : 1) * Math.max(Math.abs(cs), .07), P = (px, py) => [(px - GUN.hub[0]) * k * cs, (py - GUN.hub[1]) * k];
