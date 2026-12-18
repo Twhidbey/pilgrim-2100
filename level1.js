@@ -1603,7 +1603,7 @@ function drawCrowd(cam) {
 // its light a soft pool on the wet road; it is dry under the deck (the rain stops at its edges, drops fall from its lip) and darker.
 // The grassy bank behind is the highway's embankment. 'back': the piers (after the houses' row); 'top': the deck, the shade, the lamp.
 const UP = { a: -260, b: 1330, lamp: 430, sx0: 0, sx1: 0, dy: 64 };
-const UP_DIP_R = .1, UP_DIP = .8, UP_GREY = [58, 61, 66];      // build 574: how far toward eye height the deck's far edge comes down; the soffit's dark concrete grey
+const UP_CURVE = .85, UP_DIP_R = .1, UP_DIP = .8, UP_GREY = [58, 61, 66];      // build 574: how far toward eye height the deck's far edge comes down; the soffit's dark concrete grey
 function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
@@ -1631,14 +1631,15 @@ function underpass(cam, part) {
        to the left, so the soffit's far edge slopes down toward the left: thin at the right where the deck is near, deep at the left where it recedes;
        the columns under it shorter toward the left (lipY) */
     const HZ = GY - 96, P2 = .36, xa = lineUp(UP.a, P2) - cam * P2, xb = lineUp(UP.b, P2) - cam * P2, yL = DY + (HZ - DY) * UP_DIP, yR = DY + (HZ - DY) * UP_DIP_R,
-      lipY = x => lerp(yL, yR, clamp((x - xa) / Math.max(1, xb - xa))), rowK = par => clamp((LEVELS.home.par - par) / (LEVELS.home.par - P2));
+      lipY = x => lerp(yR, yL, Math.pow(Math.sin(Math.PI / 2 * (1 - clamp((x - xa) / Math.max(1, xb - xa)))), UP_CURVE)), rowK = par => clamp((LEVELS.home.par - par) / (LEVELS.home.par - P2));
     if (part === 'far') {
       if (Math.max(x1, xb) > 0 && Math.min(x0, xa) < VW) {
         const sg = c.createLinearGradient(0, DY, 0, yL), cg = (k, a) => css(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, k), a);
         sg.addColorStop(0, cg(.72, 1)); sg.addColorStop(.6, cg(.6, 1)); sg.addColorStop(1, cg(.42, 1));
-        c.fillStyle = sg; c.beginPath(); c.moveTo(x0, TOPY - 2); c.lineTo(x1, TOPY - 2); c.lineTo(x1, DY); c.lineTo(xb, yR); c.lineTo(xa, yL); c.lineTo(x0, DY); c.closePath(); c.fill();
-        c.strokeStyle = cg(.35, .9); c.lineWidth = 3; c.beginPath(); c.moveTo(xa, yL - 1); c.lineTo(xb, yR - 1); c.stroke();      // the far edge's lip
-        for (const k of [.3, .55, .78]) { c.strokeStyle = `rgba(10,12,16,${.16 - k * .08})`; c.lineWidth = 2.2 - k; c.beginPath(); c.moveTo(lerp(x0, xa, k), lerp(DY, yL, k)); c.lineTo(lerp(x1, xb, k), lerp(DY, yR, k)); c.stroke(); } } }      // the girders' lines across the soffit, closer together as it goes back
+        const lip = (k, q) => { const x = lerp(xb, xa, q), xn = lerp(x1, x0, q); return [lerp(xn, x, k), lerp(DY, lipY(x), k)]; }, curveTo = k => { for (let i = 0; i <= 40; i++) { const [px, py] = lip(k, i / 40); c.lineTo(px, py); } };      /* build 580 (owner: "Add some Curve please"): the far edge bends as the road curves away: steep near the right, easing to level at the left */
+        c.fillStyle = sg; c.beginPath(); c.moveTo(x0, TOPY - 2); c.lineTo(x1, TOPY - 2); c.lineTo(x1, DY); curveTo(1); c.lineTo(x0, DY); c.closePath(); c.fill();
+        c.strokeStyle = cg(.35, .9); c.lineWidth = 3; c.beginPath(); c.moveTo(xb, yR - 1); curveTo(1); c.stroke();      // the far edge's lip
+        for (const k of [.3, .55, .78]) { c.strokeStyle = `rgba(10,12,16,${.16 - k * .08})`; c.lineWidth = 2.2 - k; c.beginPath(); c.moveTo(...lip(k, 0)); curveTo(k); c.stroke(); } } }      // the girders' lines across the soffit, closer together as it goes back
     for (const [par, d, w, xs] of rows) { const far = part === 'far', rk = rowK(par);
       for (const a of xs) { const x = lineUp(a, par) - cam * par; if (x < -60 || x > VW + 60) continue; const RY = lerp(DY, lipY(x), rk);
         const bl = far ? gyAt(x - w * .5) : base0, br = far ? gyAt(x + w * .5) : base0, base = Math.max(bl, br);
