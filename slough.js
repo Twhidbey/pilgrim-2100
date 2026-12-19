@@ -469,10 +469,12 @@ const SL = (() => {
     const at = (P, u, v) => { const { Q, gx, gy, s } = P, im = PROPS[Q.im], w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = (Q.sink || 0) * s, lx = (u - Q.ax) * w * (Q.flip ? -1 : 1), ly = -h + v * h; return [gx + lx * Math.cos(Q.lean) - ly * Math.sin(Q.lean), gy + sk + lx * Math.sin(Q.lean) + ly * Math.cos(Q.lean)]; };
     // the two wires, from the near pole's insulators to the far pole's, each a hanging curve (sampled as a catenary), thicker near us
     c.save(); c.globalAlpha = a; c.strokeStyle = css(tone(.16), .85); c.lineCap = 'round';
-    for (let i = 0; i < 2; i++) { const [x0, y0] = at(N, ...N.Q.ins[i]), [x1, y1] = at(F, ...F.Q.ins[i]), sag = 38 * cam.z + 10 * i * cam.z;
+    for (let i = 0; i < 2; i++) { const [x0, y0] = at(N, ...N.Q.ins[i]), [x1, y1] = at(F, ...F.Q.ins[i]), sag = 38 * cam.z + 10 * i * cam.z + 16 * cam.z * pokeWob('wire', 150, .16 + .03 * i);      /* build 659: touched, the wires sway and settle */
+      TOUCH_HIT.push({ id: 'wire', x: (x0 + x1) / 2, y: (y0 + y1) / 2 + sag, r: 40, kind: 'wire' });
       for (let k = 0; k < 24; k++) { const t0 = k / 24, t1 = (k + 1) / 24, y = t => lerp(y0, y1, t) + sag * 4 * t * (1 - t) * (1 + .15 * Math.cosh(2 * (t - .5)) - .15);
         c.lineWidth = Math.max(.7, lerp(2.4, 1, t0) * cam.z * 1.6); c.beginPath(); c.moveTo(lerp(x0, x1, t0), y(t0)); c.lineTo(lerp(x0, x1, t1), y(t1)); c.stroke(); } }
     c.restore();
+    { const [px, py] = at(N, N.Q.ax, .35), [qx, qy] = at(N, N.Q.ax, .75); TOUCH_HIT.push({ id: 'wire', x: px, y: py, r: 36, kind: 'wood' }, { id: 'wire', x: qx, y: qy, r: 36, kind: 'wood' }); }      // build 659: the pole knocks, and the wires shiver with it
     // build 646 (owner: "you should be able to see the base in the water with ripples around it"): its foot in the water, a faint broken
     // reflection under it and slow rings round it
     { const im = PROPS.pole, { Q, gx, gy, s } = N, w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = Q.sink * s, col = tone(.5);
@@ -491,6 +493,23 @@ const SL = (() => {
   // down: it tips a little and sinks under gravity (slow at first, faster as it fills), with a soft plop, rings spreading on the water
   // and a few bubbles coming up after it; it stays down. SUNK: the touch's time for each piece; FLOT_HIT: where each is on the screen.
   let SUNK = {}, FLOT_HIT = [];
+  // BUILD 660, EVERYTHING ANSWERS A TOUCH (owner: "like level one can you make basically everything clickable even if very slight reaction"):
+  // the fields' trees, the shed and the harvester; the flood's things, the heron, the power poles and their wires, the boat, the far bank's
+  // tree. Far things are hit boxes on the screen (TOUCH_HIT, filled as they are drawn); the near ground's are worked out in world units in
+  // touch(). A touch gives a small sound of the thing's own stuff (stuffSound) and a small move: a rock, a bob, a wire's sway, a few twigs,
+  // motes or rust flakes (PUFFS, worked out from their start, so nothing ticks them), a ring on the water. Never a ding.
+  let TOUCH_HIT = [], POKE = {}, PUFFS = [];
+  const poked = (id, d = 80) => { const t = POKE[id] == null ? 1e9 : G.t - POKE[id]; return t >= 0 && t < d ? 1 - t / d : 0; };
+  const pokeWob = (id, d = 80, f = .3) => { const k = poked(id, d); return k ? Math.sin((G.t - POKE[id]) * f) * k * k : 0; };
+  function tPuff(x, y, kind, n, world, sc = 1) { for (let i = 0; i < n; i++) PUFFS.push({ x, y, kind, world, sc, t0: G.t, a: Math.random() * 6.28, vx: (Math.random() - .5) * (kind === 'dust' ? .9 : .7), vy: kind === 'dust' ? -.25 - Math.random() * .35 : -.4 - Math.random() * .8, life: kind === 'dust' ? 90 + Math.random() * 50 : 60 + Math.random() * 40, d: i * 2 }); if (PUFFS.length > 120) PUFFS.splice(0, PUFFS.length - 120); }
+  function stuffSound(kind) { if (!audio()) return;
+    if (kind === 'wood') { if (typeof knockWood === 'function') knockWood(0, .45); else hiss(900, 2, .02, .12); }
+    else if (kind === 'metal') { const f = 470 + Math.random() * 90; sweep(f, f * .985, 1.1, .011, true); sweep(f * 2.76, f * 2.71, .6, .005, true); hiss(2600, 3, .008, .07); }
+    else if (kind === 'twig') { hiss(3400, 1.1, .011, .28); hiss(5400, 2, .006, .16, 'bandpass', .06); hiss(2200, 1.5, .005, .2, 'bandpass', .14); }
+    else if (kind === 'wire') { const f = 610 + Math.random() * 40; sweep(f, f * .96, 1.8, .009, true); sweep(f * 2.01, f * 1.93, 1.2, .0035, true); }
+    else if (kind === 'rubber') { hiss(520, 1.4, .024, .16); sweep(560, 430, .18, .012); }
+    else if (kind === 'hull') { if (typeof knockWood === 'function') knockWood(0, .3); hiss(760, 2.5, .012, .35, 'bandpass', .02); }
+    else if (kind === 'water') { if (!(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .22))) hiss(900, 1.5, .02, .2); } }
   // one piece in its own units (about 98 to the metre), standing on 0, drawn in its tone col
   function flotsam(c, kind, seed, col) {
     const pn = kind === 'b' ? 'bale' : kind === 'g' ? 'gate' : null;
@@ -1122,8 +1141,34 @@ const SL = (() => {
     for (const f of FLOT_HIT) if (Math.hypot(sx - f.x, sy - f.y) < f.r) { SUNK[f.i] = G.t; if (audio() && !(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .3))) sfxS.wade(); return; }      // build 284: the easter egg (see SUNK)
     const wx = (sx - VW / 2) / cam.z + cam.cx, wy = (sy - cam.wl) / cam.z;
     if (G.act === 'hand') { const [hx, hy] = handPt(); if (handReady() && Math.hypot(wx - hx, wy - hy) * cam.z < 120) grip(); else G.actT = Math.max(G.actT, 60); return; }
+    if (touchThing(sx, sy, wx, wy)) return;
     if (wy > 0 && wx > WATER_L) { rings.push({ x: wx, y: Math.max(0, wy), t: 0, k: .7 }); if (!(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .35))) sfxS.wade(); }
   }
+  function touchThing(sx, sy, wx, wy) {
+    const go = (id, kind, px, py, world, sc = 1) => { if (POKE[id] != null && G.t - POKE[id] < 14) return true; POKE[id] = G.t; stuffSound(kind);
+      if (kind === 'twig') tPuff(px, py, 'twig', 5, world, sc); else if (kind === 'metal') tPuff(px, py, 'rust', 6, world, sc); else if (kind === 'wood' && world) tPuff(px, py, 'dust', 6, world, sc); return true; };
+    for (let i = TOUCH_HIT.length - 1; i >= 0; i--) { const h = TOUCH_HIT[i]; if (Math.hypot(sx - h.x, sy - h.y) > h.r) continue;
+      if (h.kind === 'heron') { if (!HERON.t0) HERON.t0 = G.t - 1; return true; }      // touched, the heron lifts off
+      if (h.id === 'tractor' && !HERON.t0 && ph === 'ferry') HERON.t0 = G.t - 1;      // a knock on its tractor and it goes too
+      go(h.id, h.kind, sx, sy, false); if (h.ring) { PUFFS.push({ kind: 'ring', x: h.ring[0], y: h.ring[1], sc: h.ring[2], t0: G.t, life: 70, d: 0 }); stuffSound('water'); } return true; }
+    if (ph === 'plain') { const inB = (x0, y0, w, h) => wx > x0 + w * .12 && wx < x0 + w * .88 && wy > y0 + h * .08 && wy < y0 + h;      // inside the thing's drawn box, its thin edges left out
+      for (const c of COVERS) { const g = bankY(c.x) + 4 + (c.dy || 0), T = c.kind === 'tree' && CTREES[c.seed];
+        if (T && inB(c.x + T.x0 * c.s, g + T.y0 * c.s, T.c.width / T.k * c.s, T.c.height / T.k * c.s)) return go('cov' + c.x, 'twig', wx, wy, true);
+        if (c.kind === 'barn' && NSHED) { const W = SHED_W, H = W * NSHED.height / NSHED.width; if (inB(c.x - W / 2, g + 6 - H, W, H)) return go('cov' + c.x, 'wood', wx, wy, true); }
+        if (c.kind === 'mech' && NMECH) { const W = NMECH.c.width / NMECH.k * MECH_S, H = NMECH.c.height / NMECH.k * MECH_S; if (inB(c.x + NMECH.x0 * MECH_S, bankY(c.x) + 14 + NMECH.y0 * MECH_S, W, H)) return go('cov' + c.x, 'metal', wx, wy, true); } } }
+    if (help && !help.gone && Math.abs(wx - (HX + boatOff)) < 470 && wy > -110 && wy < 30) { if (G.t - (POKE.boat || -99) > 20) { POKE.boat = G.t; BM.pv += .0022; stuffSound('hull'); } return false; }      // the boat rocks a little (and the water still rings)
+    if (ph !== 'plain' && OAK && OAK.c) { const x0 = OAK_X + OAK.x0 * OAK_S, y0 = bankY(OAK_X) + 4 + OAK.y0 * OAK_S, w = OAK.c.width / OAK.k * OAK_S, h = OAK.c.height / OAK.k * OAK_S; if (wx > x0 + w * .05 && wx < x0 + w * .95 && wy > y0 + h * .04 && wy < bankY(OAK_X) - 30) return go('oak', 'twig', wx, wy, true, 1.3); }
+    return false;
+  }
+  function drawPuffs(c) { if (!PUFFS.length) return; c.save();
+    PUFFS = PUFFS.filter(q => G.t - q.t0 < q.life + q.d);
+    for (const q of PUFFS) { const t = G.t - q.t0 - q.d; if (t < 0) continue; const u = t / q.life, a = Math.sin(Math.PI * Math.min(1, u * 3)) * (1 - u);
+      if (q.kind === 'ring') { c.strokeStyle = css(mix(tone(.6), LIGHT, .45)); c.lineWidth = 1.2; c.globalAlpha = .7 * (1 - u); c.beginPath(); c.ellipse(q.x, q.y, (20 + 90 * u) * q.sc, (3 + 9 * u) * q.sc, 0, 0, Math.PI * 2); c.stroke(); continue; }
+      const g = q.kind === 'dust' ? -.002 : .028, wx = q.x + q.vx * t * q.sc, wy = q.y + (q.vy * t + .5 * g * t * t) * q.sc;
+      const X = q.world ? (wx - cam.cx) * cam.z + VW / 2 : wx, Y = q.world ? cam.wl + wy * cam.z : wy, k = q.world ? cam.z : 1;
+      c.globalAlpha = Math.max(0, a) * (q.kind === 'dust' ? .35 : .85); c.fillStyle = q.kind === 'dust' ? css(mix(tone(.75), LIGHT, .4)) : css(tone(q.kind === 'rust' ? .22 : .12));
+      c.save(); c.translate(X, Y); c.rotate(q.a + t * .12); if (q.kind === 'twig') c.fillRect(-4 * k * q.sc, -.7 * k, 8 * k * q.sc, 1.4 * k); else { c.beginPath(); c.arc(0, 0, (q.kind === 'dust' ? 2.6 : 1.3) * k * q.sc, 0, 6.3); c.fill(); } c.restore(); }
+    c.restore(); }
   function grip() {
     if (G.act !== 'hand' || !handReady()) return;
     C2.reachGo = true; C2.rq0 = C2.hf ?? null; G.ring = null; dMore.textContent = '';
@@ -2093,7 +2138,7 @@ const SL = (() => {
   let fogM = 0, nearC = null, mudC = null, mudGd = null, bandC = null, profC = null, chrLate = 0; const mudCh = [];
   function draw() {
     if (!nearC || nearC.width !== cv.width || nearC.height !== cv.height) nearC = mk(cv.width, cv.height);
-    RECS = {}; chrLate = 0; haulLate = -1; SH0 = SHN; SHN = [];
+    RECS = {}; chrLate = 0; haulLate = -1; SH0 = SHN; SHN = []; TOUCH_HIT = [];
     const { z, cx, wl } = cam, hor = wl - 140 * z, S = DPR;
     const X = x => (x - cx) * z + VW / 2, Y = y => wl + y * z;
     // build 279 (owner: "the transition to barn part is quite abrupt - it seems lighting changes dramatically in a couple spots and style
@@ -2271,14 +2316,15 @@ const SL = (() => {
     { const aT = inV(.7, 1); if (aT > .01) for (const [nm, meet, p, mw, sk, tl] of FTHINGS) { const im = PROPS[nm]; if (!im) continue;
         const s = z * p * .72, x = meet * p, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * (p - .3) / .7, w = mw * 98, h = w * im.height / im.width;
         if (gx < -w * s - 200 || gx > VW + w * s + 200) continue;
-        const col = tone(.7 - .4 * p), t = propToned(nm, col), bob = nm === 'tractor' || nm === 'mailbox' ? 0 : Math.sin(G.t * .012 + meet);
+        const col = tone(.7 - .4 * p), t = propToned(nm, col), bob = (nm === 'tractor' || nm === 'mailbox' ? 0 : Math.sin(G.t * .012 + meet)) + 3 * pokeWob(nm, 110, .18);      /* build 659: touched, it rocks and bobs and settles */
+        TOUCH_HIT.push({ id: nm, x: gx, y: gy - .35 * h * (1 - sk) * s, r: Math.max(26, w * s * .55), kind: { tractor: 'metal', mailbox: 'wood', pallet: 'wood', tyre: 'rubber', rowboat: 'hull' }[nm], ring: [gx, gy, s] });
         ctx.save(); ctx.globalAlpha = aT; ctx.translate(gx, gy); ctx.save(); ctx.beginPath(); ctx.rect(-w * s, -h * 2 * s, 2 * w * s, h * 2 * s); ctx.clip();
-        ctx.scale(s, s); ctx.translate(0, sk * h + 2 * bob); ctx.rotate(tl + .02 * bob); ctx.drawImage(t, -w / 2, -h, w, h); ctx.restore();
+        ctx.scale(s, s); ctx.translate(0, sk * h + 2 * bob); ctx.rotate(tl + .02 * bob + (nm === 'tractor' ? .012 : nm === 'mailbox' ? .05 : 0) * pokeWob(nm, 110, .18)); ctx.drawImage(t, -w / 2, -h, w, h); ctx.restore();
         ctx.fillStyle = css(mix(tone(.4), tone(.84), Math.pow(1 - (p - .3) / .7, 1.1)), .8); ctx.beginPath(); ctx.ellipse(0, .5 * s, w * .45 * s, 4 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
         if (nm === 'tractor') { const H = HERON; if (!H.t0 && ph === 'ferry' && C2.x > meet - 330) H.t0 = G.t;
           const t = H.t0 ? G.t - H.t0 : -1, fl = t - 26, fr = t < 0 ? 'heron-stand' : t < 26 ? 'heron-crouch' : fl < HR_CLIMB ? HR_BEAT[Math.floor(fl / 7) % HR_BEAT.length] : HR_UP[Math.floor((fl - HR_CLIMB) / 7) % HR_UP.length], hi = PROPS[fr] || PROPS['heron-up'];      /* build 658 (owner: "an intermediate sprite of heron mid flight and then going up"): the first beats level, with the climbing picture between strokes; then it climbs away, body tilted up */
           const ha = t < 0 ? 1 : 1 - smooth(170, 260, fl); if (t >= 22 && !H.called) { H.called = 1; heronCall(gx); }
-          if (hi && ha > .01) { const hh = 98 * hi.height / 200, hw = hh * hi.width / hi.height, fx = fl > 0 ? 2.6 * fl + .012 * fl * fl : 0, fy = fl > 0 ? -1.1 * fl - .004 * fl * fl - (fl > HR_CLIMB ? .9 * (fl - HR_CLIMB) + .006 * (fl - HR_CLIMB) ** 2 : 0) : 0;      /* climbing: it rises faster */
+          if (hi && ha > .01) { TOUCH_HIT.push({ id: 'heron', x: gx + (.16 * w - w / 2) * s, y: gy + (sk * h - .64 * h - 50) * s, r: 60 * s + 20, kind: 'heron' }); const hh = 98 * hi.height / 200, hw = hh * hi.width / hi.height, fx = fl > 0 ? 2.6 * fl + .012 * fl * fl : 0, fy = fl > 0 ? -1.1 * fl - .004 * fl * fl - (fl > HR_CLIMB ? .9 * (fl - HR_CLIMB) + .006 * (fl - HR_CLIMB) ** 2 : 0) : 0;      /* climbing: it rises faster */
             const ht = propToned(fr, mix(col, tone(.3), .3)); ctx.globalAlpha = aT * ha; ctx.scale(s, s); ctx.drawImage(ht, .16 * w - hw / 2 + fx, sk * h - .64 * h - hh + 4 + fy, hw, hh); } }
         ctx.restore(); }
       // the power line (build 646, owner: "The near telephone pole should be in front of the boat. So they kind of pass under the line and between
@@ -2825,7 +2871,7 @@ const SL = (() => {
         const w = VW * 1.5, h = VH * .42, x = lerp(VW + 40, -w - 40, u), a = am * Math.sin(Math.PI * u);
         ctx.globalAlpha = a; ctx.drawImage(M, x, VH * yk - h / 2, w, h); }
       ctx.globalAlpha = 1; }
-    { ctx.setTransform(S, 0, 0, S, 0, 0); drawNearPole(ctx, inV(.7, 1)); }      // build 646: the near power pole and the wires, in front of the boat
+    { ctx.setTransform(S, 0, 0, S, 0, 0); drawNearPole(ctx, inV(.7, 1)); drawPuffs(ctx); }      // build 646: the near power pole and the wires, in front of the boat
     // A BANK OF MIST ON THE WATER (build 454, owner: "bank of mist"): lying still on the flood where the ride is longest, so the boat runs
     // into it, the far things go, and the far bank and the oak come up out of it as it runs out the other side. Fixed in the world (it is the
     // boat that moves), soft at both ends and top and bottom (one small baked veil, stretched), never quite hiding the two men; slow folds
@@ -3094,5 +3140,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { jumpDrone2, freeAll, cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, boom: !!BOOM.sliced, hg: C2.hg && C2.hg.st, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { hits: () => TOUCH_HIT, camNow: () => cam, pokes: () => POKE, jumpDrone2, freeAll, cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, boom: !!BOOM.sliced, hg: C2.hg && C2.hg.st, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();
