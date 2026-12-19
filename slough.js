@@ -298,7 +298,7 @@ const SL = (() => {
   function drawBoat(n, x, a, col) {
     if (!BOATIM) return boatShape(n, x, a, col);
     if (a <= .01) return;
-    if (!BOATT) { const c = mk(BOATIM.width, BOATIM.height), k = c.getContext('2d'); k.drawImage(BOATIM, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(tone(.5)); k.fillRect(0, 0, c.width, c.height); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = .55; k.fillStyle = css(tone(.44)); k.fillRect(0, 0, c.width, c.height); k.globalAlpha = 1; k.globalCompositeOperation = 'destination-in'; k.drawImage(BOATIM, 0, 0); BOATT = c; }      // build 305 (owner: "boat can be made flatter so details don't stand out"): a flat mid grey over its detail      // a mid grey: he swims in front of its bow and must read dark against it (the rule: the traveler always reads)
+    if (!BOATT) { const c = mk(BOATIM.width, BOATIM.height), k = c.getContext('2d'); k.drawImage(BOATIM, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(tone(.45)); k.fillRect(0, 0, c.width, c.height); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = .55; k.fillStyle = css(tone(.39)); k.fillRect(0, 0, c.width, c.height); k.globalAlpha = 1; k.globalCompositeOperation = 'destination-in'; k.drawImage(BOATIM, 0, 0); BOATT = c; }      // build 305 (owner: "boat can be made flatter so details don't stand out"): a flat mid grey over its detail      // a mid grey: he swims in front of its bow and must read dark against it (the rule: the traveler always reads)
     // build 305 (owner: "the boat hull is tilted towards us ... can we make it straight"): the painting looks a little down into the boat; all
     // above its NEAR gunwale (GUN, picture px) is cut away but the motor, so it is seen straight from the side and the near side hides his legs.
     // The water at picture row 228 (it floats about a third of its side deep)
@@ -2345,7 +2345,7 @@ const SL = (() => {
     // --- everything near, painted apart so the water can mirror it: banks, oak, people, steps, lights ---
     const n = nearC.getContext('2d'); n.setTransform(1, 0, 0, 1, 0, 0); n.clearRect(0, 0, nearC.width, nearC.height);
     n.setTransform(S * z, 0, 0, S * z, S * (VW / 2 - cx * z), S * wl);
-    const x0 = cx - VW / 2 / z - 20, x1 = cx + VW / 2 / z + 20, land = tone(.065), fig = mix(tone(.3 - .1 * warmth), [70, 54, 34], .25 * warmth);
+    const x0 = cx - VW / 2 / z - 20, x1 = cx + VW / 2 / z + 20, land = tone(.065), /* build 674 (owner: "characters tone should be similar to boat", then "make boat and them darker a hair"): on the water the men are tone .40 (was .3) and the boat .45 (was .5), so they sit in it */ fig = mix(tone((['help', 'drawn', 'ferry', 'look', 'hist'].includes(ph) ? .4 : .3) - .1 * warmth), [70, 54, 34], .25 * warmth);
     n.fillStyle = css(land); n.beginPath(); n.moveTo(x0, 0); for (let x = x0; x <= x1; x += 5 / z) n.lineTo(x, bankY(x)); n.lineTo(x1, 0); n.fill();
     // build 114 (owner: "tree trunk too close to help (and not tall enough?) his position is obscured slightly by trunk.
     // should tree be enlarged overall maybe"): the oak stands further right (OAK_X) and a little bigger (OAK_S)
