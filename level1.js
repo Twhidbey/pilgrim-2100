@@ -1616,8 +1616,15 @@ function upBeamEnd(lipY, y) { const yc = y + UP_PERSP * (GY - 96 - y) * .5; for 
 function upCaps(c, lipY, y, k, TOPY, wm) {      /* build 595 (owner: "supports need to go between the beams at the same layer ... sort of horizontally instead of out of the page and into the page"): a concrete cap beam along each ROW of columns; build 599 (owner: "beams need to be completely horizontal. They can't be dipping with the road. The road is dipping because it's turning ... So the beam should just be straight horizontal, even in the distance"): each row's beam LEVEL across the picture at its row's height, seen only under the deck (clipped to the soffit above its far edge), so where the road has turned away above it the beam passes out of sight behind the deck's edge; beams sloping with the deck's edge: do not bring back */
   const cc = (q, a) => css(upDk(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, q)), a), h = UP_PERSP * (GY - 96 - y), xe = upBeamEnd(lipY, y);      /* build 620: the beam's depth in perspective, from its distance above the horizon */      /* build 615 (owner's third sketch): each beam runs level to the straight far edge and ENDS there square, its end face a step darker */
   if (xe < -60) return;
-  c.fillStyle = css(mix(upDk(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, .55)), UP_NIGHT, k * .75)); c.fillRect(-80, y - 2, xe + 80, h + 2);      /* build 639: a farther beam darker, into the night */ c.fillRect(xe, y + h * .45, h * .5, h * .55);      /* build 620: a step lighter than the soffit so the bays read, and a stepped end standing a little past the edge */
-  c.fillStyle = 'rgba(4,6,10,.4)'; c.fillRect(xe - h * .3, y - 2, h * .3, h * .45 + 2); c.fillRect(xe + h * .5 - h * .3, y + h * .45, h * .3, h * .55); }
+  const bc = upBeamCol(wm, k), xt = xe + h * .3, yb = y + h;      /* build 639: a farther beam darker, into the night */
+  /* build 655 (owner: "where the beams fit, I wonder if you could round the corners there or make them look more like the beams in a standard one. Maybe with some curvature"): the end of each beam tapers like a real pier cap's, its underside curving up to a shallower end face (build 620's stepped end, square corners: do not bring back) */
+  c.fillStyle = bc; c.beginPath(); c.moveTo(-80, y - 2); c.lineTo(xt, y - 2); c.lineTo(xt, y + h * .5); c.quadraticCurveTo(xt - h * .15, yb, xe - h * 1.3, yb); c.lineTo(-80, yb); c.closePath(); c.fill();
+  const eg = c.createLinearGradient(xe - h * 1.3, 0, xt, 0); eg.addColorStop(0, 'rgba(4,6,10,0)'); eg.addColorStop(1, 'rgba(4,6,10,.38)'); c.fillStyle = eg; c.fill(); }
+function upBeamCol(wm, k) { return css(mix(upDk(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, .55)), UP_NIGHT, k * .75)); }
+function upHaunch(c, x, w, yb, h, col) {      /* build 655: where a column meets its beam, a soft curved flare (a haunch) on each side, no hard inside corner */
+  const r = Math.min(w * .55, h * .7); c.fillStyle = col; c.beginPath();
+  for (const sg of [-1, 1]) { const xs = x + sg * w * .5; c.moveTo(xs, yb - 1); c.lineTo(xs + sg * r, yb - 1); c.quadraticCurveTo(xs, yb, xs, yb + r); c.closePath(); }
+  c.fill(); }
 function underpass(cam, part) {
   const TOPY = -OYD / DPR, c = ctx, wm = warm(.25), col = d => css(mix(layerCol(d)[0], layerCol(d)[1], wm));
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
@@ -1675,6 +1682,7 @@ function underpass(cam, part) {
         c.fillStyle = cy; c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, RY - 2); c.lineTo(x + w * .5, RY - 2); c.lineTo(x + w * .5, br); c.fill();
         if (far) { c.fillStyle = `rgba(${UP_NIGHT},${(.3 + .5 * rk).toFixed(3)})`; c.fill(); }      /* build 639: a farther row's columns darker, into the night */
         const sd = mix(upDk(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, .8)), [0, 0, 0], .25), tL = far ? 60 : 160, tg = c.createLinearGradient(0, RY - 2, 0, RY + tL); tg.addColorStop(0, css(sd, 1)); tg.addColorStop(.4, css(sd, .75));      /* build 619: the tops darker and the shade further down */ tg.addColorStop(1, css(sd, 0)); c.fillStyle = tg; c.fillRect(x - w * .5 - .5, RY - 2, w + 1, tL + 2);      // build 599 (owner: "shadow the tops of the columns so you don't see that harsh line, we just sort of see it blurring into the road above"): the top of each column in the deck's shadow, deep at the top and easing out down it      // in the deck's shadow at the top
+        if (RY >= yRow - 1) upHaunch(c, x, w, yRow + UP_PERSP * (HZ - yRow), UP_PERSP * (HZ - yRow), upBeamCol(wm, far ? rk : .035));      /* build 655: a soft flare where it meets its beam */
         if (far) continue;
         const r = n => { const v = Math.sin(a * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
         const tide = base - 58 - r(1) * 16, gr = c.createLinearGradient(0, tide - 6, 0, base);      // grime and splash, darkest at the foot, below a soft tide line
@@ -1702,7 +1710,7 @@ function underpass(cam, part) {
   c.save(); if (UP.lipX) { const lx = UP.lipX; c.beginPath(); c.moveTo(x0 - 10, TOPY - 4); c.lineTo(lx(TOPY - 4), TOPY - 4); c.lineTo(lx(DY + 8), DY + 8); c.lineTo(x0 - 10, DY + 8); c.closePath(); c.clip(); }      // build 615: over us too the deck ends on its straight far edge, sky beyond
   const dk = css(upDk(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, .72))); c.fillStyle = dk; c.fillRect(x0, TOPY - 2, VW + 400 - x0, DY - TOPY + 6);
   { const cgT = 'rgba(6,8,12,.5)'; c.save(); c.beginPath(); c.rect(x0, TOPY - 2, VW + 400 - x0, DY - TOPY + 6); c.clip(); upGirders(c, cam, TOPY, () => DY + 4, cgT, 0); c.restore(); } c.restore();      // build 612: the girders carry on over us      // build 599 (owner: "a gap between the very top ... the very closest beam, and the sky that needs to be filled in, where the road continues on toward us, above us"): the road's underside carried on over us to the top of the picture in the soffit's own dark, down into the near beam; the lighter lip strip and its row of girder ends taken out
-  c.fillStyle = col(.8); c.fillRect(x0, TOPY - 2, 5, DY - TOPY + 2); c.fillRect(x1 - 5, TOPY - 2, 5, DY - TOPY + 2);
+  c.fillStyle = col(.8); c.fillRect(x0, TOPY - 2, 5, DY - TOPY + 2);      /* build 655 (owner: "where you repaired the overpass on the very right side ... There's like a blue line there"): no light end strip at x1, the deck carries on past it now */
   // the one lamp still working, and its light on the wet road
   const lx = UP.lamp - cam, fl = .9 + .1 * Math.sin(G.t * .07) * Math.sin(G.t * .013), on = Math.sin(G.t * .21) > -.985 ? 1 : .35;      // it hums and, now and then, blinks
   if (lx > -200 && lx < VW + 200) {
