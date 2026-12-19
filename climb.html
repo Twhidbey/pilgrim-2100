@@ -22,6 +22,7 @@ const cv = document.getElementById('c'), cx = cv.getContext('2d');
 let M = null, loops = 1, showRoute = false,   /* build 631 (owner: "remove a little dotted line that was there to distinguish the crack"): off at the start; the button still shows it */ showHolds = false, camY = 0, camX = null, travX = 0, scaleK = 1, seq = [], total = 0, hold = false, drag = null, last = 0;
 const pics = {}, PATCH = {};
 function build() {
+  if (EMB) return embBuild();      // Level 3 plays the climb (?embed=1): see THE CLIMB IN LEVEL 3 at the end
   const names = ['foot', 'xfirst', 'y', 'z']; for (let i = 1; i < loops; i++) names.push('x', 'y', 'z'); names.push('top');
   seq = []; let y = 0;                                         // y measured UP from the very foot, in picture pixels
   for (const n of names) { const h = M.pieces[n].h; seq.push({ n, y0: y, h }); y += h; }
@@ -46,20 +47,22 @@ fetch('assets/climb/route.json?v=13').then(r => r.json()).then(j => {
 // at the end of a cycle for about two seconds. Hold to climb, the camera follows him; the professor climbs ahead. Drag to look.
 let prog = -1, pprog = 1.2, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
 let CL = null; const CPIC = {};
-fetch('assets/climb/climbers.json?v=7').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im;
+fetch('assets/climb/climbers.json?v=8').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im;
   for (const s of Object.values(CL.men[n].seqs || {})) { const q = new Image(); q.src = 'assets/climb/' + s.file + '?v=1'; CPIC[s.file] = q; } } });
 // build 592 (owner: "his left hand is not going in the crack ... make sure his fingers stay in the crack", "multiple different styles in the
 // same animation"): the TRAVELER climbs from clip 3 (sources/level3/climb/clip3/, cut-clip3.py), both hands in the crack, in three pieces
 // that start and end in the same pose (climbers.json men.trav.seqs): 'cycle' one move up; at the ledges by turns 'stem' (the move up with
 // a wide stem rest in it, he never lets go) and 'shake' (at rest, his low hand shaken out and jammed again). The professor keeps clip 2.
 const BG_DESAT = .7, BG_VEIL = .12, BG_DARK = .4, BG_MONO = .85, BG_FLAT = .42, BG_TONE = '109,108,106', BG_FLATC = '67,67,67', BG_DARKC = '112,110,107', VIEW_H = 490, CYC_MS = 4800, SHAKE_MS = 2200, Y0 = () => Math.round(M.pieces.foot.h * .12) + 70;
-const lineX = y => { const L = M.line[String(loops)]; if (y <= L[0][1]) return L[0][0]; for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const f = (y - L[i - 1][1]) / (L[i][1] - L[i - 1][1]); return L[i - 1][0] + (L[i][0] - L[i - 1][0]) * f; } return L[L.length - 1][0]; };
+const lineX = y => EMB ? embLineX(y) : lineXF(y);
+const lineXF = y => { const L = M.line[String(loops)]; if (y <= L[0][1]) return L[0][0]; for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const f = (y - L[i - 1][1]) / (L[i][1] - L[i - 1][1]); return L[i - 1][0] + (L[i][0] - L[i - 1][0]) * f; } return L[L.length - 1][0]; };
 const NCYC = () => Math.floor((total - 588 - 170 - Y0()) / CL.rise);
 // build 639: the route a hair longer than NCYC moves of CL.rise (TOP_FIT route px over the whole climb, under 1 px a move, unseen) so his
 // last move ends with his hands just under the cliff's lip, where clip 5's top out starts
-const TOP_FIT = 62, STEP = () => CL.rise + TOP_FIT / NCYC(), SLIPC = new Set();
+const TOP_FIT = 62, STEP = () => CL.rise + (EMB ? embTopFit() : TOP_FIT) / NCYC(), SLIPC = new Set();
 const ENDC = name => NCYC() + (name === 'trav' && CL.men.trav.seqs && CL.men.trav.seqs.topout ? 1 : 0);   // the traveler's top out is one more piece
-function restCycles() {                                          // the cycles that end on a ledge (where the plan's rest stood)
+function restCycles() {
+  if (EMB) return embRestCycles();                                // the cycles that end on a ledge (where the plan's rest stood)
   const S = M.stances[String(loops)], out = new Set();
   for (const [i] of (M.rests && M.rests[String(loops)]) || []) out.add(Math.max(1, Math.round((S[i][5] - Y0()) / CL.rise)));
   // build 639 (clip 5): now and then, away from the ledges, his boot SLIPS and he finds it again (a stop like a rest, in its own place)
@@ -154,7 +157,9 @@ function drawMan(name, p, toS, k, rt, set) {
   let fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
   if (m0.seqs) {                                                  // clip 3: which piece, and which picture of it
     const rk = rt > 0 && restKind(c, set);
-    if ((rk === 'shake' || rk === 'look' || rk === 'slip') && m0.seqs[rk]) { m = m0.seqs[rk]; f = 0; fi = Math.min(m.n - 1, Math.floor((1 - rt / restMs(name, rk)) * m.n * (rk === 'shake' ? 1.25 : 1))); }
+    const ov = EMB && name === 'trav' && rt > 0 ? embOvr() : null;      // Level 3: a duck, an unclip, a pocket, a slip from a rock
+    if (ov && m0.seqs[ov]) { m = m0.seqs[ov]; f = 0; fi = Math.min(m.n - 1, Math.floor(embOvrF() * m.n)); }
+    else if ((rk === 'shake' || rk === 'look' || rk === 'slip') && m0.seqs[rk]) { m = m0.seqs[rk]; f = 0; fi = Math.min(m.n - 1, Math.floor((1 - rt / restMs(name, rk)) * m.n * (rk === 'shake' ? 1.25 : 1))); }
     else { m = seqOf(name, c, set); fi = Math.min(m.n - 1, Math.floor(f * m.n)); }
     im = CPIC[m.file];
   }
@@ -224,7 +229,7 @@ function drawRope(k, viewH) {
   const ty = W2(t[2]), tx = t[0], top = camY + viewH + 60;
   const py = pr ? W2(pr[2]) : top, px = pr ? pr[0] : lineX(top) + 6;
   const pts = [[px, py]];                                          // from the leader down through each piece to the traveler
-  for (let y = Math.floor((py - 30 - Y0()) / PRO_GAP) * PRO_GAP + Y0(); y > ty + 22; y -= PRO_GAP) pts.push([lineX(y) + 1, y, 1]);
+  if (EMB) embPieces(pts, ty, py); else for (let y = Math.floor((py - 30 - Y0()) / PRO_GAP) * PRO_GAP + Y0(); y > ty + 22; y -= PRO_GAP) pts.push([lineX(y) + 1, y, 1]);
   pts.push([tx, ty]);                                             // his right hip, where his pocket is (measured per picture): the rope goes in behind him
   cx.lineCap = 'round';
   for (const [x, y, pro] of pts) if (pro) {                       // the piece in the crack, its sling and clip
@@ -249,8 +254,9 @@ function drawRope(k, viewH) {
 function frameClimb(dt, k, viewH, toS, viewW) {
   if (!CL) return;
   const set = restCycles(), led = pprog - Math.max(0, prog) >= LEAD_GO || pprog >= NCYC(), END = ENDC('trav');
-  document.getElementById('msg').textContent = led ? 'Hold to climb. Drag to look up and down.' : 'The professor leads the way.';
+  if (EMB) embTick(dt, set, led, k, viewH); else document.getElementById('msg').textContent = led ? 'Hold to climb. Drag to look up and down.' : 'The professor leads the way.';
   if (hold && !drag && led) { [prog, restT] = advance(prog, dt, restDone, restT, set, 'trav'); follow = true; }
+  if (EMB) embClamp();
   else if (restT > 0) restT -= dt;
   if (pprog < prog + LEAD_AHEAD || prestT > 0) { [pprog, prestT] = advance(pprog, dt, prestDone, prestT, set, 'prof'); pprog = Math.min(pprog, prog + LEAD_AHEAD); }
   if (showRoute) {                                             // the crack line he climbs (faint)
@@ -264,7 +270,8 @@ function frameClimb(dt, k, viewH, toS, viewW) {
   const watch = !led && prY;                                   // while he leads the camera watches him, then comes down to the traveler
   if (follow) camY += (((watch ? prY : myY) + 60 - viewH * .45) - camY) * Math.min(1, dt * (watch ? .0025 : .004));
   camX += ((travX - viewW * .5) - camX) * Math.min(1, dt * .004);
-  if (prog >= END) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, viewH * k * .2); }
+  if (EMB) { embDraw(k, viewH, toS); if (prog >= END) embDone(); }
+  if (!EMB && prog >= END) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, viewH * k * .2); }
 }
 function frame(t) {
   const dt = Math.min(50, t - (last || t)); last = t;
@@ -272,7 +279,7 @@ function frame(t) {
   // VIEW_H painting px tall (the man about 40% of the picture), the camera following him sideways too
   // build 555: LANDSCAPE like the rest of the game: an upright phone shows the same wide picture (16:9) across the middle, dark above and below
   const port = cv.height > cv.width, PW = cv.width, PH = port ? Math.round(PW * 9 / 16) : cv.height, PY = port ? Math.round((cv.height - PH) * .42) : 0;
-  const k = scaleK = Math.max(PH / VIEW_H, PW / M.w), viewH = PH / k, viewW = PW / k;
+  const k = scaleK = Math.max(PH / (VIEW_H * (EMB ? EZ.z : 1)), PW / M.w), viewH = PH / k, viewW = PW / k;
   if (camX === null) camX = (travX || M.w / 2) - viewW / 2;
   camX = Math.max(0, Math.min(M.w - viewW, camX)); camY = Math.max(0, Math.min(total - viewH, camY));
   cx.fillStyle = '#15161b'; cx.fillRect(0, 0, cv.width, cv.height);
@@ -285,12 +292,12 @@ function frame(t) {
       const y0 = sy + ty * k, y1 = y0 + tl.h * k; ty += tl.h;
       if (y1 < -PH || y0 > 2 * PH) continue;                    // within a screen: fetch it
       tl.seen = t; if (!tl.im) { tl.im = new Image(); tl.im.src = 'assets/climb/' + tl.fn; }
-      if (y1 >= 0 && y0 <= PH && tl.im.complete && tl.im.naturalWidth) cx.drawImage(tl.im, -camX * k, y0, M.w * k, tl.h * k + 1);
+      if (y1 >= 0 && y0 <= PH && tl.im.complete && tl.im.naturalWidth) embTile(s, tl, (-camX + (s.dx || 0)) * k, y0, M.w * k, tl.h * k + 1, ty - tl.h, k);
     }
     for (const pt of PATCH[s.n] || []) {                         // build 569: a quarter painted again at 4K, sharper, over the tiles
       const y0 = sy + pt.y * k; if (y0 > 2 * PH || y0 + pt.h * k < -PH) continue;
       pt.seen = t; if (!pt.im) { pt.im = new Image(); pt.im.src = 'assets/climb/' + pt.file; }
-      if (y0 <= PH && y0 + pt.h * k >= 0 && pt.im.complete && pt.im.naturalWidth) cx.drawImage(pt.im, (pt.x - camX) * k, y0, pt.w * k, pt.h * k);
+      if (y0 <= PH && y0 + pt.h * k >= 0 && pt.im.complete && pt.im.naturalWidth) { if (EMB) embTile(s, { im: pt.im, h: pt.h }, (pt.x - camX + (s.dx || 0)) * k, y0, pt.w * k, pt.h * k, pt.y, k, pt.w); else cx.drawImage(pt.im, (pt.x - camX) * k, y0, pt.w * k, pt.h * k); }
     }
     if (sy > PH || sy + s.h * k < 0) continue;
     if (showHolds) { cx.fillStyle = 'rgba(120,220,255,.55)'; for (const [x, y] of M.holds[s.n]) { const py = sy + y * k; if (py > -10 && py < PH + 10) { cx.beginPath(); cx.arc((x - camX) * k, py, 3 * Math.max(1, k * 1.5), 0, 7); cx.fill(); } } }
@@ -312,7 +319,7 @@ function frame(t) {
   cx.restore();
   for (const L of [...Object.values(pics), ...Object.values(PATCH)]) for (const tl of L) if (tl.im && t - tl.seen > 8000) tl.im = null;   // far off a while: let it go
   const pct = Math.round(100 * camY / Math.max(1, total - viewH));
-  cx.fillStyle = 'rgba(240,217,168,.8)'; cx.font = `${12 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText(pct + '% up · ' + (total / 96).toFixed(0) + ' m of cliff', 16, PY + PH - 40 * (devicePixelRatio || 1));
+  if (!EMB) { cx.fillStyle = 'rgba(240,217,168,.8)'; cx.font = `${12 * Math.min(2, devicePixelRatio || 1)}px Georgia`; } if (!EMB) cx.fillText(pct + '% up · ' + (total / 96).toFixed(0) + ' m of cliff', 16, PY + PH - 40 * (devicePixelRatio || 1));
   requestAnimationFrame(frame);
 }
 const btn = (id, f) => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); f(e.target); });
@@ -327,4 +334,149 @@ const up = () => { hold = false; drag = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 setInterval(() => { if (drag && !drag.moved) drag = null; }, 250);           // a still hold becomes a climb after a quarter second
 addEventListener('wheel', e => { camY -= e.deltaY; }, { passive: true });
+
+// ===================== THE CLIMB IN LEVEL 3 (the Level 3 chat's block; Dec 19 2026) =====================
+// Owner: "we can remove car now and have rock climb instead", "let's make climb above 50% shorter ... what elements should we add to make
+// climb interesting and fun?", "1 definitly and dodge rocks? - 2. also - need flexible animation for this. 4 is good". Level 3 plays this
+// page inside the level (climb.html?embed=1, a frame over the scene), and hears from it by postMessage ({climb: 'start' | 'hard' | 'pin' |
+// 'done'}). In embed mode:
+//  * SHORTER, by 58%: the two long middle stretches (y, z) are left out; the first stretch runs into the top piece, the top piece slid
+//    sideways so its crack meets the first stretch's, its foot faded in over E_OV px; the crack line crossfaded across the join.
+//  * THE MOUNTAIN STIRS, three times: a rumble, the picture trembling, pebbles trickling down the crack, then a loose rock falling. He has
+//    stopped and holds on; LET GO and he ducks (clip 6's 'duck') and it bounces past; still holding when it arrives, it glances off his
+//    pack and he slips back a move (clip 5's 'slip'): never a fall.
+//  * THE CLIPS, three times: he stops with a piece of protection at his hip, glowing; a TAP and he takes it out (clip 6's 'unclip').
+//  * THE LEDGE, half way: he rests, the camera draws back, the professor's "He's a hard man..." comes down (the level says it); an old
+//    rusted pin glows in the crack above his hand; a TAP and he pockets it (clip 6's 'pocket'; the level puts it in the tray).
+// The look, the climbers, the rope and the holds stay the Studio's; this block only adds to them.
+const EMB = /[?&]embed=1\b/.test(location.search);
+if (EMB) { document.getElementById('bar').style.display = 'none'; document.getElementById('msg').textContent = ''; }
+const EZ = { z: 1, to: 1 }, E_OV = 200;
+const E = { ev: null, cur: null, ov: null, started: false, done: false, pins: [], ac: null, view: null, pebbles: [], rock: null };
+const ePost = m => { try { if (parent !== window) parent.postMessage({ climb: m }, '*'); } catch (e) {} };
+let E_CUT = 0, E_SKIP = 0, E_SX = 0;
+function lineFull(y) { const L = M.line['1']; if (y <= L[0][1]) return L[0][0]; for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const f = (y - L[i - 1][1]) / (L[i][1] - L[i - 1][1]); return L[i - 1][0] + (L[i][0] - L[i - 1][0]) * f; } return L[L.length - 1][0]; }
+const eToFull = y => y < E_CUT - E_OV / 2 ? y : y + E_SKIP + E_OV;      // a height on the short climb -> the same rock on the whole cliff
+function embBuild() {
+  loops = 1; const P = M.pieces; E_CUT = P.foot.h + P.xfirst.h; E_SKIP = P.y.h + P.z.h;
+  E_SX = lineFull(E_CUT - E_OV / 2) - lineFull(E_CUT + E_SKIP + E_OV / 2);
+  seq = [{ n: 'foot', y0: 0, h: P.foot.h }, { n: 'xfirst', y0: P.foot.h, h: P.xfirst.h }, { n: 'top', y0: E_CUT - E_OV, h: P.top.h, dx: E_SX, fade: E_OV }];
+  total = E_CUT - E_OV + P.top.h;
+}
+function embLineX(y) {
+  const a = E_CUT - E_OV, b = E_CUT, lo = lineFull(y), hi = lineFull(y + E_SKIP + E_OV) + E_SX;
+  if (y <= a) return lo; if (y >= b) return hi; const t = (y - a) / (b - a), u = t * t * (3 - 2 * t); return lo * (1 - u) + hi * u;
+}
+function embTile(s, tl, x, y, w, h, off, k) {      // (a patch passes its own picture, height and place in the piece the same way)      // a tile of the painting; the top piece's foot faded in over the first stretch
+  if (!s.fade) { cx.drawImage(tl.im, x, y, w, h); return; }
+  const band0 = s.h - s.fade, sc = tl.im.naturalHeight / tl.h;
+  const solid = Math.max(0, Math.min(tl.h, band0 - off));
+  if (solid > 0) cx.drawImage(tl.im, 0, 0, tl.im.naturalWidth, solid * sc, x, y, w, solid * k);
+  const NS = 40; for (let j = 0; j < NS; j++) {
+    const ly0 = band0 + s.fade * j / NS, ly1 = band0 + s.fade * (j + 1) / NS, a0 = Math.max(ly0, off), a1 = Math.min(ly1, off + tl.h);
+    if (a1 <= a0) continue; const u = (j + .5) / NS; cx.globalAlpha = 1 - u * u * (3 - 2 * u);
+    cx.drawImage(tl.im, 0, (a0 - off) * sc, tl.im.naturalWidth, (a1 - a0) * sc, x, y + (a0 - off) * k, w, (a1 - a0) * k + 1);
+  }
+  cx.globalAlpha = 1;
+}
+function embRestCycles() {      // the ledges (route.json's rests) on the short climb; no random slips (a slip comes only from a rock)
+  SLIPC.clear(); const S = M.stances['1'], out = new Set();
+  for (const [i] of M.rests['1'] || []) { const fy = S[i][5]; let ey;
+    if (fy < E_CUT - E_OV / 2) ey = fy; else if (fy > E_CUT + E_SKIP + E_OV / 2) ey = fy - E_SKIP - E_OV; else continue;
+    const c = Math.max(1, Math.round((ey - Y0()) / CL.rise)); if (!E.ev || ![...E.ev.keys()].some(x => Math.abs(x - c) <= 1)) out.add(c); }
+  return out;
+}
+let E_FIT = null;
+function embTopFit() {      // as TOP_FIT on the whole cliff: his last move ends with his hands just under the painted lip
+  if (E_FIT !== null) return E_FIT;
+  const P = M.pieces, full = P.foot.h + P.xfirst.h + P.y.h + P.z.h + P.top.h, nf = Math.floor((full - 588 - 170 - Y0()) / CL.rise);
+  const C = full - Y0() - nf * CL.rise - TOP_FIT, ne = Math.floor((total - 588 - 170 - Y0()) / CL.rise);
+  return E_FIT = total - C - Y0() - ne * CL.rise;
+}
+const eq = () => CL.men.trav.seqs, eMs = k => eq()[k] ? CYC_MS * eq()[k].n / eq().cycle.n : 1500;
+function embOvr() { return E.ov ? E.ov.kind : null; }
+function embOvrF() { return E.ov ? Math.max(0, Math.min(.999, 1 - restT / E.ov.ms)) : 0; }
+function eStartOv(kind) { E.ov = { kind, ms: eMs(kind) }; restT = E.ov.ms; }
+function embEvents() {      // the stops, spread up the short climb
+  const N = NCYC(), ev = new Map(), put = (f, kind) => { let c = Math.max(2, Math.min(N - 2, Math.round(N * f))); while (ev.has(c) || ev.has(c - 1) || ev.has(c + 1)) c++; ev.set(c, { c, kind, ph: 'wait', t: 0, done: false }); };
+  put(.5, 'ledge'); put(.16, 'unclip'); put(.3, 'rock'); put(.42, 'unclip'); put(.64, 'rock'); put(.74, 'unclip'); put(.86, 'rock');
+  return ev;
+}
+const eHip = c => Y0() + c * STEP() + (eq().cycle.top - (eq().cycle.harn ? eq().cycle.harn[0][1] : 100));
+const eHand = c => Y0() + c * STEP() + (eq().cycle.top - eq().cycle.hands[0][1]);
+function embPieces(pts, ty, py) {      // the protection on the short climb: one piece at each clip stop not yet taken out, above him
+  if (!E.ev) return;
+  for (const ev of [...E.ev.values()].filter(v => v.kind === 'unclip' && !v.taken).sort((a, b) => b.c - a.c)) {
+    const y = eHip(ev.c) + 6; if (y < py - 20 && (y > ty + 22 || E.cur === ev)) pts.splice(pts.length, 0, [lineX(y) + 1, y, 1]);
+  }
+}
+function embClamp() {      // he stops at the next stop: nothing carries him past it
+  if (!E.ev || E.cur) return;
+  for (const ev of E.ev.values()) if (!ev.done && prog >= ev.c - 1e-6 && prog < ev.c + .5) { prog = ev.c; E.cur = ev; ev.ph = ev.kind === 'rock' ? 'warn' : 'wait'; ev.t = 0; restT = Math.max(restT, 60);
+    if (ev.kind === 'rock') eRumble(); if (ev.kind === 'ledge') { EZ.to = 1.55; ePost('hard'); } break; }
+}
+function embTick(dt, set, led, k, viewH) {
+  if (!E.ev && CL && M) E.ev = embEvents();
+  if (!E.started) { E.started = true; ePost('start'); }
+  E.view = { k, viewH }; EZ.z += (EZ.to - EZ.z) * Math.min(1, dt * .0012);
+  const msg = document.getElementById('msg'); let text = led ? 'Hold to climb.' : '';
+  if (E.ov && restT <= 0) { const k0 = E.ov.kind; E.ov = null;
+    if (E.cur && (k0 === 'unclip' || k0 === 'pocket' || k0 === 'duck' || k0 === 'slip')) { const ev = E.cur;
+      if (ev.kind === 'rock' && ev.ph !== 'over') { /* the duck ended before the rock passed: hold still */ } else { ev.done = true; E.cur = null; if (ev.kind === 'ledge') EZ.to = 1; } } }
+  const ev = E.cur;
+  if (ev) {
+    ev.t += dt; if (!E.ov) restT = Math.max(restT, 60);
+    if ((ev.kind === 'unclip' || ev.kind === 'ledge') && !E.ov && ev.t > (ev.kind === 'ledge' ? 20000 : 14000)) { ev.done = true; ev.taken = true; E.cur = null; if (ev.kind === 'ledge') EZ.to = 1; }      // a child who does not tap is never stuck
+    if (ev.kind === 'unclip') { text = 'Tap the clip to take it out.'; }
+    if (ev.kind === 'ledge') { text = ev.t > 3500 ? 'Something old is stuck in the crack. Tap it.' : ''; }
+    if (ev.kind === 'rock') {
+      text = ev.ph === 'over' ? '' : 'Let go, and hold tight to the rock!';
+      if (!hold && !ev.ducked && ev.ph !== 'over') { ev.ducked = true; eStartOv('duck'); }
+      if (ev.ph === 'warn' && ev.t > 1900) { ev.ph = 'fall'; ev.t = 0; E.rock = { y: camY + viewH + 30, x: lineX(eHand(ev.c)) + 10, vy: 0, spin: 0 }; eCrack(.5); }
+      if (ev.ph === 'fall') { const r = E.rock; r.vy += dt * .0016; r.y -= r.vy * dt; r.spin += dt * .01;
+        if (r.y <= eHand(ev.c) + 30) {
+          if (ev.ducked) { ev.ph = 'over'; r.vx = 1.2; eCrack(.35); }
+          else { ev.ph = 'over'; r.vx = -1; eCrack(.8); prog = Math.max(0, ev.c - 1); E.cur = null; ev.done = true; eStartOv('slip'); E.cur = { kind: 'slipping', c: ev.c }; } } }
+      if (ev.ph === 'over' && !E.ov && ev.kind === 'rock') { ev.done = true; E.cur = null; }
+    }
+    if (ev.kind === 'slipping') { text = ''; if (!E.ov) E.cur = null; }
+  }
+  if (E.rock) { const r = E.rock; if (E.rock.vx !== undefined && (!ev || ev.ph === 'over' || ev.kind === 'slipping')) { r.vy += dt * .0016; r.y -= r.vy * dt; r.x += r.vx * dt * .05; r.spin += dt * .02; } if (r.y < camY - 60) E.rock = null; }
+  if (ev && ev.kind === 'rock' && ev.ph === 'warn') { camY += (Math.random() - .5) * 2.4; if (Math.random() < dt * .02) E.pebbles.push({ x: lineX(eHand(ev.c)) + (Math.random() - .5) * 16, y: camY + viewH + 10, vy: 0 }); }
+  for (const p of E.pebbles) { p.vy += dt * .0016; p.y -= p.vy * dt; } E.pebbles = E.pebbles.filter(p => p.y > camY - 20);
+  msg.textContent = E.ov ? '' : text;
+}
+function embDraw(k, viewH, toS) {
+  const t = performance.now();
+  for (const ev of E.ev ? E.ev.values() : []) {      // the glow on what to tap
+    if (E.cur !== ev || E.ov) continue;
+    let p = null; if (ev.kind === 'unclip') p = [lineX(eHip(ev.c) + 6) + 1, eHip(ev.c) + 4]; if (ev.kind === 'ledge' && ev.t > 3500) p = [lineX(eHand(ev.c) + 28) + 6, eHand(ev.c) + 28];
+    if (!p) continue; const [X, Y] = toS(p), r = (14 + 3 * Math.sin(t * .006)) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r);
+    g.addColorStop(0, 'rgba(255,236,190,.55)'); g.addColorStop(1, 'rgba(255,236,190,0)'); cx.fillStyle = g; cx.fillRect(X - r, Y - r, 2 * r, 2 * r);
+    ev.tap = [X, Y];
+    if (ev.kind === 'ledge') { cx.save(); cx.translate(X, Y); cx.strokeStyle = 'rgba(112,64,42,.95)'; cx.lineWidth = Math.max(1, 1.6 * k); cx.beginPath(); cx.moveTo(-4 * k, 0); cx.lineTo(7 * k, -.5 * k); cx.stroke(); cx.beginPath(); cx.arc(9 * k, -.5 * k, 2 * k, 0, 7); cx.stroke(); cx.restore(); }
+  }
+  cx.fillStyle = 'rgba(70,64,58,.95)'; for (const p of E.pebbles) { const [X, Y] = toS([p.x, p.y]); cx.fillRect(X, Y, 3 * k, 2.6 * k); }
+  if (E.rock) { const [X, Y] = toS([E.rock.x, E.rock.y]); cx.save(); cx.translate(X, Y); cx.rotate(E.rock.spin); const R = 2.1 * k; cx.fillStyle = 'rgba(20,18,16,.35)'; cx.beginPath(); cx.ellipse(3 * R, 3 * R, 7 * R, 5 * R, 0, 0, 7); cx.fill();      /* its shadow on the rock */
+    cx.fillStyle = '#4f4a45'; cx.beginPath(); cx.moveTo(-6 * R, -3 * R); cx.lineTo(1 * R, -6 * R); cx.lineTo(6 * R, -1 * R); cx.lineTo(4 * R, 5 * R); cx.lineTo(-4 * R, 4 * R); cx.closePath(); cx.fill(); cx.fillStyle = 'rgba(214,206,196,.55)'; cx.beginPath(); cx.moveTo(-5 * R, -3 * R); cx.lineTo(1 * R, -5.4 * R); cx.lineTo(4 * R, -2.4 * R); cx.lineTo(-1 * R, -1.6 * R); cx.closePath(); cx.fill(); cx.restore(); }
+}
+function embTap(clientX, clientY) {
+  const ev = E.cur; if (!ev || E.ov || !ev.tap) return;
+  const X = clientX * cv.width / innerWidth, Y0s = clientY * cv.height / innerHeight, port = cv.height > cv.width, PH = port ? Math.round(cv.width * 9 / 16) : cv.height, PY = port ? Math.round((cv.height - PH) * .42) : 0;
+  if (Math.hypot(X - ev.tap[0], Y0s - PY - ev.tap[1]) > 140 * (devicePixelRatio || 1)) return;      // a generous reach for small fingers
+  if (ev.kind === 'unclip') { ev.taken = true; eStartOv('unclip'); eClink(); }
+  if (ev.kind === 'ledge') { eStartOv('pocket'); ePost('pin'); eClink(); }
+}
+function embDone() { if (!E.done) { E.done = true; ePost('done'); } }
+// sound: the mountain's rumble (its body pitched above 400 Hz too, for a phone), a rock's crack, a clip's clink
+function eAudio() { if (!E.ac) try { E.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return E.ac; }
+function eNoise(dur, type, f, q, gain, a = .05) { const ac = eAudio(); if (!ac) return; const n = Math.ceil(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  const g = ac.createGain(), t = ac.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + a); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl); fl.connect(g); g.connect(ac.destination); s.start(); }
+function eRumble() { eNoise(2.6, 'lowpass', 160, .7, .9, .6); eNoise(2.4, 'bandpass', 480, 1.2, .35, .5); }
+function eCrack(v) { eNoise(.35, 'bandpass', 1500, 2, .5 * v, .005); eNoise(.6, 'lowpass', 300, .8, .7 * v, .01); }
+function eClink() { const ac = eAudio(); if (!ac) return; for (const [f, d] of [[2400, .18], [3100, .12]]) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = f; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(ac.destination); o.start(); o.stop(t + d); } }
+if (EMB) { let pd = null;
+  cv.addEventListener('pointerdown', e => { pd = { t: performance.now(), x: e.clientX, y: e.clientY }; eAudio(); });
+  cv.addEventListener('pointerup', e => { if (pd && performance.now() - pd.t < 400 && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) < 14) embTap(e.clientX, e.clientY); pd = null; }); }
 </script></body></html>
