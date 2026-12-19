@@ -1915,7 +1915,7 @@ const L3 = (() => {
   // (the paid clip sources/level3/lahar/canyon/canyon.mp4, its first frame the painted backdrop; assets/l3-canyon.mp4). One moment, then the
   // veil and the ride; never a chase. Drawn behind the lodge, outside its bake (monDraw), toned into the dusk, its edges feathered away.
   const LAHM = { on: false, t0: 0, z: 1, z0: 1, vid: null, then: null, cv: null, mask: null, done: false };
-  const LAHM_Z = .4, LAHM_IN = 150, LAHM_PLAY = 90, LAHM_LEN = 500, LAHM_HOLD = 40, LAHM_S = .85, LAHM_DX = -.3, LAHM_TONE = '#c4b6a6';
+  const LAHM_Z = .4, LAHM_IN = 150, LAHM_PLAY = 90, LAHM_LEN = 372, LAHM_HOLD = 50, LAHM_S = .85, LAHM_DX = -.3, LAHM_TONE = '#d8ccbc';
   function lahmLoad() { if (LAHM.vid) return; const v = document.createElement('video'); v.src = 'assets/l3-canyon.' + (v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? 'mp4' : 'webm') + '?v=' + PACK_V; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.volume = .9; LAHM.vid = v; try { v.load(); } catch (e) {} }
   function lahmUnlock() { lahmLoad(); const v = LAHM.vid; try { const p = v.play(); if (p && p.then) p.then(() => { if (!LAHM.on || G.t - LAHM.t0 < LAHM_PLAY) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) {} }      // played and stopped inside the touch, so a phone lets it play with sound later
   function lahmStart(then) { lahmLoad(); Object.assign(LAHM, { on: true, t0: G.t, z0: monZoom0(), z: monZoom0(), then, done: false }); ph = 'lahar'; G.state = 'wait'; }
@@ -1934,13 +1934,14 @@ const L3 = (() => {
     if (v && t >= LAHM_PLAY && v.paused && !v.ended && !LAHM.played) { LAHM.played = true; try { v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     if (!LAHM.done && t >= LAHM_PLAY + LAHM_LEN + LAHM_HOLD) { LAHM.done = true; LAHM.played = false; const f = LAHM.then; LAHM.then = null; if (f) f(); }
     if (!v || v.readyState < 2 || (!LAHM.played && t < LAHM_PLAY)) { if (lahmStill && lahmStill.complete && lahmStill.naturalWidth) lahmPaint(c, lahmStill, 1); return; }
-    lahmPaint(c, v, 1);
+    const xf = clamp((t - LAHM_PLAY) / 24); if (xf < 1 && lahmStill && lahmStill.complete && lahmStill.naturalWidth) lahmPaint(c, lahmStill, 1);      // a short cross-fade from the still to the clip's first picture
+    lahmPaint(c, v, xf < 1 ? xf : 1);
   }
   function lahmPaint(c, v, alpha) {
     if (!LAHM.cv) { LAHM.cv = document.createElement('canvas'); LAHM.cv.width = 1280; LAHM.cv.height = 720;
       const m = LAHM.mask = document.createElement('canvas'); m.width = 1280; m.height = 720; const q = m.getContext('2d');
-      let g = q.createLinearGradient(0, 0, 1280, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.16, 'rgba(0,0,0,1)'); g.addColorStop(.84, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, 1280, 720);
-      q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.22, 'rgba(0,0,0,1)'); g.addColorStop(.6, 'rgba(0,0,0,1)'); g.addColorStop(.88, 'rgba(0,0,0,0)');      /* the canyon's floor fades away under the near rim: the flow mostly hidden, seen by its steam and ash */ q.fillStyle = g; q.fillRect(0, 0, 1280, 720); }
+      let g = q.createLinearGradient(0, 0, 1280, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.05, 'rgba(0,0,0,1)'); g.addColorStop(.9, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, 1280, 720);
+      q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.1, 'rgba(0,0,0,1)'); g.addColorStop(.68, 'rgba(0,0,0,1)'); g.addColorStop(.94, 'rgba(0,0,0,0)');      /* the canyon's floor fades away under the near rim: the flow mostly hidden, seen by its steam and ash */ q.fillStyle = g; q.fillRect(0, 0, 1280, 720); }
     const q = LAHM.cv.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.drawImage(v, 0, 0, 1280, 720);
     q.globalCompositeOperation = 'multiply'; q.fillStyle = LAHM_TONE; q.fillRect(0, 0, 1280, 720);
     q.globalCompositeOperation = 'destination-in'; q.drawImage(LAHM.mask, 0, 0);
