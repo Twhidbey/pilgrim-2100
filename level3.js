@@ -595,7 +595,12 @@ const L3 = (() => {
         q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); PARKT[k] = o; }
       const bw = len * M, bh = bw * im.height / im.width; c.save(); c.translate(x - cam, GY + 8); { const t = c.getTransform(), r = c.canvas.width / VW0, a = t.transformPoint({ x: -bw / 2, y: -bh }), b = t.transformPoint({ x: bw / 2, y: 0 }); BIKE_HIT[k === 'mxp' ? 'dirt' : 'bicycle'] = [Math.min(a.x, b.x) / r, Math.min(a.y, b.y) / r, Math.max(a.x, b.x) / r, Math.max(a.y, b.y) / r]; } c.scale(face, 1);      /* build 651 (owner: "make sure the wheels of both sit firmly on ground and so they are both level"): no tilt; both wheels level, sunk a little in the ash */
         for (const wx of k === 'mxp' ? [49, 249] : [59, 240]) { const X = (wx / 300 - .5) * bw, R = bw * .09; c.save(); c.translate(X, -1); c.scale(1, .16); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(20,18,16,.55)'); g.addColorStop(1, 'rgba(20,18,16,0)'); c.fillStyle = g; c.fillRect(-R, -R, 2 * R, 2 * R); c.restore(); }      // a soft contact shadow under each tyre
-        c.drawImage(PARKT[k], -bw / 2, -bh, bw, bh); c.restore(); }
+        const ask = L.asking === 'ask5' && G.state === 'choice', pu = ask ? .5 + .5 * Math.sin(G.t * .05) : 0;      // build 652 (owner: "make the bikes glow a little so kids know to touch"): a soft warm halo, slowly breathing, while the choice waits
+        if (ask) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(0, -bh * .5); c.scale(1, .62); const R = bw * .62, g = c.createRadialGradient(0, 0, 0, 0, 0, R);
+          g.addColorStop(0, `rgba(240,214,160,${.34 + .22 * pu})`); g.addColorStop(.55, `rgba(240,214,160,${.13 + .09 * pu})`); g.addColorStop(1, 'rgba(236,218,170,0)'); c.fillStyle = g; c.fillRect(-R, -R, 2 * R, 2 * R); c.restore(); }
+        c.drawImage(PARKT[k], -bw / 2, -bh, bw, bh);
+        if (ask) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .2 + .16 * pu; c.drawImage(PARKT[k], -bw / 2, -bh, bw, bh); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+        c.restore(); }
   }
   // ---------- the traveler's walk: the runner's walking core, slower as the pack grows heavier ----------
   function walk(dir, limit) {
@@ -1181,6 +1186,7 @@ const L3 = (() => {
   // MXS: each part's [start, end] in seconds in assets/sfx/l3-mx.mp3, as make-engine.py printed them
   const MXS = { start: [0, 2.2], idle: [2.28, 4.28], rev: [4.44, 6.24] };
   let ENG = null, MX_BUF = null, mxLoading = false;
+  const GEARS = [0, 4, 9, 15, 22];      // build 652: the speeds where each gear starts (his speed runs to about 32 on the steep runs)
   function engineLoad() { if (MX_BUF || mxLoading || !audio()) return; mxLoading = true;
     fetch('assets/sfx/l3-mx.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { MX_BUF = d; }).catch(() => { mxLoading = false; }); }
   function engineSet(on, v) {
@@ -1193,9 +1199,20 @@ const L3 = (() => {
       ENG = { out, idle: loopOf(MXS.idle, .55), rev: loopOf(MXS.rev, .55), kick: k, t0: t + .55 }; } catch (e) { ENG = null; } }
     if (!ENG) return;
     if (!on) { const E = ENG; ENG = null; E.out.gain.setTargetAtTime(0, t, .18); setTimeout(() => { try { E.idle.s.stop(); E.rev.s.stop(); E.kick.stop(); E.out.disconnect(); } catch (e) {} }, 1200); return; }
-    const ft = 28 + 1.5 * Math.min(v, 32), x = sstep(36, 52, ft), t1 = Math.max(t, ENG.t0);      // the firing rate he would hear, from his speed
-    ENG.idle.s.playbackRate.setTargetAtTime(clamp(ft / 28, 1, 1.6), t1, .15); ENG.rev.s.playbackRate.setTargetAtTime(clamp(ft / 60, .6, 1.3), t1, .15);
-    ENG.idle.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t1, .15); ENG.rev.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2) * .8, t1, .15);
+    // build 652 (owner: "as he speeds up ... the sounds should change frequency like he's changing gears ... the kick only should happen when speed
+    // up"): GEARS: in each gear the revs climb with his speed; on an UPSHIFT while speeding up they drop to the next gear's low and a short
+    // clutch kick (a quick dip and pick-up) is heard; slowing down, the revs fall smoothly with no kicks (he rolls off, gears down quietly)
+    const up = v > (ENG.lv == null ? v : ENG.lv) + .01, dn = v < (ENG.lv == null ? v : ENG.lv) - .01; ENG.lv = v;
+    let g = ENG.g || 0; const lo = i => GEARS[i], hi = i => GEARS[i + 1] == null ? 36 : GEARS[i + 1];
+    let kick = false;
+    if (up && g < GEARS.length - 1 && v >= hi(g)) { g++; kick = true; }
+    else if (!up) while (g > 0 && v < lo(g) - 1) g--;
+    ENG.g = g;
+    const pr = clamp((v - lo(g)) / (hi(g) - lo(g)), 0, 1), ft = g === 0 ? 28 + pr * 22 : 33 + pr * 22, x = sstep(36, 52, ft), t1 = Math.max(t, ENG.t0);      // the firing rate he would hear
+    const tc = kick ? .04 : dn ? .3 : .12;
+    if (kick && t > ENG.t0 + .3) { const G0 = ENG.out.gain; G0.cancelScheduledValues(t); G0.setValueAtTime(.5, t); G0.linearRampToValueAtTime(.26, t + .06); G0.linearRampToValueAtTime(.56, t + .16); G0.linearRampToValueAtTime(.5, t + .32); }
+    ENG.idle.s.playbackRate.setTargetAtTime(clamp(ft / 28, 1, 1.6), t1, tc); ENG.rev.s.playbackRate.setTargetAtTime(clamp(ft / 60, .6, 1.3), t1, tc);
+    ENG.idle.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t1, tc); ENG.rev.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2) * .8, t1, tc);
   }
   // THE PEDALLING (build 588, the owner's recording "pedalling no terrain", Pixabay, freesound_community): on the hardtail, two loops from
   // one small file (sources/level3/bikes2/mtb-alone/sound/make-pedal.py), EASY and HARD, played together, crossfaded and pitched by his
