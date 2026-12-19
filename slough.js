@@ -454,7 +454,7 @@ const SL = (() => {
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
   const PROPS = {}, PROPT = new Map();
   ['bale', 'gate'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/prop-' + n + '.webp?v=1'; }); });
-  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'tractor', 'mailbox', 'pallet', 'tyre', 'rowboat', 'pole', 'pole-can'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
+  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'heron-climb', 'heron-climb2', 'heron-climb3', 'tractor', 'mailbox', 'pallet', 'tyre', 'rowboat', 'pole', 'pole-can'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
   const PROP_W = { bale: 147, gate: 343 };
   // THE POWER POLES OF THE RIDE (build 646): painted weathered wooden poles (sources/level2/poles, one 2K sheet, about 15 cents; their crossarms
   // trimmed to one bracket each, never a cross). poleAt(k): where the far or near pole stands on the screen; its base, scale and lean.
@@ -542,7 +542,7 @@ const SL = (() => {
         pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
       P.push({ pts, w: lw || Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
     if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
-  let mudA = 1, coughT = 0; const MUD_OPEN = .3, HERON = { t0: 0 };
+  let mudA = 1, coughT = 0; const MUD_OPEN = .3, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -2276,9 +2276,9 @@ const SL = (() => {
         ctx.scale(s, s); ctx.translate(0, sk * h + 2 * bob); ctx.rotate(tl + .02 * bob); ctx.drawImage(t, -w / 2, -h, w, h); ctx.restore();
         ctx.fillStyle = css(mix(tone(.4), tone(.84), Math.pow(1 - (p - .3) / .7, 1.1)), .8); ctx.beginPath(); ctx.ellipse(0, .5 * s, w * .45 * s, 4 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
         if (nm === 'tractor') { const H = HERON; if (!H.t0 && ph === 'ferry' && C2.x > meet - 330) H.t0 = G.t;
-          const t = H.t0 ? G.t - H.t0 : -1, fl = t - 26, fr = t < 0 ? 'heron-stand' : t < 26 ? 'heron-crouch' : ['heron-up', 'heron-down2', 'heron-down', 'heron-up2'][Math.floor(fl / 9) % 4], hi = PROPS[fr];
+          const t = H.t0 ? G.t - H.t0 : -1, fl = t - 26, fr = t < 0 ? 'heron-stand' : t < 26 ? 'heron-crouch' : fl < HR_CLIMB ? HR_BEAT[Math.floor(fl / 7) % HR_BEAT.length] : HR_UP[Math.floor((fl - HR_CLIMB) / 7) % HR_UP.length], hi = PROPS[fr] || PROPS['heron-up'];      /* build 658 (owner: "an intermediate sprite of heron mid flight and then going up"): the first beats level, with the climbing picture between strokes; then it climbs away, body tilted up */
           const ha = t < 0 ? 1 : 1 - smooth(170, 260, fl); if (t >= 22 && !H.called) { H.called = 1; heronCall(gx); }
-          if (hi && ha > .01) { const hh = 98 * hi.height / 200, hw = hh * hi.width / hi.height, fx = fl > 0 ? 2.6 * fl + .012 * fl * fl : 0, fy = fl > 0 ? -1.1 * fl - .004 * fl * fl : 0;
+          if (hi && ha > .01) { const hh = 98 * hi.height / 200, hw = hh * hi.width / hi.height, fx = fl > 0 ? 2.6 * fl + .012 * fl * fl : 0, fy = fl > 0 ? -1.1 * fl - .004 * fl * fl - (fl > HR_CLIMB ? .9 * (fl - HR_CLIMB) + .006 * (fl - HR_CLIMB) ** 2 : 0) : 0;      /* climbing: it rises faster */
             const ht = propToned(fr, mix(col, tone(.3), .3)); ctx.globalAlpha = aT * ha; ctx.scale(s, s); ctx.drawImage(ht, .16 * w - hw / 2 + fx, sk * h - .64 * h - hh + 4 + fy, hw, hh); } }
         ctx.restore(); }
       // the power line (build 646, owner: "The near telephone pole should be in front of the boat. So they kind of pass under the line and between
