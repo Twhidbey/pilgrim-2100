@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 650 · Dec 19 2026</div>
+  <div id="build">build 651 · Dec 19 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2964,7 +2964,7 @@ const TRAY = (() => { const t = document.createElement('div'); t.id = 'tray';
   t.querySelector('#trRoll').onclick = e => { e.stopPropagation(); if (G.roll && G.roll.t > 90) KS.roll(G.roll.sealed); };
   t.querySelector('#trWhistle').onclick = e => { e.stopPropagation(); whistleTouched(); };
   return t; })();
-function whistleIcon(c) { c.beginPath(); c.moveTo(-1.5, -4.6); c.lineTo(9.5, -4.6); c.lineTo(9.5, -.6); c.lineTo(2.6, -.6); c.arc(-3, 1, 5.6, -.29, -1.32 + 2 * Math.PI, false); c.closePath(); c.stroke(); c.beginPath(); c.arc(-3, 1, 1.4, 0, 7); c.stroke(); c.beginPath(); c.arc(-9.6, -3.6, 1.7, 0, 7); c.stroke(); }      // build 647 (owner: "the whistle should be icon when it's up in the corner"): build 393's line whistle back in the tray, like his book and the slip; the painted one shows only when touched
+function whistleIcon(c) { c.beginPath(); c.moveTo(-1.5, -4.6); c.lineTo(9.5, -4.6); c.lineTo(9.5, -.6); c.lineTo(2.6, -.6); c.arc(-3, 1, 5.6, -.29, -1.32 + 2 * Math.PI, false); c.closePath(); c.stroke(); c.beginPath(); c.arc(-3, 1, 1.4, 0, 7); c.stroke(); c.beginPath(); c.arc(-9.6, -3.6, 1.7, 0, 7); c.stroke(); }      // build 650 (owner: "the whistle should be icon when it's up in the corner"): build 393's line whistle back in the tray, like his book and the slip; the painted one shows only when touched
 function scrapIcon(c) {      // build 153: Phillip's slip, a small torn scrap with three rules (was a little roll)
   c.beginPath(); c.moveTo(-6.5, -8); for (const [a, b] of [[-4.5, -9], [-2.5, -7.8], [-.5, -8.8], [1.5, -7.9], [3.5, -9], [5.5, -8], [7, -8.6], [7, 7.5], [5.4, 8.4], [3.4, 7.4], [1.4, 8.5], [-.6, 7.5], [-2.6, 8.5], [-4.6, 7.6], [-6.5, 8.4]]) c.lineTo(a, b); c.closePath(); c.stroke();
   c.beginPath(); c.moveTo(-4, -3); c.lineTo(4.5, -3); c.moveTo(-4, .5); c.lineTo(3, .5); c.moveTo(-4, 4); c.lineTo(4, 4); c.stroke();
@@ -3169,6 +3169,7 @@ stage.addEventListener('pointerdown', e => {
   // (build 237) Level 3's wide picture of the mountain answers touches while the story runs by itself
   if (HL.on && G.state === 'auto') { HL.touch(sx, sy); return; }
   if (G.state === 'wait' && P.climb) { downs.set(e.pointerId, G.t); return; }      // Dec 17 2026: hold to climb the heap
+  if (G.state === 'choice' && G.choiceKind === 'scene') { const NL = newLevelOn(); if (NL) NL.touch(sx, sy); return; }      // build 651: a choice made by touching a thing in the scene (Level 3's bikes)
   if (G.state !== 'play') return;
   downs.set(e.pointerId, G.t); const NL = newLevelOn(); if (NL) NL.touch(sx, sy); else if (HL.on) HL.touch(sx, sy); else if (SL.on) SL.touch(sx, sy); else if (CR.on) CR.touch(sx, sy); else touchAt(sx, sy);
 });
@@ -4119,7 +4120,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="editor.js?v=666"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
-<script src="level3.js?v=94"></script>
+<script src="level3.js?v=99"></script>
 <script src="level4.js?v=28"></script>
 <script src="arrange.js?v=1"></script>
 </body>

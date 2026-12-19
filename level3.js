@@ -589,11 +589,13 @@ const L3 = (() => {
     LAMP3 = { x: lx, y: ly, a };
     // the two bikes left by the wall (owner, Dec 17 2026: "We need to do new bike now too"): the old full-suspension mountain bike, and
     // the motocross bike he will ride down, in the wall's shadow facing left; both paintings in colour, held back to the place's light
-    for (const [k, x, len, face] of [['mxp', WALL_X + 250, 2.0, -1], ['mtbs', WALL_X + 445, 1.92, 1]]) {      /* build 577 (owner: "bike-first just sitting there alone right size", "Let's get a mountain bike in there to-first profile of it right size"): the motocross 2.0 m so its wheels and wheelbase match the one he rides (MXR); the mountain bike now in true PROFILE (the old picture was three-quarter), 1.92 m long so its wheels are 29 inch, 0.74 m, its wheelbase 1.18 m */ const im = pics()[k]; if (!im.complete || !im.naturalWidth) continue;
+    for (const [k, x, len, face] of [['mxp', BIKE_AT()[0][1], 2.0, -1], ['mtbs', BIKE_AT()[1][1], 1.92, 1]]) {      /* build 577 (owner: "bike-first just sitting there alone right size", "Let's get a mountain bike in there to-first profile of it right size"): the motocross 2.0 m so its wheels and wheelbase match the one he rides (MXR); the mountain bike now in true PROFILE (the old picture was three-quarter), 1.92 m long so its wheels are 29 inch, 0.74 m, its wheelbase 1.18 m */ const im = pics()[k]; if (!im.complete || !im.naturalWidth) continue;
       if (!PARKT[k]) { const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d'); q.drawImage(im, 0, 0);
         q.globalCompositeOperation = 'saturation'; q.fillStyle = 'rgba(128,128,128,.6)'; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'multiply'; q.fillStyle = k === 'mxp' ? '#8f8a84' : '#a8a199'; q.fillRect(0, 0, o.width, o.height);
         q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); PARKT[k] = o; }
-      const bw = len * M, bh = bw * im.height / im.width; c.save(); c.translate(x - cam, GY + 5); c.rotate(-.02 * face); c.scale(face, 1); c.drawImage(PARKT[k], -bw / 2, -bh, bw, bh); c.restore(); }
+      const bw = len * M, bh = bw * im.height / im.width; c.save(); c.translate(x - cam, GY + 8); { const t = c.getTransform(), r = c.canvas.width / VW0, a = t.transformPoint({ x: -bw / 2, y: -bh }), b = t.transformPoint({ x: bw / 2, y: 0 }); BIKE_HIT[k === 'mxp' ? 'dirt' : 'bicycle'] = [Math.min(a.x, b.x) / r, Math.min(a.y, b.y) / r, Math.max(a.x, b.x) / r, Math.max(a.y, b.y) / r]; } c.scale(face, 1);      /* build 651 (owner: "make sure the wheels of both sit firmly on ground and so they are both level"): no tilt; both wheels level, sunk a little in the ash */
+        for (const wx of k === 'mxp' ? [49, 249] : [59, 240]) { const X = (wx / 300 - .5) * bw, R = bw * .09; c.save(); c.translate(X, -1); c.scale(1, .16); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(20,18,16,.55)'); g.addColorStop(1, 'rgba(20,18,16,0)'); c.fillStyle = g; c.fillRect(-R, -R, 2 * R, 2 * R); c.restore(); }      // a soft contact shadow under each tyre
+        c.drawImage(PARKT[k], -bw / 2, -bh, bw, bh); c.restore(); }
   }
   // ---------- the traveler's walk: the runner's walking core, slower as the pack grows heavier ----------
   function walk(dir, limit) {
@@ -1399,6 +1401,10 @@ const L3 = (() => {
   // ---------- the story ----------
   const play = () => { G.state = 'play'; G.calm = 0; };
   const asked = (kind, opts) => { G.state = 'wait'; L.asking = kind; offer('l3', ...opts); };
+  // build 651 (owner: "instead of having words to select can you make it so one can click on option they want"): the two bikes by the
+  // wall ARE the choice: a touch on one picks it (no word buttons); the engine lets a touch through to the scene while G.choiceKind is 'scene'
+  const BIKE_AT = () => [['dirt', WALL_X + 250, 2.0], ['bicycle', WALL_X + 445, 1.92]], BIKE_HIT = {};      // BIKE_HIT: each bike's box on the screen as last drawn (the door is drawn zoomed)
+  function bikeAsk() { G.state = 'play'; hint('l3', 'Touch the bike you want.'); G.state = 'choice'; G.choiceKind = 'scene'; L.asking = 'ask5'; }
   function go() {
     CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); store.set(3);
     const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start();
@@ -1421,6 +1427,7 @@ const L3 = (() => {
     Object.assign(ash, { k: .12 }); Object.assign(door, { lamp: 1, flick: 0 });
     FIG_TINT = hex('#6b6966'); ph = 'walk'; setPlace('road', 170);
     hint('l3', 'Hold anywhere to walk.');
+    if (/[?&]at=mon\b/.test(location.search)) jumpMon(1650);     // build 651 (owner: "give me link to selection of bike or dirtbike"): ?level=3&at=mon starts at the monastery, a short walk from the door and the choice
   }
   // the road east: the car comes up behind him and stops ahead; the stranger is there
   function carCome() { ph = 'carcome'; Object.assign(car, { on: true, x: cam - TRUCK.len - 200, v: 7, face: 1 }); }
@@ -1456,7 +1463,7 @@ const L3 = (() => {
       else { P.face = -1; come(); }
       return;
     }
-    if (k === 'ask4') { const then = () => talk(L3_WORDS.door, () => asked('ask5', ['The dirt bike.', 'The bicycle.'])); i === 1 ? (G.state = 'wait', wait(110, () => talk(L3_WORDS.ask4[1], then))) : talk(L3_WORDS.ask4[i === 0 ? 0 : 2], then); return; }
+    if (k === 'ask4') { const then = () => talk(L3_WORDS.door, bikeAsk); i === 1 ? (G.state = 'wait', wait(110, () => talk(L3_WORDS.ask4[1], then))) : talk(L3_WORDS.ask4[i === 0 ? 0 : 2], then); return; }
     if (k === 'ask5') {      // the ride down is still to come (steps 2 and 3): under a veil he is back on the road east
       remember('bike', i === 0 ? 'dirt' : 'bicycle');      // (two ways only: a third answer cannot come)
       MOTO = true; HT = i === 1; loadBikes();      /* build 586: the bicycle answer rides the hardtail clip */      // the dirt bike: the motocross (build 515); the bicycle: the old grey ride until the mountain bike's clip is made
@@ -1863,11 +1870,14 @@ const L3 = (() => {
   }
   function touch(sx, sy) {
     if (RIDING()) { rideTouch(sx, sy); return; }
+    if (L.asking === 'ask5' && G.state === 'choice') {
+      for (const b of ['dirt', 'bicycle']) { const h = BIKE_HIT[b]; if (h && sx > h[0] - 12 && sx < h[2] + 12 && sy > h[1] - 25 && sy < h[3] + 25) { clearHint('l3'); pick(b === 'dirt'); return; } }
+      return; }
     if (ph === 'choose' && car.on) { const x = sx + cam; if (x > car.x - 20 && x < carFront() + 20 && sy > GY - 2.2 * M && sy < GY + 20) { clearHint('l3'); ph = 'getin'; getIn(); } }
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { colourOff: () => { travColour(false); if (R.eng || PED) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
+  Object.assign(L, { bikeHit: BIKE_HIT, colourOff: () => { travColour(false); if (R.eng || PED) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();
