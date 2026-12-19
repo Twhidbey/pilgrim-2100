@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 660 · Dec 19 2026</div>
+  <div id="build">build 661 · Dec 19 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2088,6 +2088,7 @@ function touchAt(sx, sy) {
   for (const l of LAMPS) if (!l.lit && wx > l.x - 30 && wx < l.x + 100 && sy > GY - 400 && sy < GY + 14) { lightLamp(l); return true; }
   for (const fl of FLOCKS) if (!fl.away && Math.abs(sx - (fl.x - cam * fl.par)) < 52 && Math.abs(sy - fl.y + 6) < 46) { scatter(fl); touched(); return true; }
   if (touchExtra(sx, sy, wx)) return true;
+  if (pkTouch(sx, sy)) return true;      // build 661: everything else that answers a touch (level1.js, PK)
   if (sy > GY + 2 && warm(sx / VW) < .85 && !(sx > UP.sx0 && sx < UP.sx1)) {      // build 92: no rings on the dry road under the deck                  // a finger on the wet road: rings, and now and then a light
     G.ripples.push({ x: wx, y: sy, t: 0, a: 1, r: (sy - HORIZON) / 149 }); sfx.plink(); if (!(G.roadT > G.t - 600)) { G.roadT = G.t; free(wx, sy); } touched(); return true;
   }
@@ -2256,7 +2257,7 @@ function update() {
   // build 51 (owner: "when [he] runs can we not have doors fly open"): the neighbours' doors stay shut (a little crowd of onlookers is to come)
   if (!G.tvRun && P.x > TV_RUN_A - 240 && P.x < TV_RUN_A + 400 && !SPK) { G.tvRun = true; tvNews(TV_UP); }      // build 51: the news from the window as he runs by (build 151: the man's report, from upstairs)
   if (G.roll) G.roll.t++; if (G.hint === 'roll' && --G.rollT <= 0) clearHint('roll');
-  people(); gather(); if (!SL.on && !HL.on && !CR.on) { droneTick(); wallDroneTick(); stormTick(); tankTick(); gateTick(); climbTick(); trainTick(); } motes(); effects(); capTick(); acts(); ambience(); opening();
+  people(); gather(); if (!SL.on && !HL.on && !CR.on) { droneTick(); pkTick(); wallDroneTick(); stormTick(); tankTick(); gateTick(); climbTick(); trainTick(); } motes(); effects(); capTick(); acts(); ambience(); opening();
   if (G.state === 'play') story();
   // build 108 (owner: "When turn after Philip points, screen jumps ... make it smooth"): the room kept in front of him follows the way he
   // faces through an eased value (G.lf), which starts moving as his turn begins, so the camera glides instead of setting off at full pace
@@ -2664,6 +2665,9 @@ function farLamps(cam, which) {
       ctx.globalAlpha = 1; ctx.fillStyle = css(PAL.win, .95 * lv); ctx.fillRect(x - w[2] / 2, y - w[3] / 2, w[2], w[3]);
       glow(x, y, 26 * k, .5 * lv); glow(x, y, 8 * k, .8 * lv); }
   }
+  if (which === 'port' && typeof pkBox === 'function' && G.cam + VW > PORT_A - 300) for (let ci = 0; ci < PORT.cranes.length; ci++) { if (portIn(PORT.cranes[ci][0]) < .3) continue; for (let si = 0; si < PLAMP_N; si++) {      /* build 661: a dead crane lamp, touched: it blinks twice and dies again */
+    if (PORTLIT.has(ci * 10 + si)) continue; const [x, y] = portLampAt([ci, si]); if (x < -20 || x > VW + 20 || behindWall(x, y)) continue;
+    const id = 'cl' + ci + '_' + si, a = pkAge(id); pkBox(id, 'flick', x - 10, y - 10, x + 10, y + 10); if (a < 6 || (a > 11 && a < 15)) { glow(x, y, 22, .42); glow(x, y, 6, .8); } } }
   ctx.restore();
 }
 const glow = (x, y, size, a) => { if (a < .01 || SKIP.glow) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(GLOW, x - size / 2, y - size / 2, size, size); };
@@ -2709,7 +2713,7 @@ function farClip(cam) {
   ctx.clip();
 }
 function drawWorld() {
-  const cam = G.cam;
+  const cam = G.cam; if (typeof PK !== 'undefined') PK.box.length = 0;      /* build 661: the touchables mark themselves again as they are drawn */
   // the weather: rain through the city, clearing toward the gate; the gold breaks through when the gate is pushed open.
   // Turning back for home pulls the rain over the scene again.
   // It ends with the light won only in the right-hand part of the picture (.12, was -.32 = gold from edge to edge).
@@ -2795,6 +2799,7 @@ function drawWorld() {
     const x = r.par ? r.x - cam * r.par + cam : r.x, rx = (4 + t * .55) * r.r;
     ctx.strokeStyle = css(mix(PAL.hazeC, PAL.hazeW, wAt(x)), .55 * (1 - t / 70) * r.a); ctx.beginPath(); ctx.ellipse(x, r.y, rx, Math.max(.6, rx * (r.y - HORIZON) / 1320 * 1.6), 0, 0, 6.2832); ctx.stroke();
   }
+  ctx.save(); ctx.translate(cam, 0); pkDraw(cam); ctx.restore();      // build 661: drips, grit, dust and vapour from the touchables
   // Light from his own open door lies on the ground in front of it. We see the ground almost edge-on (a flat side view,
   // like the rest of the picture), so the light is a low, wide, flat pool at the doorstep, like the glow under a lamp.
   // Builds 40 to 43 drew a shape streaming down the picture toward us; the owner: "it sets up an angle of perspective
@@ -4111,7 +4116,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=92"></script>
+<script src="level1.js?v=93"></script>
 <script src="slough.js?v=179"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>

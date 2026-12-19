@@ -655,11 +655,13 @@ function streetFront(key, opt = {}) {
   const piers = [0, W, ...BAYS.slice(1).map(([bx]) => bx).filter(x => Math.abs(x - dX1 - 16) > 2), dX0 - 10, dX1 + 10];
   for (const x of piers) { c.fillRect(x - SF.pier / 2, sy + 3, SF.pier, shop - 3); if (F.pil) { rect('#6e6e6e', x - 8, sy + 49, 16, 6); rect('#6e6e6e', x - 7, G - 10, 14, 10); c.fillStyle = '#5c5c5c'; } }
   if (F.awning) { c.fillStyle = '#4e4e4e'; c.beginPath(); c.moveTo(-4, sy + 49); c.lineTo(W + 4, sy + 49); c.lineTo(W + 4, sy + 63); c.lineTo(-4, sy + 63); c.fill(); for (let x = 0; x < W; x += 30) rect('#585858', x, sy + 49, 15, 14); }      // a long awning over the shops
+  if (!opt.M) M.signs = [];      // build 661: where each sign is, for a touch
   const bracketSign = (bx, by, dir) => {      // a blank sign hung from a scrolled iron bracket on the wall
+    if (!opt.M) M.signs.push([Math.min(bx + dir * 14, bx + dir * 44), by + 6, 30, 30]);
     c.fillStyle = '#323232'; c.fillRect(bx, by, 3, 10); c.fillRect(bx, by, dir * 46, 2.5);
     c.strokeStyle = '#323232'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(bx + 1, by + 10); c.quadraticCurveTo(bx + dir * 6, by + 3, bx + dir * 24, by + 2); c.stroke(); c.beginPath(); c.arc(bx + dir * 9, by + 6, 3, 0, 6); c.stroke();
     const sx = bx + dir * 14, sw = dir * 30; c.fillRect(sx + dir * 4, by + 2, 1.2, 6); c.fillRect(sx + sw - dir * 5, by + 2, 1.2, 6); rect('#3c3c3c', Math.min(sx, sx + sw), by + 8, Math.abs(sw), 26); rect('#5a5a5a', Math.min(sx, sx + sw) + 3, by + 11, Math.abs(sw) - 6, 20); };
-  if (F.blade === 'tall') { const bx = W * .22; c.fillStyle = '#3e3e3e'; c.fillRect(bx, T - 96, 30, sy - T + 70); c.beginPath(); c.moveTo(bx - 4, T - 96); c.lineTo(bx + 15, T - 118); c.lineTo(bx + 34, T - 96); c.fill(); c.fillStyle = '#4a4a4a'; for (let y = T - 84; y < sy - 40; y += 24) c.fillRect(bx + 7, y, 16, 15); }      // a tall blade sign, unlit
+  if (F.blade === 'tall') { const bx = W * .22; if (!opt.M) M.signs.push([bx, T - 110, 30, sy - T + 84]); c.fillStyle = '#3e3e3e'; c.fillRect(bx, T - 96, 30, sy - T + 70); c.beginPath(); c.moveTo(bx - 4, T - 96); c.lineTo(bx + 15, T - 118); c.lineTo(bx + 34, T - 96); c.fill(); c.fillStyle = '#4a4a4a'; for (let y = T - 84; y < sy - 40; y += 24) c.fillRect(bx + 7, y, 16, 15); }      // a tall blade sign, unlit
   if (F.blade === 'side') bracketSign(W - 6, sy - 64, -1);
   if (F.bracket) bracketSign(6, sy - 64, 1);
   if (F.cafe) {      // a café shut for the night: a low iron railing, chairs tipped against their tables, umbrellas furled, a barrel planter
@@ -757,9 +759,12 @@ function drawPoles(cam) {
   const wm = warm(.5), dark = css(mix(layerCol(.95)[0], layerCol(.95)[1], wm));
   c.strokeStyle = dark; c.lineWidth = 1.1;
   for (let i = 0; i + 1 < pts.length; i++) { const [x0, y0] = pts[i], [x1] = pts[i + 1]; if (x1 < -20 || x0 > VW + 20) continue;
-    for (const [dy, sag] of [[top - 6 * k, 18 * k], [top - 26 * k, 24 * k]]) { c.beginPath(); c.moveTo(x0 + 16 * k, y0 - dy); c.quadraticCurveTo((x0 + x1) / 2 + 8 * k, y0 - dy + sag * 2, x1 + 16 * k, y0 - dy); c.stroke(); } }
+    const sw = (pkSway('pw' + i, 110, .21) + .7 * pkSway('pp' + i, 110, .21) + .7 * pkSway('pp' + (i + 1), 110, .21)) * 9 * k;      /* build 661: a touch sets the wires swinging */
+    pkBox('pw' + i, 'hum', x0 + 20 * k, y0 - top + 2 * k, x1 + 12 * k, y0 - top + 26 * k + 48 * k);
+    for (const [dy, sag] of [[top - 6 * k, 18 * k], [top - 26 * k, 24 * k]]) { c.beginPath(); c.moveTo(x0 + 16 * k, y0 - dy); c.quadraticCurveTo((x0 + x1) / 2 + 8 * k, y0 - dy + sag * 2 + sw * (dy > top - 16 * k ? 1 : .8), x1 + 16 * k, y0 - dy); c.stroke(); } }
   c.fillStyle = dark;
   for (const [i, [x, y]] of pts.entries()) { if (x < -40 || x > VW + 40) continue;
+    pkBox('pp' + i, 'hum', x - 7 * k, y - top - 10 * k, x + 21 * k, y);
     c.beginPath(); c.moveTo(x - 4.5 * k, y); c.lineTo(x - 3 * k, y - top - 8 * k); c.lineTo(x + 3 * k, y - top - 8 * k); c.lineTo(x + 4.5 * k, y); c.fill();
     c.fillRect(x, y - top + 2 * k, 20 * k, 3 * k); c.fillRect(x, y - top + 22 * k, 20 * k, 3 * k); c.fillRect(x + 1, y - top + 2 * k, 2 * k, 24 * k);      // one-sided brackets
     for (const yy of [y - top - 2 * k, y - top + 18 * k]) c.fillRect(x + 14 * k, yy, 4 * k, 5 * k);      // insulators
@@ -860,6 +865,7 @@ function drawPort(cam) {
     if (sx < VW + 40 && sx + sw > -40) { c.fillStyle = css(portCol(.42, sx, .18), sal); c.beginPath(); c.moveTo(sx, base); c.lineTo(sx, base - sh); c.lineTo(sx + sw * .5, base - sh - sh * .12); c.lineTo(sx + sw, base - sh); c.lineTo(sx + sw, base); c.fill();
       c.fillStyle = css(portCol(.55, sx, .1), sal * .5); for (let r = 0; r < 7; r++) c.fillRect(sx + sw * (.08 + r * .13), base - sh * .55, sw * .07, sh * .45); }      // its loading doors
     for (const [a, cols] of PORT.boxes) { const x0 = lineUp(a, p) - cam * p, al = portIn(a); if (x0 > VW + 40 || x0 + cols.length * cw < -40 || al < .01) continue;
+      pkBox('box' + a, 'boom', x0, base - Math.max(...cols) * chh, x0 + cols.length * cw, base, { floor: base, par: p });      /* build 661: a stack of containers, touched: a deep steel boom, rain shaken off its top */
       cols.forEach((n, i) => { const x = x0 + i * cw; for (let j = 0; j < n; j++) {
         const short = portHash(a + i * 13 + j * 5) < .3, door = i === 0 ? -1 : i === cols.length - 1 ? 1 : 0;      // some are 20-foot boxes, two to a slot
         if (short) for (const u of [0, .5]) cbox(c, x + u * cw, base - (j + 1) * chh, cw / 2 - 1.5, chh - 1.5, boxCol(.4, x, a + i * 11 + j * 3 + u * 2, .2), al, door);
@@ -867,11 +873,12 @@ function drawPort(cam) {
     }
     // the reach stacker: a low body and cab, a long boom leaning up, a container held high on its spreader
     { const a = PORT.stacker, x = lineUp(a, p) - cam * p, al = portIn(a); if (x > -200 && x < VW + 200 && al > .01) {
-      const col = portCol(.46, x, .14), u = k * 3.2; c.fillStyle = css(col, al);
+      const col = portCol(.46, x, .14), u = k * 3.2, sd = pkSway('stack', 90, .23) * 2.2 * u; c.fillStyle = css(col, al);      /* build 661: touched, its boom creaks and gives a little (sd) */
+      pkBox('stack', 'creak', x - 95 * u, base - 106 * u, x + 26 * u, base);
       c.fillRect(x - 40 * u, base - 16 * u, 66 * u, 10 * u); c.fillRect(x + 6 * u, base - 30 * u, 16 * u, 15 * u);      // the body, the cab
       c.fillStyle = css(mix(col, [0, 0, 0], .3), al); for (const w of [-30, 14]) { c.beginPath(); c.arc(x + w * u, base - 6 * u, 6 * u, 0, 7); c.fill(); }      // the wheels
-      c.fillStyle = css(col, al); c.beginPath(); c.moveTo(x - 30 * u, base - 18 * u); c.lineTo(x - 58 * u, base - 76 * u); c.lineTo(x - 52 * u, base - 79 * u); c.lineTo(x - 22 * u, base - 20 * u); c.fill();      // the boom
-      cbox(c, x - 92 * u, base - 104 * u, 60 * u, 24 * u, boxCol(.44, x, a + 5, .2), al, -1); } }
+      c.fillStyle = css(col, al); c.beginPath(); c.moveTo(x - 30 * u, base - 18 * u); c.lineTo(x - 58 * u, base - 76 * u + sd); c.lineTo(x - 52 * u, base - 79 * u + sd); c.lineTo(x - 22 * u, base - 20 * u); c.fill();      // the boom
+      cbox(c, x - 92 * u, base - 104 * u + sd * 1.2, 60 * u, 24 * u, boxCol(.44, x, a + 5, .2), al, -1); } }
   }
   // the rail line (p .55): two rails and their ties, a string of flatcars with containers and a tank car on it
   { const p = .55, base = HORIZON + 140 * p, k = p, x0 = lineUp(PORT_A - 300, p) - cam * p, x1 = lineUp(PORT_B, p) - cam * p;
@@ -879,7 +886,8 @@ function drawPort(cam) {
       c.fillStyle = g; c.fillRect(Math.max(0, x0), base - 1, Math.min(VW, x1) - Math.max(0, x0), 2); c.fillRect(Math.max(0, x0), base + 3, Math.min(VW, x1) - Math.max(0, x0), 1.5);
       for (let t = Math.ceil(Math.max(x0, 0) / 9) * 9; t < Math.min(x1, VW); t += 9) c.fillRect(t, base - 1, 2.4, 6); }      // the ties
     const [a0, cars] = PORT.train, L = 300 * k, gap = 6 * k, al = portIn(a0);
-    cars.forEach((kind, i) => { const x = lineUp(a0, p) - cam * p + i * (L + gap); if (x > VW + 20 || x + L < -20) return;
+    cars.forEach((kind, i) => { const x = lineUp(a0, p) - cam * p + i * (L + gap) + pkSway('car' + i, 26, 1.7) * 1.6 * k; if (x > VW + 20 || x + L < -20) return;
+      pkBox('car' + i, 'clank', x, base - 62 * k, x + L, base);      /* build 661: a wagon, touched: its coupler clanks, it jolts a hair */
       const col = portCol(.64, x, .05), dk = portCol(.76, x, 0), fh = 9 * k, fy = base - 13 * k - fh;
       c.fillStyle = css(dk, al);      // the two bogies: a frame and two wheels each, the coupler at each end
       for (const u of [.1, .9]) { c.fillRect(x + L * u - 20 * k, base - 13 * k, 40 * k, 4 * k); for (const v of [-11, 11]) { c.beginPath(); c.arc(x + L * u + v * k, base - 5 * k, 6 * k, 0, 7); c.fill(); } }
@@ -902,6 +910,7 @@ function drawPort(cam) {
     // little above the containers on their flatcars, as in life), in our plain look: one faded rust colour, darker running gear, no markings
     { const m = 20 * k, x = lineUp(a0, p) - cam * p + cars.length * (L + gap) + gap, Lm = 22.3; if (x < VW + 20 && x + Lm * m > -20) {
       const col = mix(portCol(.64, x, .05), [176, 98, 50], .22), dk = portCol(.76, x, 0), win = mix(dk, [0, 0, 0], .25);
+      pkBox('loco', 'hiss', x, base - 4.6 * m, x + Lm * m, base, { par: p });      /* build 661: the locomotive, touched: a hiss of air and vapour under it */
       const R = (x0, y0, w, h, k2 = col, a2 = 1) => { c.fillStyle = css(k2, al * a2); c.fillRect(x + x0 * m, base - (y0 + h) * m, w * m, h * m); };
       for (const tc of [3.9, Lm - 3.9]) { R(tc - 3.1, .55, 6.2, .55, dk); c.fillStyle = css(dk, al); for (const v of [-2, 0, 2]) { c.beginPath(); c.arc(x + (tc + v) * m, base - .52 * m, .5 * m, 0, 7); c.fill(); } }      // two three-axle trucks
       R(7.6, .55, 7.1, .75, dk); R(9, .3, 4.2, .3, dk, .8);      // the fuel tank between them, and the air reservoirs under it
@@ -928,19 +937,21 @@ function laneFence(cam) {      // build 160: the fence along the lane, its own f
       const col = portCol(.82, VW / 2, 0), xs = Math.max(-10, x0), xe = Math.min(VW + 10, x1);
       const g = c.createLinearGradient(x0, 0, x0 + 260, 0); g.addColorStop(0, css(col, 0)); g.addColorStop(1, css(col, .16)); c.fillStyle = g; c.fillRect(xs, base - h, xe - xs, h);      // the mesh
       c.fillStyle = css(col, .9); c.fillRect(xs, base - h, xe - xs, 2);      // the top rail
+      pkBox('fence', 'rattle', xs, base - h, xe, base); { const fa = pkAge('fence'); if (fa < 46 && PK.at.fence) { const tx = PK.at.fence[0], al2 = .16 * (1 - fa / 46); c.fillStyle = css(col.map(v => Math.min(255, v * 1.5)), al2); for (const sd of [-1, 1]) { const fx = tx + sd * fa * 7; if (fx > xs && fx < xe) c.fillRect(fx - 7, base - h, 14, h); } } }      /* build 661: touched, a rattle runs along the mesh both ways */
       for (let x = x0; x < x1; x += 150 * k) if (x > -10 && x < VW + 10) c.fillRect(x, base - h - 3, 3, h + 3);
       // build 286 (owner: "Should we put angled barbed wire lines on it?" "Yes please"): barbed wire along its top, from a little way into the
       // port (not by the building): a short arm above each post leaning a little toward the road (seen nearly end on in our flat view, so
       // only slightly tilted, one-sided, never a cross), three thin strands sagging a touch between the arms, a small slanted tick for each barb (never an X: it read as a cross); a
       // shade darker than the mesh so it reads against the sky without getting busy
       const wa = x0 + 4 * 150 * k, ah = 20 * k, lean = 3 * k, dk = col.map(v => v * .72), top = base - h;
-      if (x1 > wa && wa < VW + 10) {
+      const bsw = pkSway('barb', 70, .55) * 3, btx = PK.at.barb ? PK.at.barb[0] : -1e9;      /* build 661: touched, the strands twang and quiver near the finger */
+      if (x1 > wa && wa < VW + 10) { pkBox('barb', 'twang', Math.max(wa, -10), top - ah - 2, xe, top + 1);
         c.strokeStyle = css(dk, .8); c.lineWidth = 1.6; c.beginPath();
         for (let x = x0; x < x1; x += 150 * k) if (x >= wa - 1 && x > -20 && x < VW + 20) { c.moveTo(x + 1.5, top - 2); c.lineTo(x + 1.5 + lean, top - ah); }
         c.stroke();
         c.strokeStyle = css(dk, .42); c.lineWidth = .8; c.beginPath();
         for (let x = x0; x < x1 - 150 * k; x += 150 * k) { if (x < wa - 1 || x + 150 * k < -20 || x > VW + 20) continue; const xb = x + 150 * k;
-          for (let j = 1; j <= 3; j++) { const f = j / 3, ya = top - 2 - (ah - 2) * f, xa = x + 1.5 + lean * f, xe2 = xb + 1.5 + lean * f; c.moveTo(xa, ya); c.quadraticCurveTo((xa + xe2) / 2, ya + 1.4, xe2, ya);
+          for (let j = 1; j <= 3; j++) { const f = j / 3, ya = top - 2 - (ah - 2) * f, xa = x + 1.5 + lean * f, xe2 = xb + 1.5 + lean * f; c.moveTo(xa, ya); c.quadraticCurveTo((xa + xe2) / 2, ya + 1.4 + bsw * Math.exp(-Math.abs((xa + xe2) / 2 - btx) / 120), xe2, ya);
             for (let bx = xa + 9 + j * 5; bx < xe2 - 6; bx += 19) { const by = ya + 1.4 * (1 - Math.pow(2 * (bx - xa) / (xe2 - xa) - 1, 2)); c.moveTo(bx, by); c.lineTo(bx + 1.2, by - 1.8); }      /* each barb one small slanted tick standing off the strand, never through it (little X's read as crosses: owner's rule) */ } }
         c.stroke();
       }
@@ -1569,6 +1580,7 @@ function busStop(cam) {
   const lay = layerCol(L.depth), tone = mix(lay[0], lay[1], wm), C = (rgb, a) => css(mix(tone, rgb, a));
   const top = base - MH * 1.62, pw = Math.max(1.5, MH * .022), sw = MH * .24, sh = MH * .38, sx = x - sw * .5 + pw * .5;
   c.fillStyle = C([40, 42, 46], .45); c.fillRect(x - pw / 2, top, pw, base - top + 2);      // the pole
+  pkBox('bus', 'rattle', sx - 3, top - 3, sx + sw + 3, base); const bj = pkSway('bus', 36, 1.4) * 1.6; c.save(); c.translate(bj, 0);      /* build 661: touched, the sign rattles on its pole */
   c.fillStyle = C([30, 30, 32], .35); c.fillRect(sx - 1, top - 1, sw + 2, sh + 2);      // the panel's dark edge
   const band = (y0, h, rgb, a) => { c.fillStyle = C(rgb, a); c.fillRect(sx, top + sh * y0, sw, sh * h); };
   band(0, 1, [214, 170, 62], .24);      // the yellow body
@@ -1586,6 +1598,7 @@ function busStop(cam) {
   c.fillStyle = C([30, 30, 32], .3); c.fillRect(x - hw / 2 - .6, hy - .6, hw + 1.2, hh + 1.2);
   c.fillStyle = C([236, 236, 230], .3); c.fillRect(x - hw / 2, hy, hw, hh);
   c.fillStyle = C([120, 120, 120], .3); for (let i = 1; i < 8; i++) c.fillRect(x - hw * .3, hy + hh * i / 8, hw * .6, Math.max(.5, hh * .012));
+  c.restore();
 }
 function drawCrowd(cam) {
   const L = LEVELS.mid, p = L.par, y = L.base + 2 - FEET_SINK, K = CHR_K * L.k;
@@ -1594,6 +1607,7 @@ function drawCrowd(cam) {
     w.f += ((P.x - cam > x + 6 ? 1 : -1) - w.f) * .12; const u = (w.f + 1) / 2;
     const n = w.pk.length, t = Math.floor(G.t * .2 + w.o) % (2 * n - 2), fr = w.pk[t < n ? t : 2 * n - 2 - t];
     if (u < .99) drawFrame(fr, w.meta, x, y, -1, u < .5 ? 1 : 2 * (1 - u), K); if (u > .01) drawFrame(fr, w.meta, x, y, 1, u < .5 ? 2 * u : 1, K);
+    { const H = 270 * K; pkBox('crowd' + w.a, 'scuff', x - H * .16, y - H, x + H * .16, y); }      /* build 661: touched, an onlooker shifts his feet (a real step, no moving of his picture) */
   }
 }
 // THE UNDERPASS (build 37; owner: "The field doesn't work for a meeting place - there no field in Queen Anne Seattle - what about an
@@ -1620,6 +1634,7 @@ function upCaps(c, lipY, y, k, TOPY, wm) {      /* build 595 (owner: "supports n
   /* build 655 (owner: "where the beams fit, I wonder if you could round the corners there or make them look more like the beams in a standard one. Maybe with some curvature"): the end of each beam tapers like a real pier cap's, its underside curving up to a shallower end face (build 620's stepped end, square corners: do not bring back) */
   c.fillStyle = bc; c.beginPath(); c.moveTo(-80, y - 2); c.lineTo(xt, y - 2); c.lineTo(xt, y + h * .5); c.quadraticCurveTo(xt - h * .15, yb, xe - h * 1.3, yb); c.lineTo(-80, yb); c.closePath(); c.fill();
   const eg = c.createLinearGradient(xe - h * 1.3, 0, xt, 0); eg.addColorStop(0, 'rgba(4,6,10,0)'); eg.addColorStop(1, 'rgba(4,6,10,.38)'); c.fillStyle = eg; c.fill(); }
+function pkLampK() { const a = pkAge('uplamp'); return a < 64 ? ((a % 9 < 4 && a < 44) ? .25 : 1) : 1; }      /* build 661: touched, the sodium lamp stutters with its buzz */
 function upBeamCol(wm, k) { return css(mix(upDk(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, .55)), UP_NIGHT, k * .75)); }
 function upHaunch(c, x, w, yb, h, col) {      /* build 655: where a column meets its beam, a soft curved flare (a haunch) on each side, no hard inside corner */
   const r = Math.min(w * .55, h * .7); c.fillStyle = col; c.beginPath();
@@ -1630,7 +1645,7 @@ function underpass(cam, part) {
   const x0 = UP.a - cam, x1 = UP.b - cam; UP.sx0 = x0; UP.sx1 = x1; if (x1 < -40 || x0 > VW + 40) { UP.sx1 = UP.sx0 = -1e9; return; }
   const DY = UP.dy;      // the deck's underside on the screen
   if (part === 'pool') {      // Dec 17 2026 (the reviewer: Phillip's legs faded away into the lamp's pool while the traveler's boots stood solid): the flat pool of lamplight on the road is laid BEFORE the figures, so it lights the ground they stand on and never washes through their feet
-    const lx = UP.lamp - cam, fl = .9 + .1 * Math.sin(G.t * .07) * Math.sin(G.t * .013), on = Math.sin(G.t * .21) > -.985 ? 1 : .35; if (lx < -200 || lx > VW + 200) return;
+    const lx = UP.lamp - cam, fl = .9 + .1 * Math.sin(G.t * .07) * Math.sin(G.t * .013), on = (Math.sin(G.t * .21) > -.985 ? 1 : .35) * pkLampK(); if (lx < -200 || lx > VW + 200) return;
     c.globalCompositeOperation = 'screen';
     c.save(); c.translate(lx, GY + 6); c.scale(190, 16); const pool = c.createRadialGradient(0, 0, 0, 0, 0, 1); pool.addColorStop(0, `rgba(255,190,110,${.34 * fl * on})`); pool.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = pool; c.fillRect(-1, -1, 2, 2); c.restore();
     c.globalCompositeOperation = 'source-over'; return;
@@ -1682,6 +1697,7 @@ function underpass(cam, part) {
         c.fillStyle = cy; c.beginPath(); c.moveTo(x - w * .5, bl); c.lineTo(x - w * .5, RY - 2); c.lineTo(x + w * .5, RY - 2); c.lineTo(x + w * .5, br); c.fill();
         if (far) { c.fillStyle = `rgba(${UP_NIGHT},${(.3 + .5 * rk).toFixed(3)})`; c.fill(); }      /* build 639: a farther row's columns darker, into the night */
         const sd = mix(upDk(mix(mix(layerCol(1)[0], layerCol(1)[1], wm), UP_GREY, .8)), [0, 0, 0], .25), tL = far ? 60 : 160, tg = c.createLinearGradient(0, RY - 2, 0, RY + tL); tg.addColorStop(0, css(sd, 1)); tg.addColorStop(.4, css(sd, .75));      /* build 619: the tops darker and the shade further down */ tg.addColorStop(1, css(sd, 0)); c.fillStyle = tg; c.fillRect(x - w * .5 - .5, RY - 2, w + 1, tL + 2);      // build 599 (owner: "shadow the tops of the columns so you don't see that harsh line, we just sort of see it blurring into the road above"): the top of each column in the deck's shadow, deep at the top and easing out down it      // in the deck's shadow at the top
+        pkBox((far ? 'fc' : 'nc') + Math.round(far ? a || x : a) + '_' + par, 'knock', x - w * .5 - 2, RY, x + w * .5 + 2, base, { floor: base });      /* build 661: a column, touched: a hollow knock, a little grit off its top */
         if (RY >= yRow - 1) upHaunch(c, x, w, yRow + UP_PERSP * (HZ - yRow), UP_PERSP * (HZ - yRow), upBeamCol(wm, far ? rk : .035));      /* build 655: a soft flare where it meets its beam */
         if (far) continue;
         const r = n => { const v = Math.sin(a * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -1692,6 +1708,7 @@ function underpass(cam, part) {
         c.save(); c.translate(x, base + 1); c.scale(w * 1.5, 6); const sh = c.createRadialGradient(0, 0, 0, 0, 0, 1); sh.addColorStop(0, 'rgba(6,8,12,.45)'); sh.addColorStop(1, 'rgba(6,8,12,0)'); c.fillStyle = sh; c.fillRect(-1, -1, 2, 2); c.restore();      // its shadow on the ground
         const mh = 9 + r(3) * 4, mw = w * (1.5 + r(4) * .5), mA = x - w * .5 - mw * .55, mB = x + w * .5 + mw * .45, sl = (r(5) - .5) * 3;      // the earth heaped against its foot: a broad low mound, a little lopsided
         const mound = u => base + 2 - (mh + sl * (u - .5)) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), .7);
+        pkBox('mound' + a, 'trickle', mA, base - mh - 4, mB, base + 4, { floor: base + 3 });      /* build 661: the heaped earth, touched: a little dirt runs down */
         c.fillStyle = col(.95); c.beginPath(); c.moveTo(mA, base + 3); for (let i = 0; i <= 24; i++) { const u = i / 24; c.lineTo(lerp(mA, mB, u), mound(u)); } c.lineTo(mB, base + 3); c.closePath(); c.fill();
         c.strokeStyle = col(1.04); c.lineWidth = 1.1; c.beginPath();      // a few dry weeds on it
         for (let i = 0; i < 4; i++) { const u = .1 + r(10 + i) * .8, gx = lerp(mA, mB, u), gy = mound(u) + 1, gh = 4 + r(20 + i) * 5; if (Math.abs(gx - x) < w * .55) continue;      // small clumps, three blades fanning out
@@ -1712,8 +1729,9 @@ function underpass(cam, part) {
   { const cgT = 'rgba(6,8,12,.5)'; c.save(); c.beginPath(); c.rect(x0, TOPY - 2, VW + 400 - x0, DY - TOPY + 6); c.clip(); upGirders(c, cam, TOPY, () => DY + 4, cgT, 0); c.restore(); } c.restore();      // build 612: the girders carry on over us      // build 599 (owner: "a gap between the very top ... the very closest beam, and the sky that needs to be filled in, where the road continues on toward us, above us"): the road's underside carried on over us to the top of the picture in the soffit's own dark, down into the near beam; the lighter lip strip and its row of girder ends taken out
   c.fillStyle = col(.8); c.fillRect(x0, TOPY - 2, 5, DY - TOPY + 2);      /* build 655 (owner: "where you repaired the overpass on the very right side ... There's like a blue line there"): no light end strip at x1, the deck carries on past it now */
   // the one lamp still working, and its light on the wet road
-  const lx = UP.lamp - cam, fl = .9 + .1 * Math.sin(G.t * .07) * Math.sin(G.t * .013), on = Math.sin(G.t * .21) > -.985 ? 1 : .35;      // it hums and, now and then, blinks
-  if (lx > -200 && lx < VW + 200) {
+  const lx = UP.lamp - cam, fl = .9 + .1 * Math.sin(G.t * .07) * Math.sin(G.t * .013), on = (Math.sin(G.t * .21) > -.985 ? 1 : .35) * pkLampK();      // it hums and, now and then, blinks
+  pkBox('deck', 'drips', Math.max(-20, x0), DY - 6, Math.min(VW + 20, UP.lipX ? UP.lipX(DY + 20) : x1), DY + 22, { floor: GY + 2 });      /* build 661: touched, the deck lets a run of drips fall */
+  if (lx > -200 && lx < VW + 200) { pkBox('uplamp', 'buzz', lx - 20, DY - 2, lx + 24, DY + 32);
     // build 262 (owner: "The light above phillip should have more detail"): a real under-deck fixture seen side on, hung off-centre from
     // an L bracket (never a symmetric T): a conduit along the deck's underside to a junction box, the bracket down and across, a low
     // cast housing with a sloped top, the glass bowl under it glowing with its hot core, a wire guard over the bowl;
@@ -1754,6 +1772,16 @@ function drawRow(cam) {
     if (it.tv != null && it.tv >= 0 && TVR && TVR !== keepTV) { const r = TVR; TVR2 = { x: it.flip ? x + w - (r.x + r.w) : x + r.x, y: r.y, w: r.w, h: r.h }; TVR = keepTV; }      /* build 413: the upstairs TV's place on the screen, for a touch */
     c.drawImage(B.cool, 0, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, 0, y, w, h); c.globalAlpha = 1; }
     const o = it.open || 0, e = o * o * (3 - 2 * o);
+    { const id = 'r' + Math.round(it.x), toS = (bx, bw) => it.flip ? x + w - (bx + bw) * k : x + bx * k, gnd = L.base + 3, mU = SF.dh / 2.4;      /* build 661: the touchables on each front */
+      const [dx, dy, dw, dh] = M.door; if (e < .05) { pkBox(id + 'd', 'rattle', toS(dx, dw), y + dy * k, toS(dx, dw) + dw * k, y + (dy + dh) * k);
+        const fl = pkEnv(id + 'd', 26); if (fl > 0) { c.fillStyle = css(PAL.light, .18 * fl * (Math.sin(pkAge(id + 'd') * 1.9) > 0 ? 1 : .3)); c.fillRect((dx + dw * .14) * k, y + (dy + dh * .08) * k, dw * .72 * k, dh * .55 * k); } }
+      (M.signs || []).forEach((sg, j) => pkBox(id + 's' + j, 'creak', toS(sg[0], sg[2]), y + sg[1] * k, toS(sg[0], sg[2]) + sg[2] * k, y + (sg[1] + sg[3]) * k, { drip: 1, floor: gnd, par: p }));
+      { const px = M.w - 6, pt = 150, pw = 4.5; c.fillStyle = dark; c.fillRect(px * k, y + pt * k, pw * k, h - pt * k - 2 * k); for (let by = pt + 60; by < M.h - 40; by += 150) c.fillRect((px - 1.5) * k, y + by * k, (pw + 3) * k, 3 * k); c.fillRect((px - 9) * k, y + h - 7 * k, (pw + 9) * k, 5 * k);      /* a cast-iron downpipe at the corner, a shoe at its foot */
+        pkBox(id + 'p', 'gurgle', toS(px - 10, pw + 14), y + pt * k, toS(px - 10, pw + 14) + (pw + 14) * k, y + h, { floor: gnd, par: p }); }
+      if (ROW.indexOf(it) % 2 === 0) { const bw = .58 * mU, bh = .95 * mU, bx = dx + dw + 70, lid = pkEnv(id + 'b', 40), ang = Math.sin(Math.min(1, pkAge(id + 'b') / 22) * Math.PI) * .5 * (lid > 0 ? 1 : 0);      /* a street bin on the pavement beside the door; touched, its lid lifts and drops back */
+        c.fillStyle = dark; c.beginPath(); c.moveTo(bx * k, gnd); c.lineTo((bx + bw * .06) * k, gnd - bh * .9 * k); c.lineTo((bx + bw * .94) * k, gnd - bh * .9 * k); c.lineTo((bx + bw) * k, gnd); c.fill();
+        c.save(); c.translate((bx - bw * .04) * k, gnd - bh * .9 * k); c.rotate(-ang); c.fillRect(0, -bh * .08 * k, bw * 1.08 * k, bh * .08 * k); c.fillRect(bw * .42 * k, -bh * .13 * k, bw * .24 * k, bh * .05 * k); c.restore();
+        pkBox(id + 'b', 'lid', toS(bx, bw), gnd - bh * k, toS(bx, bw) + bw * k, gnd); } }
     if (e > 0) {                             // the door stands open: lamplight where the painted door was
       const [dx, dy, dw, dh] = M.door.map(v => v * k);
       c.fillStyle = dark; c.fillRect(dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = e; c.drawImage(doorInside(dw - 6, dh - 2), dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = 1;
@@ -1986,6 +2014,7 @@ function home(cam) {                       // drawn in screen units, before the 
     c.fillStyle = dark; c.fillRect(x + dx - 2, y + dy - 2, (dw + 4) * (1 - .86 * e), dh + 4);
     doorFloor(c, x + dx - 2 + (dw + 4) * (1 - .86 * e), y + dy + dh + 2, (dw + 4) * .86 * e, dh, e, dark);
   }
+  if (e > .2) { pkBox('hall', 'flick', x + dx, y + dy, x + dx + dw, y + dy + dh); const a = pkAge('hall'); if (a < 34) { c.fillStyle = dark; c.globalAlpha = (a < 5 || (a > 12 && a < 17) || (a > 21 && a < 24)) ? .75 : 0; c.fillRect(x + dx - 2, y + dy - 2, dw + 4, dh + 4); c.globalAlpha = 1; } }      /* build 661: touched, the hall light stutters */
   c.drawImage(HOUSE.cool, x, y, M.w * k, M.h * k); if (wm > .01) { c.globalAlpha = wm; c.drawImage(HOUSE.warm, x, y, M.w * k, M.h * k); c.globalAlpha = 1; }
   const stepY = L.base;      // the top of the doorstep: whoever is in the door stands on it
   // (build 13: nobody stands in his door now: he has no family)
@@ -2047,7 +2076,9 @@ function bakeRing() {
 function drawRingFlag(c, cam) {
   if (!RING_P) bakeRing(); const u = BB.w / 1813, x = BB.x + RING.px * u, y = GY + 1 + FEET_SINK + BB.y + RING.py * u;
   if (x < cam - 200 || x > cam + VW + 200) return;
-  const B = RING_P.f[Math.floor(G.t / 7.5) % RING_N], w = RING_P.cw * u, h = RING_P.ch * u, wm = warm((x - cam) / VW), a = c.globalAlpha;
+  pkBox('ring', 'flap', x - cam - RING_P.cw * u * .9, y - RING_P.oy * u, x - cam + RING_P.cw * u * .1, y - RING_P.oy * u + RING_P.ch * u);      /* build 661: touched, a gust: it flaps hard a moment */
+  const fa = pkAge('ring'), fq = fa < 70 ? (1 - fa / 70) : 0; G.ringPh = (G.ringPh || 0) + 1 + 2.2 * fq;
+  const B = RING_P.f[Math.floor(G.ringPh / 7.5) % RING_N], w = RING_P.cw * u, h = RING_P.ch * u, wm = warm((x - cam) / VW), a = c.globalAlpha;
   c.save(); c.translate(x, y); c.scale(-1, 1); c.drawImage(B.cool, -RING_P.ox * u, -RING_P.oy * u, w, h);
   if (wm > .01) { c.globalAlpha = a * wm; c.drawImage(B.warm, -RING_P.ox * u, -RING_P.oy * u, w, h); } c.restore(); c.globalAlpha = a;
 }
@@ -2118,6 +2149,7 @@ function gatePainted() {
   if (!(BF_P && BB_P)) { PIECES.length = 0; return; }      /* until the two paintings are in, no barricade at all is drawn (never the old one) */
   const c = ctx, f = gateFit(), cam = G.cam; PIECES.length = 0; const both = (B, x, y, w, h, flip) => {
     PIECES.push({ B, x, y, w, h, flip });      // build 175: where each piece is, so its top can be found (heapTop)
+    if (x < cam + VW + 40 && x + w > cam - 40) pkBox('heap' + Math.round(x), 'heap', x - cam, y, x - cam + w, y + h, { B, x, y, w, h, flip, floor: GY + 2 });      /* build 661: the painted heap answers by what is under the finger (heapKind) */
     // the golden copy goes on in thin strips, each as golden as the weather where it stands, so no seam shows between pieces
     c.save(); if (flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
     c.drawImage(B.cool, 0, y, w, h);
@@ -2125,7 +2157,7 @@ function gatePainted() {
     for (let i = 0; i < N; i++) { const lx = i * w / N, sx = flip ? x + w - lx - w / N : x + lx; if (sx + w / N < cam - 4 || sx > cam + VW + 4) continue; const wm = warm((sx + w / N / 2 - cam) / VW); if (wm > .01) { c.globalAlpha = a * wm; c.drawImage(B.warm, i * sw, 0, sw, B.warm.height, lx - .3, y, w / N + .6, h); } }
     c.globalAlpha = a; c.restore();
     if (B.wire && B.wire.length) { const sx = w / B.cool.width, sy = h / B.cool.height; c.strokeStyle = SETC; c.lineWidth = COIL.w;      // build 173: its razor wire, the one coil
-      let last = -1e9; for (const [ix, iy] of B.wire) { const wx = flip ? x + w - ix * sx : x + ix * sx; if (wx < cam - 30 || wx > cam + VW + 30 || Math.abs(wx - last) < COIL.step * .8 || Math.abs(wx - X_CL) < 150) continue;      /* (none where he climbs) */ last = wx; coil(c, wx, y + iy * sy, Math.round(ix)); }
+      let last = -1e9; for (const [ix, iy] of B.wire) { const wx = flip ? x + w - ix * sx : x + ix * sx; if (wx < cam - 30 || wx > cam + VW + 30 || Math.abs(wx - last) < COIL.step * .8 || Math.abs(wx - X_CL) < 150) continue;      /* (none where he climbs) */ last = wx; coil(c, wx, y + iy * sy, Math.round(ix)); pkBox('coil' + Math.round(wx), 'shiver', wx - cam - COIL.rx, y + iy * sy - COIL.ry, wx - cam + COIL.rx, y + iy * sy + COIL.ry); }      /* build 661: razor wire, touched: a thin shiver of steel */
       c.globalAlpha = a; }
   };
   // the wall: one unbroken line from far to the left (it thins into the mist there), through the gate, and off the right
@@ -2244,3 +2276,86 @@ function stormDraw(cam) {      // in scene units (DPR transform), after the sky 
       for (const [w, al, col] of [[9, .06, [200, 170, 255]], [3.4, .16, [230, 210, 255]], [1.1, .9, [255, 252, 245]]]) for (const ln of ST.bolt) { const lw = .35 + .65 * ln.w; c.strokeStyle = css(col, Math.min(1, al * vis * ST.k * (.45 + .55 * ln.w))); c.lineWidth = Math.max(.6, w * lw); c.beginPath(); ln.forEach(([bx, by], j) => j ? c.lineTo(x + bx, by) : c.moveTo(x + bx, by)); c.stroke(); }
       c.restore(); } }
 }
+// TOUCHABLES, ALL OF THEM (build 661; owner: "Is it realistic to have basically everything react to touch or not? Very simple reactions",
+// then, of a list of 27: "Let's do em all"). Each thing marks where it is as it is drawn (pkBox, screen units, cleared every frame);
+// a touch on it sets its clock (PK.t) and the drawing code plays a short reaction from that clock (pkEnv); falling bits (drips, grit,
+// dust, vapour) are a few particles (PK.p). Every sound is made in code once and kept (pkBuf): small, real, quiet, never a ding.
+// Touches reach here only while he walks freely (touchAt), never while someone speaks or a choice is open.
+const PK = { box: [], t: {}, at: {}, p: [] }, PK_REST = { wood: 30, scuff: 50 };
+function pkBox(id, kind, x0, y0, x1, y1, ref) { PK.box.push([Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1), id, kind, ref]); }
+function pkAge(id) { const t = PK.t[id]; return t == null ? 1e9 : G.t - t; }
+function pkEnv(id, d = 60) { const a = pkAge(id); return a < d ? 1 - a / d : 0; }
+function pkSway(id, d = 90, f = .2) { const a = pkAge(id); return a < d ? Math.sin(a * f) * (1 - a / d) * (1 - a / d) : 0; }      // a swing that dies away
+function pkTouch(sx, sy) {
+  let best = null, ba = 1e12;
+  for (const b of PK.box) if (sx >= b[0] - 6 && sx <= b[2] + 6 && sy >= b[1] - 6 && sy <= b[3] + 6) { const a = (b[2] - b[0] + 4) * (b[3] - b[1] + 4); if (a < ba) { ba = a; best = b; } }
+  if (!best) return false;
+  const [x0, y0, x1, y1, id, kind0, ref] = best; let kind = kind0;
+  if (kind === 'heap') { kind = heapKind(ref, sx, sy); if (!kind) return false; }
+  if (pkAge(id) < (PK_REST[kind] || 45)) return true;
+  PK.t[id] = G.t; PK.at[id] = [sx, sy]; pkReact(kind, sx, sy, best); touched(); return true;
+}
+// what part of the painted barricade is under the finger, by its colour: dark rubber, pale sacking, brown wood, grey metal
+function heapKind(r, sx, sy) {
+  const B = r.B; if (!B || !B.cool) return null;
+  if (!B.pkSm) { const s = 4, cv = mk(Math.ceil(B.cool.width / s), Math.ceil(B.cool.height / s)), g = cv.getContext('2d'); g.drawImage(B.cool, 0, 0, cv.width, cv.height); try { B.pkSm = { d: g.getImageData(0, 0, cv.width, cv.height), w: cv.width, h: cv.height }; } catch (e) { return 'thud'; } }
+  const S = B.pkSm, wx = sx + G.cam + (ZCAM || 0), u = (r.flip ? r.x + r.w - wx : wx - r.x) / r.w, v = (sy - r.y) / r.h;
+  if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+  let R = 0, Gc = 0, Bc = 0, A = 0, n = 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const px = Math.min(S.w - 1, Math.max(0, Math.round(u * S.w) + dx)), py = Math.min(S.h - 1, Math.max(0, Math.round(v * S.h) + dy)), i = (py * S.w + px) * 4; if (S.d.data[i + 3] > 60) { R += S.d.data[i]; Gc += S.d.data[i + 1]; Bc += S.d.data[i + 2]; n++; } A += S.d.data[i + 3]; }
+  if (n < 6) return null;      // the sky between: nothing there
+  R /= n; Gc /= n; Bc /= n; const L = (R + Gc + Bc) / 3, sat = Math.max(R, Gc, Bc) - Math.min(R, Gc, Bc);
+  if (B === BB_P) return L < 75 ? 'rubber' : 'rattle';      /* the back heap: tyre stacks and broken fence panels */
+  return L < 65 ? 'rubber' : L < 75 ? 'wood' : 'thud';      /* the front heap, grey watercolour toned dark (about 50 to 80 of 255): the darkest is rubber, the middle wood, the lightest sacking */
+}
+function pkReact(kind, sx, sy, b) {
+  const [x0, y0, x1, y1, id, , ref] = b, par = (ref && ref.par) || 1, cx = (x0 + x1) / 2;
+  if (kind === 'wood') knockWood(0, .55); else if (kind === 'scuff') sfxPlay('step-gravel', 4, .5); else pkSnd(kind);
+  const P = (x, y, vx, vy, o) => PK.p.push(Object.assign({ x: x + (G.cam + (ZCAM || 0)) * par, y, vx, vy, par, g: .18, life: 60, n: 60, r: 1.2, col: [20, 22, 26], a: .8, floor: GY + 2 }, o));
+  if (kind === 'creak' && ref && ref.drip) for (let i = 0; i < 4; i++) P(x0 + Math.random() * (x1 - x0), y1, 0, 0, { g: .22, r: 1, col: [190, 200, 215], a: .6, drip: 1, delay: i * 9 + Math.random() * 6, floor: ref.floor || GY + 2 });
+  if (kind === 'gurgle' || kind === 'drips') for (let i = 0; i < (kind === 'drips' ? 5 : 3); i++) P(kind === 'drips' ? sx + (Math.random() - .5) * 10 : cx, kind === 'drips' ? y0 + 8 : y1 - 4, 0, 0, { g: .25, r: 1.1, col: [190, 200, 215], a: .65, drip: 1, delay: i * (kind === 'drips' ? 13 : 7) + Math.random() * 5, floor: ref && ref.floor || GY + 2 });
+  if (kind === 'knock' || kind === 'trickle' || kind === 'thud') { const n = kind === 'knock' ? 6 : 10, yy = kind === 'knock' ? y0 + 4 : sy; for (let i = 0; i < n; i++) P((kind === 'knock' ? x0 + Math.random() * (x1 - x0) : sx + (Math.random() - .5) * 12), yy, (Math.random() - .5) * .4, Math.random() * .5, { g: .15, r: kind === 'knock' ? .9 : 1.1, col: kind === 'thud' ? [120, 104, 84] : [70, 66, 62], a: .7, delay: Math.random() * 10, floor: ref && ref.floor || GY + 2 }); }
+  if (kind === 'rubber') for (let i = 0; i < 5; i++) P(sx, sy, (Math.random() - .5) * .8, -.3 - Math.random() * .4, { g: -.004, r: 4 + Math.random() * 3, col: [150, 150, 156], a: .12, life: 70, n: 70, soft: 1 });
+  if (kind === 'hiss') for (let i = 0; i < 14; i++) P(x0 + (x1 - x0) * (.2 + Math.random() * .6), y1 - 2, (Math.random() - .5) * 1.1, -.15 - Math.random() * .35, { g: -.006, r: 5 + Math.random() * 6, col: [215, 220, 228], a: .16, life: 110, n: 110, soft: 1, delay: Math.random() * 12 });
+  if (kind === 'boom') for (let i = 0; i < 6; i++) P(x0 + Math.random() * (x1 - x0), y0 + 1, 0, 0, { g: .2, r: .9, col: [190, 200, 215], a: .55, delay: 4 + Math.random() * 14, floor: ref && ref.floor || y1 });
+}
+function pkTick() {
+  if (!PK.p.length) return;
+  for (const p of PK.p) { if (p.delay > 0) { p.delay--; continue; } p.vy += p.g; p.x += p.vx; p.y += p.vy; p.life--;
+    if (p.y >= p.floor && !p.soft) { p.life = 0; if (p.drip) { G.ripples.push({ x: p.x - (G.cam + (ZCAM || 0)) * p.par + G.cam, y: p.floor + 1, t: 0, a: .7, r: (p.floor - HORIZON) / 149 }); if (Math.random() < .7) sfx.plink(); } } }
+  PK.p = PK.p.filter(p => p.life > 0);
+}
+function pkDraw(cam) {
+  if (!PK.p.length) return; const c = ctx;
+  for (const p of PK.p) { if (p.delay > 0) continue; const x = p.x - cam * p.par, a = p.a * Math.min(1, p.life / 20);
+    if (p.soft) { const g = c.createRadialGradient(x, p.y, 0, x, p.y, p.r * (1.6 - p.life / p.n)); g.addColorStop(0, css(p.col, a)); g.addColorStop(1, css(p.col, 0)); c.fillStyle = g; c.fillRect(x - p.r * 2, p.y - p.r * 2, p.r * 4, p.r * 4); }
+    else { c.fillStyle = css(p.col, a); c.fillRect(x - p.r / 2, p.y - p.r * (p.drip ? 1.6 : .5), p.r, p.r * (p.drip ? 2.2 : 1)); } }
+}
+// the sounds, each made once from a little model of the thing (modes: [frequency, loudness, seconds to die away])
+const PKB = {};
+function pkModes(d, sr, M, t0 = 0, k = 1, R) { for (const [f, a, dec] of M) { const ph = R ? R() * 6.28 : 0, s0 = Math.floor(t0 * sr); for (let i = s0; i < d.length; i++) { const t = (i - s0) / sr, e = Math.exp(-t / dec * 4.6); if (e < .001) break; d[i] += k * a * e * Math.sin(6.2832 * f * t + ph); } } }
+function pkNoise(d, sr, t0, dur, k, lp, R, shape) { let y = 0; const a = Math.exp(-6.2832 * lp / sr), s0 = Math.floor(t0 * sr), n = Math.floor(dur * sr); for (let i = 0; i < n && s0 + i < d.length; i++) { y = a * y + (1 - a) * (R() * 2 - 1); d[s0 + i] += k * y * (shape ? shape(i / n) : 1 - i / n); } }
+function pkHi(d, sr, t0, dur, k, R, shape) { let p = 0; const s0 = Math.floor(t0 * sr), n = Math.floor(dur * sr); for (let i = 0; i < n && s0 + i < d.length; i++) { const w = R() * 2 - 1; d[s0 + i] += k * (w - p) * (shape ? shape(i / n) : 1 - i / n); p = w; } }      // bright noise (a first difference)
+const PK_SND = {
+  hum: [1.3, (d, sr, R) => { for (let i = 0; i < d.length; i++) { const t = i / sr, e = Math.min(1, t / .15) * Math.exp(-t * 2.4); let v = 0; for (const [h, a] of [[2, .5], [3, .8], [4, .45], [5, .3], [7, .15]]) v += a * Math.sin(6.2832 * 60 * h * t * (1 + .002 * Math.sin(t * 9))); d[i] = v * e; } }, .3],
+  creak: [.9, (d, sr, R) => { let t = .02; while (t < .8) { const f = 34 + 40 * Math.sin(t * 5) ** 2 + R() * 8; pkModes(d, sr, [[640 + R() * 60, 1, .016], [1150, .6, .012], [1900, .3, .008]], t, .6 + .4 * Math.sin(t * 4) ** 2, R); t += 1 / f; } }, .32],
+  rattle: [.7, (d, sr, R) => { let t = 0; while (t < .6) { pkModes(d, sr, [[1700 + R() * 1600, 1, .006], [3400 + R() * 1500, .5, .004]], t, (1 - t / .6) ** 1.5, R); t += .008 + R() * .03 * (1 + t * 3); } }, .3],
+  gurgle: [1.1, (d, sr, R) => { let f = 400, y1 = 0, y2 = 0; for (let i = 0; i < d.length; i++) { const t = i / sr; if (i % 400 === 0) f = Math.max(220, Math.min(800, f + (R() - .5) * 160)); const w = 6.2832 * f / sr, r = .985, x = (R() * 2 - 1) * (.5 + .5 * Math.sin(t * 23 + Math.sin(t * 7) * 3)) ** 2; const y = x + 2 * r * Math.cos(w) * y1 - r * r * y2; y2 = y1; y1 = y; d[i] = y * Math.min(1, t * 8) * Math.max(0, 1 - t / 1.1); } }, .3],
+  clank: [.6, (d, sr, R) => { pkModes(d, sr, [[380, 1, .2], [617, .7, .14], [1170, .5, .1], [2050, .35, .07], [3300, .2, .04]], 0, 1, R); pkHi(d, sr, 0, .006, .8, R); }, .35],
+  lid: [.9, (d, sr, R) => { pkModes(d, sr, [[520, .5, .12], [1340, .3, .07], [2600, .2, .04]], 0, .5, R); pkModes(d, sr, [[440, 1, .25], [710, .7, .18], [1290, .5, .12], [2210, .35, .08]], .36, 1, R); pkHi(d, sr, .36, .006, .9, R); }, .38],
+  flick: [.5, (d, sr, R) => { pkHi(d, sr, 0, .004, 1, R); for (let i = Math.floor(.01 * sr); i < Math.floor(.22 * sr); i++) { const t = i / sr; d[i] += .25 * Math.sign(Math.sin(6.2832 * 120 * t)) * Math.exp(-(t - .01) * 12) * (Math.sin(t * 90) > -.3 ? 1 : 0); } pkHi(d, sr, .2, .004, .6, R); }, .2],
+  knock: [1.2, (d, sr, R) => { pkModes(d, sr, [[92, 1, .42], [176, .55, .3], [403, .35, .14], [880, .25, .06], [1700, .12, .03]], 0, 1, R); pkNoise(d, sr, 0, .05, .5, 900, R); }, .45],
+  buzz: [1.2, (d, sr, R) => { for (let i = 0; i < d.length; i++) { const t = i / sr, gate = (t < .9 && ((t * 13) % 1 > .25 || t > .55)) ? 1 : 0, e = Math.min(1, t * 30) * Math.max(0, 1 - t / 1.2); let v = 0; for (const [h, a] of [[1, .3], [2, .6], [3, .5], [5, .35], [8, .2]]) v += a * Math.sin(6.2832 * 120 * h * t); d[i] = v * gate * e; } }, .22],
+  trickle: [.9, (d, sr, R) => { let t = 0; while (t < .8) { pkModes(d, sr, [[2200 + R() * 4000, 1, .004]], t, (1 - t / .8) * (.4 + R() * .6), R); t += .006 + R() * .025 * (1 + t * 4); } }, .22],
+  boom: [2, (d, sr, R) => { pkModes(d, sr, [[55, 1, 1.5], [87, .8, 1.3], [131, .65, 1.1], [198, .5, .9], [311, .42, .7], [489, .32, .5], [760, .26, .35], [1210, .18, .22], [1870, .1, .14]], 0, 1, R); pkNoise(d, sr, 0, .04, .6, 1400, R); }, .5],
+  hiss: [1.3, (d, sr, R) => pkHi(d, sr, 0, 1.25, .7, R, u => Math.min(1, u * 25) * (u < .3 ? 1 : Math.max(0, 1 - (u - .3) / .7) ** 1.5)), .26],
+  thud: [.7, (d, sr, R) => { for (let i = 0; i < Math.floor(.25 * sr); i++) { const t = i / sr; d[i] += Math.sin(6.2832 * (72 - 90 * t) * t) * Math.exp(-t * 18); } pkNoise(d, sr, 0, .12, .6, 500, R); let t = .12; while (t < .6) { pkModes(d, sr, [[2500 + R() * 3000, .15, .004]], t, 1 - t / .6, R); t += .02 + R() * .05; } }, .42],
+  rubber: [.7, (d, sr, R) => { for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = (Math.sin(6.2832 * 112 * t + 1.2 * Math.sin(6.2832 * 7 * t)) + .5 * Math.sin(6.2832 * 178 * t)) * Math.exp(-t * 7); } pkNoise(d, sr, 0, .05, .5, 400, R); }, .38],
+  twang: [1.1, (d, sr, R) => { const N = Math.round(sr / 1320), buf = new Float32Array(N); for (let i = 0; i < N; i++) buf[i] = R() * 2 - 1; let j = 0; for (let i = 0; i < d.length; i++) { const v = buf[j], nx = buf[(j + 1) % N]; d[i] = v; buf[j] = .4985 * (v + nx); j = (j + 1) % N; } }, .22],
+  shiver: [.8, (d, sr, R) => { pkModes(d, sr, [[3100, .6, .5], [4370, .5, .4], [5600, .4, .3], [6900, .3, .25]], 0, 1, R); for (let i = 0; i < d.length; i++) d[i] *= .6 + .4 * Math.sin(6.2832 * 17 * i / sr); }, .14],
+  flap: [.7, (d, sr, R) => { for (const t of [0, .13, .27]) pkNoise(d, sr, t, .11, 1, 1100, R, u => Math.sin(Math.PI * u)); }, .3],
+  drips: [.1, d => {}, 0],
+};
+const PK_V = { hum: .5, creak: .6, rattle: .55, gurgle: .5, clank: .6, lid: .6, flick: .45, knock: .8, buzz: .35, trickle: .45, boom: .75, hiss: .45, thud: .7, rubber: .6, twang: .4, shiver: .3, flap: .5, drips: 0 }, PK_ECHO = { knock: .7, boom: .5, clank: .3, twang: .3 };
+function pkBuf(kind, n) { const key = kind + n; if (PKB[key]) return PKB[key]; const S = PK_SND[kind]; if (!S || !AC) return null; const sr = AC.sampleRate, b = AC.createBuffer(1, Math.floor(sr * S[0]), sr), d = b.getChannelData(0); S[1](d, sr, fxRand(n * 7919 + kind.charCodeAt(0) * 31 + kind.length)); fxNorm(d, .9); return PKB[key] = b; }
+function pkSnd(kind) { if (!audio() || !PK_V[kind]) return; fxPlay(pkBuf(kind, Math.random() * 2 | 0), 0, PK_V[kind] * (.85 + Math.random() * .3), PK_ECHO[kind] || .15); }
