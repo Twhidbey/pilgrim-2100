@@ -930,6 +930,7 @@ const L3 = (() => {
   // 44..56 one pedal stroke; 52..62 sitting up, the near foot down; 73..85 the foot up, pushing off. No engine, no exhaust. Riding fast he
   // COASTS with the pedals level (48), as a rider does downhill; slower he pedals (44..56, the stroke crossfaded back to its top).
   let HT = false; const HTP = [], HTM = { ax: 235, ground: 318, frames: 96 };
+  const HT_STROKE = 9;      /* Dec 19 (owner: "When he's on bike his left foot, the one behind kicks down a lot, can we make it not so that as much"): the stroke stops at 52; 53..56 were the start of the boot going down to the ground (the stop's move, 52..62) */
   const HTG = { foot: 313.5, front: [373.8, 257.4, 47, 5], rear: [185.4, 257.4, 47, 5] };      // pack px: hub x, y, spoke length, hub radius
   const RIDES = {
     mx: { k: 'mx', pack: MXP, meta: MXM, foot: MX.foot, front: () => MX.front, rear: mxRear, tyre: 50.2, spokes: 18, ink: 'rgba(52,47,46,.75)', on: [0, 45], seatOn: [36, 45], toDown: [76, 84], down: 84, brake: [74, 84], go: [86, 95] },
@@ -998,7 +999,7 @@ const L3 = (() => {
   function fadeFrom() { const p = ridePose(); if (p) R.fade = { p, t: 0, n: 10 }; }
   function ridePose() {      // [pack, meta, picture] of him now
     if (R.clip) return [R.clip.k, Math.round(R.clip.f)];
-    if (MOTO && HT) { if (R.mode === 'ride' || R.mode === 'brake' || R.mode === 'push' || R.mode === 'top') return ['ht', R.coast ? 48 : 44 + Math.floor((R.mt || 0) % 13)];      // coasting, pedals level; or one stroke, 44..56
+    if (MOTO && HT) { if (R.mode === 'ride' || R.mode === 'brake' || R.mode === 'push' || R.mode === 'top') return ['ht', R.coast ? 48 : 44 + Math.floor((R.mt || 0) % HT_STROKE)];      // coasting, pedals level; or one stroke, 44..52
       return ['ht', R.mode === 'stop' || R.mode === 'back' ? 62 : 0]; }
     if (MOTO) { if (R.mode === 'ride' || R.mode === 'brake' || R.mode === 'push' || R.mode === 'top') { const t = (R.mt || 0) % 48; return ['mx', 48 + Math.floor(t < 24 ? t : 48 - t)]; }      // riding: back and forth through 48..72, so it never jumps
       return ['mx', R.mode === 'stop' || R.mode === 'back' ? 84 : 0]; }
@@ -1138,7 +1139,7 @@ const L3 = (() => {
     // his legs: pedal while he gets going, coast above a calm turn a second, stand on the pedals over the stones; every change at a join
     if (MOTO && HT) {      // the hardtail: coasting fast (pedals level), pedalling when slower or holding on uphill, each stroke crossfaded back to its top
       const coast = !R.line && R.v > 17 && Math.sin(R.tick * .011) > .45;      /* build 594 (owner: "he doesn't pedal as he goes downhill"): he pedals down the hill too, coasting with the pedals level only in short spells (about a third of the time) when fast; was coasting whenever faster than 7.5 */ if (coast !== !!R.coast && R.mode === 'ride') { fadeFrom(); R.coast = coast; }
-      if (!R.coast) { const m0 = R.mt || 0, m1 = m0 + .16 * (.7 + clamp(R.v / 8, 0, 1) + clamp((R.v - 8) / 30, 0, .5)); if (Math.floor(m1 / 13) !== Math.floor(m0 / 13) && R.mode === 'ride') fadeFrom(); R.mt = m1; } }
+      if (!R.coast) { const m0 = R.mt || 0, m1 = m0 + .16 * (.7 + clamp(R.v / 8, 0, 1) + clamp((R.v - 8) / 30, 0, .5)); if (Math.floor(m1 / HT_STROKE) !== Math.floor(m0 / HT_STROKE) && R.mode === 'ride') fadeFrom(); R.mt = m1; } }
     else if (MOTO) R.mt = (R.mt || 0) + .2 * (.6 + clamp(R.v / 10, 0, 1.2));      // the ride's pictures quicker with speed
     const want3 = (R.pump > 0 && want) || (onStones && R.v > .5) ? 'stand' : want && R.v < 7 ? 'pedal' : 'coast', f = R.rf, pr = .2 * clamp(R.v / 4, 1, 1.8);      // pedalling quicker with speed
     if (want3 === 'stand') { const sr = R.pump > 0 ? .45 : .2; R.rf = f < 72 ? f + sr : (R.dir = (f >= 95 ? -1 : f <= 72 ? 1 : R.dir || 1), f + sr * R.dir); }
