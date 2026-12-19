@@ -1606,8 +1606,10 @@ function drawCrowd(cam) {
     if (!w.pk.ready) continue; const x = lineUp(w.a, p) - cam * p; if (x < -80 || x > VW + 80) continue;
     w.f += ((P.x - cam > x + 6 ? 1 : -1) - w.f) * .12; const u = (w.f + 1) / 2;
     const n = w.pk.length, t = Math.floor(G.t * .2 + w.o) % (2 * n - 2), fr = w.pk[t < n ? t : 2 * n - 2 - t];
-    if (u < .99) drawFrame(fr, w.meta, x, y, -1, u < .5 ? 1 : 2 * (1 - u), K); if (u > .01) drawFrame(fr, w.meta, x, y, 1, u < .5 ? 2 * u : 1, K);
-    { const H = 270 * K; pkBox('crowd' + w.a, 'scuff', x - H * .16, y - H, x + H * .16, y); }      /* build 661: touched, an onlooker shifts his feet (a real step, no moving of his picture) */
+    const rf = rxFrame(w.rx); if (w.rx && w.rx.dead) w.rx = null; const ra = rf ? rf[2] : 0;      /* build 662: his reaction, dissolving in and out of his loop */
+    if (ra < 1) { if (u < .99) drawFrame(fr, w.meta, x, y, -1, (u < .5 ? 1 : 2 * (1 - u)) * (1 - ra), K); if (u > .01) drawFrame(fr, w.meta, x, y, 1, (u < .5 ? 2 * u : 1) * (1 - ra), K); }
+    if (rf) { if (u < .99) drawFrame(rf[0], rf[1], x, y, -1, (u < .5 ? 1 : 2 * (1 - u)) * ra, K); if (u > .01) drawFrame(rf[0], rf[1], x, y, 1, (u < .5 ? 2 * u : 1) * ra, K); }
+    { const H = 270 * K; pkBox('crowd' + w.a, 'react', x - H * .16, y - H, x + H * .16, y, { w }); }      /* build 661, 662: touched, an onlooker reacts */
   }
 }
 // THE UNDERPASS (build 37; owner: "The field doesn't work for a meeting place - there no field in Queen Anne Seattle - what about an
@@ -2281,7 +2283,7 @@ function stormDraw(cam) {      // in scene units (DPR transform), after the sky 
 // a touch on it sets its clock (PK.t) and the drawing code plays a short reaction from that clock (pkEnv); falling bits (drips, grit,
 // dust, vapour) are a few particles (PK.p). Every sound is made in code once and kept (pkBuf): small, real, quiet, never a ding.
 // Touches reach here only while he walks freely (touchAt), never while someone speaks or a choice is open.
-const PK = { box: [], t: {}, at: {}, p: [] }, PK_REST = { wood: 30, scuff: 50 };
+const PK = { box: [], t: {}, at: {}, p: [] }, PK_REST = { wood: 30, scuff: 50, react: 20, trav: 20 };
 function pkBox(id, kind, x0, y0, x1, y1, ref) { PK.box.push([Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1), id, kind, ref]); }
 function pkAge(id) { const t = PK.t[id]; return t == null ? 1e9 : G.t - t; }
 function pkEnv(id, d = 60) { const a = pkAge(id); return a < d ? 1 - a / d : 0; }
@@ -2310,6 +2312,8 @@ function heapKind(r, sx, sy) {
 }
 function pkReact(kind, sx, sy, b) {
   const [x0, y0, x1, y1, id, , ref] = b, par = (ref && ref.par) || 1, cx = (x0 + x1) / 2;
+  if (kind === 'react') { const w = ref.w; if (!w.rx) w.rx = rxStart('crowd-react-' + (CROWD.indexOf(w) + 1), (w.rxN = (w.rxN || 0) + 1) - 1); return; }      /* build 662: the onlooker's own painted move, no sound */
+  if (kind === 'trav') { if (!P.rx && P.stand) { P.rx = rxStart('pilgrim-idle', (P.rxN = (P.rxN || 0) + 1)); P.stillT = -300; } return; }
   if (kind === 'wood') knockWood(0, .55); else if (kind === 'scuff') sfxPlay('step-gravel', 4, .5); else pkSnd(kind);
   const P = (x, y, vx, vy, o) => PK.p.push(Object.assign({ x: x + (G.cam + (ZCAM || 0)) * par, y, vx, vy, par, g: .18, life: 60, n: 60, r: 1.2, col: [20, 22, 26], a: .8, floor: GY + 2 }, o));
   if (kind === 'creak' && ref && ref.drip) for (let i = 0; i < 4; i++) P(x0 + Math.random() * (x1 - x0), y1, 0, 0, { g: .22, r: 1, col: [190, 200, 215], a: .6, drip: 1, delay: i * 9 + Math.random() * 6, floor: ref.floor || GY + 2 });
@@ -2320,6 +2324,7 @@ function pkReact(kind, sx, sy, b) {
   if (kind === 'boom') for (let i = 0; i < 6; i++) P(x0 + Math.random() * (x1 - x0), y0 + 1, 0, 0, { g: .2, r: .9, col: [190, 200, 215], a: .55, delay: 4 + Math.random() * 14, floor: ref && ref.floor || y1 });
 }
 function pkTick() {
+  if (G.t % 60 === 0) rxFree(); travTick();
   if (!PK.p.length) return;
   for (const p of PK.p) { if (p.delay > 0) { p.delay--; continue; } p.vy += p.g; p.x += p.vx; p.y += p.vy; p.life--;
     if (p.y >= p.floor && !p.soft) { p.life = 0; if (p.drip) { G.ripples.push({ x: p.x - (G.cam + (ZCAM || 0)) * p.par + G.cam, y: p.floor + 1, t: 0, a: .7, r: (p.floor - HORIZON) / 149 }); if (Math.random() < .7) sfx.plink(); } } }
@@ -2359,3 +2364,36 @@ const PK_SND = {
 const PK_V = { hum: .5, creak: .6, rattle: .55, gurgle: .5, clank: .6, lid: .6, flick: .45, knock: .8, buzz: .35, trickle: .45, boom: .75, hiss: .45, thud: .7, rubber: .6, twang: .4, shiver: .3, flap: .5, drips: 0 }, PK_ECHO = { knock: .7, boom: .5, clank: .3, twang: .3 };
 function pkBuf(kind, n) { const key = kind + n; if (PKB[key]) return PKB[key]; const S = PK_SND[kind]; if (!S || !AC) return null; const sr = AC.sampleRate, b = AC.createBuffer(1, Math.floor(sr * S[0]), sr), d = b.getChannelData(0); S[1](d, sr, fxRand(n * 7919 + kind.charCodeAt(0) * 31 + kind.length)); fxNorm(d, .9); return PKB[key] = b; }
 function pkSnd(kind) { if (!audio() || !PK_V[kind]) return; fxPlay(pkBuf(kind, Math.random() * 2 | 0), 0, PK_V[kind] * (.85 + Math.random() * .3), PK_ECHO[kind] || .15); }
+// THE REACTIONS CLIP (build 662; owner: "Can you make a .56 animation of all the reactions you'd like bundled into one", "Let's do 1-2 and the
+// rest"): one paid clip of six figures (sources/reactions/), cut into six packs. Each is fetched only when it is wanted and let go about
+// 15 s after its last use (rxPack, rxFree), so nothing stays in memory. Each move starts and ends in the figure's own standing picture.
+// The onlookers: a touch plays his next small move (two each, the hooded one a single longer one), dissolving in and out of his loop.
+// The traveler: standing still a while (or touched), he looks up into the rain, or hitches his pack. Phillip, waiting under the lamp,
+// now and then shows an open hand to the cold and looks off into the distance.
+const RX_META = { 'crowd-react-1': { m: [0, 40, 82], ax: 84, ground: 293 }, 'crowd-react-2': { m: [0, 44, 79], ax: 84, ground: 297 }, 'crowd-react-3': { m: [0, 82], ax: 85, ground: 295 }, 'crowd-react-4': { m: [0, 45, 68], ax: 84, ground: 293 }, 'pilgrim-idle': { m: [0, 45, 81], ax: 84, ground: 294 }, 'phillip-idle': { m: [0, 64], ax: 86, ground: 314 } };
+const RX = {};
+function rxPack(name) { let p = RX[name]; if (!p) { p = RX[name] = []; loadPack(name, p).catch(() => {}); } p.used = G.t; return p.ready ? p : null; }
+function rxFree() { for (const n in RX) if (G.t - (RX[n].used || 0) > 900 && RX[n].ready) { for (const im of RX[n]) if (im && im.close) im.close(); delete RX[n]; } }
+// a move: { name, k (which move), s (start tick, set when the pack is in), asked }; returns [picture, meta, alpha of the move] or null
+function rxFrame(mv) {
+  if (!mv) return null; const p = rxPack(mv.name); if (!p) return (G.t - mv.asked > 240) ? (mv.dead = 1, null) : null;
+  if (mv.s == null) mv.s = G.t; const M = RX_META[mv.name], a = M.m[mv.k], b = M.m[mv.k + 1], i = a + Math.floor((G.t - mv.s) * .2);
+  if (i >= b) { mv.dead = 1; return null; } const meta = M.meta || (M.meta = { ax: M.ax, ground: M.ground, frames: p.length });
+  return [p[i], meta, Math.min(1, (G.t - mv.s) / 6, (b - i) / 1.4)];
+}
+function rxStart(name, n) { return { name, k: n % (RX_META[name].m.length - 1), asked: G.t }; }
+// the traveler's idle: after about 7 s standing still in free play, or a touch on him while he stands
+function travTick() {      // (in the update, so the waiting is counted once a tick)
+  if (levelNo() !== 1 || !P.stand || P.run || P.climb || G.state !== 'play') { P.rx = null; P.stillT = 0; return; }
+  if (!P.rx) { P.stillT = (P.stillT || 0) + 1; if (P.stillT > 420 && !saying()) { P.rx = rxStart('pilgrim-idle', (P.rxN = (P.rxN || 0) + 1)); P.stillT = -300; } }
+}
+function travIdle() {
+  if (levelNo() !== 1) return null;
+  if (P.stand && !P.run && G.state === 'play') { const H = 288 * CHR_K, sx = P.x - G.cam; pkBox('trav', 'trav', sx - H * .14, GY - H, sx + H * .14, GY); }
+  if (!P.rx) return null; const f = rxFrame(P.rx); if (P.rx.dead) P.rx = null; return f && [f[0], f[1]];
+}
+function philIdle() {
+  if (G.evan.pt || !PHN()) { G.evan.rx = null; return null; }
+  if (!G.evan.rx) { if (!saying() && Math.floor(G.evan.st) % 48 === 0 && G.t > (G.evan.rxT || 0)) { G.evan.rx = rxStart('phillip-idle', 0); G.evan.rxT = G.t + 560 + Math.random() * 300; } return null; }
+  const f = rxFrame(G.evan.rx); if (G.evan.rx.dead) { G.evan.rx = null; G.evan.st = Math.ceil(G.evan.st / 48) * 48; } return f && [f[0], f[1]];
+}

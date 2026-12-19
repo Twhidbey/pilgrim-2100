@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 661 · Dec 19 2026</div>
+  <div id="build">build 662 · Dec 19 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1806,7 +1806,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 100;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 101;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -1909,7 +1909,7 @@ const CLB = [], CLB_META = {"frames":231,"join":96,"down":217,"behind":189,"x0":
 const CRH = [], CRH_META = {"ax": 225, "ground": 345, "frames": 97}, MNT = [], MNT_META = {"ax": 531, "ground": 417, "frames": 99};
 const MNT_OX = (648.5 - 820) * 288 / 347.25, MNT_DECK = (646 - 370) * 288 / 347.25, MNT_IN = 190, MNT_LIE = { lx: 149, by: 253 }, MNT_GROW = .8, MNT_CORNER = [673, 188];      // MNT_CORNER: the block's near top corner in pack units (820 in the video, 229 above the ground)      // MNT_LIE (build 124): the lying frames' boots (x) and underside (y), their width, and the length he should lie (1.3 times his 288 standing)      // MNT_IN: he grabs the hull a little in from its rear end, so he lies along it, not off its back
 const pstOn = () => pwOn() && PST.ready;
-const chrPose = () => P.climb && CLB.ready ? [CLB[Math.floor(P.climb.i)], climbMeta(Math.floor(P.climb.i))] : P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META]) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META];
+const chrPose = () => P.climb && CLB.ready ? [CLB[Math.floor(P.climb.i)], climbMeta(Math.floor(P.climb.i))] : P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? ((typeof travIdle === 'function' && travIdle()) || (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META])) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META];
 // Walking and standing join frame to frame. Running does not, so going into or out of the run the old picture dissolves
 // into the new one over a fifth of a second (the new one comes in on top, then the old one goes: nothing shows through).
 // n = ticks; quick = the new picture is there at once and the old one fades off it (used into and out of the run:
@@ -2870,7 +2870,7 @@ function drawWorld() {
   // the people
   TALKM = talkMove(E);
   if (Math.abs(G.evan.x - cam - VW / 2) < VW) { const t = G.evan.pt ? (G.evan.pt < 239 ? G.evan.pt : 212 + 27 * (.5 + .5 * Math.sin(G.t / 50))) : G.evan.idle || 0; const pa = 1 - (G.phFade || 0);
-    if (pa > .01 && PHN()) { const u = G.evan.pt ? (G.evan.pt < 239 ? G.evan.pt : 120 + 119 * (.5 + .5 * Math.cos(G.t / 90))) : 0; if (!G.evan.pt) drawFrame(PHS[Math.floor(G.evan.st) % PHS.length], PHS_META, G.evan.x - cam, GY, 1, pa); else drawFrame(PHP[atTime(PHP_META, u)], PHP_META, G.evan.x - cam, GY, 1, pa); }
+    if (pa > .01 && PHN()) { const u = G.evan.pt ? (G.evan.pt < 239 ? G.evan.pt : 120 + 119 * (.5 + .5 * Math.cos(G.t / 90))) : 0; const pi = !G.evan.pt && typeof philIdle === 'function' ? philIdle() : null; if (pi) drawFrame(pi[0], pi[1], G.evan.x - cam, GY, 1, pa); else if (!G.evan.pt) drawFrame(PHS[Math.floor(G.evan.st) % PHS.length], PHS_META, G.evan.x - cam, GY, 1, pa);      /* build 662: now and then his idle (philIdle) */ else drawFrame(PHP[atTime(PHP_META, u)], PHP_META, G.evan.x - cam, GY, 1, pa); }
     else if (pa > .01 && (EVS.ready || EVA.ready)) { if (!G.evan.pt && EVS.ready) drawFrame(EVS[Math.floor(G.evan.st) % EVS_META.frames], EVS_META, G.evan.x - cam, GY, 1, pa); else drawFrame(EVA[atTime(EVA_META, t)], EVA_META, G.evan.x - cam, GY, 1, pa); } }
   // a walker: his walking frame, with his standing pose dissolving over it when he has stopped (first the standing pose
   // comes in on top, then the walking one goes: the background never shows through him)
@@ -4116,7 +4116,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="level1.js?v=93"></script>
+<script src="level1.js?v=94"></script>
 <script src="slough.js?v=179"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
