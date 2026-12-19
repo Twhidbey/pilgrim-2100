@@ -477,7 +477,9 @@ const SL = (() => {
     { const im = PROPS.pole, { Q, gx, gy, s } = N, w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = Q.sink * s, col = tone(.5);
       c.save(); c.globalAlpha = a * .28; c.beginPath(); c.rect(gx - w, gy, 2 * w, 110 * cam.z); c.clip(); c.translate(gx, gy); c.scale(-1, -1); c.translate(0, -sk); c.drawImage(propToned('pole', col), -Q.ax * w, -h, w, h); c.restore();
       c.save(); c.strokeStyle = css(mix(tone(.45), LIGHT, .35)); c.lineWidth = Math.max(.6, 1.3 * cam.z);
-      for (let k = 0; k < 3; k++) { const u = ((G.t / 150 + k / 3) % 1); c.globalAlpha = a * .45 * (1 - u); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1, (14 + 50 * u) * s * 3, (2 + 5 * u) * s * 3, 0, 0, Math.PI * 2); c.stroke(); }
+      for (let k = 0; k < 4; k++) { const u = ((G.t / 170 + k / 4) % 1), fa = a * Math.min(1, u * 6) * (1 - u), rx = (14 + 110 * u) * s * 3, ry = (2.6 + 11 * u) * s * 3; c.lineWidth = Math.max(.9, 1.8 * cam.z);      /* build 650 (owner: "can you put ripple rings around base of close telephone pole"): clearer, each a dark trough with a light crest under it */
+        c.strokeStyle = css(tone(.2)); c.globalAlpha = Math.min(1, fa * 1.1); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1, rx, ry, 0, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = css(mix(tone(.6), LIGHT, .5)); c.globalAlpha = Math.min(1, fa * 1.1); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1 + 2 * cam.z, rx * 1.01, ry * 1.04, 0, 0, Math.PI * 2); c.stroke(); }
       c.fillStyle = css(tone(.3), .55 * a); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1, 15 * s * 3, 2.2 * s * 3, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
     poleDraw(c, 'pole', N, a); }
   const FTHINGS = [['mailbox', -560, .8, .55, .42, .1], ['tyre', 760, .66, 1.5, .5, 0], ['tractor', 1250, .97, 3.4, .48, .04], ['pallet', 3250, .86, 1.2, .6, .03], ['rowboat', 4450, .74, 3, .5, -.03]];      // its width in the flotsam's own units (about 98 to the metre)
@@ -1098,7 +1100,7 @@ const SL = (() => {
   // forth without body moving, could we use turns from other levels"): Level 1's turning video (TURN, left to right),
   // played backwards to turn him to the left. C2.tv = its clock; d = the way he will face; k = how fast (twice as fast in
   // the mire, where only his head and the sack show). Without the pack: the old dissolve.
-  function turnC(d, k = 1) { if (C2.face === d) return; if (PTN.ready && !C2.pt && ['drawn', 'ferry', 'look', 'hist', 'onway', 'on'].includes(ph)) { C2.pt = { t: 0, d }; return; }      /* build 646 (owner: "the turn needs work (it just flips in instant)", "dont' we have video for this"): on the boat and the far bank he turns by his own filmed turn (PTN, Level 1's head-first turn, kept loaded), mirrored for a turn to the right */ if (((NEWP() && C2.y <= 2) || (NEWR() && C2.y > 2)) && !(TURN.length && ['drawn', 'ferry', 'look', 'hist', 'onway', 'on'].includes(ph))) {      /* build 646: on the boat and the far bank he turns by his own turning clip, never a flip */ C2.face = C2.faceA = d; return; } if (TURN.length) C2.tv = { t: d > 0 ? 0 : TURN.length - 1, d, k }; else C2.face = d; }
+  function turnC(d, k = 1) { if (C2.face === d) return; if (TBK.ready && !C2.pt && ['drawn', 'ferry', 'look', 'hist', 'onway', 'on'].includes(ph)) { C2.pt = d < 0 ? { t: 0, e: TBK_IN[0], d, b: 1 } : { t: TBK_IN[1], e: TBK.length - 1, d, b: 1 }; return; }      /* build 650 (owner: "can you find flip in other level (also i think he turns to look at bush)"): the burning bush's own turn (TBK), which turns him round without facing us: its first part faces him left, its last part back to the right */ if (PTN.ready && !C2.pt && ['drawn', 'ferry', 'look', 'hist', 'onway', 'on'].includes(ph)) { C2.pt = { t: 0, d }; return; }      /* build 646 (owner: "the turn needs work (it just flips in instant)", "dont' we have video for this"): on the boat and the far bank he turns by his own filmed turn (PTN, Level 1's head-first turn, kept loaded), mirrored for a turn to the right */ if (((NEWP() && C2.y <= 2) || (NEWR() && C2.y > 2)) && !(TURN.length && ['drawn', 'ferry', 'look', 'hist', 'onway', 'on'].includes(ph))) {      /* build 646: on the boat and the far bank he turns by his own turning clip, never a flip */ C2.face = C2.faceA = d; return; } if (TURN.length) C2.tv = { t: d > 0 ? 0 : TURN.length - 1, d, k }; else C2.face = d; }
   function finish() {
     G.state = 'end'; G.ended = false;
     const e = document.getElementById('endc');
@@ -1662,7 +1664,7 @@ const SL = (() => {
     for (const [b, sd] of L) if (b && b.c && !b.fib) { if (sd >= 300) drapes(b, sd, 1, 1); else drapes(b, sd); return; } }
   function update() {
     warmDrapes();
-    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree();      // build 607: memory (waterLoad, fieldFree)
+    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree(); if ((ph === 'ferry' || ph === 'drawn') && !TBK.length) loadPack('pilgrim-turnback-c', TBK).catch(() => {});      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
     const want = (G.state === 'play' && (keys.r || held())) || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg);      // build 556: he walks to the burning tree by himself
     fStep();
@@ -1676,7 +1678,7 @@ const SL = (() => {
     if (C2.tv) { C2.tv.p = Math.min(1, (C2.tv.p || 0) + 1 / TURN_TICKS); const e = C2.tv.p * C2.tv.p * (3 - 2 * C2.tv.p), N1 = TURN.length - 1;
       C2.tv.t = C2.tv.d > 0 ? e * N1 : (1 - e) * N1;
       if (C2.tv.p >= 1 || (ph === 'on' && want)) { C2.face = C2.faceA = C2.tv.d; C2.tv = null; } }
-    if (C2.pt) { C2.pt.t += PT_SP; if (C2.pt.t >= PTN.length - 1) { C2.face = C2.faceA = C2.pt.d; C2.pt = null; } }
+    if (C2.pt) { C2.pt.t += C2.pt.b ? TBK_V : PT_SP; if (C2.pt.t >= (C2.pt.b ? C2.pt.e : PTN.length - 1)) { C2.face = C2.faceA = C2.pt.d; C2.pt = null; } }
     // --- Christian ---
     if (ph === 'plain' || ph === 'on') {
       // stop points for the words (owner, build 106; as in Level 1): while the storyteller or the two of them are still
@@ -1806,7 +1808,7 @@ const SL = (() => {
       if (--fearT <= 0) { fearT = 260 + Math.random() * 260; sfxS.fear(); }
       if (G.state === 'play' && !want && G.cap <= 0 && !G.capQ.length && G.t % 600 === 300) hint('wade', 'Hold to swim on.');
       if (want) clearHint('wade');
-      if (C2.x >= STUCK_X) { ph = 'stuck'; strain = 0; slipT = 0; obLoad(); heronLoad(); }
+      if (C2.x >= STUCK_X) { ph = 'stuck'; strain = 0; slipT = 0; obLoad(); heronLoad(); if (!TBK.length) loadPack('pilgrim-turnback-c', TBK).catch(() => {}); }      /* build 650: the turn clip again (let go when the fields were), for his turns on the boat and the far bank */
     } else if (ph === 'stuck') {
       // (build 119: Help walks in while the storyteller says he came; he speaks when he has come)
       // THE HEART OF THE LEVEL: he cannot get out alone. Holding does nothing but strain; he slips back; then Help comes.
@@ -2999,7 +3001,8 @@ const SL = (() => {
       const xf = up ? clamp((S0.up - SUPP.length * SIT_TPF) / SEAT_XF) : 0, wet = FIG_WET; FIG_WET = null;      /* build 646 (owner: "he resizes himself a little bit when he stands up ... a shadow kind of around his midsection when he's sitting"): no wet band on him seated (it fell across his waist), and the stand-up melts into his standing picture over SEAT_XF ticks, no swap */
       if (xf > 0) { FIG_WET = wet; C2.seat = null; drawChr(n, fig, alpha); C2.seat = S0; FIG_WET = null; }      /* his standing picture solid underneath, the stand-up's last fading off over it: never two see-through figures */
       figure(n, 'chr0', P[f], up ? SUP_META : SIT_META, C2.x, C2.y, C2.face, fig, false, alpha * C2.alpha * (1 - xf)); FIG_WET = wet; return; }
-    if (C2.pt && PTN.ready) { figure(n, 'chr0', PTN[Math.min(PTN.length - 1, Math.floor(C2.pt.t))], PTN_META, C2.x, C2.y, C2.pt.d > 0 ? -1 : 1, fig, false, alpha * C2.alpha); return; }      // build 646: his filmed turn on the boat
+    if (C2.pt && C2.pt.b && TBK.ready) { FIG_GREY = 1; figure(n, 'chr0', TBK[Math.min(C2.pt.e, Math.round(C2.pt.t))], TBK_META, C2.x, C2.y, 1, fig, false, alpha * C2.alpha); FIG_GREY = 0; return; }      // build 650: the turn by the bush's clip (its pictures face right as drawn)
+    if (C2.pt && !C2.pt.b && PTN.ready) { figure(n, 'chr0', PTN[Math.min(PTN.length - 1, Math.floor(C2.pt.t))], PTN_META, C2.x, C2.y, C2.pt.d > 0 ? -1 : 1, fig, false, alpha * C2.alpha); return; }      // build 646: his filmed turn on the boat
     if (C2.hg && TBK.ready && C2.hg.f != null) { FIG_GREY = 1; figure(n, 'chr0', TBK[Math.round(C2.hg.f)], TBK_META, C2.x, C2.y, 1, fig, false, alpha * C2.alpha); FIG_GREY = 0; return; }      // build 516 (owner: "He should face bush not viewer"): a clip of his own turn AWAY from us, his back to us facing into the field
     if (C2.hg && PTN.ready) { const u = clamp(C2.hg.i), N1 = PTN.length - 1, a = alpha * C2.alpha;      /* build 512 (owner: "He should face bush not viewer when he turns"): no longer through the turn's front-facing middle; a quick melt from his profile facing right (picture 0) to his profile facing left (the last), toward the tree */
       if (PTN.dxc == null) { const mid = im => { const c = mk(im.width, im.height), k = c.getContext('2d'); k.drawImage(im, 0, 0); const d = k.getImageData(0, 0, im.width, im.height).data; let sx = 0, sw = 0; for (let y = Math.floor(im.height * .6); y < im.height; y += 2) for (let x = 0; x < im.width; x++) { const w = d[(y * im.width + x) * 4 + 3]; sx += w * x; sw += w; } return sw ? sx / sw : im.width / 2; }; PTN.dxc = (mid(PTN[0]) - mid(PTN[N1])) * CHR_K; }      /* the two profiles' legs on one centre (the pack lies on opposite sides), so the pivot happens in one place */
