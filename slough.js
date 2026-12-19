@@ -478,7 +478,7 @@ const SL = (() => {
     // build 646 (owner: "you should be able to see the base in the water with ripples around it"): its foot in the water, a faint broken
     // reflection under it and slow rings round it
     { const im = PROPS.pole, { Q, gx, gy, s } = N, w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = Q.sink * s, col = tone(.5);
-      c.save(); c.globalAlpha = a * .28; c.beginPath(); c.rect(gx - w, gy, 2 * w, 110 * cam.z); c.clip(); c.translate(gx, gy); c.scale(-1, -1); c.translate(0, -sk); c.drawImage(propToned('pole', col), -Q.ax * w, -h, w, h); c.restore();
+      c.save(); c.globalAlpha = a * REFL_A; c.beginPath(); c.rect(gx - w, gy, 2 * w, h - sk); c.clip(); c.translate(gx, gy); c.scale(-1, -1); c.translate(0, -sk); c.drawImage(propToned('pole', col), -Q.ax * w, -h, w, h); c.restore();
       c.save(); c.strokeStyle = css(mix(tone(.45), LIGHT, .35)); c.lineWidth = Math.max(.6, 1.3 * cam.z);
       for (let k = 0; k < 4; k++) { const u = ((G.t / 170 + k / 4) % 1), fa = a * Math.min(1, u * 6) * (1 - u), rx = (14 + 110 * u) * s * 3, ry = (2.6 + 11 * u) * s * 3; c.lineWidth = Math.max(.9, 1.8 * cam.z);      /* build 650 (owner: "can you put ripple rings around base of close telephone pole"): clearer, each a dark trough with a light crest under it */
         c.strokeStyle = css(tone(.2)); c.globalAlpha = Math.min(1, fa * 1.1); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1, rx, ry, 0, 0, Math.PI * 2); c.stroke();
@@ -561,7 +561,7 @@ const SL = (() => {
         pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
       P.push({ pts, w: lw || Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
     if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
-  let mudA = 1, coughT = 0; const MUD_OPEN = .3, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
+  let mudA = 1, coughT = 0; const MUD_OPEN = .3, REFL_A = .45, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -2295,9 +2295,9 @@ const SL = (() => {
         const st = SUNK[i] != null ? G.t - SUNK[i] : -1, down = st < 0 ? 0 : Math.min(h + 10, .5 * .011 * st * st + .12 * st), gone = down >= h + 10;      // its own units: under gravity, slowly at first
         if (st < 0 && kind !== 's') FLOT_HIT.push({ i, x: gx, y: gy - .3 * (h - sink) * s, r: Math.max(24, w * s * 1.2) });
         if (!gone) {
-          ctx.save(); ctx.globalAlpha = aD; ctx.translate(gx, gy); ctx.beginPath(); ctx.rect(-cw * s, -260 * s, 2 * cw * s, 260 * s); ctx.clip();
           const bob = drift > 0 && st < 0 && kind !== 's' ? Math.sin(G.t * .012 + x0d) : 0, tip = st < 0 ? 0 : (kind === 'b' ? .25 : -.35) * smooth(0, 90, st);
-          ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob + down); ctx.rotate(tilt + tip + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0 && kind !== 's')); flotsam(ctx, kind, sd, col); ctx.restore(); ctx.restore();
+          for (const m of [-1, 1]) { ctx.save(); ctx.globalAlpha = aD * (m < 0 ? REFL_A : 1); ctx.translate(gx, gy); if (m < 0) ctx.scale(1, -1); ctx.beginPath(); ctx.rect(-cw * s, -260 * s, 2 * cw * s, 260 * s); ctx.clip();      // build 663: its reflection first
+          ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob + down); ctx.rotate(tilt + tip + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0 && kind !== 's')); flotsam(ctx, kind, sd, col); ctx.restore(); ctx.restore(); }
           ctx.save(); ctx.globalAlpha = aD * (1 - smooth(h * .6, h + 10, down)); ctx.fillStyle = css(wat); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, w * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
         }
         if (st >= 0 && st < 420) {      // rings spreading on the water, flat (seen edge-on), and bubbles coming up after it
@@ -2318,8 +2318,10 @@ const SL = (() => {
         if (gx < -w * s - 200 || gx > VW + w * s + 200) continue;
         const col = tone(.7 - .4 * p), t = propToned(nm, col), bob = (nm === 'tractor' || nm === 'mailbox' ? 0 : Math.sin(G.t * .012 + meet)) + 3 * pokeWob(nm, 110, .18);      /* build 659: touched, it rocks and bobs and settles */
         TOUCH_HIT.push({ id: nm, x: gx, y: gy - .35 * h * (1 - sk) * s, r: Math.max(26, w * s * .55), kind: { tractor: 'metal', mailbox: 'wood', pallet: 'wood', tyre: 'rubber', rowboat: 'hull' }[nm], ring: [gx, gy, s] });
-        ctx.save(); ctx.globalAlpha = aT; ctx.translate(gx, gy); ctx.save(); ctx.beginPath(); ctx.rect(-w * s, -h * 2 * s, 2 * w * s, h * 2 * s); ctx.clip();
-        ctx.scale(s, s); ctx.translate(0, sk * h + 2 * bob); ctx.rotate(tl + .02 * bob + (nm === 'tractor' ? .012 : nm === 'mailbox' ? .05 : 0) * pokeWob(nm, 110, .18)); ctx.drawImage(t, -w / 2, -h, w, h); ctx.restore();
+        ctx.save(); ctx.globalAlpha = aT; ctx.translate(gx, gy);
+        for (const m of [-1, 1]) { ctx.save(); if (m < 0) { ctx.globalAlpha = aT * REFL_A; ctx.scale(1, -1); }      /* build 663 (owner: "boat is reflected but poles and other items aren't - everything in non mucky part of water needs reflecting"): each mirrored at its own water line first, faint; the mud laid over later hides it where the water is mire */
+          ctx.beginPath(); ctx.rect(-w * s, -h * 2 * s, 2 * w * s, h * 2 * s); ctx.clip();
+          ctx.scale(s, s); ctx.translate(0, sk * h + 2 * bob); ctx.rotate(tl + .02 * bob + (nm === 'tractor' ? .012 : nm === 'mailbox' ? .05 : 0) * pokeWob(nm, 110, .18)); ctx.drawImage(t, -w / 2, -h, w, h); ctx.restore(); }
         ctx.fillStyle = css(mix(tone(.4), tone(.84), Math.pow(1 - (p - .3) / .7, 1.1)), .8); ctx.beginPath(); ctx.ellipse(0, .5 * s, w * .45 * s, 4 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
         if (nm === 'tractor') { const H = HERON; if (!H.t0 && ph === 'ferry' && C2.x > meet - 330) H.t0 = G.t;
           const t = H.t0 ? G.t - H.t0 : -1, fl = t - 26, fr = t < 0 ? 'heron-stand' : t < 26 ? 'heron-crouch' : fl < HR_CLIMB ? HR_BEAT[Math.floor(fl / 7) % HR_BEAT.length] : HR_UP[Math.floor((fl - HR_CLIMB) / 7) % HR_UP.length], hi = PROPS[fr] || PROPS['heron-up'];      /* build 658 (owner: "an intermediate sprite of heron mid flight and then going up"): the first beats level, with the climbing picture between strokes; then it climbs away, body tilted up */
@@ -2330,7 +2332,7 @@ const SL = (() => {
       // the power line (build 646, owner: "The near telephone pole should be in front of the boat. So they kind of pass under the line and between
       // the two poles ... the base can almost be going into the water off screen in front of us"): the far pole, with its transformer, stands
       // in the water across the way (here, so it is mirrored); the near one and the wires are drawn in front of the boat (drawNearPole)
-      if (aT > .01 && PROPS['pole-can'] && ['ferry', 'look', 'help'].includes(ph)) { const P = poleAt('far'); if (P.gx > -200 && P.gx < VW + 200) poleDraw(ctx, 'pole-can', P, aT); } }
+      if (aT > .01 && PROPS['pole-can'] && ['ferry', 'look', 'help'].includes(ph)) { const P = poleAt('far'); if (P.gx > -200 && P.gx < VW + 200) { ctx.save(); ctx.translate(0, 2 * P.gy); ctx.scale(1, -1); poleDraw(ctx, 'pole-can', P, aT * REFL_A); ctx.restore(); poleDraw(ctx, 'pole-can', P, aT); } } }      // build 663: and its reflection
     // the shrubs in the swamp and the fibre caught on them (SHRUBS, see build()); they come in with the mire's things, each
     // standing in the mire's rows at its own depth as the drums do, its foot sunk a little
     { const dk = inV(.55, .95); if (dk > .01) { ctx.globalAlpha = dk; const P = [];
