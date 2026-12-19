@@ -46,7 +46,7 @@ fetch('assets/climb/route.json?v=13').then(r => r.json()).then(j => {
 // at the end of a cycle for about two seconds. Hold to climb, the camera follows him; the professor climbs ahead. Drag to look.
 let prog = -1, pprog = 1.2, follow = true, restT = 0, prestT = 0, restDone = new Set(), prestDone = new Set();
 let CL = null; const CPIC = {};
-fetch('assets/climb/climbers.json?v=6').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im;
+fetch('assets/climb/climbers.json?v=7').then(r => r.json()).then(j => { CL = j; for (const n of ['trav', 'prof']) { const im = new Image(), hd = CL.men[n].hd; im.src = 'assets/climb/' + (hd ? hd.file : 'climb-' + n + '.webp') + '?v=3'; CPIC[n] = im;
   for (const s of Object.values(CL.men[n].seqs || {})) { const q = new Image(); q.src = 'assets/climb/' + s.file + '?v=1'; CPIC[s.file] = q; } } });
 // build 592 (owner: "his left hand is not going in the crack ... make sure his fingers stay in the crack", "multiple different styles in the
 // same animation"): the TRAVELER climbs from clip 3 (sources/level3/climb/clip3/, cut-clip3.py), both hands in the crack, in three pieces
@@ -55,32 +55,44 @@ fetch('assets/climb/climbers.json?v=6').then(r => r.json()).then(j => { CL = j; 
 const BG_DESAT = .7, BG_VEIL = .12, BG_DARK = .4, BG_MONO = .85, BG_FLAT = .42, BG_TONE = '109,108,106', BG_FLATC = '67,67,67', BG_DARKC = '112,110,107', VIEW_H = 490, CYC_MS = 4800, SHAKE_MS = 2200, Y0 = () => Math.round(M.pieces.foot.h * .12) + 70;
 const lineX = y => { const L = M.line[String(loops)]; if (y <= L[0][1]) return L[0][0]; for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const f = (y - L[i - 1][1]) / (L[i][1] - L[i - 1][1]); return L[i - 1][0] + (L[i][0] - L[i - 1][0]) * f; } return L[L.length - 1][0]; };
 const NCYC = () => Math.floor((total - 588 - 170 - Y0()) / CL.rise);
+// build 639: the route a hair longer than NCYC moves of CL.rise (TOP_FIT route px over the whole climb, under 1 px a move, unseen) so his
+// last move ends with his hands just under the cliff's lip, where clip 5's top out starts
+const TOP_FIT = 62, STEP = () => CL.rise + TOP_FIT / NCYC(), SLIPC = new Set();
+const ENDC = name => NCYC() + (name === 'trav' && CL.men.trav.seqs && CL.men.trav.seqs.topout ? 1 : 0);   // the traveler's top out is one more piece
 function restCycles() {                                          // the cycles that end on a ledge (where the plan's rest stood)
   const S = M.stances[String(loops)], out = new Set();
   for (const [i] of (M.rests && M.rests[String(loops)]) || []) out.add(Math.max(1, Math.round((S[i][5] - Y0()) / CL.rise)));
-  return out;
+  // build 639 (clip 5): now and then, away from the ledges, his boot SLIPS and he finds it again (a stop like a rest, in its own place)
+  SLIPC.clear(); const all = new Set(out);
+  if (CL.men.trav.seqs && CL.men.trav.seqs.slip) for (let c = 5; c < NCYC() - 2; c += 11) if (![c - 1, c, c + 1].some(x => out.has(x))) { all.add(c); SLIPC.add(c); }
+  return all;
 }
 // build 621 (owner: "we should do where he gets on the wall animation ... a variety of moves. Where one animation starts, the other animation
 // can start"): clip 4's pieces (sources/level3/climb/clip4/), each starting and ending in clip 3's settled pose: 'geton' (from standing on
 // the ground, played as the move before the first: he waits on the ground while the professor leads), 'look' (a pause leaning back to look
 // up the crack, a third kind of ledge rest) and 'reach' (one move up by a long reach, every third move in place of the plain one)
-function restKind(c, set) {                                      // the traveler at the ledge ending cycle c: 'stem', 'shake' or 'look', by turns
-  const k = [...set].sort((a, b) => a - b).indexOf(c); return k < 0 ? null : ['stem', 'shake', 'look'][k % 3];
+function restKind(c, set) {                                      // the traveler at the ledge ending cycle c: 'stem', 'shake' or 'look', by turns; or a 'slip'
+  if (SLIPC.has(c)) return 'slip';
+  const k = [...set].filter(x => !SLIPC.has(x)).sort((a, b) => a - b).indexOf(c); return k < 0 ? null : ['stem', 'shake', 'look'][k % 3];
 }
 function seqOf(name, c, set) {                                    // the piece the traveler plays from cycle c to c + 1
   const q = CL.men[name].seqs; if (!q) return null;
+  if (name !== 'trav') return q.cycle;                            // the professor: clip 5's one move, over and over
   if (c < 0) return q.geton || q.cycle;
+  if (c >= NCYC() && q.topout) return q.topout;                   // build 639: the last piece, over the lip to stand on the top
   if (restKind(c + 1, set) === 'stem') return q.stem;
-  return c % 3 === 2 && q.reach ? q.reach : q.cycle;
+  return c % 3 === 2 && q.reach ? q.reach : c % 4 === 1 && q.layback ? q.layback : q.cycle;   // build 639: a layback now and then
 }
-const restMs = (name, kind) => kind === 'look' && CL.men[name].seqs.look ? CYC_MS * CL.men[name].seqs.look.n / CL.men[name].seqs.cycle.n : SHAKE_MS;
+const restMs = (name, kind) => { const q = CL.men[name].seqs;
+  if ((kind === 'look' || kind === 'slip') && q[kind]) return CYC_MS * q[kind].n / q.cycle.n;
+  return kind === 'slip' ? 0 : SHAKE_MS; };
 function advance(p, dt, done, rt, set, name) {                   // returns [prog, restT]
   if (rt > 0) return [p, rt - dt];
   const sq = seqOf(name, Math.floor(p), set), ms = sq ? CYC_MS * sq.n / CL.men[name].seqs.cycle.n : CYC_MS;
-  let nx = Math.min(NCYC(), p + dt / ms);
+  let nx = Math.min(ENDC(name), p + dt / ms);
   for (const c of set) if (c > p && c <= nx && !done.has(c)) {
     done.add(c); if (!sq) return [c, 2200];
-    const rk = restKind(c, set); return [c, rk === 'shake' || rk === 'look' ? restMs(name, rk) : 0];   // after a stem cycle he climbs straight on
+    const rk = restKind(c, set); return [c, rk === 'shake' || rk === 'look' || rk === 'slip' ? restMs(name, rk) : 0];   // after a stem cycle he climbs straight on
   }
   return [nx, 0];
 }
@@ -119,7 +131,7 @@ function drawHolds(toS, k) {
   const m = CL && CL.men.trav.seqs && CL.men.trav.seqs.cycle; if (!m || !HOLDS_IMG.complete || !HOLDS_IMG.naturalWidth) return;
   const up = m.top - m.hands[0][1];                               // his hand point above the cycle's base in the settled pose
   for (let c = 0; c <= NCYC(); c++) {
-    const Y = Y0() + c * CL.rise + up, [sx, sy] = toS([lineX(Y), Y]);
+    const Y = Y0() + c * STEP() + up, [sx, sy] = toS([lineX(Y), Y]);
     if (sy < -300 * k || sy > (VIEW_H + 300) * k) continue;
     const ang = Math.max(-.2, Math.min(.2, Math.atan2(lineX(Y) - lineX(Y - 150), 150))), co = Math.cos(ang), si = Math.sin(ang);
     HOLD_AT.forEach(([dx, dy, w, kind], i) => {
@@ -137,15 +149,17 @@ const FIG_DESAT = .5, FIG_FLAT = .25, FIG_FLATC = '88,83,76', FIG_MUL = '#c9bfb2
 const FIG_SHADOW = .55, FIG_SHOFF = [16, 13], shC = document.createElement('canvas'), sh2C = document.createElement('canvas');   // build 636 (owner: "add some shadows underneath him ... so he doesn't just blend in")
 function drawMan(name, p, toS, k, rt, set) {
   const m0 = CL.men[name]; let m = m0, im = CPIC[name];
-  const c = Math.floor(p); let f = p - c, fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
+  let c = Math.floor(p), f = p - c;
+  if (c >= ENDC(name) && c > NCYC()) { c = NCYC(); f = .9999; }  // build 639: at the top he stays as the top out ends, standing
+  let fi = Math.min(CL.cycle - 1, Math.floor(f * CL.cycle));
   if (m0.seqs) {                                                  // clip 3: which piece, and which picture of it
     const rk = rt > 0 && restKind(c, set);
-    if (rk === 'shake' || (rk === 'look' && m0.seqs.look)) { m = m0.seqs[rk]; f = 0; fi = Math.min(m.n - 1, Math.floor((1 - rt / restMs(name, rk)) * m.n * (rk === 'shake' ? 1.25 : 1))); }
+    if ((rk === 'shake' || rk === 'look' || rk === 'slip') && m0.seqs[rk]) { m = m0.seqs[rk]; f = 0; fi = Math.min(m.n - 1, Math.floor((1 - rt / restMs(name, rk)) * m.n * (rk === 'shake' ? 1.25 : 1))); }
     else { m = seqOf(name, c, set); fi = Math.min(m.n - 1, Math.floor(f * m.n)); }
     im = CPIC[m.file];
   }
   if (!im || !im.complete || !im.naturalWidth) return 0;
-  const Ry = Y0() + c * CL.rise; let Rx = lineX(Ry + CL.rise * f + 90) - (m.bodyDx || 0);   // body centred on the crack where his chest is
+  const Ry = Y0() + c * STEP(); let Rx = lineX(Ry + CL.rise * f + 90) - (m.bodyDx || 0);   // body centred on the crack where his chest is
   const hd = m.hd, r = m.res || (hd ? hd.res : 1), cols = m.res ? m.cols : hd ? hd.cols : m.cols, hp = m.hands && m.hands[fi];
   // build 557 (owner: "Can you move and rotate slightly the sprite so his hands follow the crack"): his hands (the top of him in this
   // picture, hands-clip2.py) put ON the crack line, and the picture tilted about them to the crack's lean over the next metre and a half down
@@ -183,7 +197,8 @@ function drawMan(name, p, toS, k, rt, set) {
         const ox = FIG_SHOFF[0] * d * k, oy = FIG_SHOFF[1] * d * k, sp = 1 + .1 * d;
         q.drawImage(shC, 0, sh * i / N, sw, sh / N * 1.6, PAD + ox - W * (sp - 1) / 2, PAD + H * i / N + oy, W * sp, H / N * 1.6 + 1);
       }
-      cx.globalAlpha = FIG_SHADOW; cx.drawImage(sh2C, -hx - PAD, -hy - PAD); cx.globalAlpha = 1;
+      const shA = FIG_SHADOW * (m === m0.seqs?.topout ? Math.max(0, Math.min(1, (.8 - f) / .3)) : 1);   // build 639: on the top there is no wall behind him
+      cx.globalAlpha = shA; cx.drawImage(sh2C, -hx - PAD, -hy - PAD); cx.globalAlpha = 1;
     }
     cx.drawImage(figC, -hx, -hy, m.w * k, m.h * k); }
   cx.restore();
@@ -233,7 +248,7 @@ function drawRope(k, viewH) {
 }
 function frameClimb(dt, k, viewH, toS, viewW) {
   if (!CL) return;
-  const set = restCycles(), led = pprog - Math.max(0, prog) >= LEAD_GO || pprog >= NCYC();
+  const set = restCycles(), led = pprog - Math.max(0, prog) >= LEAD_GO || pprog >= NCYC(), END = ENDC('trav');
   document.getElementById('msg').textContent = led ? 'Hold to climb. Drag to look up and down.' : 'The professor leads the way.';
   if (hold && !drag && led) { [prog, restT] = advance(prog, dt, restDone, restT, set, 'trav'); follow = true; }
   else if (restT > 0) restT -= dt;
@@ -243,12 +258,13 @@ function frameClimb(dt, k, viewH, toS, viewW) {
     cx.strokeStyle = 'rgba(255,240,210,.3)'; cx.lineWidth = 2; cx.setLineDash([6, 6]); cx.beginPath(); Lc.forEach((p, i) => { const q = toS(p); i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); }); cx.stroke(); cx.setLineDash([]);
   }
   drawRope(k, viewH);                                          // behind them both: it is tied in at the front of each harness
-  const prY = drawMan('prof', pprog, toS, k, prestT, set), prX = travX;
+  // build 639: once the professor is at the top he is over the lip and out of sight (the rope runs up out of the picture)
+  const prY = pprog < NCYC() ? drawMan('prof', pprog, toS, k, prestT, set) : (delete HARN.prof, 0), prX = travX;
   const myY = drawMan('trav', prog, toS, k, restT, set) || Y0();
   const watch = !led && prY;                                   // while he leads the camera watches him, then comes down to the traveler
   if (follow) camY += (((watch ? prY : myY) + 60 - viewH * .45) - camY) * Math.min(1, dt * (watch ? .0025 : .004));
   camX += ((travX - viewW * .5) - camX) * Math.min(1, dt * .004);
-  if (prog >= NCYC()) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, viewH * k * .2); }
+  if (prog >= END) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, viewH * k * .2); }
 }
 function frame(t) {
   const dt = Math.min(50, t - (last || t)); last = t;
@@ -303,7 +319,7 @@ const btn = (id, f) => document.getElementById(id).addEventListener('click', e =
 btn('bRoute', b => { showRoute = !showRoute; b.classList.toggle('on', showRoute); });
 btn('bHolds', b => { showHolds = !showHolds; b.classList.toggle('on', showHolds); });
 btn('bLoops', () => { const f = prog / Math.max(1, NCYC()); loops = loops % 3 + 1; build(); restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = Math.round(f * NCYC()); pprog = prog + LEAD_AHEAD; follow = true; });
-btn('bBottom', () => { restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = -1; pprog = 1.2; follow = true; camY = 0; }); btn('bTop', () => { restT = prestT = 0; prog = NCYC(); pprog = NCYC(); follow = true; camY = total; });
+btn('bBottom', () => { restDone.clear(); prestDone.clear(); restT = prestT = 0; prog = -1; pprog = 1.2; follow = true; camY = 0; }); btn('bTop', () => { restT = prestT = 0; prog = ENDC('trav'); pprog = NCYC(); follow = true; camY = total; });
 for (const b of document.querySelectorAll('#bar button')) for (const ev of ['pointerdown', 'touchstart']) b.addEventListener(ev, e => e.stopPropagation());
 cv.addEventListener('pointerdown', e => { hold = true; drag = { y: e.clientY, cam: camY, moved: false }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (!drag) return; const dy = e.clientY - drag.y; if (Math.abs(dy) > 8) drag.moved = true; if (drag.moved) { follow = false; camY = drag.cam + dy * (cv.width / innerWidth) / scaleK; } });
