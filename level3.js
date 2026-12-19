@@ -1920,13 +1920,23 @@ const L3 = (() => {
   function lahmUnlock() { lahmLoad(); const v = LAHM.vid; try { const p = v.play(); if (p && p.then) p.then(() => { if (!LAHM.on || G.t - LAHM.t0 < LAHM_PLAY) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) {} }      // played and stopped inside the touch, so a phone lets it play with sound later
   function lahmStart(then) { lahmLoad(); Object.assign(LAHM, { on: true, t0: G.t, z0: monZoom0(), z: monZoom0(), then, done: false }); ph = 'lahar'; G.state = 'wait'; }
   function lahmEnd() { const v = LAHM.vid; LAHM.on = false; if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} LAHM.vid = null; } LAHM.cv = null; }      // let go once the ride begins
+  // build 675 (owner: "Is the valley there before we look at it" ... "I think so"): the canyon is there all along: from the walk up to the lodge its
+  // first frame (assets/l3-canyon-still.webp, the clip's own first picture) lies quiet behind the lodge, faded in as the camera starts to draw back,
+  // and the clip takes over from that same frame when the moment comes; a still before the bike is touched, the video after
+  let lahmStill = null;
   function lahmDraw(c) {
-    if (!LAHM.on || place !== 'south') return;
+    if (place !== 'south') return;
+    if (!LAHM.on) { if (ph === 'drive' || ph === 'arrive' || ph === 'veil') return; const a0 = smooth(WALL_X - 1900, WALL_X - 1100, P.x); if (a0 <= 0) return;
+      if (!lahmStill) { lahmStill = img('assets/l3-canyon-still.webp'); }
+      if (!lahmStill.complete || !lahmStill.naturalWidth) return; lahmPaint(c, lahmStill, a0); return; }
     const t = G.t - LAHM.t0, v = LAHM.vid;
     LAHM.z = LAHM.z0 + (LAHM_Z - LAHM.z0) * smooth(0, LAHM_IN, t);
     if (v && t >= LAHM_PLAY && v.paused && !v.ended && !LAHM.played) { LAHM.played = true; try { v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     if (!LAHM.done && t >= LAHM_PLAY + LAHM_LEN + LAHM_HOLD) { LAHM.done = true; LAHM.played = false; const f = LAHM.then; LAHM.then = null; if (f) f(); }
-    if (!v || v.readyState < 2) return;
+    if (!v || v.readyState < 2 || (!LAHM.played && t < LAHM_PLAY)) { if (lahmStill && lahmStill.complete && lahmStill.naturalWidth) lahmPaint(c, lahmStill, 1); return; }
+    lahmPaint(c, v, 1);
+  }
+  function lahmPaint(c, v, alpha) {
     if (!LAHM.cv) { LAHM.cv = document.createElement('canvas'); LAHM.cv.width = 1280; LAHM.cv.height = 720;
       const m = LAHM.mask = document.createElement('canvas'); m.width = 1280; m.height = 720; const q = m.getContext('2d');
       let g = q.createLinearGradient(0, 0, 1280, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.16, 'rgba(0,0,0,1)'); g.addColorStop(.84, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, 1280, 720);
@@ -1935,7 +1945,7 @@ const L3 = (() => {
     q.globalCompositeOperation = 'multiply'; q.fillStyle = LAHM_TONE; q.fillRect(0, 0, 1280, 720);
     q.globalCompositeOperation = 'destination-in'; q.drawImage(LAHM.mask, 0, 0);
     const w = VW * LAHM_S, h = w * 720 / 1280, x = (VW - w) / 2 + LAHM_DX * VW, y = GY - h * .78 - UPX * .2;
-    c.save(); c.globalAlpha = smooth(0, 70, t); c.drawImage(LAHM.cv, x, y, w, h); c.restore();
+    c.save(); c.globalAlpha = alpha; c.drawImage(LAHM.cv, x, y, w, h); c.restore();
   }
   const monZoom = () => LAHM.on ? LAHM.z : monZoom0(), monZoom0 = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .5 * smooth(WALL_X - 1900, WALL_X - 900, P.x) + .25 * smooth(DOOR_STOP - 380, DOOR_STOP - 10, P.x);
   function draw() {
