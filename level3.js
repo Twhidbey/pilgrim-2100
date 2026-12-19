@@ -930,7 +930,7 @@ const L3 = (() => {
   // 44..56 one pedal stroke; 52..62 sitting up, the near foot down; 73..85 the foot up, pushing off. No engine, no exhaust. Riding fast he
   // COASTS with the pedals level (48), as a rider does downhill; slower he pedals (44..56, the stroke crossfaded back to its top).
   let HT = false; const HTP = [], HTM = { ax: 235, ground: 318, frames: 96 };
-  const HT_STROKE = 9;      /* Dec 19 (owner: "When he's on bike his left foot, the one behind kicks down a lot, can we make it not so that as much"): the stroke stops at 52; 53..56 were the start of the boot going down to the ground (the stop's move, 52..62) */
+  const HT_STROKE = 13;      /* the hardtail's stroke is the whole 44..56 again (build 672: the owner meant the MOTORBIKE's kick, so build 671's shortening was undone) */
   const HTG = { foot: 313.5, front: [373.8, 257.4, 47, 5], rear: [185.4, 257.4, 47, 5] };      // pack px: hub x, y, spoke length, hub radius
   const RIDES = {
     mx: { k: 'mx', pack: MXP, meta: MXM, foot: MX.foot, front: () => MX.front, rear: mxRear, tyre: 50.2, spokes: 18, ink: 'rgba(52,47,46,.75)', on: [0, 45], seatOn: [36, 45], toDown: [76, 84], down: 84, brake: [74, 84], go: [86, 95] },
