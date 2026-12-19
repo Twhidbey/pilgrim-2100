@@ -42,7 +42,7 @@ const MO = (() => {
     if (G.state === 'dialog') { if (G.act === 'gate' || G.act === 'walkon' || (RM.on && RM.HOLDS.includes(G.act))) keys.push = true; else if (G.act === 'hand') SL.grip(); else if (G.act === 'light') lightTouched(); else if (CR.on && G.act) CR.key(); else if (RM.on && G.act) RM.key(); else if (HL.on && G.act) HL.key(); else if (!G.act) next(true); }
     update(); }
   function settle() { keys.r = keys.push = false; downs.clear(); G.calm = G.t; G.guard = 0; dlg.classList.remove('wait'); }
-  let busyEl = null;
+  let busyEl = null, hold = false;
   function jumpTo(i, j, done) {
     if (busy || (typeof KS !== 'undefined' && KS.paused)) return false; busy = true; quiet(true);
     if (!busyEl) { busyEl = document.createElement('div'); busyEl.id = 'mobusy'; busyEl.textContent = '';
@@ -60,9 +60,9 @@ const MO = (() => {
       const tStop = Date.now() + 90000; const run = () => { const tEnd = performance.now() + 250;      /* build 110: longer bursts (was 40 ms): the veil covers the picture, so a quicker jump */
         while (cond && !cond() && G.state !== 'end' && performance.now() < tEnd) { if (G.state === 'wait' && !G.waitFn) break; tick(); }      // build 110: a pause counted in game ticks (later(), G.waitFn) is ticked through, not waited out in real time
         if (cond && !cond() && G.state !== 'end' && Date.now() < tStop) return setTimeout(run, G.state === 'wait' && !G.waitFn ? 40 : 0);
-        settle(); cur = j; (typeof whenIdle === 'function' ? whenIdle() : Promise.resolve()).then(() => { busyEl.style.transition = 'opacity .45s ease'; busyEl.style.opacity = 0; setTimeout(() => { if (!busy) busyEl.style.display = 'none'; }, 480); });      /* build 406: the jump's dark lifts only once the place's pictures are in */ busy = false; setTimeout(() => quiet(false), 60); if (done) done(); };
+        settle(); cur = j; hold = true; (typeof whenIdle === 'function' ? whenIdle() : Promise.resolve()).then(() => { hold = false; quiet(false); busyEl.style.transition = 'opacity .45s ease'; busyEl.style.opacity = 0; setTimeout(() => { if (!busy) busyEl.style.display = 'none'; }, 480); });      /* build 406: the jump's dark lifts only once the place's pictures are in */ busy = false;      /* build 653 (owner: "when i click link it's black for a while even while level is playing - can you make it so it doesn't play till everythign is loaded"): the game is held still and silent (hold) until the place's pictures are in, then the dark lifts and it plays */ if (done) done(); };
       run(); }, 50);
     return true;
   }
-  return { POINTS, jumpTo, lvl, reached: lv => seen[lv] || 0, here: () => cur, get busy() { return busy; } };
+  return { POINTS, jumpTo, lvl, reached: lv => seen[lv] || 0, here: () => cur, get busy() { return busy; }, get hold() { return hold; } };
 })();

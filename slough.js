@@ -142,6 +142,7 @@ const SL = (() => {
   // the bow, reaching), HAUL (Help hauls him up over the side; they stand). The videos' zooms are undone in the cut. RW: world units
   // per pixel of that space; the anchor (its x 640, the pilgrim's water line) is drawn at (HX, 0).
   const SWIM = [], REACHN = [], KNEEL = [], HAUL = [], DROPP = [], UPP = [], RISE = [], BOARD = [];
+  let tbkAsk = null; const tbkLoad = () => { if (TBK.length || tbkAsk) return; tbkAsk = loadPack('pilgrim-turnback-c', TBK).catch(() => {}).then(() => { tbkAsk = null; }); };      // build 653: asked for once (build 650 asked on every tick until the pack came, hundreds of copies on a jump)
   const TBK = [], TBK_META = { ax: 122, ground: 359 }, TBK_IN = [28, 43], TBK_V = .3;      // build 516: his turn to the burning tree, cut in COLOUR (a colour clip on magenta, for later levels) and drawn here with its colour taken out (FIG_GREY)
   // THE BOARDING (build 339, owner: "let's make a video for how to get him in boat - use green screen and what you learned from climbing mound"):
   // one clip of both men filmed WITH the game's own boat in it, tinted peach on green (sources/boarding/): he gets a hand on the edge, swings a leg
@@ -897,7 +898,7 @@ const SL = (() => {
     build(); preload(); SL.show = true; ph = 'plain'; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; if (motor || obm) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; pli = null; fogH = 0; steps = []; rings = []; motes = [];
     Object.assign(cam, { cx: -240, z: .6, wl: 392 }); Object.assign(look, { mist: .55, veil: 0, gold: .12, disc: 1, sky: .5 });
   }
-  function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); if (!TBK.length) loadPack('pilgrim-turnback-c', TBK); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
+  function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); tbkLoad(); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
     SL.on = true; SL.show = false; if (!allGone) waterFree(); fieldGone = false; allGone = false; build(); preload();
     document.getElementById('title').style.display = 'none';
     document.getElementById('endc').className = 'card';
@@ -1664,7 +1665,7 @@ const SL = (() => {
     for (const [b, sd] of L) if (b && b.c && !b.fib) { if (sd >= 300) drapes(b, sd, 1, 1); else drapes(b, sd); return; } }
   function update() {
     warmDrapes();
-    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree(); if ((ph === 'ferry' || ph === 'drawn') && !TBK.length) loadPack('pilgrim-turnback-c', TBK).catch(() => {});      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
+    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree(); if ((ph === 'ferry' || ph === 'drawn') && !TBK.length) tbkLoad();      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
     const want = (G.state === 'play' && (keys.r || held())) || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg);      // build 556: he walks to the burning tree by himself
     fStep();
@@ -1808,7 +1809,7 @@ const SL = (() => {
       if (--fearT <= 0) { fearT = 260 + Math.random() * 260; sfxS.fear(); }
       if (G.state === 'play' && !want && G.cap <= 0 && !G.capQ.length && G.t % 600 === 300) hint('wade', 'Hold to swim on.');
       if (want) clearHint('wade');
-      if (C2.x >= STUCK_X) { ph = 'stuck'; strain = 0; slipT = 0; obLoad(); heronLoad(); if (!TBK.length) loadPack('pilgrim-turnback-c', TBK).catch(() => {}); }      /* build 650: the turn clip again (let go when the fields were), for his turns on the boat and the far bank */
+      if (C2.x >= STUCK_X) { ph = 'stuck'; strain = 0; slipT = 0; obLoad(); heronLoad(); tbkLoad(); }      /* build 650: the turn clip again (let go when the fields were), for his turns on the boat and the far bank */
     } else if (ph === 'stuck') {
       // (build 119: Help walks in while the storyteller says he came; he speaks when he has come)
       // THE HEART OF THE LEVEL: he cannot get out alone. Holding does nothing but strain; he slips back; then Help comes.
