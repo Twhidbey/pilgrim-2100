@@ -1007,7 +1007,7 @@ const L3 = (() => {
     if (R.mode === 'push' || R.mode === 'back' || R.mode === 'top') return ['push', Math.floor(R.pf)];
     return ['mount', 0];
   }
-  function enterRide() {
+  function enterRide() { if (LAHM.on || LAHM.vid) lahmEnd();
     loadBikes(); setPlace('d2', RIDE_FROM); R.lb = 0; lahReset(); ph = 'ride'; G.state = 'wait'; rocksReset(); Object.assign(RK, { lives: 2, lost: null, mile: { place: 'd2', x: RIDE_FROM } });
     Object.assign(R, { camY: gAt(RIDE_FROM), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 300, tick: 0, flareT: 999, flareN: 0, flareBoom: 0 });
     ash.k = .55; heavyK = 1; FIG_TINT = hex(RIDE_TINT);
@@ -1475,7 +1475,7 @@ const L3 = (() => {
   // build 651 (owner: "instead of having words to select can you make it so one can click on option they want"): the two bikes by the
   // wall ARE the choice: a touch on one picks it (no word buttons); the engine lets a touch through to the scene while G.choiceKind is 'scene'
   const BIKE_AT = () => [['dirt', WALL_X + 250, 2.0], ['bicycle', WALL_X + 445, 1.92]], BIKE_HIT = {};      // BIKE_HIT: each bike's box on the screen as last drawn (the door is drawn zoomed)
-  function bikeAsk() { G.state = 'play'; hint('l3', 'Touch the bike you want.'); G.state = 'choice'; G.choiceKind = 'scene'; L.asking = 'ask5'; }
+  function bikeAsk() { lahmLoad(); G.state = 'play'; hint('l3', 'Touch the bike you want.'); G.state = 'choice'; G.choiceKind = 'scene'; L.asking = 'ask5'; }
   function go() {
     CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); store.set(3);
     const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start();
@@ -1496,6 +1496,7 @@ const L3 = (() => {
     Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false, leave: null, sink: 0, far: null, rear: null });
     Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); strangerPacks(); colourPacks(); Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
     Object.assign(ash, { k: .12 }); Object.assign(door, { lamp: 1, flick: 0 });
+    if (LAHM.on || LAHM.vid) lahmEnd();
     FIG_TINT = hex('#6b6966'); ph = 'walk'; setPlace('road', 170);
     hint('l3', 'Hold anywhere to walk.');
     if (/[?&]at=mon\b/.test(location.search)) jumpMon(1650);     // build 651 (owner: "give me link to selection of bike or dirtbike"): ?level=3&at=mon starts at the monastery, a short walk from the door and the choice
@@ -1566,7 +1567,7 @@ const L3 = (() => {
     if (k === 'ask5') {      // the ride down is still to come (steps 2 and 3): under a veil he is back on the road east
       remember('bike', i === 0 ? 'dirt' : 'bicycle');      // (two ways only: a third answer cannot come)
       MOTO = true; HT = i === 1; loadBikes();      /* build 586: the bicycle answer rides the hardtail clip */      // the dirt bike: the motocross (build 515); the bicycle: the old grey ride until the mountain bike's clip is made
-      { talk(L3_WORDS.ask5[i], () => { ph = 'veil'; G.state = 'wait'; veil(() => { phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; enterRide(); }, 700, 600); }); return; }      // build 292: the bicycle, the ride down
+      { lahmUnlock(); talk(L3_WORDS.ask5[i], () => lahmStart(() => { ph = 'veil'; G.state = 'wait'; veil(() => { phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; enterRide(); }, 700, 600); })); return; }      // build 292: the bicycle, the ride down
 
     }
   }
@@ -1906,7 +1907,36 @@ const L3 = (() => {
   // THE CAMERA DRAWS BACK FOR THE MONASTERY (Dec 17, owner: "have to zoom out to see it"): on the walk up, as he nears it, the picture is drawn
   // at a smaller scale (from 1 to .5, the whole lodge to its bell tower in view, then in to .75 at the door for the knock and Phillip), its foot held at the bottom, more sky above
   // and more of the meadow to the right; the far layer's top carried up into the sky it opens.
-  const monZoom = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .5 * smooth(WALL_X - 1900, WALL_X - 900, P.x) + .25 * smooth(DOOR_STOP - 380, DOOR_STOP - 10, P.x);
+  // THE LAHAR'S OPENING (build 669; owner, Dec 19 2026: "Yes build moment at monastery"; the plan of build 594: "Up on the mountain", "you could
+  // almost have it roll over monastery", never following him; the Level 3 chat's layout C: "it also looks more distant which give it bigger
+  // scale"): once he has picked his bike, the camera draws back from the lodge and, behind it, across the canyon to the west, the canyon
+  // wakes: steam and ash boil up out of its cleft as the mud comes down it, far off, lit dim orange from below, with its own deep rumble
+  // (the paid clip sources/level3/lahar/canyon/canyon.mp4, its first frame the painted backdrop; assets/l3-canyon.mp4). One moment, then the
+  // veil and the ride; never a chase. Drawn behind the lodge, outside its bake (monDraw), toned into the dusk, its edges feathered away.
+  const LAHM = { on: false, t0: 0, z: 1, z0: 1, vid: null, then: null, cv: null, mask: null, done: false };
+  const LAHM_Z = .4, LAHM_IN = 150, LAHM_PLAY = 90, LAHM_LEN = 500, LAHM_HOLD = 40, LAHM_S = .85, LAHM_DX = -.3, LAHM_TONE = '#c4b6a6';
+  function lahmLoad() { if (LAHM.vid) return; const v = document.createElement('video'); v.src = 'assets/l3-canyon.' + (v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? 'mp4' : 'webm') + '?v=' + PACK_V; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.volume = .9; LAHM.vid = v; try { v.load(); } catch (e) {} }
+  function lahmUnlock() { lahmLoad(); const v = LAHM.vid; try { const p = v.play(); if (p && p.then) p.then(() => { if (!LAHM.on || G.t - LAHM.t0 < LAHM_PLAY) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) {} }      // played and stopped inside the touch, so a phone lets it play with sound later
+  function lahmStart(then) { lahmLoad(); Object.assign(LAHM, { on: true, t0: G.t, z0: monZoom0(), z: monZoom0(), then, done: false }); ph = 'lahar'; G.state = 'wait'; }
+  function lahmEnd() { const v = LAHM.vid; LAHM.on = false; if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} LAHM.vid = null; } LAHM.cv = null; }      // let go once the ride begins
+  function lahmDraw(c) {
+    if (!LAHM.on || place !== 'south') return;
+    const t = G.t - LAHM.t0, v = LAHM.vid;
+    LAHM.z = LAHM.z0 + (LAHM_Z - LAHM.z0) * smooth(0, LAHM_IN, t);
+    if (v && t >= LAHM_PLAY && v.paused && !v.ended && !LAHM.played) { LAHM.played = true; try { v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    if (!LAHM.done && t >= LAHM_PLAY + LAHM_LEN + LAHM_HOLD) { LAHM.done = true; LAHM.played = false; const f = LAHM.then; LAHM.then = null; if (f) f(); }
+    if (!v || v.readyState < 2) return;
+    if (!LAHM.cv) { LAHM.cv = document.createElement('canvas'); LAHM.cv.width = 1280; LAHM.cv.height = 720;
+      const m = LAHM.mask = document.createElement('canvas'); m.width = 1280; m.height = 720; const q = m.getContext('2d');
+      let g = q.createLinearGradient(0, 0, 1280, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.16, 'rgba(0,0,0,1)'); g.addColorStop(.84, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, 1280, 720);
+      q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.22, 'rgba(0,0,0,1)'); g.addColorStop(.6, 'rgba(0,0,0,1)'); g.addColorStop(.88, 'rgba(0,0,0,0)');      /* the canyon's floor fades away under the near rim: the flow mostly hidden, seen by its steam and ash */ q.fillStyle = g; q.fillRect(0, 0, 1280, 720); }
+    const q = LAHM.cv.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.drawImage(v, 0, 0, 1280, 720);
+    q.globalCompositeOperation = 'multiply'; q.fillStyle = LAHM_TONE; q.fillRect(0, 0, 1280, 720);
+    q.globalCompositeOperation = 'destination-in'; q.drawImage(LAHM.mask, 0, 0);
+    const w = VW * LAHM_S, h = w * 720 / 1280, x = (VW - w) / 2 + LAHM_DX * VW, y = GY - h * .78 - UPX * .2;
+    c.save(); c.globalAlpha = smooth(0, 70, t); c.drawImage(LAHM.cv, x, y, w, h); c.restore();
+  }
+  const monZoom = () => LAHM.on ? LAHM.z : monZoom0(), monZoom0 = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .5 * smooth(WALL_X - 1900, WALL_X - 900, P.x) + .25 * smooth(DOOR_STOP - 380, DOOR_STOP - 10, P.x);
   function draw() {
     const z = RIDING() ? 1 - .22 * (LH.cl || 0) : monZoom(); MZOOM = z; if (z > .999) return drawScene(1);      // build 479: on the ride the camera eases back as the lahar closes in, so the taller flow fits
     const cam0 = cam; VW = VW0 / z; cam = RIDING() ? cam - (VW - VW0) * .2 : clamp(cam - (VW - VW0) * .36, 0, PLACE.south.len - VW);
@@ -1942,7 +1972,8 @@ const L3 = (() => {
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(92,80,72,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(120,104,90,0)');      /* build 570: warming below the land's top line toward the road east's dusk */ c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); }      // drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
-      if (ext > 0) cloudBand(c, smooth(0, 160, ext));      // build 562 (owner: "Can we have a cloud layer that blends line of transition"): a drifting bank of cloud over the line where the painted land ends and the opened sky begins
+      if (ext > 0) cloudBand(c, smooth(0, 160, ext));
+      lahmDraw(c);      // build 669: the lahar's opening, behind the lodge      // build 562 (owner: "Can we have a cloud layer that blends line of transition"): a drifting bank of cloud over the line where the painted land ends and the opened sky begins
       drawRoadDown(c); const dy = sy(WALL_X) - GY;
       c.save(); c.translate(0, dy); drawDoor(c); c.restore(); footLip(c); monAsh(c, 0, dy); monAsh(c, 1, dy);
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
