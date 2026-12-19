@@ -561,7 +561,7 @@ const SL = (() => {
         pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
       P.push({ pts, w: lw || Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
     if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
-  let mudA = 1, coughT = 0; const MUD_OPEN = .3, REFL_A = .45, REFL_V = .55, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
+  let mudA = 1, coughT = 0; const MUD_OPEN = .3, REFL_A = .45, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -2223,7 +2223,7 @@ const SL = (() => {
       const put = (wx, p, draw, tn, a = 1) => { if (a < .01) return; const s = z * p * .9, gx = (wx - cx * p) * z + VW / 2, gy = hor + (wl - hor) * p * .55; if (gx < -400 * s - 40 || gx > VW + 400 * s + 40) return;
         const col = css(tone(tn));
         ctx.save(); ctx.globalAlpha = aV * a; ctx.translate(gx, gy); ctx.scale(s, s); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore();
-        ctx.save(); ctx.globalAlpha = aV * a * REFL_V; ctx.translate(gx, gy + 1); ctx.scale(s, -s * .9); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore(); };      // its faint reflection
+      };      // build 666 (owner: "The far ones don't need shadows"): the valley's far shapes have no reflection (it was .22, then .55 in build 665)
       // build 275, after the owner's photographs of the Carnation flood (news pictures, a guide only): a red barn's end with its round
       // (Gothic-arch) roof, a hay hood over the loft door, a cupola on the ridge, a lean-to wing, the big doors' tops just out of the
       // water; tall firs behind it; a small shed further off; far off, a long steel truss bridge over the river (Pratt panels: the
