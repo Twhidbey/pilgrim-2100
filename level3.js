@@ -493,8 +493,8 @@ const L3 = (() => {
         const x = ((h1 * span - cam * d - T * (.35 + .3 * h3) * d) % span + span) % span - 200 + Math.sin(T * .02 + i) * 6 * d;
         const y = (((h2 * H + T * v * (.7 + .5 * h3) + dy * d) % H) + H) % H - UPX - 30;      // build 656 (owner: "ash goes up instead of down when he walks toward lodge"): the flakes ride the camera's climb by their depth (dy), so as the land slides down they fall with it, never seeming to rise
         let lit = 0; if (lamp) { const ddx = x - lamp.x, ddy = y - (lamp.y + dy); lit = lamp.a * Math.max(0, 1 - Math.hypot(ddx, ddy * 1.3) / 230); }
-        if (k === 0) { c.globalAlpha = .35 + .4 * lit; c.fillStyle = lit > .05 ? 'rgb(150,160,176)' : 'rgb(98,92,90)'; c.fillRect(x, y, 1.9, 1.3); continue; }
-        const L = (k === 2 ? 13 : 7.5) * (.7 + .6 * h3),      /* build 656 (owner: "Ash is a bit too big"): about two thirds of the old size (19, 11) */ tp = T * (.03 + .03 * h1) + i, w = Math.max(.18, Math.abs(Math.cos(tp)));
+        if (k === 0) { c.globalAlpha = .35 + .4 * lit; c.fillStyle = lit > .05 ? 'rgb(150,160,176)' : 'rgb(98,92,90)'; c.fillRect(x, y, 1, .7); continue; }
+        const L = (k === 2 ? 6.3 : 3.7) * (.7 + .6 * h3),      /* build 656 (owner: "Ash is a bit too big"): about two thirds of the old size (19, 11); build 660: a third (owner: "Can we do 1/3 their original size") */ tp = T * (.03 + .03 * h1) + i, w = Math.max(.18, Math.abs(Math.cos(tp)));
         c.globalAlpha = (k === 2 ? .85 : .7); c.save(); c.translate(x, y); c.rotate(tp * .4 + h2 * 6); c.scale(1, w); c.drawImage(pics[i % pics.length], -L / 2, -L / 2, L, L);
         if (lit > .05) { c.globalAlpha = .55 * lit; c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgb(120,136,160)'; c.beginPath(); c.ellipse(0, 0, L * .45, L * .35, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
         c.restore(); } }

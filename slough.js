@@ -561,7 +561,7 @@ const SL = (() => {
         pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
       P.push({ pts, w: lw || Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
     if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
-  let mudA = 1, coughT = 0; const MUD_OPEN = .3, REFL_A = .45, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
+  let mudA = 1, coughT = 0; const MUD_OPEN = .3, REFL_A = .45, REFL_V = .55, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -2223,7 +2223,7 @@ const SL = (() => {
       const put = (wx, p, draw, tn, a = 1) => { if (a < .01) return; const s = z * p * .9, gx = (wx - cx * p) * z + VW / 2, gy = hor + (wl - hor) * p * .55; if (gx < -400 * s - 40 || gx > VW + 400 * s + 40) return;
         const col = css(tone(tn));
         ctx.save(); ctx.globalAlpha = aV * a; ctx.translate(gx, gy); ctx.scale(s, s); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore();
-        ctx.save(); ctx.globalAlpha = aV * a * .22; ctx.translate(gx, gy + 1); ctx.scale(s, -s * .55); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore(); };      // its faint reflection
+        ctx.save(); ctx.globalAlpha = aV * a * REFL_V; ctx.translate(gx, gy + 1); ctx.scale(s, -s * .9); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore(); };      // its faint reflection
       // build 275, after the owner's photographs of the Carnation flood (news pictures, a guide only): a red barn's end with its round
       // (Gothic-arch) roof, a hay hood over the loft door, a cupola on the ridge, a lean-to wing, the big doors' tops just out of the
       // water; tall firs behind it; a small shed further off; far off, a long steel truss bridge over the river (Pratt panels: the
@@ -2339,6 +2339,7 @@ const SL = (() => {
         SHRUBS.forEach((h, i) => { const s = z * h.p * .72 * h.sc * (h.b.n || 1), gx = (h.x - cx * h.p) * z + VW / 2, gy = hor + (wl - hor) * (h.p - .3) / .7 + 2 * s;
           const rr = i % 3 === 0 ? Math.max(260, 30 + s * fibReach(h.b, 300 + i)) : 260; if (gx < -rr || gx > VW + rr) return;
           if (help && !help.gone && ['ferry', 'look', 'hist', 'onway'].includes(ph)) { const b0 = X(HX + boatOff + Math.min(MIR * BOW, MIR * STERN)), b1 = X(HX + boatOff + Math.max(MIR * BOW, MIR * STERN)), d = Math.max(b0 - gx, gx - b1, 0) / z; ctx.globalAlpha = dk * smooth(20, 160, d); }      /* build 448: a little tree passing behind the hull looked to stand in the boat: it fades out there */
+          { const a0 = ctx.globalAlpha; ctx.save(); ctx.globalAlpha = a0 * REFL_A; ctx.translate(0, 2 * gy); ctx.scale(1, -1); putTree(ctx, h.b, gx, gy, s); ctx.restore(); }      // build 665: its reflection (the mud hides it where the water is mire)
           putTree(ctx, h.b, gx, gy, s); ctx.globalAlpha = dk; if (i % 3 === 0) drapeLines(ctx, h.b, 300 + i, gx, gy, s, h.tn, discX, lightCol, disc, cx, P); });      // build 332 (review: "lines sagging off both sides like tent ropes"): one tree in three carries fibre, one line over it and one long and low
         fibres(ctx, P, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } }
     // --- everything near, painted apart so the water can mirror it: banks, oak, people, steps, lights ---
