@@ -1001,7 +1001,7 @@ const L3 = (() => {
     if (R.clip) return [R.clip.k, Math.round(R.clip.f)];
     if (MOTO && HT) { if (R.mode === 'ride' || R.mode === 'brake' || R.mode === 'push' || R.mode === 'top') return ['ht', R.coast ? 48 : 44 + Math.floor((R.mt || 0) % HT_STROKE)];      // coasting, pedals level; or one stroke, 44..52
       return ['ht', R.mode === 'stop' || R.mode === 'back' ? 62 : 0]; }
-    if (MOTO) { if (R.mode === 'ride' || R.mode === 'brake' || R.mode === 'push' || R.mode === 'top') { const t = (R.mt || 0) % 48; return ['mx', 48 + Math.floor(t < 24 ? t : 48 - t)]; }      // riding: back and forth through 48..72, so it never jumps
+    if (MOTO) { if (R.mode === 'ride' || R.mode === 'brake' || R.mode === 'push' || R.mode === 'top') { const t = (R.mt || 0) % 44; return ['mx', 50 + Math.floor(t < 22 ? t : 44 - t)]; }      // riding: back and forth through 50..72, so it never jumps (build 673, owner: the back foot kicked down: pictures 48 and 49 have that boot swung off the peg, so the loop starts at 50)
       return ['mx', R.mode === 'stop' || R.mode === 'back' ? 84 : 0]; }
     if (R.mode === 'ride' || R.mode === 'brake') return ['ride', Math.floor(R.rf)];
     if (R.mode === 'stop') return ['race', R_DOWN];
