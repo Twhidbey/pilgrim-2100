@@ -399,6 +399,7 @@ const L3 = (() => {
   function stWalkTo(x, then) { stg.dg = null; stg.mode = 'walk'; stg.goal = x; stg.then = then || null; const f = x < stg.x ? -1 : 1; if (f !== stg.face) stTurn(f); }
   function stTurn(f) { stg.prev = stg.face; stg.turnT = 8; stg.face = f; }
   // a move never cuts a walk short (the walk's end starts the next step)
+  // (Dec 20, owner: "let's not have ww flip when he talks (he should always face christian)": every gesture is now made facing him, f = -1; the professor only turns when he walks)
   function stGesture(f, k) { const pk = k ? STM[k] : STG; if (!stMoves() || !pk.ready || stg.mode === 'walk') return; stTurn(f); stg.mode = 'gesture'; stg.gk = k || null; stg.g = 0; }
   function stLater(t, f, k) { stg.dg = { t, f, k }; }      // a move a little way into a line, on its word
   function stTick() {
@@ -1513,7 +1514,7 @@ const L3 = (() => {
     ph = 'meet'; standStill();
     talk(L3_WORDS.meet, () => asked('ask1', ['I\'m going to the light.', '(lift the Bible)', '(say nothing)']));
   }
-  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 ? [l[0], l[1], null, () => stGesture(1)] : i === 4 ? [l[0], l[1], null, () => stLater(300, 1, 'invite')] : l), () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }      // build 331: toward the mountain, toward the car
+  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 ? [l[0], l[1], null, () => stGesture(-1)] : i === 4 ? [l[0], l[1], null, () => stLater(300, -1, 'invite')] : l), () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }      // build 331: toward the mountain, toward the car
   // THE CLIMB (build 654; owner: "we can remove car now and have rock climb instead", "Climb, then walk up", the professor leads): under a
   // veil the level hands over to the climb itself, climb.html?embed=1 in a frame over the scene (the Studio's climb, shortened, with the
   // mountain's rocks to dodge, the clips to take out and the ledge's old pin: see its own notes); it tells the level what happens by
@@ -1550,11 +1551,11 @@ const L3 = (() => {
   function pick(home) {
     const k = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     const i = home === true ? 0 : home === false ? 1 : 2;
-    if (k === 'ask1') { talk(L3_WORDS.ask1[i].map((l, j) => i === 0 && j === 1 ? [l[0], l[1], null, () => stLater(40, 1, 'point')] : l), theOffer); return; }      // build 479: he points far ahead at the light
+    if (k === 'ask1') { talk(L3_WORDS.ask1[i].map((l, j) => i === 0 && j === 1 ? [l[0], l[1], null, () => stLater(40, -1, 'point')] : l), theOffer); return; }      // build 479: he points far ahead at the light
     if (k === 'ask2') {
       if (i === 0) talk(L3_WORDS.ask2[0], toClimb);
       else if (i === 1) { way = 'road'; remember('way', 'road'); talk(L3_WORDS.ask2[1].map((l, j) => j === 1 ? [l[0], l[1], null, () => stLater(10, -1, 'shrug')] : l), walksOff); }
-      else talk(L3_WORDS.ask2[2].map(l => [l[0], l[1], null, () => stLater(20, 1, 'invite')]), () => { ph = 'choose'; play(); hint('l3', 'Touch the professor to go with him, or walk on.'); });
+      else talk(L3_WORDS.ask2[2].map(l => [l[0], l[1], null, () => stLater(20, -1, 'invite')]), () => { ph = 'choose'; play(); hint('l3', 'Touch the professor to go with him, or walk on.'); });
       return;
     }
     if (k === 'ask3') {      // at the door: knock, wait, or turn back; every way, Phillip is there

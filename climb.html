@@ -364,7 +364,8 @@ addEventListener('wheel', e => { camY -= e.deltaY; }, { passive: true });
 // The look, the climbers, the rope and the holds stay the Studio's; this block only adds to them.
 const EMB = /[?&]embed=1\b/.test(location.search);
 if (EMB) { document.getElementById('bar').style.display = 'none'; document.getElementById('msg').textContent = ''; }
-const EZ = { z: 1, to: 1 }, E_OV = 200;
+const E_ZOOM = 1.55;      // (Dec 20, owner: "when the rocks came we zoomed out a bit... i'd like that zoomed out size in this whole scene"): the camera's whole-climb distance, the size it was drawn back to for the quake and the ledge
+const EZ = { z: E_ZOOM, to: E_ZOOM }, E_OV = 200;
 const E = { ev: null, cur: null, ov: null, started: false, done: false, pins: [], ac: null, view: null, pebbles: [], rock: null, falls: [], flee: false, fleeT: 0, nextFall: 0, sh: 0, shT: 0, pl: null, puffs: [] };
 const ePost = m => { try { if (parent !== window) parent.postMessage({ climb: m }, '*'); } catch (e) {} };
 let E_CUT = 0, E_SKIP = 0, E_SX = 0;
@@ -426,7 +427,7 @@ function embPieces(pts, ty, py) {      // the protection on the short climb: one
 function embClamp() {      // he stops at the next stop: nothing carries him past it
   if (!E.ev || E.cur) return;
   for (const ev of E.ev.values()) if (!ev.done && prog >= ev.c - 1e-6 && prog < ev.c + .5) { prog = ev.c; E.cur = ev; ev.ph = ev.kind === 'rock' || ev.kind === 'quake' ? 'warn' : 'wait'; ev.t = 0; restT = Math.max(restT, 60);
-    if (ev.kind === 'rock') eRumble(); if (ev.kind === 'quake') { eRumble(); EZ.to = 1.6; ePost('quake'); } if (ev.kind === 'ledge') { EZ.to = 1.55; ePost('hard'); } break; }
+    if (ev.kind === 'rock') eRumble(); if (ev.kind === 'quake') { eRumble(); EZ.to = E_ZOOM; ePost('quake'); } if (ev.kind === 'ledge') { EZ.to = E_ZOOM; ePost('hard'); } break; }
 }
 
 // ---- THE QUAKE AND THE ONE PLACE OF SHELTER (Dec 20) ----
@@ -474,7 +475,7 @@ function embQuake(ev, dt, viewH) {
   } else if (ev.ph === 'quiet') {
     ev.msg = ''; if (ev.t < 1200 && E.ov && restT < floor) restT = floor;      // bowed a moment longer in the quiet; then the duck plays out and he lifts his head, still in the notch
     if (!E.ov) E.shT = 0;      // and back across to the crack
-    if (!E.ov && E.sh <= 0 && ev.t > E_QUAKE.quiet) { ev.done = true; E.cur = null; EZ.to = 1; }      // and he climbs on
+    if (!E.ov && E.sh <= 0 && ev.t > E_QUAKE.quiet) { ev.done = true; E.cur = null; EZ.to = E_ZOOM; }      // and he climbs on
   }
   for (const r of E.falls) { r.vy += dt * .0016; r.y -= r.vy * dt; r.x += r.vx * dt; r.spin += dt * (r.vx ? .02 : .012);
     if (!r.hit && r.y <= N.top + 8 * r.sc) { r.hit = true; r.y = N.top + 8 * r.sc; r.vy *= -.34; r.vx = (r.x < N.x + 12 ? -1 : 1) * (.14 + Math.random() * .07); eCrack(.45); E.puffs.push({ x: r.x, y: N.top, t: 0 }); } }      // it strikes the block over the notch and bounds off to the side, losing speed
@@ -503,14 +504,14 @@ function embTick(dt, set, led, k, viewH) {
   E.view = { k, viewH }; EZ.z += (EZ.to - EZ.z) * Math.min(1, dt * .0012);
   if (E.ov && restT > 0 && !(hold && !drag && led)) restT -= dt;      // an override (a duck, an unclip) plays on by itself; holding on runs it down in advance()
   const msg = document.getElementById('msg'); let text = led ? 'Hold to climb.' : '';
-  { const q = eQuakeEv(); if (q && !q.done && !E.cur && prog > q.c - 1.6) EZ.to = 1.6; }      // drawn back as he nears the hollow, so the professor above is in the picture
+  { const q = eQuakeEv(); if (q && !q.done && !E.cur && prog > q.c - 1.6) EZ.to = E_ZOOM; }      // drawn back as he nears the hollow, so the professor above is in the picture
   if (E.ov && restT <= 0) { const k0 = E.ov.kind; E.ov = null;
     if (E.cur && (k0 === 'unclip' || k0 === 'pocket' || k0 === 'duck' || k0 === 'slip')) { const ev = E.cur;
-      if (ev.kind === 'rock' && ev.ph !== 'over') { /* the duck ended before the rock passed: hold still */ } else if (ev.kind === 'quake') { /* the shelter is held by its own timer */ } else { ev.done = true; E.cur = null; if (ev.kind === 'ledge') EZ.to = 1; } } }
+      if (ev.kind === 'rock' && ev.ph !== 'over') { /* the duck ended before the rock passed: hold still */ } else if (ev.kind === 'quake') { /* the shelter is held by its own timer */ } else { ev.done = true; E.cur = null; if (ev.kind === 'ledge') EZ.to = E_ZOOM; } } }
   const ev = E.cur;
   if (ev) {
     ev.t += dt; if (!E.ov) restT = Math.max(restT, 60);
-    if ((ev.kind === 'unclip' || ev.kind === 'ledge') && !E.ov && ev.t > (ev.kind === 'ledge' ? 20000 : 14000)) { ev.done = true; ev.taken = true; E.cur = null; if (ev.kind === 'ledge') EZ.to = 1; }      // a child who does not tap is never stuck
+    if ((ev.kind === 'unclip' || ev.kind === 'ledge') && !E.ov && ev.t > (ev.kind === 'ledge' ? 20000 : 14000)) { ev.done = true; ev.taken = true; E.cur = null; if (ev.kind === 'ledge') EZ.to = E_ZOOM; }      // a child who does not tap is never stuck
     if (ev.kind === 'unclip') { text = 'Tap the clip to take it out.'; }
     if (ev.kind === 'ledge') { text = ev.t > 3500 ? 'Something old is stuck in the crack. Tap it.' : ''; }
     if (ev.kind === 'rock') {
