@@ -198,7 +198,7 @@ const SL = (() => {
   // loop (sources/level2/outboard/make-outboard.py, assets/sfx/l2-outboard.mp3), played looped and pitched and levelled by the throttle:
   // a slow low putter at idle, higher and louder opened up. Fetched as he gets stuck in the water, long before the boat comes. Until it is
   // in, the code motor below stands in (sound only); once it is, the code motor is silenced.
-  const HERON_VOL = .55, OB_VOL = .5, OBS = [.08, 3.18]; let OB_BUF = null, obLoading = false, obm = null;
+  const HERON_VOL = .55, OB_VOL = .36, OBS = [.08, 3.18]; let OB_BUF = null, obLoading = false, obm = null;
   function obLoad() { if (OB_BUF || obLoading || typeof AC === 'undefined' || !AC) return; obLoading = true;
     fetch('assets/sfx/l2-outboard.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { OB_BUF = d; }).catch(() => { obLoading = false; }); }
   let HR_BUF = null, hrLoading = false;      // build 640 (owner: "here's heron"): its call, played once as it lifts off, from where it is on the screen
@@ -214,7 +214,7 @@ const SL = (() => {
         let out = g; try { const pn = AC.createStereoPanner(); pn.pan.value = -.2; g.connect(pn); out = pn; } catch (e) {}
         src.connect(g); out.connect(SFXG); src.start(0, OBS[0]); obm = { src, g, v: -1 }; if (motor) motor.g.gain.setTargetAtTime(0, now, .05); }
       if (Math.abs(v - obm.v) > .005) { obm.v = v; const k = Math.min(1, v);
-        obm.src.playbackRate.setTargetAtTime(on ? .72 + .38 * k * (.85 + .15 * sp) : .72, now, .3);
+        obm.src.playbackRate.setTargetAtTime(on ? .65 + .34 * k * (.85 + .15 * sp) : .65, now, .3);      /* build 678 (owner: "The boat sounds should be a little quieter and maybe slightly deeper"): volume .5 to .36, pitch about 10% lower (1.8 semitones) */
         obm.g.gain.setTargetAtTime(on ? OB_VOL * (.3 + .7 * k) : 0, now, on ? .25 : .1); }
       return; }
     if (!motor) { const o = AC.createOscillator(), b1 = AC.createBiquadFilter(), b2 = AC.createBiquadFilter(), eg = AC.createGain(), nz = AC.createBufferSource(), ng = AC.createGain(), nb = AC.createBiquadFilter(),
