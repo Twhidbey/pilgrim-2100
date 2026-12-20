@@ -369,8 +369,11 @@ const L4 = (() => {
       if (want) clearHint('l4');
       const onHill = st.atTree;
       if (onHill && !want && !st.lie && P.x < NEAR_DOOR) lieDown();      // within 4 ft of the door he no longer lies down (owner)      // from the trees on: let go and he throws himself flat
+      st.holdT = want ? (st.holdT || 0) + 1 : 0;
       if (st.lie) walk(0, STAND, false);
-      else walk(want ? 1 : 0, !st.atTree ? TREE : STAND, want && onHill);
+      // build 708 (owner: "can we have option to run or walk in first part", then chose: keep holding to break into a run): before the trees a hold
+      // walks him, and held on for about 2 s he picks up into a run (the engine eases the pose over); let go and he stops. On the hill a hold runs, as before
+      else walk(want ? 1 : 0, !st.atTree ? TREE : STAND, want && (onHill || st.holdT > 110));
       if (!st.sawThere && P.x > THERE) { st.sawThere = true; caption(L4_WORDS.there); }
       if (!st.atTree && P.x >= TREE - .5) { st.atTree = true; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Hold to run. Let go to lie flat.'); }
       if (st.atTree && !st.windSaid && st.gust.ph === 'squall' && st.gust.t > 20 && P.x < CUT0) { st.windSaid = true; caption(L4_WORDS.wind); }
