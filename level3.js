@@ -1915,7 +1915,7 @@ const L3 = (() => {
   // (the paid clip sources/level3/lahar/canyon/canyon.mp4, its first frame the painted backdrop; assets/l3-canyon.mp4). One moment, then the
   // veil and the ride; never a chase. Drawn behind the lodge, outside its bake (monDraw), toned into the dusk, its edges feathered away.
   const LAHM = { on: false, t0: 0, z: 1, z0: 1, vid: null, then: null, cv: null, mask: null, done: false };
-  const LAHM_Z = .4, LAHM_IN = 150, LAHM_PLAY = 90, LAHM_LEN = 372, LAHM_HOLD = 50, LAHM_S = .85, LAHM_DX = -.3, LAHM_TONE = '#d8ccbc';
+  const LAHM_Z = .4, LAHM_IN = 150, LAHM_PLAY = 90, LAHM_LEN = 306, LAHM_HOLD = 60, LAHM_S = .85, LAHM_DX = -.3, LAHM_TONE = '#d8ccbc';
   function lahmLoad() { if (LAHM.vid) return; const v = document.createElement('video'); v.src = 'assets/l3-canyon.' + (v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') ? 'mp4' : 'webm') + '?v=' + PACK_V; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.volume = .9; LAHM.vid = v; try { v.load(); } catch (e) {} }
   function lahmUnlock() { lahmLoad(); const v = LAHM.vid; try { const p = v.play(); if (p && p.then) p.then(() => { if (!LAHM.on || G.t - LAHM.t0 < LAHM_PLAY) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) {} }      // played and stopped inside the touch, so a phone lets it play with sound later
   function lahmStart(then) { lahmLoad(); Object.assign(LAHM, { on: true, t0: G.t, z0: monZoom0(), z: monZoom0(), then, done: false }); ph = 'lahar'; G.state = 'wait'; }
@@ -1941,12 +1941,18 @@ const L3 = (() => {
     if (!LAHM.cv) { LAHM.cv = document.createElement('canvas'); LAHM.cv.width = 1280; LAHM.cv.height = 720;
       const m = LAHM.mask = document.createElement('canvas'); m.width = 1280; m.height = 720; const q = m.getContext('2d');
       let g = q.createLinearGradient(0, 0, 1280, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.05, 'rgba(0,0,0,1)'); g.addColorStop(.9, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, 1280, 720);
-      q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.1, 'rgba(0,0,0,1)'); g.addColorStop(.68, 'rgba(0,0,0,1)'); g.addColorStop(.94, 'rgba(0,0,0,0)');      /* the canyon's floor fades away under the near rim: the flow mostly hidden, seen by its steam and ash */ q.fillStyle = g; q.fillRect(0, 0, 1280, 720); }
+      q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.1, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,1)');      /* the canyon's floor fades away under the near rim: the flow mostly hidden, seen by its steam and ash */ q.fillStyle = g; q.fillRect(0, 0, 1280, 720); }
     const q = LAHM.cv.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.drawImage(v, 0, 0, 1280, 720);
     q.globalCompositeOperation = 'multiply'; q.fillStyle = LAHM_TONE; q.fillRect(0, 0, 1280, 720);
     q.globalCompositeOperation = 'destination-in'; q.drawImage(LAHM.mask, 0, 0);
-    const w = VW * LAHM_S, h = w * 720 / 1280, x = (VW - w) / 2 + LAHM_DX * VW, y = GY - h * .78 - UPX * .2;
-    c.save(); c.globalAlpha = alpha; c.drawImage(LAHM.cv, x, y, w, h); c.restore();
+    // build 679 (owner: "there's two sorts of valleys as he approaches lodge, it should just be the one that contains the animation"): the canyon is
+    // the ONLY valley: its picture stands on the ground line (its lower edge hidden by a haze of the ground's own mist), opaque, so the old hills
+    // and burned forest behind the lodge's left no longer show through it
+    const w = VW * LAHM_S, h = w * 720 / 1280, x = (VW - w) / 2 + LAHM_DX * VW, y = GY - h * .93;
+    c.save(); c.beginPath(); c.rect(-10, -UPX - 10, VW + 20, GY + UPX + 18); c.clip();
+    c.globalAlpha = alpha; c.drawImage(LAHM.cv, x, y, w, h);
+    const g = c.createLinearGradient(0, GY - 70, 0, GY + 2); g.addColorStop(0, 'rgba(100,93,85,0)'); g.addColorStop(1, `rgba(100,93,85,${.9 * alpha})`); c.globalAlpha = 1; c.fillStyle = g; c.fillRect(x, GY - 70, w, 80);
+    c.restore();
   }
   const monZoom = () => LAHM.on ? LAHM.z : monZoom0(), monZoom0 = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .5 * smooth(WALL_X - 1900, WALL_X - 900, P.x) + .25 * smooth(DOOR_STOP - 380, DOOR_STOP - 10, P.x);
   function draw() {
