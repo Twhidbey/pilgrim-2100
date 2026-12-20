@@ -441,9 +441,9 @@ const L4 = (() => {
   // variety of branches like these"): eight painted Douglas fir boughs (sources/level4/boughs/, about 15 cents), cut into one atlas toned to the
   // trunks' night ink; on each trunk from 10 ft (254 px at his 83 px a metre) up out of the picture, a bough every 38 to 68 px, mostly
   // alternating sides so no two make a cross, mirrored to the left, longer lower down; each stirs on its own in the gale and leans with a squall
-  const BOUGH = { src: 'assets/l4-boughs.webp?v=1', low: 254,      // [x, y, w, h, anchor x, anchor y] of each in the atlas (cut-boughs.py)
-    r: [[2, 0, 323, 120, 3, 10.5], [329, 0, 318, 136, 3, 8.0], [651, 0, 293, 139, 3, 17.0], [948, 0, 293, 111, 3, 11.5], [1245, 0, 290, 126, 3, 24.0], [1539, 0, 279, 102, 3, 6.0], [1822, 0, 279, 140, 3, 32.0], [2105, 0, 265, 142, 3, 22.0]] };
-  BOUGH.one = [0, 1, 4, 6];      // build 686 dropped the thin sparse spray 5; build 645 (owner: "the same type across the various trees"): only the open feathery fir sprays; the three dense clumps (2, 3, 7) read as another kind of tree
+  const BOUGH = { src: 'assets/l4-boughs.webp?v=2', low: 254,      // [x, y, w, h, anchor x, anchor y] of each in the atlas (cut-boughs.py)
+    r: [[2, 0, 321, 118, 3, 11.0], [327, 0, 321, 120, 3, 11.5], [652, 0, 321, 119, 3, 11.0], [977, 0, 321, 119, 3, 11.0]] };
+  BOUGH.one = [0, 1, 2, 3];      // build 690 (owner: "Use left column"): the four painted boughs of round 7 (cut-boughs7.py), one kind, even, each with its own bare limb at the trunk; earlier rounds' rulings: one kind (645), even (686)
   let BOUGHPIC = null;
   function boughLoad() { if (BOUGHPIC) return; const im = new Image(); im.onload = () => { BOUGHPIC = im; }; im.src = BOUGH.src; }
   function boughs(c, x, base, w, seed) { if (!BOUGHPIC || x < -200 || x > VW + 200) return;
@@ -455,10 +455,9 @@ const L4 = (() => {
       const tilt = side * (-.14 + .42 * r()), kx = k * (.85 + .3 * r()), ky = k + 0 * r();
       const a = (.016 + .04 * st.sq) * Math.sin(st.t * (.03 + .012 * r()) + ph) + .035 * st.sq;      // stirring in the gale, leaning right with a squall
       if (r() < .22) { const sl = 10 + r() * 22, sa = side * (.25 + r() * .5); c.save(); c.translate(x + side * w * .4, y + 10 + r() * 14); c.rotate(sa + a * .4); c.strokeStyle = '#0d0e15'; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(side * sl, -sl * .12); c.stroke(); c.restore(); }
-      // build 687 (owner: "the twig of a branch off a trunk shouldn't start till further down the branch"): a bare tapered stem from the trunk, the painted spray only after it
-      const L = 14 + (ph * 3.3) % 14;
+      // build 687's code stem gave way in build 690 to the painted bare limb of each round 7 bough
+      const L = 0;
       c.save(); c.translate(x + side * w * .32, y); c.rotate(tilt + a); c.scale(side, 1);
-      c.fillStyle = '#0d0e15'; c.beginPath(); c.moveTo(-w * .2, -2.2); c.quadraticCurveTo(L * .5, -1.6, L + 2, -1.1); c.lineTo(L + 2, 1.1); c.quadraticCurveTo(L * .5, 1.9, -w * .2, 2.6); c.fill();
       c.drawImage(BOUGHPIC, q[0], q[1], q[2], q[3], L - q[4] * kx, -q[5] * ky, q[2] * kx, q[3] * ky); c.restore();
       y -= 30 + r() * 42; if (r() < .82) side = -side; } }
   function trunk(c, x, base, w, col) { if (x < -80 || x > VW + 80) return; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .62, base + 18); c.quadraticCurveTo(x - w * .5, base - 60, x - w * .46, 0); c.lineTo(x + w * .46, 0); c.quadraticCurveTo(x + w * .5, base - 60, x + w * .62, base + 18); c.fill();
