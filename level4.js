@@ -583,18 +583,26 @@ const L4 = (() => {
     // build 707 (owner: "each shadow should be a quadrilateral with two corners at the two corners that form the base of the rock and the other
     // two corners against the edge of the frame"): from each base corner a straight edge runs away from the ground under the light to the frame
     const toEdge = (px, py, dx, dy) => { let t = (VH + 2 - py) / dy; if (dx > 0) t = Math.min(t, (VW + 2 - px) / dx); else if (dx < 0) t = Math.min(t, (-2 - px) / dx); return [px + dx * t, py + dy * t]; };
-    const one = (x, y, hw, a) => { const ca = Math.cos(a), sa = Math.sin(a), A = [x - hw * ca, y - hw * sa], B = [x + hw * ca, y + hw * sa], Vy = Math.min(vy, y - 150);
+    const near = [];
+    const one = (x, y, hw, a, ink) => { const ca = Math.cos(a), sa = Math.sin(a), A = [x - hw * ca, y - hw * sa], B = [x + hw * ca, y + hw * sa], Vy = Math.min(vy, y - 150);
       const ray = P => { const dx = P[0] - lx, dy = P[1] - Vy, n = Math.hypot(dx, dy); return toEdge(P[0], P[1], dx / n, dy / n); }, EA = ray(A), EB = ray(B);
       const mx = (EA[0] + EB[0]) / 2, my = (EA[1] + EB[1]) / 2, gr = q.createLinearGradient(x, y, mx, my); gr.addColorStop(0, shade(.62 * g)); gr.addColorStop(.35, shade(.4 * g)); gr.addColorStop(1, shade(.22 * g));
       q.fillStyle = gr; q.beginPath(); q.moveTo(A[0], A[1]); q.lineTo(EA[0], EA[1]);
       if (Math.abs(EA[1] - EB[1]) > 1 && (EA[1] < VH || EB[1] < VH)) { if (EA[0] > VW || EB[0] > VW) q.lineTo(VW + 2, VH + 2); if (EA[0] < 0 || EB[0] < 0) q.lineTo(-2, VH + 2); }
-      q.lineTo(EB[0], EB[1]); q.lineTo(B[0], B[1]); q.closePath(); q.fill(); };
-    for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy, w * .95, slopeAt(wx)); }
-    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a); }
+      q.lineTo(EB[0], EB[1]); q.lineTo(B[0], B[1]); q.closePath(); q.fill(); near.push([A, B, EA, EB, x, y, mx, my, ink]); };
+    for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy, w * .95, slopeAt(wx), [23, 24, 36]); }
+    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a, [18, 19, 28]); }
     // build 714 (owner: "put shadows on tree trunks too (in same way)"): the near trunks and the treeline trunk throw theirs from their foot; his own (build 711) taken out (owner: "pilgrim shouldn't have bottom shadow")
     // build 716 (owner: "quad shadow on trees need to start at their base corners"): from the trunk's own foot corners (its flare, .62 of its width each side, 18 px into the ground), level as the trunk's foot is
-    for (const [tx, w, bx] of [[2380, 0, 2380], [2520, 0, 2520], [2700, 0, 2700], [2860, 0, 2860], [3050, 0, 3050], [TREE + 40, 46, TREE]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .62, 0); }
-    q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore(); }
+    for (const [tx, w, bx] of [[2380, 0, 2380], [2520, 0, 2520], [2700, 0, 2700], [2860, 0, 2860], [3050, 0, 3050], [TREE + 40, 46, TREE]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .62, 0, [13, 14, 21]); }
+    q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore();
+    // build 720 (owner: "shadow should be as dark as object where it meets corners of object"): at its root each shadow is the thing's own ink, fading
+    // into the shadow over its first stretch
+    c.save(); c.beginPath(); c.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam) + 2); c.lineTo(VW + 2, VH + 2); c.clip();
+    for (const [A, B, EA, EB, x, y, mx, my, ink] of near) { const L = Math.hypot(mx - x, my - y), f = Math.min(1, 90 / L), gr = c.createLinearGradient(x, y, x + (mx - x) * f, y + (my - y) * f);
+      gr.addColorStop(0, `rgba(${ink},${g.toFixed(3)})`); gr.addColorStop(1, `rgba(${ink},0)`); c.fillStyle = gr;
+      const f2 = Math.min(1, f * 1.8); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(A[0] + (EA[0] - A[0]) * f2, A[1] + (EA[1] - A[1]) * f2); c.lineTo(B[0] + (EB[0] - B[0]) * f2, B[1] + (EB[1] - B[1]) * f2); c.lineTo(B[0], B[1]); c.closePath(); c.fill(); }
+    c.restore(); }
   // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
   // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its
   // OUTLINE, laid flat black (GUNSIL, made once when it loads). It TURNS in three dimensions (owner: "animation of it turning and changing
