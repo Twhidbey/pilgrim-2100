@@ -514,21 +514,55 @@ const L3 = (() => {
   // behind it (lahmDraw), its billows along the picture's own skyline (HILL.sky, units above the ground every 10 units).
   // Out with it (do not bring back): the lodge close and filling the frame, the drawn summit, a single-tint rock wall; and the
   // rising-eye warp of the lodge (MRISE, l3-mon-risen.webp, l3-mon-behind.webp), its fog and skirt, which only served the near lodge.
-  const HILL = {"w":1828.6,"h":1004.3,"g":981.4,"lamp":[1226.2,-344.2],"sky":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,6,13,19,26,33,39,46,53,60,66,74,81,91,99,109,116,124,128,135,139,144,152,162,172,181,185,186,195,201,206,215,221,230,236,246,258,267,280,290,289,289,294,302,309,319,333,340,348,350,358,364,376,382,387,396,419,419,426,426,434,440,449,456,464,531,541,551,552,544,534,512,521,533,541,546,551,564,572,590,599,618,666,672,676,686,709,754,757,762,767,772,776,781,786,793,800,806,813,820,830,843,858,871,885,894,904,911,921,932,945,957,970,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981]}, HILL_P = .4;
-  let hillIm = null;
+  // THE LODGE HILLSIDE IN LAYERS (build 729, owner, Dec 20 2026, of build 718's code-baked hill: "Don't like red tint. Need to redraw lodge
+  // with new landscape as part of prompt... make it look good"; of the painted drafts: "I love draft 1"; "The red green purple can be done
+  // together, the blue can be separated into maybe two or three diff layers, orange on its own"; "I think we need a foreground layer that
+  // connects two triangles and that is dark shade almost silhouette"; "Trunk is fine now. Let's freshly paint them and get model to do cuts so
+  // we can just stack them nicely"): the hillside is five freshly painted layers in draft 1's hand (sources/level3/monastery/gen-layers2.py,
+  // align-layers2.py, bake-layers.py -> assets/l3-hill-*.webp): the far ridge (a soft cool blue-grey wash, sinking into peach-ash mist down
+  // the left), the middle rib (ledges, cave hollows), the near rib (scree fans, its low edge), the cliff crown (carried up for the lahar's
+  // draw-back), the lodge group (the lodge, its stair and skirt, the path switchbacking up from the meadow, the snags, the near boulders).
+  // Far layers each at its own pace (rule 10): set so that at the stop (the camera held at the place's end, zoom .7) they frame the scene as
+  // the mock-up did; what each hides of the one behind is painted or filled, so sliding never opens a gap. The lahar runs BETWEEN the far
+  // ridge and the middle rib, its base along the middle rib's skyline (HILL.sky). Peach-ash mist at the hill's foot, in code. A dark,
+  // near-silhouette FOREGROUND strip (two corner banks of burnt trunks joined by a low ridge that dips under their feet) comes in only once
+  // the camera is held at the stop and goes before the ride (FG_DARK grades it in code).
+  // Out (do not bring back): the code-baked, red-tinted hill (bake-hill.py, l3-hill.webp), the lodge close and filling the frame.
+  // HILL.L: each layer's box in units [x from the frame's left at the stop, y from the ground (negative up), w, h]; HILL.lamp the lodge lamp.
+  const HILL = {"L":{"far":[2.1,-652.1,1507.9,707.9],"mid":[44.3,-618.6,1520.7,647.1],"near":[12.9,-182.9,777.1,238.6],"crown":[1061.4,-1010.0,738.6,942.9],"lodge":[270.7,-506.4,1500.0,561.4],"fg":[0,-416.8,1371.4,581.8]},"lamp":[1155.7,-280.7],"sky":[0,0,0,0,0,49,54,62,81,86,90,97,114,139,152,155,162,174,203,229,231,234,237,244,252,260,263,264,266,270,272,277,283,285,291,296,301,307,313,319,325,334,338,344,349,353,366,381,394,392,399,401,404,404,412,413,414,421,427,429,431,441,447,456,461,466,472,479,481,476,474,475,481,489,485,484,487,491,496,499,502,505,509,512,516,521,526,531,535,541,550,556,566,571,576,581,582,584,589,593,596,599,601,604,608,614,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,614,608,604,601,599,596,593,589,584,582,581,576,571,566,556,550,546,555,562,569,574,581,583,583,588,592,595,598,601]};
+  const HILL_P = { far: .30, mid: .38, crown: .38, near: .40, lodge: .40, fg: 1.1 }, HILL_BACK = ['far'], HILL_FRONT = ['mid', 'near', 'crown', 'lodge'], FG_DARK = .62;
+  const hillIm = {};
   const hillRef = () => PLACE.south.len - VW0 / .7;      // the drawn camera's x at the stop (it is held at the place's end)
-  const hillX = () => -(cam - hillRef()) * HILL_P;      // the picture's left edge on the screen
-  function hillSky(sx) {      // the picture's skyline at screen x, in units above the meadow (0 where it has nothing)
-    const u = (sx - hillX()) / 10, s = HILL.sky; if (u < 0) return 0; if (u >= s.length - 1) return s[s.length - 1];
+  const hillX = k => -(cam - hillRef()) * HILL_P[k];      // a layer's frame on the screen: its left edge
+  function hillSky(sx) {      // the middle rib's skyline at screen x, in units above the meadow (0 where it has nothing)
+    const u = (sx - hillX('mid')) / 10, s = HILL.sky; if (u < 0) return 0; if (u >= s.length - 1) return s[s.length - 1];
     const i = Math.floor(u); return s[i] + (s[i + 1] - s[i]) * (u - i); }
-  function drawHill(c) {      // drawn in the meadow's frame (translated by its rise), after the lahar and before the road
+  function hillPic(k) { if (!hillIm[k]) hillIm[k] = img('assets/l3-hill-' + k + '.webp'); const im = hillIm[k]; return im.complete && im.naturalWidth ? im : null; }
+  function drawLayers(c, list, a) {
+    for (const k of list) { const im = hillPic(k); if (!im) continue;      // nothing stands in while it loads
+      const [bx, by, bw, bh] = HILL.L[k], x = hillX(k) + bx; if (x > VW + 20 || x + bw < -20) continue;
+      c.globalAlpha = a; c.drawImage(im, x, GY + 6 + by, bw, bh); }
+    c.globalAlpha = 1; }
+  function drawHillBack(c) { const a = lahmLandA(); if (a > .01) drawLayers(c, HILL_BACK, a); }      // behind the lahar
+  function drawHill(c) {      // in front of the lahar, before the road; in the meadow's frame (translated by its rise)
     const a = lahmLandA(); if (a <= .01) return;
-    if (!hillIm) hillIm = img('assets/l3-hill.webp');
-    if (!hillIm.complete || !hillIm.naturalWidth) return;      // nothing stands in while it loads
-    const x0 = hillX(); if (x0 > VW + 20 || x0 + HILL.w < -20) return;
-    c.globalAlpha = a; c.drawImage(hillIm, x0, GY + 6 - HILL.g, HILL.w, HILL.h); c.globalAlpha = 1;
-    LAMP3 = { x: x0 + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .35 * a * door.lamp };      // its small cold lamp still catches a falling flake or two
+    drawLayers(c, HILL_FRONT, a);
+    const g = c.createLinearGradient(0, GY - 125, 0, GY + 8); g.addColorStop(0, 'rgba(189,164,143,0)'); g.addColorStop(1, `rgba(189,164,143,${.42 * a})`);      // peach-ash mist at its foot (behind the people)
+    c.fillStyle = g; c.fillRect(-10, GY - 125, VW + 20, 133);
+    LAMP3 = { x: hillX('lodge') + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .3 * a * door.lamp };      // its small cold lamp still catches a falling flake or two
   }
+  let FGC = null;
+  function fgPic() {      // the strip in colour, darkened once toward a near-silhouette (FG_DARK), so it can be graded again in one place
+    if (FGC) return FGC; const im = hillPic('fg'); if (!im) return null;
+    const o = document.createElement('canvas'); o.width = im.naturalWidth; o.height = im.naturalHeight; const q = o.getContext('2d'); q.drawImage(im, 0, 0);
+    q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(28,26,30,${FG_DARK})`; q.fillRect(0, 0, o.width, o.height);
+    const fw = Math.round(o.width * 24 / HILL.L.fg[2]), fe = q.createLinearGradient(0, 0, fw, 0); fe.addColorStop(0, 'rgba(0,0,0,1)'); fe.addColorStop(1, 'rgba(0,0,0,0)');      // its left end feathered, so the end never reads as a box while it comes on
+    q.globalCompositeOperation = 'destination-out'; q.fillStyle = fe; q.fillRect(0, 0, fw, o.height);
+    FGC = o; hillIm.fg = null; return o; }
+  const fgA = () => place !== 'south' || RIDING() || ph === 'veil' || ph === 'drive' || ph === 'arrive' ? 0 : LAHM.on ? 1 - smooth(0, LAHM_IN * .5, G.t - LAHM.t0) : smooth(3300, 3460, P.x) * (1 - smooth(0, 60, hillX('fg') + HILL.L.fg[0]));      /* gone as the camera draws back for the lahar: its ends would show */
+  function drawForeground(c) {      // in front of everyone, only while the camera is held at the stop
+    const a = fgA(); if (a <= .01) return; const im = fgPic(); if (!im) return;
+    const [bx, by, bw, bh] = HILL.L.fg; c.globalAlpha = a; c.drawImage(im, hillX('fg') + bx, GY + 6 + by, bw, bh); c.globalAlpha = 1; }
   const monX = () => DOOR_X + .55 * M - MON.door[0];      // where the old lodge stood (the track's stones and bank still reckon from it)
   function drawDoor(c) {      // now only the two bikes on the meadow
     // the two bikes left by the wall (owner, Dec 17 2026: "We need to do new bike now too"): the old full-suspension mountain bike, and
@@ -1896,6 +1930,7 @@ const L3 = (() => {
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(92,80,72,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(120,104,90,0)');      /* build 570: warming below the land's top line toward the road east's dusk */ c.save(); c.globalAlpha = 1 - .92 * lahmLandA(); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); c.restore(); }      // (build 693: faded out where the new land stands, which supplies its own sky) drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
       if (ext > 0) { const fA = lahmLandA(); c.save(); if (fA > .01) { c.beginPath(); c.moveTo(-10, -ext - 30); c.lineTo(VW + 10, -ext - 30); for (let x = VW + 10; x >= -10; x -= 10) c.lineTo(x, flankY(x) + (1 - fA) * 900); c.closePath(); c.clip(); } cloudBand(c, smooth(0, 160, ext)); c.restore(); }      // build 711: the cloud bank lies only over the sky, never across the flank climbing through it
+      { const dy0 = sy(WALL_X) - GY; c.save(); c.translate(0, dy0); drawHillBack(c); c.restore(); }      // build 729: the far ridge, behind the lahar
       lahmDraw(c);      // build 693: the ash front, behind the lodge      // build 562 (owner: "Can we have a cloud layer that blends line of transition"): a drifting bank of cloud over the line where the painted land ends and the opened sky begins
       const dy = sy(WALL_X) - GY; c.save(); c.translate(0, dy); drawHill(c); c.restore();      // build 711: the lodge on its hillside, a far layer, the lahar behind it
       drawRoadDown(c);
@@ -1903,6 +1938,7 @@ const L3 = (() => {
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
       c.save(); c.translate(0, dy); drawStranger(c); drawPhillip(c); c.restore();
       if (!(ph === 'drive' || ph === 'arrive' || ph === 'veil')) drawChristian(P.x - cam, sy(P.x), P.face, 1);
+      c.save(); c.translate(0, dy); drawForeground(c); c.restore();      // build 729: the dark foreground strip, at the stop only
       monAsh(c, 2, dy); lahmDim(c); return;      // build 543: the torn flakes in place of the old pale squares
     }
     // the road: one narrow, straight, level band, pale with dust; under the mountain the track of loose ash, wider and paler
