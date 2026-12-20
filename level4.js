@@ -592,7 +592,8 @@ const L4 = (() => {
     for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy, w * .95, slopeAt(wx)); }
     for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a); }
     // build 714 (owner: "put shadows on tree trunks too (in same way)"): the near trunks and the treeline trunk throw theirs from their foot; his own (build 711) taken out (owner: "pilgrim shouldn't have bottom shadow")
-    for (const [tx, w] of [[2380, 0], [2520, 0], [2700, 0], [2860, 0], [3050, 0], [TREE + 40, 46]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(tx) + 6, ww * .55, slopeAt(tx)); }
+    // build 716 (owner: "quad shadow on trees need to start at their base corners"): from the trunk's own foot corners (its flare, .62 of its width each side, 18 px into the ground), level as the trunk's foot is
+    for (const [tx, w, bx] of [[2380, 0, 2380], [2520, 0, 2520], [2700, 0, 2700], [2860, 0, 2860], [3050, 0, 3050], [TREE + 40, 46, TREE]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .62, 0); }
     q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore(); }
   // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
   // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its
