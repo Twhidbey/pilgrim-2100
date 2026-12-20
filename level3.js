@@ -483,7 +483,7 @@ const L3 = (() => {
       c.globalAlpha = k * (.35 + .35 * (1 - h2)) * (.85 + .15 * Math.sin(T * .004 + i)); c.drawImage(CLOUDP, x - rw, y - rh, rw * 2, rh * 2); }
     c.globalAlpha = 1;
   }
-  let monIm = null, MONV = null, FOGP = null, LAMP3 = null, MISTC = null, STEAMP = null, SMOKP = null;
+  let LAMP3 = null;
   // FALLING ASH AT THE MONASTERY (build 543, owner: "Do the falling ash and lamp light"): the ride's torn flakes of char falling over the
   // lodge and the meadow alike, so the painting and the scene share one air; three depths (fine far specks, middling flakes, a few near
   // ones), each sliding with its own depth as the camera moves, drifting left on the wind and tumbling; more as he nears the door (ash.k).
@@ -502,148 +502,35 @@ const L3 = (() => {
         if (lit > .05) { c.globalAlpha = .55 * lit; c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgb(120,136,160)'; c.beginPath(); c.ellipse(0, 0, L * .45, L * .35, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
         c.restore(); } }
     c.globalAlpha = 1; }
-  // FOG TO BLEND THE PAINTING IN (owner, Dec 18 2026: "Need some fog to blend in painted image"): free, in code. (1) The painting veiled
-  // once, by the dusk's own air: its top (the cliff and the tower) sinks toward the dark smoke of the sky, its middle a breath of grey
-  // haze, its foot toward the pale ash mist, so its tones sit in the scene's range and no edge of it stands out against the sky
-  // (monVeiled, baked once, only over its own pixels). (2) Banks of ash fog drifting slowly across it at two heights, one soft puff
-  // stretched wide and drawn a few times a frame (monFog), thicker low down, thin round the porch, a wisp across the cliff.
-  function monVeiled() {
-    if (MONV) return MONV; if (!monIm || !monIm.complete || !monIm.naturalWidth) return null;
-    return MONV = veilOf(monIm);
+  // THE LODGE ON ITS HILLSIDE (build 711, owner, Dec 20 2026: "i wonder if lodge doesn't have to be so close to him now (it really
+  // dominates the scene in a way i don't really like) ... it could be more on the hillside in the distance and the hillside could be more
+  // of the frame", "like 42%", and of the second mock-up "looks good ... let's build it... should be path continuing up to lodge"): the
+  // lodge is no longer a painting at the meadow filling the frame. One picture baked free from code and the lodge painting
+  // (sources/level3/monastery/bake-hill.py -> assets/l3-hill.webp, 1.4 px a unit, a clear sky): the umber-violet rib climbing to the
+  // right, the outcrop the lodge nests under, the lodge at 42% pushed into the haze on a scree skirt with talus cones, the pale worn path
+  // switchbacking up from the meadow to its stair, a dark scree apron at the near right, peach-ash mist at its foot. It is a far layer:
+  // it slides at HILL_P of the camera's pace (rule 10), set so that at the stop (the camera at the place's end, zoom .7) it frames the
+  // scene as the mock-up did; its ground stays on the meadow's. The pale flank behind it stays in code (lahmLand); the lahar is drawn
+  // behind it (lahmDraw), its billows along the picture's own skyline (HILL.sky, units above the ground every 10 units).
+  // Out with it (do not bring back): the lodge close and filling the frame, the drawn summit, a single-tint rock wall; and the
+  // rising-eye warp of the lodge (MRISE, l3-mon-risen.webp, l3-mon-behind.webp), its fog and skirt, which only served the near lodge.
+  const HILL = {"w":1828.6,"h":1004.3,"g":981.4,"lamp":[1226.2,-344.2],"sky":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,6,13,19,26,33,39,46,53,60,66,74,81,91,99,109,116,124,128,135,139,144,152,162,172,181,185,186,195,201,206,215,221,230,236,246,258,267,280,290,289,289,294,302,309,319,333,340,348,350,358,364,376,382,387,396,419,419,426,426,434,440,449,456,464,531,541,551,552,544,534,512,521,533,541,546,551,564,572,590,599,618,666,672,676,686,709,754,757,762,767,772,776,781,786,793,800,806,813,820,830,843,858,871,885,894,904,911,921,932,945,957,970,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981,981]}, HILL_P = .4;
+  let hillIm = null;
+  const hillRef = () => PLACE.south.len - VW0 / .7;      // the drawn camera's x at the stop (it is held at the place's end)
+  const hillX = () => -(cam - hillRef()) * HILL_P;      // the picture's left edge on the screen
+  function hillSky(sx) {      // the picture's skyline at screen x, in units above the meadow (0 where it has nothing)
+    const u = (sx - hillX()) / 10, s = HILL.sky; if (u < 0) return 0; if (u >= s.length - 1) return s[s.length - 1];
+    const i = Math.floor(u); return s[i] + (s[i + 1] - s[i]) * (u - i); }
+  function drawHill(c) {      // drawn in the meadow's frame (translated by its rise), after the lahar and before the road
+    const a = lahmLandA(); if (a <= .01) return;
+    if (!hillIm) hillIm = img('assets/l3-hill.webp');
+    if (!hillIm.complete || !hillIm.naturalWidth) return;      // nothing stands in while it loads
+    const x0 = hillX(); if (x0 > VW + 20 || x0 + HILL.w < -20) return;
+    c.globalAlpha = a; c.drawImage(hillIm, x0, GY + 6 - HILL.g, HILL.w, HILL.h); c.globalAlpha = 1;
+    LAMP3 = { x: x0 + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .35 * a * door.lamp };      // its small cold lamp still catches a falling flake or two
   }
-  function veilOf(im) {      /* the lodge's veil, for the painting and for its repaint at the full rise (risVeiled) alike */
-    const o = document.createElement('canvas'); o.width = MON.w; o.height = MON.h; const q = o.getContext('2d'); q.drawImage(im, 0, 0, MON.w, MON.h);
-    q.globalCompositeOperation = 'source-atop';
-    let g = q.createLinearGradient(0, 0, 0, MON.h); g.addColorStop(0, 'rgba(38,38,50,.55)'); g.addColorStop(.3, 'rgba(56,54,62,.32)'); g.addColorStop(.6, 'rgba(110,104,100,.12)'); g.addColorStop(.85, 'rgba(160,150,140,.14)'); g.addColorStop(1, 'rgba(180,170,158,.3)');
-    q.fillStyle = g; q.fillRect(0, 0, MON.w, MON.h);
-    g = q.createLinearGradient(MON.w * .55, 0, MON.w, 0); g.addColorStop(0, 'rgba(46,45,56,0)'); g.addColorStop(1, 'rgba(46,45,56,.3)'); q.fillStyle = g; q.fillRect(0, 0, MON.w, MON.h * .7);      // the cliff's far side into the dark
-    // build 549 (owner: "Yes" to mending the lodge's left foot): the painting's own strip of flat ground under its left part ended on a
-    // straight line and a square corner; it is worn away from below on a ragged edge, deepest at the far left, to nothing before the door
-    q.globalCompositeOperation = 'destination-out'; const DX = MON.door[0];
-    for (let x = 0; x < DX - 120; x += 3) { const k = 1 - smooth(DX - 420, DX - 140, x), d = (46 + 34 * hsh(Math.floor(x / 9) * 1.7 + 5) + 14 * Math.sin(x * .031)) * k + 70 * (1 - smooth(560, 900, x));
-      if (d < 2) continue; const y0 = MON.h - d, g2 = q.createLinearGradient(0, y0, 0, y0 + d * .7); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = g2; q.fillRect(x, y0, 3, d + 2); }      /* exactly 3 wide: overlapping strips would erase twice and stripe */
-    q.globalCompositeOperation = 'source-over';
-    return o;
-  }
-  // THE LODGE SEEN FROM A RISING EYE (owner, Dec 18 and 19 2026: "we are looking at it from the level of christian so the top of the roof
-  // descend rapidly from that low pespective. however when we zoom out we are gaining elevation", "each face should be streched evenly in a
-  // linear fashion", "i think we need a physics person in here", "Eaves, follow camera"): free. A geometry agent fitted a 3D model to the
-  // painting (sources/level3/monastery/rise3d/: the painter's eye level, 1.84 m up, 36 m from the door; one long gabled hall, to 3 px): raising
-  // a level eye moves each point straight up by f dh / Z, an affine map on each flat face. So as the camera draws back the eye rises with it,
-  // from the painting's 1.84 m (zoom 1) to the eaves, 5.28 m (zoom .5: the long roofline level), r = 1/z - 1: the lodge is drawn as painted, then
-  // what lies behind its faces (l3-mon-behind.webp, a quarter size, seen only where a face moves off), then each face again, back to front, by
-  // triangles each one linear map, its corners moved up by r times their rise at the eaves (MRISE, make-rise.py). The door stays put.
-  // Dec 19 (owner: "i think you need to 3d model the [dormers] and their windows", "and the stair case"): the dormers are boxes on the roof,
-  // the stair 24 steps, the ground its own face (the agent's mrise.py); 239 triangles.
-  const MRISE = [[1420.0,588.0,1420.0,0.0,2337.0,0.0,43.8,43.8,75.1],[2337.0,0.0,2337.0,1232.0,2200.0,1232.0,75.1,75.1,70.4],[2337.0,0.0,2200.0,1232.0,2080.0,1232.0,75.1,70.4,66.3],[2337.0,0.0,2080.0,1232.0,2080.0,1150.0,75.1,66.3,66.3],[2337.0,0.0,2080.0,1150.0,2145.0,835.0,75.1,66.3,68.5],[2337.0,0.0,2145.0,835.0,2030.0,665.0,75.1,68.5,64.6],[2337.0,0.0,2030.0,665.0,1865.0,662.0,75.1,64.6,59.0],[2337.0,0.0,1865.0,662.0,1726.0,480.0,75.1,59.0,54.2],[2337.0,0.0,1726.0,480.0,1420.0,588.0,75.1,54.2,43.8],[1420.0,588.0,1410.0,559.7,1730.9,450.4,53.6,43.5,54.4],[2174.8,831.9,2109.6,1154.8,2096.9,1207.2,69.6,67.3,66.9],[2096.9,1207.2,2200.0,1202.0,2337.0,1202.0,66.9,70.4,75.1],[2096.9,1207.2,2337.0,1202.0,2337.0,1232.0,66.9,75.1,41.0],[2096.9,1207.2,2337.0,1232.0,2200.0,1232.0,66.9,41.0,41.0],[2096.9,1207.2,2200.0,1232.0,2080.0,1232.0,66.9,41.0,48.1],[2174.8,831.9,2096.9,1207.2,2080.0,1232.0,69.6,66.9,48.1],[2174.8,831.9,2080.0,1232.0,2080.0,1150.0,69.6,48.1,48.1],[2174.8,831.9,2080.0,1150.0,2145.0,835.0,69.6,48.1,53.7],[2045.8,639.5,2174.8,831.9,2145.0,835.0,65.1,69.6,53.7],[2045.8,639.5,2145.0,835.0,2030.0,665.0,65.1,53.7,61.8],[1880.6,636.4,2045.8,639.5,2030.0,665.0,59.5,65.1,61.8],[1880.6,636.4,2030.0,665.0,1865.0,662.0,59.5,61.8,6.6],[1730.9,450.4,1880.6,636.4,1865.0,662.0,54.4,59.5,6.6],[1730.9,450.4,1865.0,662.0,1726.0,480.0,54.4,6.6,0.7],[1730.9,450.4,1726.0,480.0,1420.0,588.0,54.4,0.7,53.6],[1962.0,1250.0,2080.0,1232.0,2337.0,1232.0,43.7,41.0,41.0],[1962.0,1250.0,2337.0,1232.0,2337.0,1266.0,43.7,41.0,-22.4],[2337.0,1266.0,600.0,1266.0,600.0,1256.0,-22.4,-22.4,-3.7],[600.0,1256.0,628.0,1215.0,1046.0,1252.0,-3.7,88.9,8.2],[1046.0,1252.0,1094.0,1248.1,1277.0,1244.8,8.2,11.0,17.1],[1046.0,1252.0,1277.0,1244.8,1423.9,1260.5,8.2,17.1,-12.1],[600.0,1256.0,1046.0,1252.0,1423.9,1260.5,-3.7,8.2,-12.1],[2337.0,1266.0,600.0,1256.0,1423.9,1260.5,-22.4,-3.7,-12.1],[1962.0,1250.0,2337.0,1266.0,1423.9,1260.5,43.7,-22.4,-12.1],[1962.0,1250.0,1423.9,1260.5,1962.0,1248.3,43.7,-12.1,10.7],[1062.0,522.0,1048.0,520.0,1133.0,422.0,91.1,90.8,93.0],[1062.0,740.0,1062.0,522.0,1133.0,422.0,91.1,91.1,93.0],[1133.0,422.0,1133.0,332.0,1143.0,332.0,93.0,93.0,93.2],[1133.0,422.0,1143.0,332.0,1143.0,422.0,93.0,93.2,93.2],[1062.0,740.0,1133.0,422.0,1143.0,422.0,91.1,93.0,93.2],[1143.0,422.0,1230.0,518.0,1213.0,522.0,93.2,95.5,95.0],[1062.0,740.0,1143.0,422.0,1213.0,522.0,91.1,93.2,95.0],[1213.0,522.0,1213.0,740.0,1062.0,740.0,95.0,95.0,91.1],[1423.9,815.2,690.0,984.0,663.8,988.4,-12.1,127.0,132.4],[1721.3,480.2,1726.2,499.7,1423.9,815.2,7.5,0.7,-12.1],[1721.3,480.2,1423.9,815.2,1513.0,619.0,7.5,-12.1,21.1],[1721.3,480.2,1513.0,619.0,1394.0,601.0,7.5,21.1,56.5],[881.6,778.8,1721.3,480.2,1394.0,601.0,136.6,7.5,56.5],[1394.0,601.0,1373.0,656.0,1287.0,644.0,56.5,46.2,71.6],[1287.0,644.0,1271.0,684.0,1216.0,677.0,71.6,64.3,80.3],[1287.0,644.0,1216.0,677.0,1212.0,675.0,71.6,80.3,81.9],[1287.0,644.0,1212.0,675.0,1212.0,665.0,71.6,81.9,84.7],[1394.0,601.0,1287.0,644.0,1212.0,665.0,56.5,71.6,84.7],[881.6,778.8,1394.0,601.0,1212.0,665.0,136.6,56.5,84.7],[881.6,778.8,1212.0,665.0,1011.0,736.0,136.6,84.7,115.8],[1011.0,736.0,1000.0,774.0,936.0,767.0,115.8,107.7,126.1],[881.6,778.8,1011.0,736.0,936.0,767.0,136.6,115.8,126.1],[881.6,778.8,936.0,767.0,929.0,791.0,136.6,126.1,121.0],[881.6,778.8,929.0,791.0,876.0,785.0,136.6,121.0,136.2],[663.8,988.4,881.6,778.8,876.0,785.0,132.4,136.6,136.2],[876.0,785.0,869.0,810.0,822.0,805.0,136.2,130.9,144.3],[836.0,890.0,857.0,870.0,860.0,871.0,116.5,116.9,115.8],[836.0,890.0,860.0,871.0,860.0,883.0,116.5,115.8,112.4],[836.0,890.0,860.0,883.0,886.0,877.0,116.5,112.4,107.5],[886.0,877.0,915.0,850.0,918.0,851.0,107.5,107.8,106.7],[886.0,877.0,918.0,851.0,918.0,870.0,107.5,106.7,101.3],[836.0,890.0,886.0,877.0,918.0,870.0,116.5,107.5,101.3],[804.0,898.0,836.0,890.0,918.0,870.0,122.4,116.5,101.3],[949.0,862.0,982.0,829.0,985.0,830.0,95.7,96.7,95.6],[949.0,862.0,985.0,830.0,966.0,902.0,95.7,95.6,80.0],[918.0,870.0,949.0,862.0,966.0,902.0,101.3,95.7,80.0],[804.0,898.0,918.0,870.0,966.0,902.0,122.4,101.3,80.0],[1093.0,877.0,1099.0,853.0,1135.0,741.0,54.7,60.0,82.7],[1093.0,877.0,1135.0,741.0,1167.0,742.0,54.7,82.7,74.3],[1093.0,877.0,1167.0,742.0,1163.0,755.0,54.7,74.3,71.6],[1093.0,877.0,1163.0,755.0,1163.0,805.0,54.7,71.6,57.3],[1093.0,877.0,1163.0,805.0,1214.0,792.0,54.7,57.3,48.0],[1214.0,792.0,1251.0,755.0,1254.0,756.0,48.0,49.1,48.1],[1214.0,792.0,1254.0,756.0,1254.0,783.0,48.0,48.1,40.4],[1093.0,877.0,1214.0,792.0,1254.0,783.0,54.7,48.0,40.4],[1093.0,877.0,1254.0,783.0,1310.0,769.0,54.7,40.4,30.1],[1310.0,769.0,1354.0,725.0,1357.0,726.0,30.1,31.4,30.4],[1310.0,769.0,1357.0,726.0,1357.0,752.0,30.1,30.4,23.0],[1093.0,877.0,1310.0,769.0,1357.0,752.0,54.7,30.1,23.0],[1093.0,877.0,1357.0,752.0,1421.0,736.0,54.7,23.0,11.2],[1483.0,673.0,1513.0,619.0,1423.9,815.2,13.3,21.1,-12.1],[1421.0,736.0,1483.0,673.0,1423.9,815.2,11.2,13.3,-12.1],[1093.0,877.0,1421.0,736.0,1423.9,815.2,54.7,11.2,-12.1],[966.0,902.0,1093.0,877.0,1423.9,815.2,80.0,54.7,-12.1],[966.0,902.0,1423.9,815.2,663.8,988.4,80.0,-12.1,132.4],[804.0,898.0,966.0,902.0,663.8,988.4,122.4,80.0,132.4],[804.0,866.0,804.0,898.0,663.8,988.4,131.5,122.4,132.4],[804.0,866.0,663.8,988.4,876.0,785.0,131.5,132.4,136.2],[803.2,866.1,821.0,803.5,836.7,851.8,131.7,136.2,116.0],[836.7,851.8,821.0,803.5,906.1,812.4,116.0,136.2,120.7],[836.7,891.1,803.2,899.3,803.2,866.1,116.0,122.2,122.2],[836.7,891.1,803.2,866.1,821.0,803.5,116.0,122.2,118.9],[821.0,803.5,836.7,851.8,836.7,891.1,118.9,116.0,116.0],[836.7,891.1,836.7,851.8,875.8,853.2,116.0,116.0,116.9],[875.8,853.2,836.7,851.8,821.0,809.0,116.9,116.0,118.9],[821.0,809.0,906.1,812.4,875.8,853.2,118.9,120.7,116.9],[858.5,847.8,875.0,784.1,888.8,834.2,122.8,127.0,106.8],[888.8,834.2,875.0,784.1,963.7,793.8,106.8,127.0,111.4],[888.8,877.0,858.5,884.4,858.5,847.8,106.8,112.4,112.4],[888.8,877.0,858.5,847.8,875.0,784.1,106.8,112.4,109.3],[875.0,784.1,888.8,834.2,888.8,877.0,109.3,106.8,106.8],[888.8,877.0,888.8,834.2,931.0,835.7,106.8,106.8,107.8],[931.0,835.7,888.8,834.2,875.0,790.0,107.8,106.8,109.3],[875.0,790.0,963.7,793.8,931.0,835.7,109.3,111.4,107.8],[916.9,831.0,934.7,765.7,949.5,816.3,112.7,119.6,95.3],[949.5,816.3,934.7,765.7,1026.7,776.2,95.3,119.6,100.3],[949.5,862.8,916.9,870.9,916.9,831.0,95.3,101.3,101.3],[949.5,862.8,916.9,831.0,934.7,765.7,95.3,101.3,98.1],[934.7,765.7,949.5,816.3,949.5,862.8,98.1,95.3,95.3],[949.5,862.8,949.5,816.3,995.0,818.1,95.3,95.3,96.5],[995.0,818.1,949.5,816.3,934.7,772.0,96.5,95.3,98.1],[934.7,772.0,1026.7,776.2,995.0,818.1,98.1,100.3,96.5],[963.8,915.9,1028.0,668.6,1094.0,875.0,79.2,66.5,53.4],[1094.0,875.0,1028.0,668.6,1150.3,694.1,53.4,66.5,88.0],[1150.3,694.1,1094.0,875.0,1028.0,687.0,70.0,53.4,66.5],[1423.9,1260.5,699.8,1183.3,699.8,958.9,-12.1,131.6,131.6],[699.8,958.9,969.3,905.4,963.8,915.9,131.6,78.1,79.2],[1423.9,1260.5,699.8,958.9,963.8,915.9,-12.1,131.6,79.2],[1028.0,668.6,1101.0,890.0,1094.0,880.7,66.5,52.0,53.4],[963.8,915.9,1028.0,668.6,1094.0,880.7,79.2,66.5,53.4],[1423.9,1260.5,963.8,915.9,1094.0,880.7,-12.1,79.2,53.4],[1094.0,880.7,1423.9,815.2,1423.9,1260.5,53.4,-12.1,-12.1],[1161.9,755.0,1190.8,672.1,1215.2,732.7,71.9,74.0,47.6],[1215.2,732.7,1190.8,672.1,1301.9,686.7,47.6,74.0,55.6],[1215.2,792.5,1161.9,805.8,1161.9,755.0,47.6,57.4,57.4],[1215.2,792.5,1161.9,755.0,1190.8,672.1,47.6,57.4,52.1],[1190.8,672.1,1215.2,732.7,1215.2,792.5,52.1,47.6,47.6],[1215.2,792.5,1215.2,732.7,1271.5,735.7,47.6,47.6,49.4],[1271.5,735.7,1215.2,732.7,1190.8,680.0,49.4,47.6,52.1],[1190.8,680.0,1301.9,686.7,1271.5,735.7,52.1,55.6,49.4],[1252.7,727.5,1285.5,642.5,1313.2,702.6,56.5,61.9,29.5],[1313.2,702.6,1285.5,642.5,1400.3,658.5,29.5,61.9,38.5],[1313.2,768.4,1252.7,783.5,1252.7,727.5,29.5,40.6,40.6],[1313.2,768.4,1252.7,727.5,1285.5,642.5,29.5,40.6,34.6],[1285.5,642.5,1313.2,702.6,1313.2,768.4,34.6,29.5,29.5],[1313.2,768.4,1313.2,702.6,1374.2,706.1,29.5,29.5,31.6],[1374.2,706.1,1313.2,702.6,1285.5,651.0,31.6,29.5,34.6],[1285.5,651.0,1400.3,658.5,1374.2,706.1,34.6,38.5,31.6],[1355.7,699.1,1392.7,599.9,1423.7,671.5,38.4,39.6,10.5],[1423.7,671.5,1392.7,599.9,1515.2,617.8,10.5,39.6,20.8],[1423.7,736.0,1355.7,753.2,1355.7,699.1,10.5,23.0,23.0],[1423.7,736.0,1355.7,699.1,1392.7,599.9,10.5,23.0,16.2],[1392.7,599.9,1423.7,671.5,1423.7,736.0,16.2,10.5,10.5],[1423.7,736.0,1423.7,671.5,1482.6,675.2,10.5,10.5,12.8],[1482.6,675.2,1423.7,671.5,1392.7,609.0,12.8,10.5,16.2],[1392.7,609.0,1515.2,617.8,1482.6,675.2,16.2,20.8,12.8],[1100.0,1012.0,1107.5,1020.3,950.2,1014.7,52.2,50.7,44.9],[950.2,1014.7,947.0,1009.0,1100.0,1012.0,44.9,45.6,52.2],[1107.5,1020.3,1112.9,1026.4,953.6,1020.7,50.7,49.3,43.8],[953.6,1020.7,950.2,1014.7,1107.5,1020.3,43.8,44.9,50.7],[1112.9,1026.4,1116.5,1030.5,955.9,1024.7,49.3,49.3,43.8],[955.9,1024.7,953.6,1020.7,1112.9,1026.4,43.8,43.8,49.3],[1116.5,1030.5,1120.2,1034.5,958.2,1028.7,49.3,47.8,42.7],[958.2,1028.7,955.9,1024.7,1116.5,1030.5,42.7,43.8,49.3],[1120.2,1034.5,1123.8,1038.6,960.5,1032.7,47.8,47.8,42.7],[960.5,1032.7,958.2,1028.7,1120.2,1034.5,42.7,42.7,47.8],[1123.8,1038.6,1127.8,1043.1,963.1,1037.3,47.8,46.3,41.6],[963.1,1037.3,960.5,1032.7,1123.8,1038.6,41.6,42.7,47.8],[1127.8,1043.1,1131.4,1047.1,965.4,1041.3,46.3,46.3,41.6],[965.4,1041.3,963.1,1037.3,1127.8,1043.1,41.6,41.6,46.3],[1131.4,1047.1,1134.4,1050.6,967.4,1044.9,46.3,45.0,40.5],[967.4,1044.9,965.4,1041.3,1131.4,1047.1,40.5,41.6,46.3],[1134.4,1050.6,1137.6,1055.1,970.0,1049.5,45.0,45.0,40.5],[970.0,1049.5,967.4,1044.9,1134.4,1050.6,40.5,40.5,45.0],[1137.6,1055.1,1141.2,1060.0,972.9,1054.6,45.0,43.7,39.2],[972.9,1054.6,970.0,1049.5,1137.6,1055.1,39.2,40.5,45.0],[1141.2,1060.0,1144.4,1064.5,975.5,1059.1,43.7,43.7,39.2],[975.5,1059.1,972.9,1054.6,1141.2,1060.0,39.2,39.2,43.7],[1144.4,1064.5,1147.3,1068.4,979.3,1063.3,43.7,42.5,37.5],[979.3,1063.3,975.5,1059.1,1144.4,1064.5,37.5,39.2,43.7],[1147.3,1068.4,1150.5,1072.9,983.9,1067.9,42.5,42.5,37.5],[983.9,1067.9,979.3,1063.3,1147.3,1068.4,37.5,37.5,42.5],[1150.5,1072.9,1154.1,1077.9,989.0,1073.0,42.5,41.2,35.2],[989.0,1073.0,983.9,1067.9,1150.5,1072.9,35.2,37.5,42.5],[1154.1,1077.9,1156.9,1081.8,993.2,1077.2,41.2,41.2,35.2],[993.2,1077.2,989.0,1073.0,1154.1,1077.9,35.2,35.2,41.2],[1156.9,1081.8,1159.8,1085.8,997.3,1081.3,41.2,40.0,33.2],[997.3,1081.3,993.2,1077.2,1156.9,1081.8,33.2,35.2,41.2],[1159.8,1085.8,1163.0,1090.3,1001.9,1085.9,40.0,40.0,33.2],[1001.9,1085.9,997.3,1081.3,1159.8,1085.8,33.2,33.2,40.0],[1163.0,1090.3,1165.8,1094.2,1006.0,1090.0,40.0,38.8,31.1],[1006.0,1090.0,1001.9,1085.9,1163.0,1090.3,31.1,33.2,40.0],[1165.8,1094.2,1169.4,1099.2,1011.1,1095.1,38.8,38.8,31.1],[1011.1,1095.1,1006.0,1090.0,1165.8,1094.2,31.1,31.1,38.8],[1169.4,1099.2,1174.4,1104.1,1016.3,1100.3,38.8,37.0,28.8],[1016.3,1100.3,1011.1,1095.1,1169.4,1099.2,28.8,31.1,38.8],[1174.4,1104.1,1178.6,1108.1,1020.4,1104.4,37.0,37.0,28.8],[1020.4,1104.4,1016.3,1100.3,1174.4,1104.1,28.8,28.8,37.0],[1178.6,1108.1,1183.3,1112.6,1023.5,1109.0,37.0,35.2,27.3],[1023.5,1109.0,1020.4,1104.4,1178.6,1108.1,27.3,28.8,37.0],[1183.3,1112.6,1188.0,1117.0,1026.3,1113.6,35.2,35.2,27.3],[1026.3,1113.6,1023.5,1109.0,1183.3,1112.6,27.3,27.3,35.2],[1188.0,1117.0,1192.2,1120.9,1028.9,1117.6,35.2,33.4,26.0],[1028.9,1117.6,1026.3,1113.6,1188.0,1117.0,26.0,27.3,35.2],[1192.2,1120.9,1196.9,1125.4,1031.7,1122.2,33.4,33.4,26.0],[1031.7,1122.2,1028.9,1117.6,1192.2,1120.9,26.0,26.0,33.4],[1196.9,1125.4,1202.1,1130.3,1034.9,1127.3,33.4,31.4,24.5],[1034.9,1127.3,1031.7,1122.2,1196.9,1125.4,24.5,26.0,33.4],[1202.1,1130.3,1207.3,1135.2,1038.1,1132.4,31.4,31.4,24.5],[1038.1,1132.4,1034.9,1127.3,1202.1,1130.3,24.5,24.5,31.4],[1207.3,1135.2,1212.5,1140.1,1041.2,1137.5,31.4,29.4,23.1],[1041.2,1137.5,1038.1,1132.4,1207.3,1135.2,23.1,24.5,31.4],[1212.5,1140.1,1217.2,1144.5,1044.1,1142.1,29.4,29.4,23.1],[1044.1,1142.1,1041.2,1137.5,1212.5,1140.1,23.1,23.1,29.4],[1217.2,1144.5,1222.3,1149.4,1047.3,1147.2,29.4,27.5,21.6],[1047.3,1147.2,1044.1,1142.1,1217.2,1144.5,21.6,23.1,29.4],[1222.3,1149.4,1226.4,1154.7,1050.7,1152.8,27.5,27.5,21.6],[1050.7,1152.8,1047.3,1147.2,1222.3,1149.4,21.6,21.6,27.5],[1226.4,1154.7,1230.2,1160.1,1054.0,1158.4,27.5,26.0,20.0],[1054.0,1158.4,1050.7,1152.8,1226.4,1154.7,20.0,21.6,27.5],[1230.2,1160.1,1233.7,1164.9,1057.1,1163.5,26.0,26.0,20.0],[1057.1,1163.5,1054.0,1158.4,1230.2,1160.1,20.0,20.0,26.0],[1233.7,1164.9,1236.5,1168.8,1059.5,1167.6,26.0,24.7,18.7],[1059.5,1167.6,1057.1,1163.5,1233.7,1164.9,18.7,20.0,26.0],[1236.5,1168.8,1240.0,1173.6,1062.6,1172.7,24.7,24.7,18.7],[1062.6,1172.7,1059.5,1167.6,1236.5,1168.8,18.7,18.7,24.7],[1240.0,1173.6,1244.5,1179.9,1066.6,1179.3,24.7,23.1,17.0],[1066.6,1179.3,1062.6,1172.7,1240.0,1173.6,17.0,18.7,24.7],[1244.5,1179.9,1248.4,1185.2,1069.9,1184.9,23.1,23.1,17.0],[1069.9,1184.9,1066.6,1179.3,1244.5,1179.9,17.0,17.0,23.1],[1248.4,1185.2,1251.5,1189.6,1073.1,1189.5,23.1,21.8,15.5],[1073.1,1189.5,1069.9,1184.9,1248.4,1185.2,15.5,17.0,23.1],[1251.5,1189.6,1255.0,1194.4,1076.7,1194.5,21.8,21.8,15.5],[1076.7,1194.5,1073.1,1189.5,1251.5,1189.6,15.5,15.5,21.8],[1255.0,1194.4,1259.1,1200.2,1081.0,1200.7,21.8,20.4,13.6],[1081.0,1200.7,1076.7,1194.5,1255.0,1194.4,13.6,15.5,21.8],[1259.1,1200.2,1261.2,1205.5,1084.9,1206.2,20.4,20.4,13.6],[1084.9,1206.2,1081.0,1200.7,1259.1,1200.2,13.6,13.6,20.4],[1261.2,1205.5,1262.8,1209.4,1087.7,1210.3,20.4,19.7,12.0],[1087.7,1210.3,1084.9,1206.2,1261.2,1205.5,12.0,13.6,20.4],[1262.8,1209.4,1264.7,1214.2,1091.0,1215.4,19.7,19.7,12.0],[1091.0,1215.4,1087.7,1210.3,1262.8,1209.4,12.0,12.0,19.7],[1264.7,1214.2,1267.2,1220.5,1091.6,1222.0,19.7,18.8,11.4],[1091.6,1222.0,1091.0,1215.4,1264.7,1214.2,11.4,12.0,19.7],[1267.2,1220.5,1269.6,1226.5,1092.2,1228.0,18.8,18.8,11.4],[1092.2,1228.0,1091.6,1222.0,1267.2,1220.5,11.4,11.4,18.8],[1269.6,1226.5,1271.8,1232.0,1092.7,1233.6,18.8,17.8,11.2],[1092.7,1233.6,1092.2,1228.0,1269.6,1226.5,11.2,11.4,18.8],[1271.8,1232.0,1274.3,1238.0,1093.2,1239.6,17.8,17.8,11.2],[1093.2,1239.6,1092.7,1233.6,1271.8,1232.0,11.2,11.2,17.8],[1274.3,1238.0,1277.0,1244.8,1094.0,1248.1,17.8,17.1,11.0],[1094.0,1248.1,1093.2,1239.6,1274.3,1238.0,11.0,11.2,17.8],[1100.0,1009.0,1100.0,1012.0,947.0,1009.0,52.2,52.2,45.6],[947.0,1009.0,947.0,963.5,1100.0,1009.0,45.6,45.6,52.2],[1094.0,1246.0,1072.0,1203.0,1091.0,1215.0,10.9,16.1,11.7],[628.0,1215.0,818.0,970.0,884.0,970.0,88.9,63.6,46.6],[628.0,1215.0,884.0,970.0,902.0,1010.0,88.9,46.6,41.3],[628.0,1215.0,902.0,1010.0,918.0,1040.0,88.9,41.3,37.3],[628.0,1215.0,918.0,1040.0,935.0,1070.0,88.9,37.3,33.1],[628.0,1215.0,935.0,1070.0,962.0,1110.0,88.9,33.1,27.4],[628.0,1215.0,962.0,1110.0,993.0,1150.0,88.9,27.4,21.4],[628.0,1215.0,993.0,1150.0,1020.0,1190.0,88.9,21.4,15.7],[628.0,1215.0,1020.0,1190.0,1030.0,1203.0,88.9,15.7,13.7],[1030.0,1203.0,1046.0,1252.0,628.0,1215.0,13.7,8.2,88.9],[1072.0,1203.0,1030.0,1203.0,1020.0,1190.0,16.4,13.7,15.7],[1072.0,1203.0,1020.0,1190.0,993.0,1150.0,16.4,15.7,21.4],[1072.0,1203.0,993.0,1150.0,962.0,1110.0,16.4,21.4,27.4],[1072.0,1203.0,962.0,1110.0,935.0,1070.0,16.4,27.4,33.1],[1072.0,1203.0,935.0,1070.0,918.0,1040.0,16.4,33.1,37.3],[1072.0,1203.0,918.0,1040.0,902.0,1010.0,16.4,37.3,41.3],[1072.0,1203.0,902.0,1010.0,884.0,970.0,16.4,41.3,46.6],[884.0,970.0,938.0,968.0,947.0,1009.0,46.6,48.1,43.4],[884.0,970.0,947.0,1009.0,976.0,1060.0,46.6,43.4,36.6],[1072.0,1203.0,884.0,970.0,976.0,1060.0,16.4,46.6,36.6],[1072.0,1203.0,976.0,1060.0,1021.0,1105.0,16.4,36.6,29.3],[1072.0,1203.0,1021.0,1105.0,1049.0,1150.0,16.4,29.3,23.1],[1049.0,1150.0,1070.0,1185.0,1072.0,1203.0,23.1,18.3,16.4],[628.0,1215.0,628.0,1191.0,818.0,946.0,88.9,145.9,108.2],[884.0,946.0,938.0,944.0,938.0,968.0,95.1,84.3,48.6],[818.0,946.0,884.0,946.0,938.0,968.0,108.2,95.1,48.6],[818.0,946.0,938.0,968.0,884.0,970.0,108.2,48.6,47.0],[818.0,946.0,884.0,970.0,818.0,970.0,108.2,47.0,63.6],[818.0,946.0,818.0,970.0,628.0,1215.0,108.2,63.6,88.9],[1046.0,1252.0,1030.0,1203.0,1072.0,1203.0,15.2,14.6,16.1],[1072.0,1203.0,1094.0,1246.0,1046.0,1252.0,16.1,16.9,15.2],[1962.0,1250.0,1962.0,880.0,2140.0,850.0,43.7,43.7,50.3],[1962.0,1250.0,2140.0,850.0,2080.0,1150.0,43.7,50.3,48.1],[2080.0,1150.0,2080.0,1232.0,1962.0,1250.0,48.1,48.1,43.7],[1950.0,874.0,1840.0,660.0,2030.0,665.0,43.0,54.6,61.8],[1950.0,874.0,2030.0,665.0,2145.0,835.0,43.0,61.8,53.7],[2145.0,835.0,2140.0,852.0,1950.0,874.0,53.7,52.2,43.0],[2040.0,762.0,2012.0,742.0,2090.0,686.0,52.5,51.5,54.3],[2040.0,762.0,2090.0,686.0,2126.0,738.0,52.5,54.3,55.6],[2040.0,762.0,2126.0,738.0,2112.0,796.0,52.5,55.6,55.1],[2112.0,796.0,2060.0,796.0,2040.0,762.0,55.1,53.3,52.5],[1423.9,1260.5,1423.9,815.2,1726.2,475.5,-12.1,-12.1,0.7],[1423.9,1260.5,1726.2,475.5,2012.0,842.0,-12.1,0.7,12.8],[2012.0,842.0,1990.0,984.0,1962.0,984.0,12.8,11.8,10.7],[1423.9,1260.5,2012.0,842.0,1962.0,984.0,-12.1,12.8,10.7],[1962.0,984.0,1962.0,1248.3,1423.9,1260.5,10.7,10.7,-12.1]];
-  const MRA = MRISE.map(([ax, ay, bx, by, cx, cy, ua, ub, uc]) => {      // up = al + be x + ga y through the three corners; the triangle pushed out .8 px (no hairline gaps)
-    const D = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay), be = ((ub - ua) * (cy - ay) - (uc - ua) * (by - ay)) / D, ga = ((bx - ax) * (uc - ua) - (cx - ax) * (ub - ua)) / D, al = ua - be * ax - ga * ay;
-    const mx = (ax + bx + cx) / 3, my = (ay + by + cy) / 3, P = [[ax, ay], [bx, by], [cx, cy]].map(([x, y]) => { const d = Math.hypot(x - mx, y - my) || 1; return [x + (x - mx) / d * .8, y + (y - my) / d * .8]; });
-    const sx = Math.max(0, Math.floor(Math.min(ax, bx, cx) - 4)), sy = Math.max(0, Math.floor(Math.min(ay, by, cy) - 4));
-    const y1 = [ay - ua, by - ub, cy - uc], tx = Math.max(0, Math.floor(Math.min(...y1) - 4));
-    return { al, be, ga, P, sx, sy, sw: Math.ceil(Math.max(ax, bx, cx) + 4) - sx, sh: Math.ceil(Math.max(ay, by, cy) + 4) - sy, ty: tx, th: Math.ceil(Math.max(...y1) + 4) - tx }; });
-  // Dec 19 (owner: "Can you have it paint the new angle using your generated one", "Yes put it in game"): the lodge REPAINTED at the full
-  // rise from this 3D view (sources/level3/monastery/gen-risen.py, make-risen.py: l3-mon-risen.webp, in the lodge's own frame, its edges eased
-  // into the warp); it fades in over the last quarter of the rise, each of its triangles carried DOWN from its place at the full rise to
-  // where the warp has it (the inverse map), so the two never ghost; at the full rise it is drawn as painted. The stair's wall is a thick
-  // trapezoid with a straight rail, the right wing and the cliff are faces too (mrise.py); 295 triangles.
-  let risIm = null, RISV = null;
-  function risVeiled() {
-    if (RISV) return RISV; if (!risIm) { risIm = new Image(); risIm.src = 'assets/l3-mon-risen.webp?v=' + PACK_V; return null; }
-    if (!risIm.complete || !risIm.naturalWidth) return null; RISV = veilOf(risIm); risIm = null; monRr = -1; return RISV;
-  }
-  let MZOOM = 1, mbIm = null, MONB = null;
-  let MONR = null, monRr = -1;
-  function monDraw(c, x0, top) {
-    const src = monVeiled() || monIm, r = clamp(1 / MZOOM - 1, 0, 1);
-    if (r < .01 || !MONV) { c.drawImage(src, x0, top, MON.w, MON.h); return; }
-    if (!MONB) { if (!mbIm) { mbIm = new Image(); mbIm.src = 'assets/l3-mon-behind.webp?v=' + PACK_V; } if (!mbIm.complete || !mbIm.naturalWidth) { c.drawImage(src, x0, top, MON.w, MON.h); return; }
-      const o = document.createElement('canvas'); o.width = mbIm.width; o.height = mbIm.height; const q = o.getContext('2d'); q.drawImage(mbIm, 0, 0);      // veiled as the lodge is (monVeiled)
-      q.globalCompositeOperation = 'source-atop'; let g = q.createLinearGradient(0, 0, 0, o.height); g.addColorStop(0, 'rgba(38,38,50,.55)'); g.addColorStop(.3, 'rgba(56,54,62,.32)'); g.addColorStop(.6, 'rgba(110,104,100,.12)'); g.addColorStop(.85, 'rgba(160,150,140,.14)'); g.addColorStop(1, 'rgba(180,170,158,.2)');
-      q.fillStyle = g; q.fillRect(0, 0, o.width, o.height); MONB = o; mbIm = null; }
-    if (r > .75 && !RISV) risVeiled();      /* starts it loading; once in, it asks for one more bake (monRr = -1) */
-    if (!MONR || Math.abs(r - monRr) > .02 || (r === 1) !== (monRr === 1)) {      // baked again only when the eye has risen 2% more (the faces are 239 triangles: too many to draw every frame on a phone)
-      if (!MONR) { MONR = document.createElement('canvas'); MONR.width = MON.w; MONR.height = MON.h; }
-      const q = MONR.getContext('2d'); q.clearRect(0, 0, MON.w, MON.h); q.drawImage(MONV, 0, 0); q.drawImage(MONB, 0, 0, MON.w, MON.h);
-      for (const t of MRA) { q.save(); q.beginPath(); for (const [x, y] of t.P) q.lineTo(x, y - r * (t.al + t.be * x + t.ga * y)); q.closePath(); q.clip();
-        q.transform(1, -r * t.be, 0, 1 - r * t.ga, 0, -r * t.al); q.drawImage(MONV, t.sx, t.sy, t.sw, t.sh, t.sx, t.sy, t.sw, t.sh); q.restore(); }
-      const RV = r > .75 ? risVeiled() : null;
-      if (RV) { q.globalAlpha = smooth(.75, 1, r);
-        if (r > .999) q.drawImage(RV, 0, 0);
-        else for (const t of MRA) { const k = (1 - r) / (1 - t.ga); q.save(); q.beginPath(); for (const [x, y] of t.P) q.lineTo(x, y - r * (t.al + t.be * x + t.ga * y)); q.closePath(); q.clip();
-          q.transform(1, k * t.be, 0, 1 + k * t.ga, 0, k * t.al); q.drawImage(RV, t.sx, t.ty, t.sw, t.th, t.sx, t.ty, t.sw, t.th); q.restore(); }
-        q.globalAlpha = 1; }
-      monRr = r; }
-    c.drawImage(MONR, x0, top, MON.w, MON.h);
-  }
-  function monFog(c, x0, top) {
-    if (!FOGP) { const mk = col => { const o = document.createElement('canvas'); o.width = 256; o.height = 64; const q = o.getContext('2d'); const g = q.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(.45, `rgba(${col},.55)`); g.addColorStop(1, `rgba(${col},0)`); q.save(); q.scale(1, .25); q.fillStyle = g; q.fillRect(0, 0, 256, 256); q.restore(); return o; };
-      FOGP = { warm: mk('196,180,160'), cool: mk('156,158,168') }; }      // build 566 (owner: "Yes please do" to cool on top, warm at the bottom): the fog's low banks a warm ash, its high ones a cool slate
-    const T = G.t, W = MON.w + 900;
-    const banks = [[.97, 1700, 230, .55, .10], [.9, 1300, 170, .42, -.07], [.84, 1000, 130, .3, .13], [.74, 1400, 150, .24, -.09], [.62, 900, 110, .18, .06], [.4, 1200, 170, .16, .05], [.22, 1000, 200, .14, -.04], [1.0, 2200, 260, .4, -.05]];
-    for (let i = 0; i < banks.length; i++) { const [fy, w, h, a, v] = banks[i]; const x = ((i * 733 + T * v) % W + W) % W - 450;
-      c.globalAlpha = a * (.8 + .2 * Math.sin(T * .004 + i)); const fp = fy >= .8 ? FOGP.warm : FOGP.cool; c.drawImage(fp, x0 + x - w / 2, top + MON.h * fy - h / 2, w, h); c.drawImage(fp, x0 + x - w / 2 + (v > 0 ? -W : W), top + MON.h * fy - h / 2, w, h); }
-    // build 551 (owner: "Yeah" to the steam and the smoke): steam rising from the painted fissure in the cliff above the roof, soft
-    // puffs that swell, lean left with the wind and thin out; and the mountain's dark smoke drifting slowly over the cliff's upper part
-    // and the sky above the lodge, so the rock's top melts into it and no hard outline stands against the sky. Worked out from the clock.
-    if (!STEAMP) { const mk = (r, g, b) => { const o = document.createElement('canvas'); o.width = o.height = 128; const q = o.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(.5, `rgba(${r},${g},${b},.45)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); return o; }; STEAMP = mk(196, 196, 202); SMOKP = mk(33, 34, 44); }
-    { const sx = x0 + 1685, sy0 = top + 480;
-      for (let i = 0; i < 14; i++) { const a = ((T * .0022 + i / 14) % 1 + 1) % 1, r = 16 + 90 * a, x = sx - 70 * a * a - 30 * a + 9 * Math.sin(T * .02 + i * 2.1), y = sy0 - 460 * a;
-        c.globalAlpha = .3 * Math.sin(Math.PI * Math.min(1, a * 1.25)) * (1 - a * .4); c.drawImage(STEAMP, x - r, y - r, r * 2, r * 2); } }
-    { const span = MON.w + 1600;
-      for (let i = 0; i < 9; i++) { const h1 = hsh(i * 5.3 + 2), h2 = hsh(i * 2.7 + 9), x = ((h1 * span + T * (.12 + .1 * h2)) % span) - 800, y = top - UPX - 80 + (h2 * .8 + .1) * (UPX + 420), r = 260 + 220 * h1;
-        c.globalAlpha = (.22 + .2 * (1 - h2)) * (.85 + .15 * Math.sin(T * .003 + i)); c.drawImage(SMOKP, x0 + x - r * 1.4, y - r * .7, r * 2.8, r * 1.4); } }
-    c.globalAlpha = 1;
-  }
-  const monX = () => DOOR_X + .55 * M - MON.door[0];      // its left edge in the world: its door where the old door stood
-  // THE LODGE'S FOOT (build 488, owner, through the ride chat: "the bottom of the monastery, it's not blending in with the ground. So maybe we
-  // have some like rocks there or something to kind of blend it in, some mist"): a ragged bank of ash and scree heaped along the foot of its
-  // stone base on the level meadow, from where the ride chat's scree lip under its left part thins out (3480) to the cliff; stones of the cliff's grey, each shaded from
-  // above, half sunk in the bank; few and low before the door, so its threshold stays clear; the pale mist laid over their feet. Baked once.
-  let SKIRT = null;
-  function monSkirt() {
-    if (SKIRT) return SKIRT;
-    const x0 = 3480, x1 = monX() + MON.w - 30, w = x1 - x0, y0 = GY - 110, h = 190, K = 2, sy0 = sy(WALL_X);
-    const cv = document.createElement('canvas'); cv.width = Math.ceil(w * K); cv.height = h * K; const q = cv.getContext('2d'); q.scale(K, K);
-    const r = rngL(4881), base = x => GY + 6 + Math.max(0, sy(x) - sy0) - y0;      // the ground line under the wall, in the canvas
-    const doorX = monX() + MON.door[0], clear = x => Math.min(1, Math.abs(x - doorX) / 120);      // 0 at the door's middle
-    const noise = (x, f) => Math.sin(x * f) * .5 + Math.sin(x * f * 2.3 + 1.7) * .3 + Math.sin(x * f * 5.1 + .4) * .2;
-    const topAt = x => base(x) - (10 + 22 * (.5 + .5 * noise(x, .021))) * (.25 + .75 * clear(x)) * Math.min(1, (x - x0) / 90, (x1 - x) / 60);
-    let g = q.createLinearGradient(0, 60, 0, 118); g.addColorStop(0, '#7a726a'); g.addColorStop(1, '#4b443e');
-    q.fillStyle = g; q.beginPath(); q.moveTo(0, base(x0)); for (let x = 0; x <= w; x += 4) q.lineTo(x, topAt(x0 + x)); for (let x = w; x >= 0; x -= 4) q.lineTo(x, base(x0 + x) + 2); q.closePath(); q.fill();
-    for (let x = 0; x <= w; x += 4) { const b0 = base(x0 + x), gg = q.createLinearGradient(0, b0, 0, b0 + 16); gg.addColorStop(0, 'rgba(70,63,57,.9)'); gg.addColorStop(1, 'rgba(70,63,57,0)'); q.fillStyle = gg; q.fillRect(x, b0, 4.5, 16); }      // the bank's foot melting into the track
-    for (let i = 0; i < 260; i++) {      // the stones: big ones low by the wall, small ones up the bank
-      const x = x0 + r() * w, cl = clear(x); if (r() > .25 + .75 * cl) continue;
-      const t = topAt(x), b0 = base(x), rx = (2.5 + r() * r() * 11) * (.5 + .5 * cl), ry = rx * (.5 + r() * .25), y = Math.min(b0 - ry * .4, t + (b0 - t) * (.3 + .75 * r())), sx = x - x0;
-      const v = 74 + r() * 34, rot = (r() - .5) * .5;
-      q.save(); q.translate(sx, y); q.rotate(rot);
-      q.fillStyle = `rgb(${v * .92 | 0},${v * .88 | 0},${v * .84 | 0})`; q.beginPath(); q.ellipse(0, 0, rx, ry, 0, 0, 7); q.fill();
-      const sg = q.createLinearGradient(0, -ry, 0, ry); sg.addColorStop(0, 'rgba(225,215,200,.12)'); sg.addColorStop(.45, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(25,20,18,.55)');
-      q.fillStyle = sg; q.beginPath(); q.ellipse(0, 0, rx, ry, 0, 0, 7); q.fill();
-      q.fillStyle = 'rgba(40,34,30,.35)'; q.beginPath(); q.ellipse(0, ry * .9, rx * 1.05, ry * .35, 0, 0, 7); q.fill();      // its shadow on the bank
-      q.restore(); }
-    return SKIRT = { cv, x0, y0, w, h };
-  }
-  function drawDoor(c) {
-    if (!monIm) { monIm = new Image(); monIm.src = 'assets/l3-monastery.webp?v=' + PACK_V; }
-    const x0 = monX() - cam, top = GY + 6 - MON.door[1];
-    if (x0 > VW + 60 || x0 + MON.w < -60) return;
-    if (monIm.complete && monIm.naturalWidth) {
-      monDraw(c, x0, top);
-      monFog(c, x0, top);
-      // build 490 (owner: "the bottom of the lodge, there's like a gap, and then I can see the lodge again down there ... like the picture has been both overlaid and also stretched down"): its stone wall is no longer copied down in strips to the slope; the scree bank (trackSide) rises under it instead
-    }
-    { const sk = monSkirt(); if (sk) c.drawImage(sk.cv, sk.x0 - cam, sk.y0, sk.w, sk.h); }      // build 491: rocks heaped along its foot on the level meadow (the ride chat's footLip covers its left part, where the track still climbs)
-    { if (!MISTC) { MISTC = document.createElement('canvas'); MISTC.width = MON.w - 700; MISTC.height = 230; const q = MISTC.getContext('2d'); let g = q.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, 'rgba(198,180,156,0)'); g.addColorStop(1, 'rgba(198,180,156,.55)'); q.fillStyle = g; q.fillRect(0, 0, MISTC.width, 230); q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 240, 0); for (let i = 0; i <= 8; i++) { const t = i / 8; g.addColorStop(t, `rgba(0,0,0,${t * t * (3 - 2 * t)})`); } q.fillStyle = g; q.fillRect(0, 0, MISTC.width, 230); }      /* build 549: baked once with one smooth ease: the 4 px strips of build 490 overlapped and drew fine vertical stripes */
-      c.drawImage(MISTC, x0 + 700, GY + 6 - 230); }      /* build 490: eased in over 240 px in fine steps (12 px steps showed as stripes) */      // its left end eased in, so it never stops on a straight edge      // a pale breath of ash mist along the cliff's foot, so he reads against the dark rock (art rule 6)
-    // the one cold lamp over the door (painted), breathing a soft glow; it flickers when he knocks
-    const lx = monX() + MON.lamp[0] - cam, ly = top + MON.lamp[1], a = door.lamp * (door.flick > 0 ? (Math.sin(G.t * 1.7) > .2 ? .25 : 1) : 1);
-    let g = c.createRadialGradient(lx, ly, 0, lx, ly, 60); g.addColorStop(0, `rgba(200,220,245,${.22 * a})`); g.addColorStop(1, 'rgba(200,220,245,0)'); c.fillStyle = g; c.fillRect(lx - 60, ly - 60, 120, 120);
-    // build 543 (owner: "Do the falling ash and lamp light"): its cold light reaches past the painting: the fog lit round the door, a faint
-    // pool on the ash at the door's foot, wider than the door and soft at its ends; and it catches the falling ash near it (LAMP3, monAsh)
-    g = c.createRadialGradient(lx, ly + 40, 0, lx, ly + 40, 260); g.addColorStop(0, `rgba(190,208,232,${.22 * a})`); g.addColorStop(.5, `rgba(190,208,232,${.08 * a})`); g.addColorStop(1, 'rgba(190,208,232,0)'); c.fillStyle = g; c.fillRect(lx - 260, ly - 220, 520, 520);
-    { const fy = top + MON.door[1] + 2; c.save(); c.translate(lx, fy); c.scale(1, .11); g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(205,218,236,${.5 * a})`); g.addColorStop(.6, `rgba(205,218,236,${.18 * a})`); g.addColorStop(1, 'rgba(205,218,236,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }
-    LAMP3 = { x: lx, y: ly, a };
+  const monX = () => DOOR_X + .55 * M - MON.door[0];      // where the old lodge stood (the track's stones and bank still reckon from it)
+  function drawDoor(c) {      // now only the two bikes on the meadow
     // the two bikes left by the wall (owner, Dec 17 2026: "We need to do new bike now too"): the old full-suspension mountain bike, and
     // the motocross bike he will ride down, in the wall's shadow facing left; both paintings in colour, held back to the place's light
     for (const [k, x, len, face] of [['mxp', BIKE_AT()[0][1], 2.0, -1], ['mtbs', BIKE_AT()[1][1], 1.92, 1]]) {      /* build 577 (owner: "bike-first just sitting there alone right size", "Let's get a mountain bike in there to-first profile of it right size"): the motocross 2.0 m so its wheels and wheelbase match the one he rides (MXR); the mountain bike now in true PROFILE (the old picture was three-quarter), 1.92 m long so its wheels are 29 inch, 0.74 m, its wheelbase 1.18 m */ const im = pics()[k]; if (!im.complete || !im.naturalWidth) continue;
@@ -1374,16 +1261,6 @@ const L3 = (() => {
       g = q.createLinearGradient(0, 60, 0, 50); g.addColorStop(0, 'rgba(130,122,113,.6)'); g.addColorStop(1, 'rgba(130,122,113,0)'); q.fillStyle = g; q.fillRect(0, 48, 96, 16);      // ash drifted against its foot
       q.restore(); ROCKS.push(o); }
     return ROCKS; };
-  function footLip(c) {      // build 490 (owner: the lodge's bottom "not blending in with the ground"): where the track still climbs under its left part, a ragged lip of scree laid OVER the lodge's foot, so its picture never ends on a straight line; it thins to nothing before the door and the bikes
-    const L0 = monX() + 600, L1 = 3640, base = sy(WALL_X) + 34; if (L0 > cam + VW || L1 < cam) return;
-    const RT = x => sy(x + cam) - 6, ph = wx => hsh(Math.floor(wx / 7) * 1.91 + 3), x0 = Math.max(-8, L0 - cam), x1 = Math.min(VW + 8, L1 - cam);
-    const hk = x => smooth(L0, L0 + 120, x + cam) * (1 - smooth(L1 - 160, L1, x + cam)), tp = x => Math.min(RT(x), base) - (16 + 16 * ph(x + cam) + 8 * Math.sin((x + cam) * .02)) * hk(x);
-    const g = c.createLinearGradient(0, base - 50, 0, base + 30); g.addColorStop(0, 'rgba(110,103,95,0)'); g.addColorStop(.35, 'rgba(110,103,95,.85)'); g.addColorStop(1, '#5d564f'); c.fillStyle = g;
-    c.beginPath(); c.moveTo(x0, RT(x0) + 2); for (let x = x0; x <= x1; x += 5) c.lineTo(x, tp(x)); c.lineTo(x1, RT(x1) + 2); for (let x = x1; x >= x0; x -= 10) c.lineTo(x, RT(x) + 2); c.closePath(); c.fill();
-    const im = rockPics();
-    for (let i = Math.floor((x0 + cam) / 38); i <= Math.floor((x1 + cam) / 38); i++) { const wx = i * 38 + hsh(i * 1.3) * 30, x = wx - cam, k = hk(x); if (k < .3 || hsh(i * 2.9 + 1) > .7) continue;
-      const size = (8 + 16 * hsh(i * 4.1)) * k, y = Math.min(RT(x), base) - 4 * hsh(i * 7.7), w = size * 2, hh = size * 1.33; c.drawImage(im[i % im.length], x - w / 2, y - hh * .9, w, hh); }
-  }
   function trackSide(c, RT, RB) {
     const L = monX() + 640, ph = (wx, k) => hsh(Math.floor(wx / 6) * 1.37 + k);
     // ragged edges: the slope's ash slumped over the track's top edge, and its lower edge broken into the dark below
@@ -1408,10 +1285,9 @@ const L3 = (() => {
         c.strokeStyle = `rgba(${up ? '74,68,61' : '52,46,41'},${.3 + .3 * hsh(i * 7.3)})`; c.lineWidth = .7 + .6 * hsh(i * 8.1);
         c.beginPath(); c.moveTo(x, y); c.lineTo(x + lean * len, y - len); if (hsh(i * 9.7) < .25) { c.moveTo(x + 1, y); c.lineTo(x + 1 + (lean + .4) * len * .7, y - len * .7); } c.stroke(); } }
     // the scree bank rising off the slope toward the lodge's stone foot
-    const under = wx => wx < L - 60 ? 0 : Math.max(0, sy(wx) - sy(WALL_X) + 26) * smooth(L - 60, L + 40, wx);      // build 490: under the lodge, where the track still climbs, the bank rises to its stone foot
-    const bank = wx => { const t = clamp((wx - (L - 760)) / 760); return Math.max(t * t * (3 - 2 * t) * 70 * (1 + .12 * Math.sin(wx * .03)), under(wx)); };
+    const bank = wx => { const t = clamp((wx - (L - 760)) / 760); return 0 * t; };      /* build 711: no bank (it rose toward the old lodge's stone foot); the stones lie on the track's edge */
     const BEND = 3620;
-    if (L - 760 < cam + VW && BEND > cam) { const x0 = Math.max(-8, L - 760 - cam), x1 = Math.min(VW + 8, BEND - cam);
+    if (false && L - 760 < cam + VW && BEND > cam) {      /* build 711: the old grey bank toward the near lodge's foot is not drawn (it stood as a flat band before the hill) */ const x0 = Math.max(-8, L - 760 - cam), x1 = Math.min(VW + 8, BEND - cam);
       const g = c.createLinearGradient(0, GY - 90, 0, GY); g.addColorStop(0, '#7d766d'); g.addColorStop(1, '#5d564f'); c.fillStyle = g;
       c.beginPath(); c.moveTo(x0, RT(x0) + 2); for (let x = x0; x <= x1; x += 6) c.lineTo(x, RT(x) - bank(x + cam) + 3 * (ph(x + cam, 5) - .5)); c.lineTo(x1, RT(x1) + 2); c.closePath(); c.fill(); }
     // the stones: one place in every 46 px of the track's world x may hold one; more and bigger toward the lodge, the biggest on the bank
@@ -1915,27 +1791,28 @@ const L3 = (() => {
   // the upper right, runs down the slope and passes BEHIND the lodge, its top out of the frame; the dusk light goes out from the right, the
   // snags go over ahead of it, the rumble swells (the ride's own lahar sound, made in code); then the veil and the ride. No shake.
   const LAHM = { on: false, t0: 0, z: 1, z0: 1, then: null, done: false };
-  const LAHM_Z = .4, LAHM_IN = 150, LAHM_F0 = 70, LAHM_F1 = 560, LAHM_END = 640;      // build 694 (owner: "bigger and darker too and maybe slower"): the sweep takes about 8 s, the whole moment about 10.7 s
-  const flankH = fx => .17 + .09 * fx + .30 * fx * fx, ridgeH = fx => .085 + .21 * Math.pow(Math.max(0, fx), 1.35);      // skylines as a fraction of the view width above the ground, rising to the right
-  const SNAGS = []; for (let i = 0; i < 52; i++) SNAGS.push({ fx: (i + .15 + .7 * hsh(i * 3.7)) / 52, h: 7 + 18 * hsh(i * 5.1 + 2), lean: (hsh(i * 9.3) - .5) * .14, w: 1.2 + hsh(i * 2.3) });
+  const LAHM_Z = .5, LAHM_IN = 150, LAHM_F0 = 70, LAHM_F1 = 560, LAHM_END = 640;      // build 694 (owner: "bigger and darker too and maybe slower"): the sweep takes about 8 s, the whole moment about 10.7 s
+  const flankH = fx => .19 + .62 * Math.pow(Math.max(0, fx), 1.45);      /* build 711: the flank's skyline climbing out of the frame at the right, as in the mock-up */      // skylines as a fraction of the view width above the ground, rising to the right
   const lahmLandA = () => place !== 'south' || RIDING() ? 0 : LAHM.on ? 1 : smooth(WALL_X - 1900, WALL_X - 1100, P.x);      // fades in as the lodge comes up
   const lahmEdge = () => { if (!LAHM.on) return 9; const t = G.t - LAHM.t0; return .8 - 1.15 * Math.pow(clamp((t - LAHM_F0) / (LAHM_F1 - LAHM_F0)), 1.15); };      // where the front's leading edge is, as a fraction of the view width (it runs right to left)
   let lahmCl = null, lahmClT = null;
   function lahmCloudPic() { if (lahmClT) return lahmClT; if (!lahmCl) lahmCl = img('assets/l3-lahar-cloud.webp'); if (!lahmCl.complete || !lahmCl.naturalWidth) return null;
-    const mk = (fill, a) => { const o = document.createElement('canvas'); o.width = lahmCl.naturalWidth; o.height = lahmCl.naturalHeight; const q = o.getContext('2d'); q.drawImage(lahmCl, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(${fill},${a})`; q.fillRect(0, 0, o.width, o.height); return o; };
-    return lahmClT = { dark: mk('22,18,19', .86), lit: mk('100,80,70', .4) }; }      // the mass behind: near black; the leading billows: lit warm from the dusk
-  function lahmLand(c, ext) {      // between the far layer and the old hills
+    const mk = (fill, a) => { const o = document.createElement('canvas'); o.width = lahmCl.naturalWidth; o.height = lahmCl.naturalHeight; const q = o.getContext('2d'); q.drawImage(lahmCl, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(${fill},${a})`; q.fillRect(0, 0, o.width, o.height);
+      q.globalCompositeOperation = 'destination-in'; q.save(); q.translate(o.width / 2, o.height / 2); q.scale(1, o.height / o.width); const g = q.createRadialGradient(0, 0, 0, 0, 0, o.width / 2); g.addColorStop(0, '#000'); g.addColorStop(.55, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(-o.width / 2, -o.width / 2, o.width, o.width); q.restore(); return o; };      /* build 711: windowed, so the picture's faint fringe never shows its box */
+    return lahmClT = { dark: mk('26,21,22', .84), mid: mk('50,42,44', .74), top: mk('112,100,100', .5) }; }      // build 711: the mass near black, its rolling top a cool ash grey; no warm lit billows (owner's round 2: no orange)
+  const flankY = x => GY - flankH(Math.max(0, x / VW)) * VW + (nB(Math.max(0, x / VW) * 5 + 3) - .5) * 20 * VW / 960;      // the flank's skyline at screen x
+  function lahmLand(c, ext) {      // between the far layer and the old hills: the mountain's own flank (build 711: cool pale blue-violet, a rose edge toward the west; the rib in front is in the baked hill now)
     const a0 = lahmLandA(); if (a0 <= .01) return;
-    const u = VW / 960, FY = fx => GY - flankH(fx) * VW + (nB(fx * 5 + 3) - .5) * 20 * u, RY = fx => GY - ridgeH(fx) * VW + (nC(fx * 7 + 1) - .5) * 14 * u, e = lahmEdge();
+    const u = VW / 960, FY = fx => flankY(fx * VW);
     c.save(); c.globalAlpha = a0;
     if (ext > 0) { const g0 = c.createLinearGradient(0, -ext - 20, 0, 0); g0.addColorStop(0, '#202028'); g0.addColorStop(1, '#2b2b34'); c.fillStyle = g0; c.fillRect(-10, -ext - 20, VW + 20, ext + 24); }      // the opened sky, matching the far layer's top
-    let g = c.createLinearGradient(0, GY - flankH(1) * VW, 0, GY); g.addColorStop(0, '#8e7e72'); g.addColorStop(.5, '#7c6e65'); g.addColorStop(1, '#675c56');      // the flank: pale, the mountain's own, going out of the frame
-    c.fillStyle = g; c.beginPath(); c.moveTo(-10, GY + 8); for (let x = -10; x <= VW + 10; x += 8) c.lineTo(x, FY(Math.max(0, x / VW))); c.lineTo(VW + 10, GY + 8); c.closePath(); c.fill();
-    g = c.createLinearGradient(0, GY - ridgeH(1) * VW, 0, GY); g.addColorStop(0, '#7a6c66'); g.addColorStop(1, '#5e544f');      // a darker ridge in front of it, the burned snags on its top
-    c.fillStyle = g; c.beginPath(); c.moveTo(-10, GY + 8); for (let x = -10; x <= VW + 10; x += 8) c.lineTo(x, RY(Math.max(0, x / VW))); c.lineTo(VW + 10, GY + 8); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(58,48,46,.9)'; c.lineCap = 'round';
-    for (const sn of SNAGS) { const x = sn.fx * VW, y = RY(sn.fx), fall = LAHM.on ? clamp((sn.fx + .04 - e) / .08) : 0, ang = -fall * 1.45 + sn.lean; c.lineWidth = sn.w * u; c.beginPath(); c.moveTo(x, y + 2 * u); c.lineTo(x + Math.sin(ang) * sn.h * u, y + 2 * u - Math.cos(ang) * sn.h * u); c.stroke(); }
-    g = c.createLinearGradient(0, GY - .1 * VW, 0, GY + 8); g.addColorStop(0, 'rgba(126,114,104,0)'); g.addColorStop(1, 'rgba(126,114,104,.6)'); c.fillStyle = g; c.fillRect(-10, GY - .1 * VW, VW + 20, .1 * VW + 8);      // haze at the foot
+    c.beginPath(); c.moveTo(-10, GY + 8); for (let x = -10; x <= VW + 10; x += 8) c.lineTo(x, FY(Math.max(0, x / VW))); c.lineTo(VW + 10, GY + 8); c.closePath();
+    let g = c.createLinearGradient(0, GY - .9 * VW, 0, GY); g.addColorStop(0, '#74748a'); g.addColorStop(.55, '#918e9c'); g.addColorStop(1, '#a6a0a6'); c.fillStyle = g; c.fill();      // nearly one flat colour, paler low in the haze
+    c.save(); c.clip();
+    g = c.createLinearGradient(0, 0, VW * .8, 0); g.addColorStop(0, 'rgba(192,154,146,.34)'); g.addColorStop(1, 'rgba(192,154,146,0)'); c.strokeStyle = g; c.lineJoin = 'round';      // the last light along its edge, toward the west
+    for (const [w, al] of [[70 * u, .45], [30 * u, .6]]) { c.lineWidth = w; c.globalAlpha = a0 * al; c.beginPath(); for (let x = -10; x <= VW + 10; x += 8) c.lineTo(x, FY(Math.max(0, x / VW))); c.stroke(); }
+    c.restore(); c.globalAlpha = a0;
+    g = c.createLinearGradient(0, GY - .26 * VW, 0, GY + 8); g.addColorStop(0, 'rgba(177,154,138,0)'); g.addColorStop(1, 'rgba(177,154,138,.55)'); c.fillStyle = g; c.fillRect(-10, GY - .26 * VW, VW + 20, .26 * VW + 8);      // warm haze at its foot
     c.restore();
   }
   let lahmLy = null, lahmMud = null, lahmBandI = null, lahmCrestI = null;
@@ -1964,27 +1841,26 @@ const L3 = (() => {
       const bh = .17 * VW, bw = bh * mp.band.width / mp.band.height, off = (t * 2.4 * u) % bw; c.globalAlpha = .9; for (let x = k0 - bw * 2 - off; x < VW + bw; x += bw) c.drawImage(mp.band, x, GY - bh * .86, bw + 1, bh);
       c.restore();
       const cw = .15 * VW, ch = cw * mp.crest.height / mp.crest.width; c.save(); c.globalAlpha = .92 * smooth(LAHM_F0, LAHM_F0 + 120, t); c.drawImage(mp.crest, xm - cw * .72, GY - .045 * VW - ch * .8 + Math.sin(t * .05) * 3 * u, cw, ch); c.restore();
-      c.save(); c.globalCompositeOperation = 'lighter'; const gg = c.createRadialGradient(xm, GY - .02 * VW, 0, xm, GY - .02 * VW, .11 * VW); gg.addColorStop(0, `rgba(205,96,44,${.22 * fp})`); gg.addColorStop(1, 'rgba(205,96,44,0)'); c.fillStyle = gg; c.fillRect(xm - .12 * VW, GY - .14 * VW, .24 * VW, .24 * VW); c.restore(); }
-    const cp = lahmCloudPic(), c0 = c; let LY = null;      // build 694 (owner: "too in the sky ... hug surface more"): the cloud is drawn on a layer under a CEILING (LAHV.cap of the view width above the ground), its top fading out
-    if (cp && LAHV.cap) { const cw = Math.ceil(VW + 20), oy = GY - LAHV.cap * VW - 30, ch = Math.ceil(GY - oy + 40); if (!lahmLy || lahmLy.width !== cw || lahmLy.height !== ch) { lahmLy = document.createElement('canvas'); lahmLy.width = cw; lahmLy.height = ch; } LY = { cv: lahmLy, oy }; c = lahmLy.getContext('2d'); c.setTransform(1, 0, 0, 1, 10, -oy); c.clearRect(-10, oy, cw, ch); }
-    if (cp) {      // the front: painted billows stamped down the slope, boiling; small, lit and crisp at the leading edge, huge and dark behind it
-      for (let n = 210; n >= 0; n--) { const id = n * 7 + 3, d = .06 + Math.pow(hsh(id), .75) * .9, xc = xe + (d + (hsh(id + 1) - .5) * .05) * VW; if (xc - .3 * VW > VW) continue;
-        const rowK = hsh(id + 2), base = FY(xc / VW) + .03 * VW, hgt = (.015 + rowK * (.22 + .6 * d) * LAHV.hg) * VW, r = (.07 + .09 * hsh(id + 5) + .26 * d) * VW * LAHV.mass, yc = base - hgt - r * .3 + Math.sin(t * .03 + id * 1.7) * 5 * u, rim = false;
-        c.save(); c.globalAlpha = (rim ? .86 : .8 + .15 * hsh(id + 6)) * smooth(LAHM_F0 - 50, LAHM_F0 + 30, t); c.translate(xc, yc); c.rotate((hsh(id + 9) - .5) * .9 + Math.sin(t * .02 + id) * .06); const sc = 1 + .05 * Math.sin(t * .04 + id) + .1 * fp * hsh(id + 3); c.drawImage(rim ? cp.lit : cp.dark, -r * sc, -r * .63 * sc, r * 2 * sc, r * 1.26 * sc); c.restore(); } }
-    if (cp) for (let j = 0; j < LAHV.rows; j++) { const id = j * 11 + 500, base = FY((xe + .02 * VW) / VW) + .03 * VW, r = (.105 + .06 * hsh(id)) * VW, xc = xe + (hsh(id + 1) - .2) * .08 * VW + Math.sin(t * .05 + j) * 6 * u, yc = base - j * LAHV.rg * VW - r * .3 + Math.sin(t * .04 + j * 2.1) * 4 * u;      // the leading wall: lit billows from the slope up past the top of the frame
-      c.save(); c.globalAlpha = .78 * smooth(LAHM_F0 - 50, LAHM_F0 + 30, t); c.translate(xc, yc); c.rotate((hsh(id + 3) - .5) * .8); const sc = 1 + .06 * Math.sin(t * .05 + j); c.drawImage(cp.lit, -r * sc, -r * .63 * sc, r * 2 * sc, r * 1.26 * sc); c.restore(); }
-    if (cp) for (let n = LAHV.gnd - 1; n >= 0; n--) { const id = n * 13 + 900, d = Math.pow(hsh(id), .8) * .85, xc = xe + (.02 + d) * VW; if (xc - .2 * VW > VW) continue;      // ground-hugging rolls: the cloud and mud pouring along the land itself, small near the front, bigger behind
-      const r = (.05 + .07 * hsh(id + 2) + .08 * d) * VW * LAHV.gr / .09, yc = GY - r * .2 - hsh(id + 3) * .05 * VW + Math.sin(t * .035 + id) * 3 * u;
-      c.save(); c.globalAlpha = .86 * smooth(LAHM_F0 - 50, LAHM_F0 + 30, t); c.translate(xc, yc); c.rotate((hsh(id + 4) - .5) * .7); c.drawImage(d < .12 ? cp.lit : cp.dark, -r, -r * .63, r * 2, r * 1.26); c.restore(); }
-    if (LY) { c = c0; const q = LY.cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; const m = q.createLinearGradient(0, 0, 0, LY.cv.height); const f = 30 / LY.cv.height + .0; m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(Math.min(.9, f + .45 * (1 - f)), 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = m; q.fillRect(0, 0, LY.cv.width, LY.cv.height); q.globalCompositeOperation = 'source-over'; c.drawImage(LY.cv, -10, LY.oy); }
-    c.save(); c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(xe + .05 * VW, FY(e) - .02 * VW, 0, xe + .05 * VW, FY(e) - .02 * VW, .16 * VW); g.addColorStop(0, `rgba(210,104,48,${.2 * fp})`); g.addColorStop(1, 'rgba(210,104,48,0)'); c.fillStyle = g; c.fillRect(xe - .12 * VW, FY(e) - .18 * VW, .34 * VW, .34 * VW); c.restore();      // the dim ember light under its foot
+      }      /* build 711: the ember glow under its crest gone (owner's round 2: no orange) */
+    // THE FRONT (build 711, the owner's round 2: "a long low front along the flank from the right, many small soft billows, dark base,
+    // no orange"): it pours down the valley behind the hill's rib and the lodge, its dark base hidden behind the rib, its rolling top a
+    // little above the rib's skyline (HILL.sky), taller behind, small and low at its leading edge; it hugs the land (build 695 B in spirit).
+    const cp = lahmCloudPic(); if (!cp) return;
+    const dy = sy(WALL_X) - GY, ribY = x => GY + 6 + dy - hillSky(x), fa = smooth(LAHM_F0 - 50, LAHM_F0 + 30, t);
+    const stamp = (pic, xc, yc, r, rot) => { c.save(); c.translate(xc, yc); c.rotate(rot); c.drawImage(pic, -r, -r * .63, r * 2, r * 1.26); c.restore(); };
+    c.globalAlpha = .9 * fa;
+    for (let n = 420; n >= 0; n--) { const id = n * 7 + 3, d = Math.pow(hsh(id), .8), xc = xe + d * (VW - xe + 140) + (hsh(id + 1) - .5) * 30; if (xc < -90 || xc > VW + 140) continue;
+      const lay = Math.pow(hsh(id + 2), 1.3), yc = ribY(xc) + 30 - lay * (55 + 320 * Math.pow(d, .8)) + Math.sin(t * .03 + id * 1.7) * 3, r = (22 + 26 * hsh(id + 5)) * (1 + 1.5 * d) * (1.3 - .45 * lay) * (1 + .06 * Math.sin(t * .04 + id));
+      stamp(lay > .8 && hsh(id + 6) < .45 ? cp.top : lay > .4 ? cp.mid : cp.dark, xc, yc, r, hsh(id + 9) * 6.28 + Math.sin(t * .02 + id) * .08); }
+    for (let n = 0; n < 30; n++) { const id = n * 13 + 900, xc = xe - 24 + hsh(id) * 96; stamp(hsh(id + 1) < .6 ? cp.mid : cp.top, xc, ribY(xc) + 8 - hsh(id + 2) * 36 + Math.sin(t * .05 + n) * 2, 10 + 12 * hsh(id + 3), hsh(id + 4) * 6.28 + t * .01); }      // the leading edge: small soft billows tumbling ahead, low
+    c.globalAlpha = 1;
   }
   function lahmDim(c) {      // over the lodge too: the light going out from the right
     if (!LAHM.on || place !== 'south') return; const t = G.t - LAHM.t0, a = LAHV.dim * smooth(LAHM_F0 + 40, LAHM_F1, t); if (a <= .01) return;
     const g = c.createLinearGradient(VW * .3, 0, VW, 0); g.addColorStop(0, 'rgba(20,16,20,0)'); g.addColorStop(1, `rgba(20,16,20,${a})`); c.fillStyle = g; c.fillRect(0, -UPX - 40, VW, GY + UPX + 80); }
-  const monZoom = () => LAHM.on ? LAHM.z : monZoom0(), monZoom0 = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .5 * smooth(WALL_X - 1900, WALL_X - 900, P.x) + .25 * smooth(DOOR_STOP - 380, DOOR_STOP - 10, P.x);
+  const monZoom = () => LAHM.on ? LAHM.z : monZoom0(), monZoom0 = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .3 * smooth(WALL_X - 1900, WALL_X - 900, P.x);      /* build 711: one steady draw-back to .7 (the lodge is far now: no push in at its door) */
   function draw() {
-    const z = RIDING() ? 1 - .22 * (LH.cl || 0) : monZoom(); MZOOM = z; if (z > .999) return drawScene(1);      // build 479: on the ride the camera eases back as the lahar closes in, so the taller flow fits
+    const z = RIDING() ? 1 - .22 * (LH.cl || 0) : monZoom(); if (z > .999) return drawScene(1);      // build 479: on the ride the camera eases back as the lahar closes in, so the taller flow fits
     const cam0 = cam; VW = VW0 / z; cam = RIDING() ? cam - (VW - VW0) * .2 : clamp(cam - (VW - VW0) * .36, 0, PLACE.south.len - VW);
     try { drawScene(z); } finally { VW = VW0; cam = cam0; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
   }
@@ -2019,10 +1895,11 @@ const L3 = (() => {
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(92,80,72,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(120,104,90,0)');      /* build 570: warming below the land's top line toward the road east's dusk */ c.save(); c.globalAlpha = 1 - .92 * lahmLandA(); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); c.restore(); }      // (build 693: faded out where the new land stands, which supplies its own sky) drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
-      if (ext > 0) cloudBand(c, smooth(0, 160, ext));
+      if (ext > 0) { const fA = lahmLandA(); c.save(); if (fA > .01) { c.beginPath(); c.moveTo(-10, -ext - 30); c.lineTo(VW + 10, -ext - 30); for (let x = VW + 10; x >= -10; x -= 10) c.lineTo(x, flankY(x) + (1 - fA) * 900); c.closePath(); c.clip(); } cloudBand(c, smooth(0, 160, ext)); c.restore(); }      // build 711: the cloud bank lies only over the sky, never across the flank climbing through it
       lahmDraw(c);      // build 693: the ash front, behind the lodge      // build 562 (owner: "Can we have a cloud layer that blends line of transition"): a drifting bank of cloud over the line where the painted land ends and the opened sky begins
-      drawRoadDown(c); const dy = sy(WALL_X) - GY;
-      c.save(); c.translate(0, dy); drawDoor(c); c.restore(); footLip(c); monAsh(c, 0, dy); monAsh(c, 1, dy);
+      const dy = sy(WALL_X) - GY; c.save(); c.translate(0, dy); drawHill(c); c.restore();      // build 711: the lodge on its hillside, a far layer, the lahar behind it
+      drawRoadDown(c);
+      c.save(); c.translate(0, dy); drawDoor(c); c.restore(); monAsh(c, 0, dy); monAsh(c, 1, dy);
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
       c.save(); c.translate(0, dy); drawStranger(c); drawPhillip(c); c.restore();
       if (!(ph === 'drive' || ph === 'arrive' || ph === 'veil')) drawChristian(P.x - cam, sy(P.x), P.face, 1);
