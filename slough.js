@@ -173,7 +173,7 @@ const SL = (() => {
   // bog"): the videos grew them, measured by their heads against the standing packs: the swimmer and his reach RG too big all through, Help
   // growing to RG as he kneels (kneel frames 20 to 60) and the haul RG until they stand (56 to 70). Each is drawn 1/g about the one anchor
   // they share (HX, the water), so the hands still meet and nothing jumps at the hand-overs
-  const RG = 1.22, gKneel = f => 1 + (RG - 1) * smooth(20, 60, f), gHaul = f => 1 + (RG - 1) * (1 - smooth(56, 70, f));
+  const HAUL_BF = .09, RG = 1.22, gKneel = f => 1 + (RG - 1) * smooth(20, 60, f), gHaul = f => 1 + (RG - 1) * (1 - smooth(56, 70, f));
   let FIG_S = 1;
   const RW = 288 / 463 * CHR_K, PIL_DX = (360 - 640) * RW;      // the swimmer's middle, from the anchor
   const HAND = [(585 - 640) * RW, (507 - 679) * RW], HAUL_SPLIT = (622 - 640) * RW;      // where the hands meet; left of SPLIT is the pilgrim
@@ -298,7 +298,7 @@ const SL = (() => {
   function drawBoat(n, x, a, col) {
     if (!BOATIM) return boatShape(n, x, a, col);
     if (a <= .01) return;
-    if (!BOATT) { const c = mk(BOATIM.width, BOATIM.height), k = c.getContext('2d'); k.drawImage(BOATIM, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(tone(.41)); k.fillRect(0, 0, c.width, c.height); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = .55; k.fillStyle = css(tone(.35)); k.fillRect(0, 0, c.width, c.height); k.globalAlpha = 1; k.globalCompositeOperation = 'destination-in'; k.drawImage(BOATIM, 0, 0); BOATT = c; }      // build 305 (owner: "boat can be made flatter so details don't stand out"): a flat mid grey over its detail      // a mid grey: he swims in front of its bow and must read dark against it (the rule: the traveler always reads)
+    if (!BOATT) { const c = mk(BOATIM.width, BOATIM.height), k = c.getContext('2d'); k.drawImage(BOATIM, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(tone(.41)); k.fillRect(0, 0, c.width, c.height); k.globalCompositeOperation = 'source-atop'; k.globalAlpha = .55; k.fillStyle = css(tone(.35)); k.fillRect(0, 0, c.width, c.height); k.globalAlpha = 1; k.globalCompositeOperation = 'destination-in'; k.drawImage(BOATIM, 0, 0); k.clearRect(1246, 124, 54, 50); BOATT = c; }      /* build 700 (owner: "a small curved white line at front of boat that need removing"): the painting's bow eye, a little loop on the stem */      // build 305 (owner: "boat can be made flatter so details don't stand out"): a flat mid grey over its detail      // a mid grey: he swims in front of its bow and must read dark against it (the rule: the traveler always reads)
     // build 305 (owner: "the boat hull is tilted towards us ... can we make it straight"): the painting looks a little down into the boat; all
     // above its NEAR gunwale (GUN, picture px) is cut away but the motor, so it is seen straight from the side and the near side hides his legs.
     // The water at picture row 228 (it floats about a third of its side deep)
@@ -448,7 +448,7 @@ const SL = (() => {
   // what a valley farm flood really carries off, all floating low: two round hay bales (about 1.5 m across, their round face toward
   // us, a little more than half under) and a plastic feed drum lying on its side, riding low, no steel hoops. The upright steel
   // oil drums of build 60 are gone: do not bring back. [x, parallax, kind ('b' bale, 'f' feed drum), tilt, how far sunk, seed]
-  const OILD = [[-640, .66, 'b', .05, 84, 1], [-150, .62, 's', .2, 0, 5], [400, .4, 'g', -.1, 92, 4], [250, .75, 'f', -.05, 24, 2]];      // build 305 (owner: "ok to have just one of an item and calmer"): one bale, the sign, the gate, the drum, spread along the water
+  const OILD = [[-640, .66, 'b', .05, 84, 1], [-150, .62, 's', .2, 0, 5], [250, .75, 'f', -.05, 24, 2]];      // build 305 (owner: "ok to have just one of an item and calmer"): one bale, the sign, the drum, spread along the water; build 700 (owner: "remove floating fence for now"): the gate is out
   // build 290 (owner: "Yes", to putting the painted props in): the bales are the painted round bale and a farm gate drifts among them,
   // tilted, one end deeper (sources/props: one 4K sheet in the figures' watercolour, cut free); each picture is toned once to its
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
@@ -461,9 +461,16 @@ const SL = (() => {
   const POLE_U = 1078 / 1100, POLES = { near: { im: 'pole', p: 1.1, dx: 260, lean: -.03, flip: 1, sink: 330, dy: 85,      /* owner: "front pole could be a little bit lower" */ ax: .263, ins: [[.62, .06], [.91, .047]] }, far: { im: 'pole-can', p: .8, dx: -160, lean: .07, ax: .157, ins: [[.19, .004], [.84, .009]], sink: 260 } };
   function poleAt(k) { const Q = POLES[k], cx = cam.cx, z = cam.z, wl = cam.wl, hor = cam.wl - 140 * cam.z, mx = HX + FERRY * FT(WIRE_U)[0] - 40, s = z * Q.p * .72, gx = ((mx + Q.dx) * Q.p - cx * Q.p) * z + VW / 2;
     const gy = hor + (wl - hor) * (Q.p - .3) / .7 + (Q.dy || 0) * s; return { Q, gx, gy, s }; }
-  function poleDraw(c, nm, P, a) { const im = PROPS[nm]; if (!im) return; const { Q, gx, gy, s } = P, w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = (Q.sink || 0) * s, col = tone(.62 - .4 * Math.min(1, Q.p));
+  function poleDraw(c, nm, P, a) { const im = PROPS[nm]; if (!im) return; const { Q, gx, gy, s } = P, w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = (Q.sink || 0) * s, col = mix(tone(.62 - .4 * Math.min(1, Q.p)), tone(.8), nm === 'pole' ? .22 : 0);      // build 700: the near pole a little paler, so it does not out-dark the two men
     c.save(); c.globalAlpha = a; if (Q.sink) { c.beginPath(); c.rect(gx - w * 2, -1e4, w * 4, gy + 1e4); c.clip(); } c.translate(gx, gy + sk); c.rotate(Q.lean); if (Q.flip) c.scale(-1, 1); c.drawImage(propToned(nm, col), -Q.ax * w, -h, w, h); c.restore();
     return (u, v) => { const lx = (u - Q.ax) * w, ly = -h + v * h; return [gx + lx * Math.cos(Q.lean) - ly * Math.sin(Q.lean), gy + sk + lx * Math.sin(Q.lean) + ly * Math.cos(Q.lean)]; }; }
+  // RIPPLES ROUND WHAT STANDS OR FLOATS IN THE WATER (build 699, owner: "should be ripples around tire"): two slow rings from each thing's waterline, one dark trough with a light crest under it, never more than a hair
+  function ripplesAt(c, gx, gy, rx0, s, seed, al = 1) {
+    c.save(); c.lineWidth = Math.max(.7, 1.2 * cam.z);
+    for (let k = 0; k < 2; k++) { const u = (((G.t / 210 + k / 2 + seed * .37) % 1) + 1) % 1, fa = al * Math.min(1, u * 5) * (1 - u) * .55, rx = rx0 * (1.05 + 1.1 * u), ry = Math.max(1.2, rx * .085 * (1 + u));
+      c.strokeStyle = css(tone(.32)); c.globalAlpha = fa; c.beginPath(); c.ellipse(gx, gy + .6, rx, ry, 0, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = css(mix(tone(.7), LIGHT, .5)); c.globalAlpha = fa * .8; c.beginPath(); c.ellipse(gx, gy + .6 + 1.4 * cam.z, rx * 1.01, ry * 1.04, 0, 0, Math.PI * 2); c.stroke(); }
+    c.restore(); }
   function drawNearPole(c, a) { if (!PROPS.pole || !PROPS['pole-can'] || !['ferry', 'look', 'help'].includes(ph)) return; const N = poleAt('near'), F = poleAt('far');
     if (Math.max(N.gx, F.gx) < -400 || Math.min(N.gx, F.gx) > VW + 400) return;
     const at = (P, u, v) => { const { Q, gx, gy, s } = P, im = PROPS[Q.im], w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = (Q.sink || 0) * s, lx = (u - Q.ax) * w * (Q.flip ? -1 : 1), ly = -h + v * h; return [gx + lx * Math.cos(Q.lean) - ly * Math.sin(Q.lean), gy + sk + lx * Math.sin(Q.lean) + ly * Math.cos(Q.lean)]; };
@@ -488,6 +495,7 @@ const SL = (() => {
   const FTHINGS = [['mailbox', -560, .8, .55, .42, .1], ['tyre', 760, .66, 1.5, .5, 0], ['tractor', 1250, .97, 3.4, .48, .04], ['pallet', 3250, .86, 1.2, .6, .03], ['rowboat', 4450, .74, 3, .5, -.03]];      // its width in the flotsam's own units (about 98 to the metre)
   function propToned(n, col) { const key = n + col.join(','); let c = PROPT.get(key); if (c) return c; const im = PROPS[n]; c = mk(im.width, im.height); const k = c.getContext('2d');
     k.drawImage(im, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(mix(col, LIGHT, .25)); k.fillRect(0, 0, c.width, c.height);
+    if (n === 'mailbox') { k.globalCompositeOperation = 'source-atop'; k.fillStyle = css(mix(col, LIGHT, .25), .5); k.fillRect(0, 0, c.width, c.height); }      // build 700 (owner: "mailbox looks off ... more monochromatic like other elements"): its painted lights and darks were the strongest of any thing in the flood; half a veil of its own tone, so it sits in the same grey
     k.globalCompositeOperation = 'destination-in'; k.drawImage(im, 0, 0); PROPT.set(key, c); return c; }
   // AN EASTER EGG (build 284, owner: "Easter egg -When you click on bobbing things they sink"): a touch on a bale or the drum sends it
   // down: it tips a little and sinks under gravity (slow at first, faster as it fills), with a soft plop, rings spreading on the water
@@ -561,7 +569,7 @@ const SL = (() => {
         pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
       P.push({ pts, w: lw || Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
     if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
-  let mudA = 1, coughT = 0; const MISTY = .5, MUD_OPEN = .3, REFL_A = .45, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
+  let mudA = 1, coughT = 0; const MISTY = .5, MUD_OPEN = .14, REFL_A = .45, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -1132,7 +1140,7 @@ const SL = (() => {
   // still arm/hand seems a little long)"): Help's hand can be taken once it is out and "Give me your hand" has been said
   // (his recording over); only then does Christian reach, the stuck video playing on at its own pace, and the lift
   // follows the moment his hand is up: no held still pose with the arm out
-  const helpSaid = () => !(SPK && SPK.who === H && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2) && G.t - (C2.handT || 0) > 40;
+  const helpSaid = () => !(SPK && SPK.who === H && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2) && G.t - (C2.handT || 0) > 12;
   const handReady = () => !!(mv && mv.t >= (NEWR() ? KNEEL_REACH - 6 : 150) && C2.handGo && helpSaid() && !C2.reachGo && !lift);
   function touch(sx, sy) {
     for (const f of FLOT_HIT) if (Math.hypot(sx - f.x, sy - f.y) < f.r) { SUNK[f.i] = G.t; if (audio() && !(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .3))) sfxS.wade(); return; }      // build 284: the easter egg (see SUNK)
@@ -1348,7 +1356,7 @@ const SL = (() => {
       else if (Pz.ph === 'dive') { if (Pz.ax == null) Pz.ax = Pz.miss ? C2.x + (Pz.side || -1) * 340 : C2.x - 150; diveFly(Pz, Pz.cx != null ? Pz.cx : Pz.ax); if (Pz.cx == null) { const cx = preAt(Pz); if (cx != null) { Pz.cx = cx; blast(cx, Pz.miss, null, !!Pz.gdy); } } }      /* build 494: the strike begins 5 ft up */      /* build 487: its aim taken as it dives, straight in */
       lineTick(Pz, Pz.ph === 'lock' || Pz.ph === 'wait');      /* build 411: hanging over him to aim, it pays out no line, as the first drone */
       if (Pz.ph === 'sweep') {
-        if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END) { Pz.ph = 'lock'; Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap the ground as it dives.'); } }
+        if (Math.abs(Pz.x - C2.x) < 240 && !covered(C2.x) && G.state === 'play' && C2.x < FD_END && !(F.pose && F.pose.k !== 'up') && !F.duckTo) { Pz.ph = 'lock';      /* build 700 (owner: "if he's down when a drone passes, it goes on ... only if it gets close when he falls does it explode"): a drone that comes by while he is already lying flat does not see him and flies on; only one already locked on him still dives */ Pz.t = 0; Pz.lx = Pz.x; Pz.ly = Pz.y; clearHint('cover'); if (!F.diveHint) { F.diveHint = 1; hint('dive', 'It has seen you! Tap the ground as it dives.'); } }
         if (Pz.x < C2.x - 1300) { if (Pz.tr) F.olds.push({ tr: Pz.tr, a: .6 }); F.pass = null; } }
       else if (Pz.ph === 'lock') {
         if (covered(C2.x)) { Pz.ph = 'sweep'; clearHint('dive'); }      // back under cover: it has lost him and flies on
@@ -1911,7 +1919,8 @@ const SL = (() => {
         }
       }
       if (helpSayT && G.t >= helpSayT) { helpSayT = 0; talk(HELP.slice(0, 1), () => {}); }      // build 380: a breath between "could not get out" and "Then a man came"
-      if (help && help.w >= HSEQ.length - 1 && !help.said && !helpSayT && G.state === 'play') { help.said = true; talk([...HELP.slice(1), ...(road === 'hurry' ? HELP_HURRY : HELP_POSTS), ...GIVE_HAND], () => {}); }
+      if (help && help.w >= HSEQ.length - 1 && !help.said && !helpSayT && G.state === 'play') { help.said = true; talk([...HELP.slice(1), ...(road === 'hurry' ? HELP_HURRY : HELP_POSTS)], () => { help.askHand = true; }); }      /* build 700 (owner: "there's a gap between 'give me your hand' and christian taking it"): he said it while still sitting at the stern and the hand could not be taken until he had walked the boat and knelt; now he says it kneeling at the bow, his arm coming out with it */
+      if (help && help.askHand && help.rise == null && mv && mv.t >= KNEEL_DOWN - 1 && G.state === 'play' && !saying()) { help.askHand = false; talk(GIVE_HAND, () => {}); }
       if (lift && NEWR()) { lift.t = Math.min(HAUL_END, lift.t + (BOARD.ready ? BOARD_STEP : .2)); if (lift.t >= HAUL_END) { ph = 'drawn'; C2.done = 0; C2.x = HX + MIR * PIL_STAND_DX; C2.y = DECK; C2.D = 95; C2.face = MIR; C2.faceA = MIR; C2.stand = 1; C2.sd = 0; C2.rf = null; } }      // build 76: the haul, at its video's pace
       else if (lift) { lift.t = Math.min(236, lift.t + .4); if (lift.t >= 236) { ph = 'drawn'; C2.done = 0; C2.x = HX + (LIFT_CHR - META.lift.ax) * CHR_K; C2.y = DECK + 4; C2.D = (META.lift.ground - liftWet(LIFT.length - 1).r) * CHR_K; C2.face = 1; C2.faceA = 1; C2.stand = 1; C2.sd = QUIET[0]; } }
     } else if (ph === 'drawn') {
@@ -1980,7 +1989,7 @@ const SL = (() => {
       }
     }
     fogS = ph === 'look' ? 1 - smooth(60, 60 + LAST.length * 55 + 120, goldT) : ph === 'on' ? Math.max(0, fogS - .01) : fogS;
-    if (mv) mv.t = Math.min(mv.to ?? 150, mv.t + (NEWR() ? .2 : .4));      // build 76: the kneel pack is every 2nd frame of its video
+    if (mv) mv.t = Math.min(mv.to ?? 150, mv.t + (NEWR() ? (mv.to === KNEEL_REACH ? .4 : .2) : .4));      // build 700: his arm comes out at twice the kneel's pace      // build 76: the kneel pack is every 2nd frame of its video
     if (G.act === 'hand') { G.actT++; if (handReady() && !G.ring && G.actT > 20) { dMore.textContent = 'take his hand ✦'; const [hx, hy] = handPt(); G.ring = () => [(hx - cam.cx) * cam.z + VW / 2, cam.wl + hy * cam.z]; } }
     // --- BUILD 98: choice 1 waits at the water's edge while the drone's hum comes up behind them; the drone, by his progress ---
     if (roadT >= 0 && !road) { roadT++; if (roadT === 60 && G.state === 'auto') { road = 'hurry'; C2.run = true; C2.ra = 0; C2.sd = null; C2.sp = null; } }      // build 276: no choice: the last drone drives him off the posts and into the flood
@@ -2188,7 +2197,7 @@ const SL = (() => {
       ctx.fillStyle = g; ctx.fillRect(0, hor - 16 * z, VW, 24 * z); }
     // build 9: the rows are the GROUND's texture, so they are drawn first; the machines and trees stand on them
     // the mire running back behind them (FARMUD): nearer rows slide more with the camera, are taller and darker
-    for (const row of FARMUD) {
+    for (const [ri, row] of FARMUD.entries()) { if (row.q < .22 || (row.q < .7 && ri % 2 === 0)) continue;      /* build 700 (owner: "when scene first opens there are many stacked layers of land in the distance - almost too many lines close together"): the faint far rows are dropped and the middle ones thinned to every other; the near ones stay */
       const q = row.q, p = .3 + .7 * q, gy = hor + (wl - hor) * q, hz = (.2 + .8 * q) * z;
       ctx.fillStyle = css(mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), .6 + .4 * q); ctx.beginPath();
       for (const m of row.ps) { const sx = (m.x - cx * p) * z + VW / 2, w = m.L * z; if (sx > VW + 20 || sx + w < -20) continue; wavy(ctx, sx, gy, w, m.h * hz, m.h * .35 * hz, m.s); }
@@ -2300,7 +2309,7 @@ const SL = (() => {
           const bob = drift > 0 && st < 0 && kind !== 's' ? Math.sin(G.t * .012 + x0d) : 0, tip = st < 0 ? 0 : (kind === 'b' ? .25 : -.35) * smooth(0, 90, st);
           for (const m of [-1, 1]) { ctx.save(); ctx.globalAlpha = aD * (m < 0 ? REFL_A : 1); ctx.translate(gx, gy); if (m < 0) ctx.scale(1, -1); ctx.beginPath(); ctx.rect(-cw * s, -260 * s, 2 * cw * s, 260 * s); ctx.clip();      // build 663: its reflection first
           ctx.save(); ctx.scale(s, s); ctx.translate(0, sink + 2.5 * bob + down); ctx.rotate(tilt + tip + .05 * Math.sin(G.t * .007 + x0d * .3) * (drift > 0 && kind !== 's')); flotsam(ctx, kind, sd, col); ctx.restore(); ctx.restore(); }
-          ctx.save(); ctx.globalAlpha = aD * (1 - smooth(h * .6, h + 10, down)); ctx.fillStyle = css(wat); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, w * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore();
+          ctx.save(); ctx.globalAlpha = aD * (1 - smooth(h * .6, h + 10, down)); ctx.fillStyle = css(wat); ctx.beginPath(); ctx.ellipse(gx, gy + .5 * s, w * s, 4.5 * s, 0, Math.PI, Math.PI * 2); ctx.fill(); ctx.restore(); if (st < 0 && kind !== 's') ripplesAt(ctx, gx, gy, w * s * .6, s, x0d, .8);
         }
         if (st >= 0 && st < 420) {      // rings spreading on the water, flat (seen edge-on), and bubbles coming up after it
           ctx.save(); ctx.globalAlpha = aD; ctx.strokeStyle = css(mix(wat, LIGHT, .55)); ctx.lineWidth = Math.max(.6, 2 * s);
@@ -2325,6 +2334,7 @@ const SL = (() => {
           ctx.beginPath(); ctx.rect(-w * s, -h * 2 * s, 2 * w * s, h * 2 * s); ctx.clip();
           ctx.scale(s, s); ctx.translate(0, sk * h + 2 * bob); ctx.rotate(tl + .02 * bob + (nm === 'tractor' ? .012 : nm === 'mailbox' ? .05 : 0) * pokeWob(nm, 110, .18)); ctx.drawImage(t, -w / 2, -h, w, h); ctx.restore(); }
         ctx.fillStyle = css(mix(tone(.4), tone(.84), Math.pow(1 - (p - .3) / .7, 1.1)), .8); ctx.beginPath(); ctx.ellipse(0, .5 * s, w * .45 * s, 4 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
+        ripplesAt(ctx, 0, 0, w * s * .42, s, meet, .9);
         if (nm === 'tractor') { const H = HERON; if (!H.t0 && ph === 'ferry' && C2.x > meet - 330) H.t0 = G.t;
           const t = H.t0 ? G.t - H.t0 : -1, fl = t - 26, fr = t < 0 ? 'heron-stand' : t < 26 ? 'heron-crouch' : fl < HR_CLIMB ? HR_BEAT[Math.floor(fl / 7) % HR_BEAT.length] : HR_UP[Math.floor((fl - HR_CLIMB) / 7) % HR_UP.length], hi = PROPS[fr] || PROPS['heron-up'];      /* build 658 (owner: "an intermediate sprite of heron mid flight and then going up"): the first beats level, with the climbing picture between strokes; then it climbs away, body tilted up */
           const ha = t < 0 ? 1 : 1 - smooth(170, 260, fl); if (t >= 22 && !H.called) { H.called = 1; heronCall(gx); }
@@ -2435,7 +2445,7 @@ const SL = (() => {
       TALKM = null;
       // build 76: the haul: Help's side (right of HAUL_SPLIT) here, behind the hull; the pilgrim's side later, in front of it (haulLate)
       if (lift && NEWR() && BOARD.ready) haulLate = Math.min(HAUL_END, Math.floor(lt));      // build 339: the boarding clip is drawn whole, late (in front of the hull)
-      else if (lift && NEWR()) { RCLIP = clipHelp(HX + MIR * HAUL_SPLIT); FIG_S = 1 / gHaul(Math.min(HAUL_END, Math.floor(lt))); figure(n, 'lift', HAUL[Math.min(HAUL_END, Math.floor(lt))], META.res, HX, 0, MIR, fig, false, mixIn); FIG_S = 1; RCLIP = null; haulLate = Math.min(HAUL_END, Math.floor(lt)); }
+      else if (lift && NEWR()) { RCLIP = clipHelp(HX + MIR * HAUL_SPLIT); const hf = Math.min(HAUL_END, Math.floor(lt)), kb = 1 / gHaul(hf), bf = 1 - HAUL_BF * (1 - smooth(0, 60, hf));      /* build 700 (owner: "the boatman increases in size by maybe 10% in the reaching"): the haul's picture of him is about 9% bigger than the kneel's, so at the join he swelled; drawn smaller there, easing to its own size by picture 60, about his hand so the two hands stay joined */ FIG_S = kb * bf; figure(n, 'lift', HAUL[hf], META.res, HX + MIR * kb * (1 - bf) * HAND[0], kb * (1 - bf) * HAND[1], MIR, fig, false, mixIn); FIG_S = 1; RCLIP = null; haulLate = Math.min(HAUL_END, Math.floor(lt)); }
       else if (lift) { const lf = at(LIFT_SRC, lt); MREC = 'L'; FIG_WET = liftWet(lf); figure(n, 'lift', LIFT[lf], META.lift, HX, HY(), 1, fig, true, mixIn); MREC = null; FIG_WET = null; }
       chrLate = 0;
       if (!lift || mixIn < 1) { if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) chrLate = 1 - mixIn; else { TALKM = C2.reach > 0 ? null : talkC; drawChr(n, fig, 1 - mixIn); TALKM = null; } }
@@ -2628,6 +2638,8 @@ const SL = (() => {
         mc.fillStyle = q; mc.fillRect(0, wl, VW, VH - wl);
         mc.globalCompositeOperation = 'source-atop'; mc.drawImage(mudLt, X(MUD_X0), wl + 1, MUD_W * z, MUD_H * z);      // build 257
         if (nearDk > .01) { mc.globalAlpha = .85 * nearDk; mc.drawImage(mudDk, X(MUD_X0), wl + 1, MUD_W * z, MUD_H * z); mc.globalAlpha = 1; }
+        if (ph === 'wade' || ph === 'stuck' || ph === 'help') { const k = ph === 'wade' ? smooth(WADE0 + 150, WADE0 + 600, C2.x) : 1;      // build 700 (owner: "once we get a good distance into water, the half circle of darkness under him - please remove"): the patch of mud under the swimmer is cleared, softly
+          if (k > .01) { mc.save(); mc.globalCompositeOperation = 'destination-out'; mc.translate(X(C2.x), wl + 8 * z); mc.scale(1, .3); const rg = mc.createRadialGradient(0, 0, 0, 0, 0, 520 * z); rg.addColorStop(0, 'rgba(0,0,0,' + k + ')'); rg.addColorStop(.6, 'rgba(0,0,0,' + k * .9 + ')'); rg.addColorStop(1, 'rgba(0,0,0,0)'); mc.fillStyle = rg; mc.fillRect(-520 * z, -520 * z, 1040 * z, 1040 * z); mc.restore(); } }
         mc.globalCompositeOperation = 'source-over'; }
       { const tgt = ['help', 'drawn', 'ferry', 'hist', 'look', 'on'].includes(ph) && (help || ph !== 'help') ? MUD_OPEN : 1; mudA += (tgt - mudA) * .025; }      /* build 634 (owner, the water review: flat dark blotches on the water by the boat): out on the open water the old mire's patches fade to a breath (MUD_OPEN), leaving the still reflections */
       ctx.globalAlpha = mudA; ctx.drawImage(mudC, 0, 0, VW, VH); ctx.globalAlpha = 1;
@@ -2885,6 +2897,12 @@ const SL = (() => {
         const gx = VW * .55, gy = hor - 10 * z, g = ctx.createRadialGradient(gx, gy, 10, gx, gy, VW * .5); g.addColorStop(0, css(LIGHT, .2 * vk)); g.addColorStop(.5, css(LIGHT, .07 * vk)); g.addColorStop(1, css(LIGHT, 0)); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over';
         const sk = ctx.createLinearGradient(0, 0, 0, hor - 40 * z); sk.addColorStop(0, css([8, 9, 14], .3 * vk)); sk.addColorStop(1, css([8, 9, 14], 0)); ctx.fillStyle = sk; ctx.fillRect(0, 0, VW, hor);
         const vg = ctx.createRadialGradient(VW / 2, hor + 20 * z, VH * .42, VW / 2, hor + 20 * z, VW * .72); vg.addColorStop(0, css([8, 9, 14], 0)); vg.addColorStop(1, css([8, 9, 14], .36 * vk)); ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
+        // the light's path on the water: a pale lane under the break at the horizon, broken by the ripples, and a thin mist lying along the far water so the far poles and shrubs go into it
+        { const lx = VW * .55, lg = ctx.createLinearGradient(0, wl - 40 * z, 0, VH); lg.addColorStop(0, css(LIGHT, 0)); lg.addColorStop(.18, css(LIGHT, .2 * vk)); lg.addColorStop(1, css(LIGHT, .04 * vk));
+          ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = lg;
+          ctx.fillStyle = css(LIGHT, 1); for (let n = 0; n < 34; n++) { const d = Math.pow(n / 34, 1.7), y = wl + 4 * z + d * (VH - wl - 10), hw = (30 + 230 * d) * (.55 + .45 * Math.sin(n * 12.9 + G.t * .004)), cx0 = lx + 50 * Math.sin(n * 3.7 + G.t * .005) * (.3 + d); ctx.globalAlpha = (.16 - .09 * d) * vk; ctx.beginPath(); ctx.ellipse(cx0, y, Math.max(2, hw), 1.2 + 3.5 * d, 0, 0, Math.PI * 2); ctx.fill(); }
+          ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+          const mg = ctx.createLinearGradient(0, hor - 16 * z, 0, hor + 34 * z); mg.addColorStop(0, css(LIGHT, 0)); mg.addColorStop(.5, css(LIGHT, .26 * vk)); mg.addColorStop(1, css(LIGHT, 0)); ctx.fillStyle = mg; ctx.fillRect(0, hor - 16 * z, VW, 50 * z); }
         ctx.restore(); } }      // build 646: the near power pole and the wires, in front of the boat
     // A BANK OF MIST ON THE WATER (build 454, owner: "bank of mist"): lying still on the flood where the ride is longest, so the boat runs
     // into it, the far things go, and the far bank and the oak come up out of it as it runs out the other side. Fixed in the world (it is the
@@ -3154,5 +3172,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { turnDbg: () => C2.pt && { t: +C2.pt.t.toFixed(1), e: C2.pt.e, d: C2.pt.d, b: C2.pt.b }, hits: () => TOUCH_HIT, camNow: () => cam, pokes: () => POKE, jumpDrone2, freeAll, cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, boom: !!BOOM.sliced, hg: C2.hg && C2.hg.st, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { turnDbg: () => C2.pt && { t: +C2.pt.t.toFixed(1), e: C2.pt.e, d: C2.pt.d, b: C2.pt.b }, hits: () => TOUCH_HIT, camNow: () => cam, pokes: () => POKE, jumpDrone2, freeAll, cov: x => covered(x), music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, boom: !!BOOM.sliced, hg: C2.hg && C2.hg.st, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, ask: help ? !!help.askHand : null, rise: help ? help.rise : null, mvt: mv ? mv.t : null, hs: help ? !!help.said : null, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();
