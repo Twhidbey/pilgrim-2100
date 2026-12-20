@@ -441,24 +441,30 @@ const L4 = (() => {
   // variety of branches like these"): eight painted Douglas fir boughs (sources/level4/boughs/, about 15 cents), cut into one atlas toned to the
   // trunks' night ink; on each trunk from 10 ft (254 px at his 83 px a metre) up out of the picture, a bough every 38 to 68 px, mostly
   // alternating sides so no two make a cross, mirrored to the left, longer lower down; each stirs on its own in the gale and leans with a squall
-  const BOUGH = { src: 'assets/l4-boughs.webp?v=2', low: 254,      // [x, y, w, h, anchor x, anchor y] of each in the atlas (cut-boughs.py)
-    r: [[2, 0, 321, 118, 3, 11.0], [327, 0, 321, 120, 3, 11.5], [652, 0, 321, 119, 3, 11.0], [977, 0, 321, 119, 3, 11.0]] };
+  const BOUGH = { src: 'assets/l4-boughs.webp?v=3', low: 254,      // [x, y, w, h, anchor x, anchor y] of each in the atlas (cut-boughs.py)
+    r: [[2, 0, 321, 118, 3, 11.0], [327, 0, 321, 120, 2, 11.0], [652, 0, 321, 119, 3, 11.0], [977, 0, 321, 119, 3, 11.0]] };
   BOUGH.one = [0, 1, 2, 3];      // build 690 (owner: "Use left column"): the four painted boughs of round 7 (cut-boughs7.py), one kind, even, each with its own bare limb at the trunk; earlier rounds' rulings: one kind (645), even (686)
   let BOUGHPIC = null;
-  function boughLoad() { if (BOUGHPIC) return; const im = new Image(); im.onload = () => { BOUGHPIC = im; }; im.src = BOUGH.src; }
+  function boughLoad() { if (BOUGHPIC) return; const im = new Image(); im.onload = () => { boughBend(im); BOUGHPIC = im; }; im.src = BOUGH.src; }
+  // build 694 (owner: "can have slight s curve to it"): each bough baked once in three gentle S bends (column by column), so nothing extra is drawn per frame
+  const BEND = [14, -11, 19], BPAD = 22;
+  function boughBend(im) { BOUGH.v = BOUGH.r.map(q => BEND.map(amp => { const cv = document.createElement('canvas'); cv.width = q[2]; cv.height = q[3] + BPAD * 2; const g = cv.getContext('2d');
+    for (let i = 0; i < q[2]; i++) { const t = i / q[2], dy = -amp * Math.sin(2 * Math.PI * t) * (1 - .45 * t); g.drawImage(im, q[0] + i, q[1], 1, q[3], i, BPAD + dy, 1.4, q[3]); }
+    return cv; })); }
   function boughs(c, x, base, w, seed) { if (!BOUGHPIC || x < -200 || x > VW + 200) return;
     const r = rng(seed), y0 = base - BOUGH.low; let y = y0 - r() * 16, side = r() < .5 ? -1 : 1;
     // build 648 (owner: "the branches can all be like the higher up ones, smaller"): one size up the trunk, smaller
     while (y > -70) { const q = BOUGH.r[BOUGH.one[Math.floor(r() * BOUGH.one.length)]], k = (.3 + .04 * r()) * .68, ph = r() * 6.3;
       // build 598 (owner: "a variety of them and they stick off at slightly different angles"): each its own droop or lift, length and depth
       // build 686 (owner: boughs vary in thickness): even size, no separate depth stretch
-      const tilt = side * (-.14 + .42 * r()), kx = k * (.85 + .3 * r()), ky = k + 0 * r();
+      const tilt = side * (-.22 + .58 * r()), kx = k * (.85 + .3 * r()), ky = k + 0 * r();
       const a = (.016 + .04 * st.sq) * Math.sin(st.t * (.03 + .012 * r()) + ph) + .035 * st.sq;      // stirring in the gale, leaning right with a squall
       if (r() < .22) { const sl = 10 + r() * 22, sa = side * (.25 + r() * .5); c.save(); c.translate(x + side * w * .4, y + 10 + r() * 14); c.rotate(sa + a * .4); c.strokeStyle = '#0d0e15'; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(side * sl, -sl * .12); c.stroke(); c.restore(); }
-      // build 687's code stem gave way in build 690 to the painted bare limb of each round 7 bough
-      const L = 0;
-      c.save(); c.translate(x + side * w * .32, y); c.rotate(tilt + a); c.scale(side, 1);
-      c.drawImage(BOUGHPIC, q[0], q[1], q[2], q[3], L - q[4] * kx, -q[5] * ky, q[2] * kx, q[3] * ky); c.restore();
+      // build 694 (owner: "vary angle a bit and blend connection ... move away from trunk just a bit - not past end"): wider tilt (above), set out to the trunk's edge, a dark collar where it joins
+      const bv = BOUGH.v[BOUGH.r.indexOf(q)][Math.floor(ph) % 3];
+      c.save(); c.translate(x + side * w * .4, y); c.rotate(tilt + a); c.scale(side, 1);
+      c.drawImage(bv, -q[4] * kx, -(q[5] + BPAD) * ky, q[2] * kx, (q[3] + BPAD * 2) * ky);
+      c.fillStyle = '#0d0e15'; c.beginPath(); c.moveTo(-w * .14, -5.5); c.quadraticCurveTo(0, -2.2, 7, -1.1); c.lineTo(7, 1.2); c.quadraticCurveTo(0, 2.6, -w * .14, 6.5); c.fill(); c.restore();
       y -= 30 + r() * 42; if (r() < .82) side = -side; } }
   function trunk(c, x, base, w, col) { if (x < -80 || x > VW + 80) return; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .62, base + 18); c.quadraticCurveTo(x - w * .5, base - 60, x - w * .46, 0); c.lineTo(x + w * .46, 0); c.quadraticCurveTo(x + w * .5, base - 60, x + w * .62, base + 18); c.fill();
     c.fillStyle = 'rgba(120,128,160,.10)'; c.fillRect(x - w * .46, 0, 2, base); }
