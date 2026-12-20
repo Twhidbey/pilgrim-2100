@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 682 · Dec 20 2026</div>
+  <div id="build">build 683 · Dec 20 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1646,6 +1646,8 @@ async function say(who, txt) {
   hush(); if (!audio()) { if (mine()) G.lineEnd = 0; return; }
   const me = sayN, buf = await voxBuf(vox(who, txt));
   if (!buf || me !== sayN) { if (!buf && me === sayN && mine()) G.lineEnd = 0; return; }
+  /* build 683 (owner: "That link doesn't have audio loading right"): a jump by link runs the game on to its moment, then holds it still and silent while its pictures load (moments.js, MO.busy, MO.hold); a line begun then played out muted and was never heard. Now it waits, and is spoken from its start once the hold lifts */
+  while (typeof MO !== 'undefined' && (MO.busy || MO.hold)) { await new Promise(r => setTimeout(r, 80)); if (me !== sayN) return; }
   if (mine()) G.lineEnd = G.t + Math.ceil(buf.duration * 60);      // build 138
   SPK = { who, txt, t0: AC.currentTime, env: voiceEnv(buf) };
   voxSrc = AC.createBufferSource(); voxSrc.buffer = buf; voxSrc.g = AC.createGain(); voxSrc.connect(voxSrc.g); voxSrc.g.connect(who === C || who === N ? CLEAR : VOICEG); voxSrc.start();      /* Dec 17 2026: each line through its own gain, so cutLine() can break a line off with a short fade */      // Christian and the storyteller stay clear when his fingers are in his ears
