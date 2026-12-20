@@ -46,7 +46,6 @@ const SL = (() => {
   const NEAR_ALONE = [];      // build 299 (owner: "when he gets to the slough no words")
   const HURRY = [[PG, 'Hurry.']];      // choice 1, the short way
   const FALL = [[YM, 'Is this your new world? You can keep it!'], [YM, 'I\'m going back.']];      // scene 3, in the current (with him)
-  const BACK = [[PG, 'No. I have to keep going.', null, () => { gloomTo = 0; }]];      // choice 2, "Go back too"
   const ALONE = [];
   const ALONE_ON = [[PG, 'I can\'t go back. Not now.']];      // choice 2 alone, "Swim on"
   const FEARS = [], STRUGGLE = [], STILL = [];      // no storyteller: only the sound of the water (and the dark, and the drums)
@@ -65,7 +64,7 @@ const SL = (() => {
   const HOLY = [[PG, 'This is holy ground.']];      // build 510 (owner: "When he walks past burning bush can he turn and face it a brief moment and whisper to himself 'this is holy ground'")
   const COMETO = [[PG, '...I\'m still here.']];      // build 486 (owner chose it): coming to, lying flat, after a strike knocked him down      // build 299 (owner: "when first drone passes: 'that was close'")
   const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (help) help.give = 0; if (typeof giveWhistle === 'function') giveWhistle((HX + boatOff + 40 - cam.cx) * cam.z + VW / 2, cam.wl - 150 * cam.z); }]      /* build 646: from about where the boatman holds it out */, [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
-  const ALL = [...HOLY, ...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...BACK, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
+  const ALL = [...HOLY, ...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
 
   // one patch of mud seen edge-on: a long flat shape with a wavy top and bottom (build 293's far mud, used near and far)
   function wavy(c, sx, gy, w, hUp, hDn, s) {
@@ -964,8 +963,7 @@ const SL = (() => {
   const openAt = () => OPEN_SETS.map(o => o[0]);      // build 98: where each pair of lines on the plain begins
   let road = null, roadT = -1, drone = null, drift = 0, POSTS = [];      // build 98: choice 1 ('posts' or 'hurry'), the wait at the water's edge, the drone, the current's drift
   // BUILD 98: the level's three choices go through Level 1's offer() (index.html) with kinds of their own, which its pick()
-  // hands on here: 'road' (choice 1, at the water's edge), 'back' (choice 2, in the current), 'who' (choice 3, at the far bank)
-  function choose2() { offer('back', alone ? 'Go back.' : 'Go back too.', 'Swim on.'); }
+  // hands on here: 'road' (choice 1, at the water's edge), 'who' (choice 2, at the far bank; the "go back" choice was removed in build 684)
   function pick(home) {
     const kind = G.choiceKind; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     if (kind === 'road') {      // keep to the posts (the drone comes right over them) or hurry the short way; either way the current takes them
@@ -977,8 +975,6 @@ const SL = (() => {
       if (home === true) talk(WHO, onWay); else { G.state = 'auto'; whoT = home === false ? 70 : 110; }
       return;
     }
-    if (!home) { note(55, .04, 3); wadeOn(); if (alone) caption(ALONE_ON); return; }
-    ph = 'back'; gloomTo = 1; turnC(-1, 2); G.state = 'auto';
   }
   let whoT = 0;
   function onWay() { turnC(1, 1.5); ph = 'onway'; talk(ONWAY, () => { ph = 'on'; hint('walk2', 'Hold to go on your way.'); if (help) help.lv = { t: 0, w: 0, d: 0 }; }); }
@@ -1826,11 +1822,7 @@ const SL = (() => {
     } else if (ph === 'pli' && pliGo) {
       // build 368, STORY MOVES (owner: "less game and more intentional story building moves"): (D) the choice waits until
       // Pliable has climbed out and gone into the mist; Christian is seen alone in the bog first (the camera comes in on him)
-      pliGo++; if ((!pli || pli.alpha < .25 || pliGo > 900) && G.state === 'play' && !saying()) { pliGo = 0; if (alone) { note(55, .04, 3); wadeOn(); caption(ALONE_ON); } else choose2(); }      // build 332 (review): alone, no "Go back / Swim on" choice; he says his own line and swims on
-    } else if (ph === 'back') {
-      waStep(.2);
-      if (!C2.tv) { C2.x -= .3; C2.anim += .3 / CHR_STEP * 2.6; C2.face = -1; footfall(); }
-      if (C2.x <= WADE0 - 60) { ph = 'backtalk'; talk(BACK, () => { turnC(1, 2); wadeOn(); }); }
+      pliGo++; if ((!pli || pli.alpha < .25 || pliGo > 900) && G.state === 'play' && !saying()) { pliGo = 0; note(55, .04, 3); wadeOn(); caption(ALONE_ON); }      // build 332 (review): no "Go back / Swim on" choice; he says his own line and swims on; build 684 (owner: "i think we should remove the go back"): the choice and its whole walk back are gone
     } else if (ph === 'wade') {
       // build 120 (owner: "can we make christian move across possibly happen quicker? it's a bit of a slog"): he makes more
       // ground with each heave (.55 a tick, was .32: about 14 s of holding, was 24); the tune still has a note for each footfall
