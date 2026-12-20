@@ -2489,16 +2489,58 @@ function mzSolve() {      /* the way out over the lane crossings, and where the 
     if (outs.length < 3) return; MZ.suns.push(at(u, d, 3));
     if (MZ.suns.length % 3 === 2) { const w = outs.find(([a, b]) => !(a === d[0] && b === d[1]) && !(u[0] + a === prv[0] && u[1] + b === prv[1])); if (w) MZ.rings.push(at(u, w, 3.2)); } });
 }
-function mzBuild() {      /* the containers once: the blocks, the fallen ones, more yard beyond the fence */
-  const Z = MZ.Z, L = 2.5 * Z, B = [], H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), PX = MZ.PX, PY = MZ.PY;
+function mzBuild() {      /* the yard once: blocks of different kinds, the fallen boxes, machines, more yard beyond the fence (owner, Dec 20 2026: "You can have different designs across yard to make it cool and crane too, forklift") */
+  const Z = MZ.Z, L = 2.5 * Z, B = [], PR = [], H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), PX = MZ.PX, PY = MZ.PY;
   const colr = (a, b, k) => mix(mix(portCol(.82, VW / 2, .1), BOXC[Math.floor(H(a, b) * BOXC.length)], .22), [8, 10, 16], .34 - k * .06);
-  for (let bi = -2; bi < MZ.NI + 1; bi++) for (let bj = -2; bj < MZ.NJ + 1; bj++) {      /* a block: six boxes across, two deep */
-    const inside = bi >= 0 && bi < MZ.NI - 1 && bj >= 0 && bj < MZ.NJ - 1, x0 = (bj * PX + 2) * Z, y0 = (bi * PY + 2) * Z;
-    for (let k = 0; k < 6; k++) for (let e = 0; e < 2; e++) { const gone = inside && H(bi * 31 + k, bj * 7 + e) < .04; if (gone) { const r0 = bi * PY + 2 + (e ? 3 : 0); for (const r of [r0, r0 + 1]) { const row = MZ.map[r].split(''); row[bj * PX + 2 + k] = '.'; MZ.map[r] = row.join(''); } continue; }
-      const kk = 1 + Math.floor(H(bi * 13 + k, bj * 3 + e) * 4); B.push({ x: x0 + k * Z + 3, y: y0 + e * L + 2, w: Z - 6, h: L - 4, k: kk, col: colr(bi * 6 + k, bj + e, kk) }); } }
-  MZ.boxes = B;
+  const KIND = ['a', 'b', 'a', 'e', 'c', 'd', 'a', 'b', 'c', 'a', 'b', 'e', 'a', 'f', 'b'];      /* the fifteen blocks inside, left to right, top to bottom: a 20-foot boxes two deep, b 40-foot boxes, c refrigerated boxes (white, a grille at one end), d trucks parked, e boxes under a gantry crane, f an empty pad with a forklift */
+  const gone = (bi, bj, k, e) => { const r0 = bi * PY + 2 + (e ? 3 : 0); for (const r of [r0, r0 + 1]) { const row = MZ.map[r].split(''); row[bj * PX + 2 + k] = '.'; MZ.map[r] = row.join(''); } };
+  for (let bi = -2; bi < MZ.NI + 1; bi++) for (let bj = -2; bj < MZ.NJ + 1; bj++) {
+    const inside = bi >= 0 && bi < MZ.NI - 1 && bj >= 0 && bj < MZ.NJ - 1, x0 = (bj * PX + 2) * Z, y0 = (bi * PY + 2) * Z, kind = inside ? KIND[bi * (MZ.NJ - 1) + bj] : 'abcab'[Math.floor(H(bi, bj + 40) * 5)];
+    if (kind === 'd' || kind === 'f') {      /* a fenced pad: trucks with their chassis parked aslant, or one forklift by a few pallets */
+      PR.push({ t: 'pad', x: x0 + 4, y: y0 + 4, w: 6 * Z - 8, h: 5 * Z - 8 });
+      if (kind === 'd') for (let k = 0; k < 3; k++) PR.push({ t: 'truck', x: x0 + (1.2 + k * 1.8) * Z, y: y0 + 2.2 * Z, r: Math.PI / 2 - .45, col: mix(colr(bi + k, bj, 2), [60, 64, 70], .4) });
+      else { PR.push({ t: 'fork', x: x0 + 2.2 * Z, y: y0 + 2.6 * Z, r: -.4, col: [150, 128, 66] }); for (let k = 0; k < 4; k++) PR.push({ t: 'pallet', x: x0 + (3.6 + (k % 2) * .9) * Z, y: y0 + (1.4 + Math.floor(k / 2) * .9) * Z }); }
+      continue; }
+    const forty = kind === 'b' || kind === 'c';
+    for (let k = 0; k < 6; k++) for (let e = 0; e < (forty ? 1 : 2); e++) {
+      if (inside && !forty && H(bi * 31 + k, bj * 7 + e) < .05) { gone(bi, bj, k, e); if (H(k, bi + bj) < .6) PR.push({ t: 'fork', x: x0 + (k + .5) * Z, y: y0 + (e ? 3.75 : 1.25) * Z, r: e ? -Math.PI / 2 : Math.PI / 2, col: [150, 128, 66] }); continue; }
+      const kk = 1 + Math.floor(H(bi * 13 + k, bj * 3 + e) * 4), reefer = kind === 'c';
+      B.push({ x: x0 + k * Z + 3, y: y0 + e * L + 2, w: Z - 6, h: (forty ? 5 * Z : L) - 4, k: kk, reefer, col: reefer ? mix([196, 200, 202], [8, 10, 16], .42 - kk * .05) : colr(bi * 6 + k, bj + e, kk) }); }
+    if (kind === 'e') PR.push({ t: 'rtg', x: x0 - .45 * Z, y: y0 + (1.2 + H(bi, bj) * 1.5) * Z, w: 6.9 * Z, h: 2.3 * Z, top: true });      /* a rubber-tyred gantry crane standing over the block */
+  }
+  MZ.boxes = B; MZ.props = PR;
   for (const f of MZ.falls) { const a = (H(f.x, f.y) - .5) * .3; f.r = (f.vert ? Math.PI / 2 : 0) + a; f.col = mix(colr(f.x, f.y, 1), [150, 70, 50], .12); }
 }
+function mzProp(c, o) {      /* the yard's machines and pads, from straight above, drawn in code */
+  const Z = MZ.Z, shade = (x, y, w, h, d) => { c.fillStyle = 'rgba(2,3,6,.26)'; c.fillRect(x + d, y + d * 1.3, w, h); };
+  if (o.t === 'pad') { c.strokeStyle = 'rgba(150,160,178,.26)'; c.lineWidth = 1.1; c.strokeRect(o.x, o.y, o.w, o.h); c.fillStyle = 'rgba(150,160,178,.4)'; for (let x = o.x; x <= o.x + o.w; x += Z) for (const y of [o.y, o.y + o.h]) c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); return; }      /* a low fence round it */
+  if (o.t === 'pallet') { shade(o.x - 14, o.y - 12, 28, 24, 3); c.fillStyle = 'rgb(74,66,54)'; c.fillRect(o.x - 14, o.y - 12, 28, 24); c.fillStyle = 'rgba(20,18,14,.5)'; for (let i = 1; i < 5; i++) c.fillRect(o.x - 14 + i * 5.6, o.y - 12, 1, 24); return; }
+  c.save(); c.translate(o.x, o.y); c.rotate(o.r || 0);
+  if (o.t === 'fork') {      /* a forklift: forks ahead, the body, its counterweight, the roof guard */
+    shade(-30, -14, 52, 28, 4); c.fillStyle = 'rgb(46,46,48)'; c.fillRect(22, -10, 20, 4); c.fillRect(22, 6, 20, 4); c.fillRect(18, -13, 5, 26);
+    c.fillStyle = css(mix(o.col, [8, 10, 16], .45)); c.beginPath(); c.roundRect ? c.roundRect(-30, -14, 48, 28, 6) : c.rect(-30, -14, 48, 28); c.fill();
+    c.fillStyle = 'rgba(10,10,12,.55)'; c.fillRect(-30, -13, 12, 26); c.fillStyle = 'rgba(20,22,26,.8)'; c.fillRect(-12, -11, 26, 22); c.fillStyle = 'rgba(160,170,180,.14)'; c.fillRect(-11, -10, 24, 4); }
+  else if (o.t === 'truck') {      /* a yard tractor and its empty chassis: two long rails and a few rungs */
+    const Lc = 2.6 * Z; shade(-Lc / 2, -26, Lc + 70, 52, 5); c.fillStyle = 'rgb(38,40,44)'; c.fillRect(-Lc / 2, -24, Lc, 6); c.fillRect(-Lc / 2, 18, Lc, 6); for (let i = 0; i <= 6; i++) c.fillRect(-Lc / 2 + i * Lc / 6 - 2, -24, 5, 48);
+    c.fillStyle = 'rgb(28,29,32)'; for (const x of [-Lc / 2 + 10, -Lc / 2 + 40]) for (const y of [-30, 24]) c.fillRect(x, y, 22, 6);      /* its wheels */
+    c.fillStyle = css(o.col); c.beginPath(); c.roundRect ? c.roundRect(Lc / 2 - 6, -28, 70, 56, 7) : c.rect(Lc / 2 - 6, -28, 70, 56); c.fill(); c.fillStyle = 'rgba(14,16,20,.7)'; c.fillRect(Lc / 2 + 34, -22, 22, 44); }
+  else if (o.t === 'rtg') {      /* a gantry crane over the boxes: two long girders on legs at the four corners, end beams, the trolley house */
+    const w = o.w, h = o.h, col = [150, 146, 120], dk = [40, 40, 36];
+    c.fillStyle = 'rgba(2,3,6,.3)'; c.fillRect(22, 30, w, 14); c.fillRect(22, h + 16, w, 14);
+    c.fillStyle = css(mix(col, [8, 10, 16], .4)); c.fillRect(0, 0, w, 14); c.fillRect(0, h, w, 14); c.fillRect(0, 0, 14, h + 14); c.fillRect(w - 14, 0, 14, h + 14);
+    c.fillStyle = css(dk); for (const x of [-6, w - 8]) for (const y of [-8, h + 8]) c.fillRect(x, y, 14, 14);      /* the wheel bogies */
+    const tx = w * .38; c.fillStyle = css(mix(col, [8, 10, 16], .3)); c.fillRect(tx, 14, 56, h - 14); c.fillStyle = 'rgba(14,16,20,.75)'; c.fillRect(tx + 8, h - 26, 20, 20);      /* the trolley house, standing still, and its cab */
+  }
+  c.restore();
+}
+function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: "rain should descend away from viewer cause we are looking down"): each drop runs in toward the middle of the picture and shrinks as it falls, then lands */
+  const D = MZ.drops || (MZ.drops = Array.from({ length: 90 }, () => ({ gx: (Math.random() - .5) * V.w * 1.1, gy: (Math.random() - .5) * V.h * 1.1, h: Math.random() }))), cx = V.w / 2, cy = V.top + V.h / 2, dt = Math.min(3, G.t - (MZ.rainT || G.t)); MZ.rainT = G.t;
+  c.lineCap = 'round';
+  for (const d of D) { d.h -= .022 * dt; if (d.h <= 0) { d.h = 1; d.gx = (Math.random() - .5) * V.w * 1.1; d.gy = (Math.random() - .5) * V.h * 1.1; continue; }
+    const s0 = 1 / (1 - d.h * .82), s1 = 1 / (1 - Math.min(.99, d.h + .07) * .82), x0 = cx + d.gx * s0, y0 = cy + d.gy * s0, x1 = cx + d.gx * s1, y1 = cy + d.gy * s1;
+    c.strokeStyle = `rgba(190,200,220,${(.06 + .22 * (1 - d.h)).toFixed(3)})`; c.lineWidth = .6 + 1.4 * d.h; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x0, y0); c.stroke(); }
+}
+
 function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r, -2]; MZ.path = [[r, -1], [r, 0], [r, 1]]; MZ.dir = [0, 1]; MZ.cx = mzX(2); MZ.cy = mzY(r); MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 0; MZ.told = false; }
 function mzSay(key, txt) { G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
 function mzView() { const TOPY = -OYD / DPR; return { w: VW, top: TOPY, h: VH - TOPY }; }
@@ -2596,8 +2638,11 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (see(x - 30, y - 30, 60, 60)) csSun(x, y, 16, .46, { rays: 0 }); }
   if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), Math.atan2(MZ.dir[0], MZ.dir[1]), MZ.path.length > 0);
   for (const f of MZ.falls) if (see(f.x - 120, f.y - 120, 240, 240)) { c.save(); c.translate(f.x, f.y); c.rotate(f.r); mzRoof(c, -1.25 * Z, -Z * .47, 2.5 * Z, Z * .94, f.col, 1); c.restore(); }      /* the fallen boxes across the lanes */
-  for (const b of MZ.boxes) if (see(b.x, b.y, b.w, b.h)) mzRoof(c, b.x, b.y, b.w, b.h, b.col, b.k);      /* the blocks of stacks */
+  for (const o of MZ.props) if (o.t !== 'rtg' && see(o.x - 240, o.y - 240, 480, 480)) mzProp(c, o);
+  for (const b of MZ.boxes) if (see(b.x, b.y, b.w, b.h)) { mzRoof(c, b.x, b.y, b.w, b.h, b.col, b.k); if (b.reefer) { c.fillStyle = 'rgba(20,24,30,.45)'; c.fillRect(b.x + 3, b.y + 3, b.w - 6, 14); } }      /* the blocks of stacks; a refrigerated box's grille at its end */
+  for (const o of MZ.props) if (o.t === 'rtg' && see(o.x - 40, o.y - 40, o.w + 80, o.h + 80)) mzProp(c, o);
   c.restore();
+  mzRain(c, V);
   { const g = c.createRadialGradient(V.w / 2, V.top + V.h / 2, V.h * .3, V.w / 2, V.top + V.h / 2, V.w * .62); g.addColorStop(0, 'rgba(4,5,9,0)'); g.addColorStop(1, 'rgba(4,5,9,.55)'); c.fillStyle = g; c.fillRect(0, V.top, V.w, V.h); }      /* the night closing in at the edges */
 }
 function mzMan(c, x, y, ang, walking) {      /* him from above, drawn in code (owner, Dec 20 2026: "let's get it live and use a simple code generated sprite"): forward is +x before turning */
