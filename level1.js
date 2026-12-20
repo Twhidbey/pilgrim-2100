@@ -927,10 +927,13 @@ function drawPort(cam) {
       R(-.05, .55, .35, 1.1, dk, .7); R(Lm - .3, .55, .35, 1.1, dk, .7);      // the end steps
     } }
   }
+  csDraw(cam, 'row');      /* Dec 20 2026: the stacks and their alleys (the chalk-sun way), behind the lane and its fence */
   if (!(G.tank && G.tank.go && !G.tank.gone && !G.tank.road)) laneFence(cam);      // build 160: while the tank rolls along the lane, after it (drawTank)
+  csDraw(cam, 'pile');      /* Dec 20 2026: the fallen containers across the road */
 }
 const FENCE_LEFT = 700;      // build 285 (owner: "Can you make start of fence extend to building"): the lane fence begins 700 further left (was at PORT_A), so it runs on to the last brick building
 function laneFence(cam) {      // build 160: the fence along the lane, its own function so the tank can pass behind it
+  if (csDeep()) return;      /* Dec 20 2026: deep in the stacks, no fence */
   // the fence along the lane (p .88): posts, a top rail, the mesh as a faint veil
   const c = ctx; { const p = .88, base = HORIZON + 140 * p, k = p, h = 120 * k, a0 = PORT_A - FENCE_LEFT, a1 = PORT_B - 260;
     const x0 = lineUp(a0, p) - cam * p, x1 = lineUp(a1, p) - cam * p; if (x1 > -10 && x0 < VW + 10) {
@@ -1601,6 +1604,7 @@ function busStop(cam) {
   c.restore();
 }
 function drawCrowd(cam) {
+  drawPassers(cam, LEVELS.home); drawPassers(cam, LEVELS.mid);      /* Dec 20 2026: the passers-by, behind the onlookers */
   const L = LEVELS.mid, p = L.par, y = L.base + 2 - FEET_SINK, K = CHR_K * L.k;
   for (const w of CROWD) {
     if (!w.pk.ready) continue; const x = lineUp(w.a, p) - cam * p; if (x < -80 || x > VW + 80) continue;
@@ -2313,6 +2317,8 @@ function heapKind(r, sx, sy) {
 function pkReact(kind, sx, sy, b) {
   const [x0, y0, x1, y1, id, , ref] = b, par = (ref && ref.par) || 1, cx = (x0 + x1) / 2;
   if (kind === 'react') { const w = ref.w; if (!w.rx) w.rx = rxStart('crowd-react-' + (CROWD.indexOf(w) + 1), (w.rxN = (w.rxN || 0) + 1) - 1); return; }      /* build 662: the onlooker's own painted move, no sound */
+  if (kind === 'csgap') { if (CS.wait && !CS.st && ref.i >= 0) csGo(ref.i); else pkSnd('boom'); return; }      /* Dec 20 2026: an alley in the stacks, touched: he goes to it */
+  if (kind === 'passer') { ref.w.boost = 1.6; sfxPlay('step-gravel', 4, .35); return; }      /* Dec 20 2026: touched, a passer-by hurries on faster */
   if (kind === 'trav') { if (!P.rx && P.stand) { P.rx = rxStart('pilgrim-idle', (P.rxN = (P.rxN || 0) + 1)); P.stillT = -300; } return; }
   if (kind === 'wood') knockWood(0, .55); else if (kind === 'scuff') sfxPlay('step-gravel', 4, .5); else pkSnd(kind);
   const P = (x, y, vx, vy, o) => PK.p.push(Object.assign({ x: x + (G.cam + (ZCAM || 0)) * par, y, vx, vy, par, g: .18, life: 60, n: 60, r: 1.2, col: [20, 22, 26], a: .8, floor: GY + 2 }, o));
@@ -2324,7 +2330,7 @@ function pkReact(kind, sx, sy, b) {
   if (kind === 'boom') for (let i = 0; i < 6; i++) P(x0 + Math.random() * (x1 - x0), y0 + 1, 0, 0, { g: .2, r: .9, col: [190, 200, 215], a: .55, delay: 4 + Math.random() * 14, floor: ref && ref.floor || y1 });
 }
 function pkTick() {
-  if (G.t % 60 === 0) rxFree(); travTick();
+  if (G.t % 60 === 0) rxFree(); travTick(); psTick(); csTick();
   if (!PK.p.length) return;
   for (const p of PK.p) { if (p.delay > 0) { p.delay--; continue; } p.vy += p.g; p.x += p.vx; p.y += p.vy; p.life--;
     if (p.y >= p.floor && !p.soft) { p.life = 0; if (p.drip) { G.ripples.push({ x: p.x - (G.cam + (ZCAM || 0)) * p.par + G.cam, y: p.floor + 1, t: 0, a: .7, r: (p.floor - HORIZON) / 149 }); if (Math.random() < .7) sfx.plink(); } } }
@@ -2396,4 +2402,118 @@ function philIdle() {
   if (G.evan.pt || !PHN()) { G.evan.rx = null; return null; }
   if (!G.evan.rx) { if (!saying() && Math.floor(G.evan.st) % 48 === 0 && G.t > (G.evan.rxT || 0)) { G.evan.rx = rxStart('phillip-idle', 0); G.evan.rxT = G.t + 560 + Math.random() * 300; } return null; }
   const f = rxFrame(G.evan.rx); if (G.evan.rx.dead) { G.evan.rx = null; G.evan.st = Math.ceil(G.evan.st / 48) * 48; } return f && [f[0], f[1]];
+}
+// PASSERS-BY (Dec 20 2026, owner: "animate a few people rushing past (no kids though) let's maximize the stuff we can get from that
+// animation"): four grown people from one clip (sources/passers/), a knit-cap man with a duffel, a woman in a hooded raincoat, an older
+// man with a suitcase, a bearded man with a pack and a blanket roll, hurrying past in the street now and then, either way (mirrored),
+// on the sidewalk's two depths behind him, never more than two at once; their packs load when the first is wanted and are let go by
+// rxFree a while after the street. A touch: he hurries on a little faster, with a scuff of his steps.
+const PS_META = [{ ax: 111, ground: 302, vpx: 5.3 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.5 }];
+const PS = { list: [], next: 600, X0: 700, X1: 6000 };
+function psTick() {
+  if (levelNo() !== 1 || P.x < PS.X0 || P.x > PS.X1) { PS.list.length = 0; return; }
+  for (const w of PS.list) { const pk = rxPack('passer-' + (w.n + 1)); if (!pk) { if (G.t - w.born > 300) w.dead = 1; continue; }
+    w.f += .55 * w.boost; const L = w.L, K = CHR_K * L.k; w.a += w.dir * PS_META[w.n].vpx * K * .55 * w.boost / L.par; w.boost += (1 - w.boost) * .01;
+    const x = lineUp(w.a, L.par) - G.cam * L.par; if ((w.dir > 0 && x > VW + 120) || (w.dir < 0 && x < -120)) w.dead = 1; }
+  for (let i = PS.list.length - 1; i >= 0; i--) if (PS.list[i].dead) PS.list.splice(i, 1);
+  if (G.t < PS.next || G.state !== 'play') return;
+  PS.next = G.t + 840 + Math.floor(Math.random() * 600); if (PS.list.length >= 2) return;
+  const used = PS.list.map(w => w.n), free = [0, 1, 2, 3].filter(n => used.indexOf(n) < 0), n = free[Math.floor(Math.random() * free.length)];
+  const L = PS.list.length && PS.list[0].L === LEVELS.mid ? LEVELS.home : Math.random() < .55 ? LEVELS.mid : LEVELS.home, dir = Math.random() < .5 ? 1 : -1;
+  const sx = dir > 0 ? -110 : VW + 110, a = 325 + (sx + G.cam * L.par - 325) / L.par;
+  PS.list.push({ n, L, dir, a, f: Math.random() * 30, boost: 1, born: G.t });
+}
+function drawPassers(cam, L) {
+  for (const w of PS.list) { if (w.L !== L) continue; const pk = rxPack('passer-' + (w.n + 1)); if (!pk) continue;
+    const x = lineUp(w.a, L.par) - cam * L.par, y = L.base + 2 - FEET_SINK, K = CHR_K * L.k; if (x < -140 || x > VW + 140) continue;
+    const fr = pk[Math.floor(w.f) % pk.length]; drawFrame(fr, PS_META[w.n], x, y, w.dir, 1, K);
+    { const H = 270 * K; pkBox('pass' + w.born, 'passer', x - H * .18, y - H, x + H * .18, y, { w }); } }
+}
+// THE WAY THROUGH THE STACKS (Dec 20 2026, owner: "how can we make this level longer, more engaging and interactive", chose "the
+// chalk-sun way through the port"): where the port begins, containers fallen off a stack lie across the road (CS.pile) and he can go
+// no further on it. Behind the lane fence a row of container stacks, end on, has three alleys between them; children have chalked a
+// sun (the tank's sun: the same ring, nine rays and face) beside the one that goes through. A touch on an alley (or its stack) walks
+// him to it and he goes in: the wrong one is a dead end and he comes back out; the right one leads deeper in (a dark dissolve, the
+// stacks higher and darker, the fence gone), three times: the second time the sun is half washed off by the rain beside a scrawl, the
+// third time small and low (children drew it) beside a plain chalk ring with no rays. After the third he comes out on the road past
+// the fallen boxes. A while without finding it, the sun shows a little more and a side message says to look for it. No score, no cost
+// but a few steps. Drawn in code; while he is held at the pile he walks (the run stops) and runs on again after.
+const CS = { P: .72, AL: [6640, 6960, 7280], stop: 7290, pile: [7330, 7575], after: 7620, round: 0, done: false, st: null, t0: 0, fade: 1, pick: -1, wait: false, since: 0, gold: -1 };
+const CS_R = [{ sun: 1, hi: [1, 2, 1, 2, 1] }, { sun: 2, hi: [2, 1, 2, 2, 1], washed: 1, scrawl: 0 }, { sun: 0, hi: [2, 2, 1, 2, 2], small: 1, ring: 2 }];
+function csCols() { const A = CS.AL, h = 58, w = 203; return [[A[0] - h - w, A[0] - h], [A[0] + h, A[1] - h], [A[1] + h, A[2] - h], [A[2] + h, A[2] + h + w], [A[2] + h + w, A[2] + h + 2 * w]]; }
+function csLim() { if (CS.done || levelNo() !== 1 || P.x > CS.stop + 5) return 1e9; return CS.stop; }
+function csA() { return CS.fade; }
+function csLo() { return levelNo() === 1 && CS.done && P.x > CS.pile[1] && P.x < CS.after + 400 ? CS.after - 30 : -1e9; }
+function csDeep() { return levelNo() === 1 && !CS.done && CS.round > 0; }
+function csTick() {
+  if (levelNo() !== 1) return;
+  if (P.x < 5000 && (CS.done || CS.round)) { CS.done = false; CS.round = 0; CS.st = null; CS.fade = 1; CS.wait = false; CS.since = 0; CS.told = CS.h2 = false; }
+  if (!CS.done && P.x > CS.stop + 5 && !CS.st) CS.done = true;      /* a jump past it (a link, ?x=) */
+  if (CS.done) return;
+  if (P.x > CS.AL[0] - 300 && G.runZone) { G.runZone = false; CS.ran = true; }      /* he walks along the stacks, to read them */
+  CS.wait = G.state === 'play' && !CS.st && P.x > CS.AL[0] - 400 && P.x <= CS.stop + 5;
+  if (CS.wait && P.x > CS.stop - 120 && !CS.since) { CS.since = G.t; if (!CS.told) { CS.told = true; hint('cs', 'Touch a way through the stacks.'); } }
+  if (CS.wait && CS.since && G.t - CS.since >= 1500 && !CS.h2) { CS.h2 = true; hint('cs2', 'Look for the chalk sun.'); }
+  const s = CS.st; if (!s) return; const t = G.t - CS.t0;
+  if (s === 'out') { CS.fade = Math.max(0, 1 - t / 40); if (t === 40) { CS.t0 = G.t; CS.st = CS.pick === CS_R[CS.round].sun ? 'deeper' : 'dead'; if (CS.st === 'deeper') csDeeper(); } }
+  else if (s === 'dead') { if (t === 70) pkSnd('boom'); if (t > 100) CS.fade = Math.min(1, (t - 100) / 40); if (t >= 140) { CS.st = null; G.state = 'play'; G.idle = 0; } }
+  else if (s === 'in') { CS.fade = Math.min(1, t / 40); if (t >= 40) { CS.st = null; CS.since = G.t - 600; G.state = 'play'; G.idle = 0; } }
+}
+function csDeeper() {
+  veil(() => { CS.round++; CS.gold = -1; CS.h2 = false;
+    if (CS.round >= CS_R.length) { CS.done = true; P.x = CS.after; G.cam = P.x - 325; P.face = 1; CS.fade = 1; CS.st = null; G.state = 'play'; G.idle = 0; if (CS.ran && P.x < RUN_END) G.runZone = true; }
+    else { CS.st = 'in'; CS.t0 = G.t; P.face = 1; }
+  }, 420, 500);
+}
+function csGo(i) {
+  if (CS.st || CS.done || G.state !== 'play' || !CS.wait) return; CS.pick = i; if (i === CS_R[CS.round].sun) CS.gold = G.t;
+  const to = CS.AL[i], go = () => { G.state = 'wait'; P.face = 1; CS.st = 'out'; CS.t0 = G.t; sfxPlay('step-gravel', 4, .4); };
+  if (Math.abs(P.x - to) < 6) go(); else { G.state = 'auto'; G.auto = { dir: to > P.x ? 1 : -1, to, wait: true, then: go }; }
+}
+function csSun(cx, cy, r, al, o) {      /* the children's sun, as on the tank (tankChalk): a wobbly ring, nine rays, a face; in pale chalk */
+  const c = ctx, gold = o.gold, col = gold ? [lerp(214, 252, gold), lerp(214, 226, gold), lerp(206, 170, gold)] : [214, 214, 206];
+  if (gold) { const g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6); g.addColorStop(0, `rgba(255,214,150,${(.2 * gold).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r * 2.6, 0, 7); c.fill(); }
+  c.save(); c.strokeStyle = `rgba(${col.map(Math.round).join(',')},${al.toFixed(3)})`; c.lineCap = 'round'; c.lineWidth = Math.max(.8, r * .13);
+  const arc = o.part || 1; c.beginPath(); for (let i = 0; i <= 26 * arc; i++) { const t = i / 26 * 6.5 + (o.part ? 2.2 : 0), rr = r * (1 + .07 * Math.sin(t * 3 + 1) + .04 * Math.sin(t * 7)); i ? c.lineTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t) * .96) : c.moveTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t) * .96); } c.stroke();
+  if (o.rays !== 0) { c.beginPath(); for (let i = 0; i < 9; i++) { if (o.part && (i % 2)) continue; const t = i / 9 * 6.283 + .2 + .12 * Math.sin(i * 2.3), l0 = r * 1.3, l1 = r * (1.75 + .3 * Math.sin(i * 1.7)); c.moveTo(cx + l0 * Math.cos(t), cy + l0 * Math.sin(t)); c.lineTo(cx + l1 * Math.cos(t + .05), cy + l1 * Math.sin(t + .05)); } c.stroke(); }
+  if (o.face) { c.globalAlpha = .6; c.beginPath(); c.arc(cx - r * .32, cy - r * .18, r * .08, 0, 7); c.arc(cx + r * .32, cy - r * .18, r * .08, 0, 7); c.stroke(); c.beginPath(); c.arc(cx, cy + r * .05, r * .42, .5, 2.64); c.stroke(); }
+  c.restore();
+}
+// one container seen end on: its doors, the four locking bars, the rails and corner castings
+function csEnd(c, x, y, w, h, col) {
+  const dk = mix(col, [0, 0, 0], .34), lt = mix(col, [255, 255, 255], .1);
+  c.fillStyle = css(col); c.fillRect(x, y, w, h);
+  c.fillStyle = css(dk, .75); c.fillRect(x, y, w, h * .07); c.fillRect(x, y + h * .93, w, h * .07); c.fillRect(x, y, w * .05, h); c.fillRect(x + w * .95, y, w * .05, h);      /* the frame */
+  c.fillStyle = css(dk, .5); c.fillRect(x + w * .495, y + h * .08, Math.max(.6, w * .012), h * .84);      /* the seam between the two doors */
+  c.fillStyle = css(dk, .6); for (const u of [.17, .36, .64, .83]) c.fillRect(x + w * u, y + h * .1, Math.max(.6, w * .014), h * .8);      /* locking bars */
+  c.fillStyle = css(dk, .7); for (const u of [.17, .36, .64, .83]) c.fillRect(x + w * u - w * .015, y + h * .5, w * .045, h * .035);      /* their handles */
+  c.fillStyle = css(lt, .2); c.fillRect(x + w * .05, y + h * .07, w * .9, Math.max(.5, h * .025));
+  const cc = Math.max(1, h * .075); c.fillStyle = css(dk, .9); for (const xx of [x, x + w - cc]) for (const yy of [y, y + h - cc]) c.fillRect(xx, yy, cc, cc);
+}
+function csDraw(cam, part) {
+  if (levelNo() !== 1 || cam + VW < 6000 || cam > 7800) return;
+  const c = ctx, p = CS.P, base = HORIZON + 140 * p, m = 83 * p, cw = 2.44 * m, ch = 2.59 * m, R = CS_R[Math.min(CS.round, CS_R.length - 1)], deep = !CS.done && CS.round > 0;
+  const sx = a => lineUp(a, p) - cam * p, cols = csCols().concat(deep ? [0, 1, 2, 3].map(j => [CS.AL[2] + 464 + j * 203, CS.AL[2] + 667 + j * 203]) : []), hi = CS.done ? CS_R[0].hi : R.hi, glow = CS.wait && CS.since && G.t - CS.since > 1500 ? smooth(0, 120, G.t - CS.since - 1500) : 0;
+  if (part === 'row') {
+    cols.forEach(([a0, a1], i) => { const x = sx(a0), w = (a1 - a0) * p; if (x > VW + 20 || x + w < -20) return;
+      const n = (hi[i] || 1 + (i % 2)) + (deep ? 1 : 0); for (let j = 0; j < n; j++) { const col = mix(mix(portCol(.8, x, .06), BOXC[Math.floor(portHash(a0 * 3 + j * 11 + CS.round * 5) * BOXC.length)], .2), [10, 12, 18], deep ? .3 + .08 * j : .06 * j); csEnd(c, x, base - (j + 1) * ch, w, ch - .5, col); }
+      pkBox('csc' + i, 'csgap', x, base - n * ch, x + w, base, { i: i <= 3 ? Math.min(i, 2) : -1, par: p }); });
+    CS.AL.forEach((A, i) => { const x0 = sx(A - 58), x1 = sx(A + 58), hh = Math.min(hi[i], hi[i + 1]) + (deep ? 1 : 0), top = base - hh * ch; if (x1 < -20 || x0 > VW + 20) return;
+      const g = c.createLinearGradient(0, top, 0, base); g.addColorStop(0, 'rgba(8,10,16,.55)'); g.addColorStop(1, 'rgba(8,10,16,.86)'); c.fillStyle = g; c.fillRect(x0, top, x1 - x0, base - top);      /* the alley going back, in shadow */
+      { const sd = (x0 + x1) / 2 < P.x - cam ? 1 : -1, wd = (x1 - x0) * .16; c.fillStyle = 'rgba(6,8,12,.5)'; c.beginPath(); if (sd > 0) { c.moveTo(x0, top); c.lineTo(x0 + wd, top + 6); c.lineTo(x0 + wd, base - 3); c.lineTo(x0, base); } else { c.moveTo(x1, top); c.lineTo(x1 - wd, top + 6); c.lineTo(x1 - wd, base - 3); c.lineTo(x1, base); } c.fill(); }      /* the inner side of the near stack, seen a little from where he stands */
+      c.fillStyle = 'rgba(150,160,178,.16)'; c.fillRect(x0 + (x1 - x0) * .42, top + (base - top) * .25, (x1 - x0) * .16, (base - top) * .75);      /* a strip of grey light at its far end */
+      pkBox('csa' + i, 'csgap', x0 - 6, top, x1 + 6, base, { i, par: p }); });
+    if (!CS.done) {      /* the chalk */
+      const onCol = i => { const [a0, a1] = cols[i]; return [sx(a0), (a1 - a0) * p]; };
+      { const [x, w] = onCol(R.sun), small = R.small, r = (small ? .15 : .22) * m, cy = base - (small ? .55 : .95) * m, gd = CS.gold >= 0 ? smooth(0, 50, G.t - CS.gold) : 0;
+        csSun(x + w * .7, cy, r, (R.washed ? .3 : small ? .4 : .5) + .25 * glow, { face: !R.washed, part: R.washed ? .55 : 0, gold: gd }); }
+      if (R.scrawl != null) { const [x, w] = onCol(R.scrawl); c.save(); c.strokeStyle = 'rgba(214,214,206,.42)'; c.lineWidth = Math.max(.8, .03 * m); c.lineCap = 'round'; c.beginPath(); const x0 = x + w * .35, y0 = base - 1.1 * m; c.moveTo(x0, y0); for (let k = 1; k < 9; k++) c.lineTo(x0 + k * .07 * m, y0 + (k % 2 ? -.12 : .1) * m); c.stroke(); c.restore(); }
+      if (R.ring != null) { const [x, w] = onCol(R.ring); csSun(x + w * .6, base - 1.55 * m, .3 * m, .5, { rays: 0 }); }
+    }
+  }
+  if (part === 'pile') { const x = CS.pile[0] - cam, M = 83, y = GY + 4; if (x < VW + 40 && x + 300 > -40) {      /* two containers fallen across the road, end on: one on the road, one tipped on top of it */
+    const k1 = mix(mix(portCol(.97, x, 0), BOXC[0], .18), [8, 10, 14], .45), k2 = mix(mix(portCol(.97, x, 0), BOXC[5], .14), [8, 10, 14], .5);
+    c.save(); c.translate(x + .25 * M, y - 2.55 * M); c.rotate(-.11); csEnd(c, 0, -2.59 * M, 2.44 * M, 2.59 * M, k2); c.restore();
+    c.save(); c.translate(x, y); c.rotate(.025); csEnd(c, 0, -2.59 * M, 2.44 * M, 2.59 * M, k1); c.restore();
+    pkBox('cspile', 'boom', x, y - 5.3 * M, x + 2.9 * M, y, { par: 1, floor: y }); } }
 }

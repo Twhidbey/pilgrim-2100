@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 704 · Dec 20 2026</div>
+  <div id="build">build 705 · Dec 20 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1040,7 +1040,7 @@ const EVAN_X = 420, HOME_X = 2150, NEIGH_X = 7850, RUN_END = NEIGH_X,      /* bu
 // SKIP AHEAD (owner, build 89: "is there a way to skip ahead to a moment?"): add ?at=NAME to the link. Each name starts
 // the level just before that moment, after Evangelist. (?x=N still works for any place on the road; ?level=2 starts
 // at the Slough of Despond.)
-const AT = { door: 1500, neighbours: 3950, obstinate: 7500, tank: 8200, gate: GATE_STOP - 330 }      /* build 254: just before the barricade, so the walk up to it, the drone and the sentry play as they do in a walk (it started PAST his stopping place: he walked back, stopped 29 short, and the whole climb sat 29 left of its footholds) */;      /* build 161: ?at=tank, just before the tank shows up */      // build 120: the two men 300 further on
+const AT = { door: 1500, neighbours: 3950, obstinate: 7650, tank: 8200, gate: GATE_STOP - 330 }      /* build 254: just before the barricade, so the walk up to it, the drone and the sentry play as they do in a walk (it started PAST his stopping place: he walked back, stopped 29 short, and the whole climb sat 29 left of its footholds) */;      /* build 161: ?at=tank, just before the tank shows up */      // build 120: the two men 300 further on
 let TEST_X = +(new URLSearchParams(location.search).get('x')) || AT[new URLSearchParams(location.search).get('at')] || 0, START_X = TEST_X || HOME_X - 280;   // he starts beside his own door; ?x=3600 starts further along, after Evangelist (for testing)
 // (build 472, owner: "if i play and then click worldly wise after completely level it should take me to start of level then, right?"):
 // a link's place (at=, x=, room=) is used by the FIRST level start only; then it is cleared from the address, so choosing a
@@ -1808,7 +1808,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 113;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 114;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -1920,7 +1920,7 @@ function poseChange(n = 12, quick = false) { const [im, meta] = chrPose(); P.ble
 let CLIMB_A = 1;      // build 247: how strongly the climber is drawn (he fades from one layer of the barricade to the one behind it)
 function drawClimber(cam, hide) {      // build 134: him, with no dark patch under him while he is up on the fence
   const C = P.climb, np = NO_PATCH; if (C && C.i > 12) NO_PATCH = true;      // build 177: up the heap and over: never on the road again in the climb
-  figure(P.x, a => drawChristian(P.x - cam, P.y + 1, P.crouch ? 1 : P.face, (G.train && G.train.pOn) || (G.tank && G.tank.pOn) || hide ? 0 : a * CLIMB_A)); NO_PATCH = np;
+  figure(P.x, a => drawChristian(P.x - cam, P.y + 1, P.crouch ? 1 : P.face, (G.train && G.train.pOn) || (G.tank && G.tank.pOn) || hide ? 0 : a * CLIMB_A * (typeof csA === "function" ? csA() : 1))); NO_PATCH = np;
 }
 function drawChristian(x, y, face, alpha) {
   const [im, meta] = chrPose(), b = P.blend, bk = BACK && !pwOn() ? P.bk || 0 : 0;
@@ -2024,7 +2024,7 @@ function walkTick(dir, max) {
   // the way is shut until the gate opens; and wait for Evangelist's pictures if the phone is still fetching them
   const lim = G.gateOpen >= 1 ? (G.through ? outX() : OLD_W - 30) : !P.overFence ? GATE_STOP : DOOR0 - 44,      /* build 145: he stops at the fence (GATE_STOP); build 174: and is held there until he is over (his stopping steps carried him 86 on, and the climb walked him back) */ lo = !(EVA.ready || PHN()) && !G.evanDone ? EVAN_X + 205 : 30;
   const ns = narrStop(), lo2 = ns && ns.lo != null ? Math.max(lo, Math.min(P.x, ns.lo)) : lo, lim2 = ns && ns.hi != null ? Math.min(lim, Math.max(P.x, ns.hi)) : lim;
-  const nx = clamp(P.x + P.vx, lo2, lim2), moved = Math.abs(nx - P.x), f0 = pwOn() ? pwFrame() : chrFrame();
+  const nx = clamp(P.x + P.vx, Math.max(lo2, typeof csLo === "function" ? csLo() : -1e9), Math.min(lim2, typeof csLim === "function" ? csLim() : 1e9)), moved = Math.abs(nx - P.x), f0 = pwOn() ? pwFrame() : chrFrame();
   P.x = nx; let down = false;
   if (P.run) { const m = runNow()[1], r0 = Math.floor(P.ranim) % m.frames; P.ranim += moved / (m.vpx * CHR_K); const r1 = Math.floor(P.ranim) % m.frames; down = r1 !== r0 && m.steps.includes(r1); }
   else if (P.sp != null && pstOn()) { P.sp += Math.max(moved, .25) / PW_STEP; if (P.sp >= PST_END) { P.anim = PST_JOIN + (P.sp - PST_END); P.sp = null; } }      // build 50: setting off from standing
