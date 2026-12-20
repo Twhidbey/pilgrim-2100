@@ -673,6 +673,7 @@ const L3 = (() => {
   }
   function standStill() { P.vx = 0; if (!P.stand) P.stand = { t: 0, st: 0 }; P.sp = null; }
   // ---------- the far booms of the mountain (natural; no shake: only sound, steam and ash) ----------
+  function phComes() { phl.x = PH_SOUTH; phl.face = 1; phl.to = 1; wait(40, () => talk(sentAway() ? L3_WORDS.phil2 : L3_WORDS.phil, () => asked('ask4', ['A man told me there was an easier way.', '(say nothing)', 'Will they still let me in?']))); }
   function boom(k = 1) { if (!audio()) return; sweep(52, 24, 2.6, .09 * k, false); sweep(40, 22, 3.6, .06 * k, false, .3); hiss(110, .6, .08 * k, 3.4, 'lowpass'); hiss(240, .7, .03 * k, 1.4, 'lowpass', .1); ash.k = Math.min(1, ash.k + .15 * k); }
   // ---------- the ride's own scenery (build 293; owner, Dec 9: "a mountain like rainier you're not really riding down the sides of mt
   // itself but the foothills . we should imagine that this shelter is at paradise and we are riding down the hills from that
@@ -1558,14 +1559,6 @@ const L3 = (() => {
       else talk(L3_WORDS.ask2[2].map(l => [l[0], l[1], null, () => stLater(20, -1, 'invite')]), () => { ph = 'choose'; play(); hint('l3', 'Touch the professor to go with him, or walk on.'); });
       return;
     }
-    if (k === 'ask3') {      // at the door: knock, wait, or turn back; every way, Phillip is there
-      const come = () => { phl.x = PH_SOUTH; phl.face = 1; phl.to = 1; wait(i === 2 ? 30 : 70, () => { P.face = -1; wait(40, () => talk(sentAway() ? L3_WORDS.phil2 : L3_WORDS.phil, () => asked('ask4', ['A man told me there was an easier way.', '(say nothing)', 'Will they still let me in?']))); }); };
-      G.state = 'wait';
-      if (i === 0) { for (let n = 0; n < 3; n++) setTimeout(() => sfxPlay('knock', 4, .9), n * 520); wait(110, () => { door.flick = 70; wait(90, come); }); }
-      else if (i === 1) wait(150, () => { boom(.8); wait(120, come); });
-      else { P.face = -1; come(); }
-      return;
-    }
     if (k === 'ask4') { const then = () => talk(L3_WORDS.door, bikeAsk); i === 1 ? (G.state = 'wait', wait(110, () => talk(L3_WORDS.ask4[1], then))) : talk(L3_WORDS.ask4[i === 0 ? 0 : 2], then); return; }
     if (k === 'ask5') {      // the ride down is still to come (steps 2 and 3): under a veil he is back on the road east
       remember('bike', i === 0 ? 'dirt' : 'bicycle');      // (two ways only: a third answer cannot come)
@@ -1622,7 +1615,7 @@ const L3 = (() => {
         if (booms.length && P.x > booms[0]) { booms.shift(); boom(.7 + .3 * Math.random()); }
         if (P.x >= HEAVY_X && !L.heavy) { L.heavy = 1; caption(L3_WORDS.heavy); }
         if (P.x >= WRONG_X && !L.wrong) { L.wrong = 1; caption(L3_WORDS.wrong); }
-        if (P.x >= DOOR_STOP - .5 && G.state === 'play' && !G.capQ.length && G.cap <= 0) { ph = 'door'; standStill(); asked('ask3', ['Knock.', 'Wait.', 'Turn back.']); } }
+        if (P.x >= DOOR_STOP - .5 && G.state === 'play' && !G.capQ.length && G.cap <= 0) { ph = 'door'; standStill(); G.state = 'wait'; boom(.9); wait(150, () => { boom(.6); P.face = -1; wait(60, phComes); }); } }      // build 696 (owner: "flee, no knock"; in the book he never reaches the house): the mountain rumbles as he nears the door, he turns away, and Phillip comes
       if (ph !== 'drive' && ph !== 'arrive' && G.t % 540 === 270 && P.x > 3000) boom(.6);
     }
     const dir = want ? (P.face < 0 && ph === 'door' ? 0 : 1) : 0;
