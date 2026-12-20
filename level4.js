@@ -433,23 +433,27 @@ const L4 = (() => {
     c.fillStyle = css(C.ground); c.beginPath(); c.moveTo(-2, VH); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH); c.fill();
     const c0 = CUT0 - cam; if (c0 < VW) { c.save(); c.beginPath(); c.moveTo(c0, VH); for (let x = Math.max(c0, -8); x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH); c.clip();
       const gg = c.createLinearGradient(0, GY + camY - RISE, 0, VH); gg.addColorStop(0, css(C.cut)); gg.addColorStop(.5, css(mix(C.cut, C.ground, .5))); gg.addColorStop(1, css(C.ground)); c.fillStyle = gg; c.fillRect(c0, 0, VW - c0 + 10, VH); c.restore();
-      c.strokeStyle = 'rgba(110,116,146,.3)'; c.lineWidth = 2; c.beginPath(); for (let x = Math.max(c0, 0); x <= Math.min(VW, CUT1 + 60 - cam); x += 6) x <= c0 + 6 ? c.moveTo(x, sy(x + cam) + 9) : c.lineTo(x, sy(x + cam) + 9); c.stroke(); }
+      /* build 711 (owner: "path on ground up hill need not be there"): the pale track up the cut taken out */ }
+    // build 711 (owner: "if trees are dark like that then ground should be dark too"): the wood floor as dark as its trunks, easing in and out at the wood's edges
+    { const x0 = WOOD - 260 - cam, x1 = CUT0 - 40 - cam; if (x1 > -300 && x0 < VW + 300) { const gw = c.createLinearGradient(x0, 0, x1 + 200, 0), e = 260 / (x1 + 200 - x0);
+      gw.addColorStop(0, 'rgba(13,14,21,0)'); gw.addColorStop(e, 'rgba(13,14,21,.92)'); gw.addColorStop(1 - 200 / (x1 + 200 - x0) - .02, 'rgba(13,14,21,.92)'); gw.addColorStop(1, 'rgba(13,14,21,0)');
+      c.fillStyle = gw; c.beginPath(); c.moveTo(-2, VH); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH); c.fill(); } }
     grass(c);
     // the valley's cover: two tumbled road barriers (build 697, owner: "remove car")
     jersey(c, 1500 - cam, sy(1500), 0); jersey(c, 1575 - cam, sy(1575), .08);
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
-    for (const tx of [2380, 2520, 2700, 2860, 3050]) { const w = 30 + (tx % 7) * 3; trunk(c, tx - cam, sy(tx), w, '#0d0e15'); boughs(c, tx - cam, sy(tx), w, tx); }
     rockShadows(c); stones(c);
     // the traveler
     const a = 1 - st.door.fade;
     if (a > 0) { if (P.x > CUT0 - 60 && P.x < CUT0 + 120) { const lg = c.createRadialGradient(P.x - cam, sy(P.x) - 70, 0, P.x - cam, sy(P.x) - 70, 120); lg.addColorStop(0, 'rgba(110,118,146,.24)'); lg.addColorStop(1, 'rgba(110,118,146,0)'); c.fillStyle = lg; c.fillRect(P.x - cam - 120, sy(P.x) - 190, 240, 240); }
-      const lit = st.caught ? .9 : 0; FIG_TINT = lit ? mix(C.figOut, [210, 218, 240], .6) : st.glare > .02 ? mix(C.figOut, [8, 9, 14], .85 * st.glare) : C.figOut;      // in the glare he stands black against it
+      FIG_TINT = st.caught ? mix(C.figOut, [8, 9, 14], .85) : st.glare > .02 ? mix(C.figOut, [8, 9, 14], .85 * st.glare) : C.figOut;      /* build 711 (owner: "when light shine on him, he should turn black not light (cause it's behind him)"): caught in the light he goes black, never lit pale */      // in the glare he stands black against it
       if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a); }
+    // build 711 (owner: "he should go behind them"): the wood's near trunks now stand in front of him, as the treeline trunk does
+    for (const tx of [2380, 2520, 2700, 2860, 3050]) { const w = 30 + (tx % 7) * 3; trunk(c, tx - cam, sy(tx), w, '#0d0e15'); boughs(c, tx - cam, sy(tx), w, tx); }
     trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12'); boughs(c, TREE + 40 - cam, sy(TREE), 46, TREE);
     for (const x of CPS.slice(1)) boulder(c, x + 46);
-    ferns(c);
     rain(c);
   }
   // build 697 (owner: "grass should stay stationary and not follow pilgrim", "grass should not flicker and disappear"): each blade belongs to a fixed
@@ -461,24 +465,6 @@ const L4 = (() => {
       c.moveTo(x, y); c.quadraticCurveTo(x + h * .3 * bend, y - h * .8, x + h * .95 * bend + sw, y - h * .55 / bend); }
     c.stroke();
   }
-  // build 704 (owner: "the darker grass among the tree trunks needs work"): sword-fern clumps on the wood floor, each four to six arching fronds
-  // from one crown, a short leaflet either side along each frond, tapering to the tip (was a scribble of hooks). Six clumps drawn once into
-  // little pictures (FERNS), each placed clump one of them, sized and mirrored, its fronds leaning a little in the wind
-  let FERNS = null;
-  function fernPics() { if (FERNS) return FERNS; const r = rng(19); FERNS = [];
-    for (let v = 0; v < 6; v++) { const cv = mk(120, 70), q = cv.getContext('2d'), x0 = 60, y0 = 64, nf = 4 + v % 3, sz = 34; q.strokeStyle = '#0b0c12'; q.lineCap = 'round'; q.lineWidth = 2.4; q.beginPath();
-      for (let f = 0; f < nf; f++) { const ra = r(), rl = r(), ang = -Math.PI / 2 + (f / (nf - 1) - .5) * 2.3 + (ra - .5) * .3, L = sz * (.75 + .45 * rl);
-        const tipx = x0 + Math.cos(ang) * L, tipy = y0 + Math.sin(ang) * L * .8 + L * .35 * Math.abs(Math.cos(ang)), cx = x0 + Math.cos(ang) * L * .5, cy = y0 + Math.sin(ang) * L * .75;
-        q.moveTo(x0, y0); q.quadraticCurveTo(cx, cy, tipx, tipy);
-        for (let k = 1; k < 7; k++) { const t = k / 7, u = 1 - t, px = u * u * x0 + 2 * u * t * cx + t * t * tipx, py = u * u * y0 + 2 * u * t * cy + t * t * tipy;
-          const dx = 2 * u * (cx - x0) + 2 * t * (tipx - cx), dy = 2 * u * (cy - y0) + 2 * t * (tipy - cy), n = Math.hypot(dx, dy) || 1, ll = L * .17 * (1 - t * .7);
-          q.moveTo(px - dy / n * ll + dx / n * ll * .4, py + dx / n * ll + dy / n * ll * .4); q.lineTo(px, py); q.lineTo(px + dy / n * ll + dx / n * ll * .4, py - dx / n * ll + dy / n * ll * .4); } }
-      q.stroke(); FERNS.push(cv); }
-    return FERNS; }
-  function ferns(c) { const r = rng(9), F = fernPics();
-    for (let i = 0; i < 70; i++) { const wx = WOOD - 40 + r() * (CUT0 - WOOD + 60), x0 = wx - cam, k = (14 + r() * 16) / 34, ph = r() * 6.3, yb = 6 + r() * 22, flip = r() < .5 ? -1 : 1;
-      if (x0 < -50 || x0 > VW + 50) continue; const y0 = sy(wx) + yb, lean = (.02 + .06 * st.sq) * Math.sin(st.t * .05 + ph) + .03 * st.sq;
-      c.save(); c.transform(k * flip, 0, -lean * k, k, x0, y0); c.drawImage(F[i % 6], -60, -64); c.restore(); } }
   // fir boughs on the near trunks (owner: "I like first but maybe no branches lower than 10 ft and then you could use image model to generate
   // variety of branches like these"): eight painted Douglas fir boughs (sources/level4/boughs/, about 15 cents), cut into one atlas toned to the
   // trunks' night ink; on each trunk from 10 ft (254 px at his 83 px a metre) up out of the picture, a bough every 38 to 68 px, mostly
@@ -559,7 +545,7 @@ const L4 = (() => {
     c.drawImage(wb, u, S, 8, VH - S, x, S + dy, 8, VH - S); for (const [y0, y1, f] of WB_CUT) c.drawImage(wb, u, y0, 8, y1 - y0 + 1, x + d * f, y0 + dy, 8, y1 - y0 + 1); } }
   // lying flat, dropping or getting up, tilted to the hill under him
   function drawLying(c, a) { const Lp = st.lie, x = P.x - cam, y = sy(P.x) + 2, ang = -Math.atan2(hAt(P.x + 40) - hAt(P.x - 40), 80);
-    c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; if (!st.caught) FIG_TINT = mix(C.figOut, [8, 9, 14], .3 + .6 * st.glare);      // flat in the wet grass, a step darker
+    c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; FIG_TINT = mix(C.figOut, [8, 9, 14], st.caught ? .85 : .3 + .6 * st.glare);      // flat in the wet grass, a step darker
     if (Lp.k === 'up') drawFrame(GUP[Math.min(GUP.length - 1, Math.floor(Lp.t / 5))], UP_META, x + UP_DX * CHR_K, y, 1, a);
     else drawFrame(DRP[Lp.k === 'down' ? DRP.length - 1 : Math.min(DRP.length - 1, Math.floor(Lp.t / 5))], DROP_META, x, y, 1, a);
     FIG_TINT = t0; c.restore(); }
@@ -601,6 +587,8 @@ const L4 = (() => {
       q.lineTo(EB[0], EB[1]); q.lineTo(B[0], B[1]); q.closePath(); q.fill(); };
     for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy, w * .95, slopeAt(wx)); }
     for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a); }
+    // build 711 (owner: "there should similar quadrilateral shadow for him"): his own, from the width of his feet, or his length when he lies flat
+    if (st.door.fade < 1) one(P.x - cam + (st.lie ? -P.face * 6 : 0), sy(P.x) + 3, st.lie ? 38 : 12, slopeAt(P.x));
     q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore(); }
   // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
   // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its
