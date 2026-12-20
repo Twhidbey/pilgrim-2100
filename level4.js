@@ -57,16 +57,27 @@ const L4 = (() => {
   // a seeded smooth noise along a line (sampled at fixed places on the land, never from the screen)
   function noise(seed) { const r = rng(seed), v = []; for (let i = 0; i < 256; i++) v.push(r()); return x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return v[i & 255] * (1 - u) + v[(i + 1) & 255] * u; }; }
   function fbm(n) { return x => { let s = 0, a = 1, t = 0; for (let k = 0; k < 4; k++) { s += a * n(x * Math.pow(2, k) + k * 13); t += a; a *= .5; } return s / t; }; }
-  // one fir: a narrow spire with soft uneven sides, leaning a little with the wind
-  function fir(q, x, b, h, lean) { const w = h * .34, N = 12; q.beginPath(); q.moveTo(x - w * .5, b + 4);
-    for (let i = 0; i <= N; i++) { const t = i / N, y = b - h * t, ww = w * (1 - t) * .5 * (1 + .22 * Math.sin(i * 2.3 + x)), lx = x + lean * t * t * h * .12; q.lineTo(lx - ww - (i % 2 ? w * .06 : 0), y); }
-    const tx = x + lean * h * .12; q.quadraticCurveTo(tx, b - h - w * .18, tx + w * .03, b - h);
-    for (let i = N; i >= 0; i--) { const t = i / N, y = b - h * t, ww = w * (1 - t) * .5 * (1 + .22 * Math.cos(i * 1.9 + x)), lx = x + lean * t * t * h * .12; q.lineTo(lx + ww + (i % 2 ? w * .08 : 0), y + (i % 2 ? w * .05 : 0)); }
-    q.lineTo(x + w * .5, b + 4); q.fill(); }
+  // the far firs (build 698, owner chose option F of seven: "Like F but very tops of some have issue"): ragged Douglas firs, tiers of drooping
+  // branch shelves carried right up to a short tip; about a third are hemlocks whose top branches droop over gently; a few broken snags and
+  // low gaps (storm-worn); all leaning a little downwind (right). Before: narrow spires with rounded bulb tops that read as onion domes.
+  function fir(q, x, b, h, o, r) { const w = h * .46, N = Math.round(10 + h / 12), L = [], R = [];
+    const off = t => t * t * h * o.lean + (o.nod ? Math.max(0, t - .8) ** 2 * h * 1.1 : 0), drop = t => o.nod ? Math.max(0, t - .88) ** 2 * h * 1.6 : 0;
+    for (let i = 0; i < N; i++) { const t = i / N, y = b - h * t + drop(t), taper = Math.pow(1 - t, 1.05) * (1 - t * .1), sh = off(t);
+      const lw = w * .5 * taper * (.6 + .7 * r()) + .6, rw = w * .5 * taper * (.6 + .7 * r()) + .6, dr = h / N * (.5 + .4 * r());
+      L.push([x + sh - lw, y + dr * .55], [x + sh - lw * .3, y - dr * .4]); R.push([x + sh + rw, y + dr * .55], [x + sh + rw * .3, y - dr * .4]); }
+    const tx = x + off(1), ty = b - h + drop(1);
+    q.beginPath(); q.moveTo(x - w * .12, b + 4); L.forEach(p => q.lineTo(p[0], p[1]));
+    q.lineTo(tx - .7, ty + h * .025); q.lineTo(tx, ty); q.lineTo(tx + .7, ty + h * .025);
+    R.reverse().forEach(p => q.lineTo(p[0], p[1])); q.lineTo(x + w * .12, b + 4); q.fill(); }
+  function snag(q, x, b, h, r) { const w = Math.max(2.5, h * .05); q.beginPath(); q.moveTo(x - w, b + 4); q.lineTo(x - w * .6, b - h); q.lineTo(x - w * .1, b - h - h * .04 * r()); q.lineTo(x + w * .5, b - h * .97); q.lineTo(x + w, b + 4); q.fill();
+    for (let k = 0; k < 3; k++) { const y = b - h * (.35 + .18 * k) - r() * 8, s = r() < .5 ? -1 : 1; q.beginPath(); q.moveTo(x, y); q.lineTo(x + s * h * .09, y + h * .03); q.lineTo(x + s * h * .09, y + h * .04); q.lineTo(x, y + 2.5); q.fill(); } }
   // a band of forest: a filled mass to the bottom, its top a ragged line of fir crowns
   function forest(q, W, foot, hmin, hmax, col, seed) { const r = rng(seed), n = fbm(noise(seed)); q.fillStyle = css(col);
-    q.beginPath(); q.moveTo(0, VH); for (let x = 0; x <= W; x += 6) q.lineTo(x, foot(x) - hmin * .3); q.lineTo(W, VH); q.fill();
-    let x = -20; while (x < W + 20) { const h = (hmin + (hmax - hmin) * n(x / 90)) * (.75 + r() * .5); fir(q, x, foot(x), h, .1); x += h * .07 + r() * h * .07; } }
+    q.beginPath(); q.moveTo(0, VH); for (let x = 0; x <= W; x += 6) q.lineTo(x, foot(x) - hmin * .85); q.lineTo(W, VH); q.fill();      // build 699: higher, so no light shows between the sparser firs at their foot
+    let x = -20; while (x < W + 20) { let h = (hmin + (hmax - hmin) * n(x / 90)) * (.75 + r() * .5);
+      if (r() < .04) { snag(q, x, foot(x), h * .85, r); x += h * .12 + r() * h * .1; continue; }
+      if (r() < .06) h *= .45;
+      fir(q, x, foot(x), h, { lean: .035, nod: r() < .3 }, r); x += h * .11 + r() * h * .09; } }
   // ---------- the bakes: made once when the level starts, freed when it stops ----------
   const FAR_D = .08, WA_D = .3, WB_D = .5;
   function bake() {
