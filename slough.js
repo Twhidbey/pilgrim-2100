@@ -424,13 +424,11 @@ const SL = (() => {
   // the code tree's, as tall as the code tree (the stripped one .93 of it), darkened toward the field's tree tone with its washes kept.
   const BUSHPIC = {}, BUSH_FX = { before: 479.5, after: 400.9 }, BUSH_H = { before: 1, after: .93 }, BUSH_INK = .72;
   ['before', 'after'].forEach(n => { const im = new Image(); im.onload = () => { BUSHPIC[n] = im; }; l2Later(() => { im.src = 'assets/l2-bush-' + n + '.webp?v=1'; }); });
-  // build 710 (owner: "the fire on bush needs work", 56 cents spent on a clip): the bush's fire is a REAL filmed flame loop (sources/burning-bush/, a video
-  // from the painted tree on pure black, 40 pictures at 12 a second, looped seamlessly), laid on the painted tree; black made see-through at load
-  // (alpha is the light's strength), so it is laid over the tree like added light. FIRE_BOX: where the pictures sit on the tree's own 742 x 640 picture.
+  // build 710 (owner: "the fire on bush needs work", 56 cents spent on a clip): the bush's fire is a REAL filmed flame loop (sources/burning-bush/: a generated still of the bush alight, then a video of it; build 712 replaced the first, flames-on-black clip), the flames keyed out, 40 pictures at 12 a second, looped. FIRE_BOX: where the pictures sit on the tree's own 742 x 640 picture.
   const FIRE_BOX = { u: -20.6, v: -27.8, w: 783.5, h: 668 }, FIRE_N = 40; let FIREC = null, FIRE_T = null;
   l2Later(() => { const im = new Image(); im.onload = () => { const w = 380, h = 324, fs = []; let f = 0; const step = () => { for (let n = 0; n < 3 && f < FIRE_N; n++, f++) { const c = mk(w, h), k = c.getContext('2d'); k.drawImage(im, (f % 8) * w, Math.floor(f / 8) * h, w, h, 0, 0, w, h);
-        const d = k.getImageData(0, 0, w, h), a = d.data; for (let i = 0; i < a.length; i += 4) { const m = Math.max(a[i], a[i + 1], a[i + 2]); if (m < 3) { a[i + 3] = 0; continue; } const q = 255 / m; a[i] = Math.min(255, a[i] * q); a[i + 1] = Math.min(255, a[i + 1] * q); a[i + 2] = Math.min(255, a[i + 2] * q); a[i + 3] = m; } k.putImageData(d, 0, 0); fs.push(c); }
-      if (f < FIRE_N) setTimeout(step, 16); else FIREC = fs; }; setTimeout(step, 0); }; im.src = 'assets/l2-bush-fire.webp?v=1'; });
+        fs.push(c); }      /* build 712: the pictures carry their own see-through (keyed from the filmed flames, sources/burning-bush/) */
+      if (f < FIRE_N) setTimeout(step, 16); else FIREC = fs; }; setTimeout(step, 0); }; im.src = 'assets/l2-bush-fire.webp?v=3'; });
   function bushBake(n, code, col) { const im = BUSHPIC[n]; if (!im || !code) return null; const Hw = -code.y0 * BUSH_H[n], k = im.height / Hw, c = mk(im.width, im.height), g = c.getContext('2d');
     g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css(col, BUSH_INK); g.fillRect(0, 0, c.width, c.height);
     return { c, x0: -BUSH_FX[n] / k, y0: -Hw, k, n }; }
