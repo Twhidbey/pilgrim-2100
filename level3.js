@@ -1916,7 +1916,7 @@ const L3 = (() => {
   // the upper right, runs down the slope and passes BEHIND the lodge, its top out of the frame; the dusk light goes out from the right, the
   // snags go over ahead of it, the rumble swells (the ride's own lahar sound, made in code); then the veil and the ride. No shake.
   const LAHM = { on: false, t0: 0, z: 1, z0: 1, then: null, done: false };
-  const LAHM_Z = .4, LAHM_IN = 150, LAHM_F0 = 70, LAHM_F1 = 450, LAHM_END = 520;
+  const LAHM_Z = .4, LAHM_IN = 150, LAHM_F0 = 70, LAHM_F1 = 560, LAHM_END = 640;      // build 694 (owner: "bigger and darker too and maybe slower"): the sweep takes about 8 s, the whole moment about 10.7 s
   const flankH = fx => .17 + .09 * fx + .30 * fx * fx, ridgeH = fx => .085 + .21 * Math.pow(Math.max(0, fx), 1.35);      // skylines as a fraction of the view width above the ground, rising to the right
   const SNAGS = []; for (let i = 0; i < 52; i++) SNAGS.push({ fx: (i + .15 + .7 * hsh(i * 3.7)) / 52, h: 7 + 18 * hsh(i * 5.1 + 2), lean: (hsh(i * 9.3) - .5) * .14, w: 1.2 + hsh(i * 2.3) });
   const lahmLandA = () => place !== 'south' || RIDING() ? 0 : LAHM.on ? 1 : smooth(WALL_X - 1900, WALL_X - 1100, P.x);      // fades in as the lodge comes up
@@ -1924,7 +1924,7 @@ const L3 = (() => {
   let lahmCl = null, lahmClT = null;
   function lahmCloudPic() { if (lahmClT) return lahmClT; if (!lahmCl) lahmCl = img('assets/l3-lahar-cloud.webp'); if (!lahmCl.complete || !lahmCl.naturalWidth) return null;
     const mk = (fill, a) => { const o = document.createElement('canvas'); o.width = lahmCl.naturalWidth; o.height = lahmCl.naturalHeight; const q = o.getContext('2d'); q.drawImage(lahmCl, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(${fill},${a})`; q.fillRect(0, 0, o.width, o.height); return o; };
-    return lahmClT = { dark: mk('30,25,26', .78), lit: mk('118,94,80', .42) }; }      // the mass behind: near black; the leading billows: lit warm from the dusk
+    return lahmClT = { dark: mk('22,18,19', .86), lit: mk('100,80,70', .4) }; }      // the mass behind: near black; the leading billows: lit warm from the dusk
   function lahmLand(c, ext) {      // between the far layer and the old hills
     const a0 = lahmLandA(); if (a0 <= .01) return;
     const u = VW / 960, FY = fx => GY - flankH(fx) * VW + (nB(fx * 5 + 3) - .5) * 20 * u, RY = fx => GY - ridgeH(fx) * VW + (nC(fx * 7 + 1) - .5) * 14 * u, e = lahmEdge();
@@ -1939,28 +1939,49 @@ const L3 = (() => {
     g = c.createLinearGradient(0, GY - .1 * VW, 0, GY + 8); g.addColorStop(0, 'rgba(126,114,104,0)'); g.addColorStop(1, 'rgba(126,114,104,.6)'); c.fillStyle = g; c.fillRect(-10, GY - .1 * VW, VW + 20, .1 * VW + 8);      // haze at the foot
     c.restore();
   }
+  let lahmLy = null, lahmMud = null, lahmBandI = null, lahmCrestI = null;
+  function lahmMudPics() { if (lahmMud) return lahmMud; if (!lahmBandI) { lahmBandI = img('assets/l3-lahar-band.webp'); lahmCrestI = img('assets/l3-lahar-crest.webp'); }
+    if (!(lahmBandI.complete && lahmBandI.naturalWidth && lahmCrestI.complete && lahmCrestI.naturalWidth)) return null;
+    const mk = (im, fill, a) => { const o = document.createElement('canvas'); o.width = im.naturalWidth; o.height = im.naturalHeight; const q = o.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(${fill},${a})`; q.fillRect(0, 0, o.width, o.height); return o; };
+    return lahmMud = { band: mk(lahmBandI, '26,20,19', .62), crest: mk(lahmCrestI, '30,24,22', .6) }; }
   function lahmStart(then) { Object.assign(LAHM, { on: true, t0: G.t, z0: monZoom0(), z: monZoom0(), then, done: false }); LH.t = 0; ph = 'lahar'; G.state = 'wait'; }
   function lahmEnd() { LAHM.on = false; lahSilence(); }
+  const LAHV = { cap: .25, rows: 6, rg: .045, hg: .45, mass: .9, sky: .2, dim: .26, mud: .125, gnd: 30, gr: .085 };      // build 694 (owner chose B of three, "hug surface more"): the front hugs the ground under a ceiling of a quarter of the view width, thick mud, little sky darkening
   function lahmDraw(c) {      // behind the lodge: the ash front
     if (!LAHM.on || place !== 'south') return;
     const t = G.t - LAHM.t0, u = VW / 960; LAHM.z = LAHM.z0 + (LAHM_Z - LAHM.z0) * smooth(0, LAHM_IN, t);
     if (!LAHM.done && t >= LAHM_END) { LAHM.done = true; const f = LAHM.then; LAHM.then = null; if (f) f(); }
     const fp = clamp((t - LAHM_F0) / (LAHM_F1 - LAHM_F0)), e = lahmEdge(), xe = e * VW, top = -UPX - 40;
-    LH.t++; lahSound(smooth(0, 260, t) * .9); ash.k = Math.max(ash.k, .45 + .5 * smooth(40, 300, t));      // the rumble swells; the char flakes thicken
+    LH.t++; lahSound(smooth(0, 340, t) * .95); ash.k = Math.max(ash.k, .45 + .5 * smooth(40, 380, t));      // the rumble swells; the char flakes thicken
     const FY = fx => GY - flankH(Math.max(0, Math.min(1, fx))) * VW;
     // the dusk light going out: the sky darkens from the right, ahead of the front
-    let g = c.createLinearGradient(xe - .26 * VW, 0, xe + .08 * VW, 0); g.addColorStop(0, 'rgba(34,28,31,0)'); g.addColorStop(1, `rgba(34,28,31,${.5 * smooth(LAHM_F0 - 30, LAHM_F0 + 160, t)})`);
+    let g = c.createLinearGradient(xe - .26 * VW, 0, xe + .08 * VW, 0); g.addColorStop(0, 'rgba(34,28,31,0)'); g.addColorStop(1, `rgba(28,23,25,${LAHV.sky * smooth(LAHM_F0 - 30, LAHM_F0 + 180, t)})`);
     c.fillStyle = g; c.fillRect(-10, top, VW + 20, GY - top + 10);
-    const cp = lahmCloudPic(); if (cp) {      // the front: painted billows stamped down the slope, boiling; small, lit and crisp at the leading edge, huge and dark behind it
-      for (let n = 170; n >= 0; n--) { const id = n * 7 + 3, d = .06 + Math.pow(hsh(id), .75) * .9, xc = xe + (d + (hsh(id + 1) - .5) * .05) * VW; if (xc - .3 * VW > VW) continue;
-        const rowK = hsh(id + 2), base = FY(xc / VW) + .03 * VW, hgt = (.015 + rowK * (.22 + .6 * d)) * VW, r = (.05 + .07 * hsh(id + 5) + .2 * d) * VW, yc = base - hgt - r * .3 + Math.sin(t * .03 + id * 1.7) * 5 * u, rim = false;
+    const mp = LAHV.mud && lahmMudPics(); if (mp) {      // the MUD along the ground: low, dark, dragging behind the ash (the cloud leads, the flow follows), flowing left
+      const xm = xe + .22 * VW, k0 = xm - .05 * VW; c.save(); c.beginPath(); c.moveTo(k0, GY + 14);
+      for (let x = k0; x <= VW + 20; x += 10) { const k = clamp((x - k0) / (.17 * VW)); c.lineTo(x, GY - (.014 + (LAHV.mud || .055) * Math.pow(k, .55)) * VW - Math.sin(x * .02 + t * .06) * 3 * u * k); }
+      c.lineTo(VW + 20, GY + 14); c.closePath(); c.clip();
+      c.fillStyle = '#251e1c'; c.fillRect(k0 - 5, GY - .14 * VW, VW + 30, .15 * VW);
+      const bh = .17 * VW, bw = bh * mp.band.width / mp.band.height, off = (t * 2.4 * u) % bw; c.globalAlpha = .9; for (let x = k0 - bw * 2 - off; x < VW + bw; x += bw) c.drawImage(mp.band, x, GY - bh * .86, bw + 1, bh);
+      c.restore();
+      const cw = .15 * VW, ch = cw * mp.crest.height / mp.crest.width; c.save(); c.globalAlpha = .92 * smooth(LAHM_F0, LAHM_F0 + 120, t); c.drawImage(mp.crest, xm - cw * .72, GY - .045 * VW - ch * .8 + Math.sin(t * .05) * 3 * u, cw, ch); c.restore();
+      c.save(); c.globalCompositeOperation = 'lighter'; const gg = c.createRadialGradient(xm, GY - .02 * VW, 0, xm, GY - .02 * VW, .11 * VW); gg.addColorStop(0, `rgba(205,96,44,${.22 * fp})`); gg.addColorStop(1, 'rgba(205,96,44,0)'); c.fillStyle = gg; c.fillRect(xm - .12 * VW, GY - .14 * VW, .24 * VW, .24 * VW); c.restore(); }
+    const cp = lahmCloudPic(), c0 = c; let LY = null;      // build 694 (owner: "too in the sky ... hug surface more"): the cloud is drawn on a layer under a CEILING (LAHV.cap of the view width above the ground), its top fading out
+    if (cp && LAHV.cap) { const cw = Math.ceil(VW + 20), oy = GY - LAHV.cap * VW - 30, ch = Math.ceil(GY - oy + 40); if (!lahmLy || lahmLy.width !== cw || lahmLy.height !== ch) { lahmLy = document.createElement('canvas'); lahmLy.width = cw; lahmLy.height = ch; } LY = { cv: lahmLy, oy }; c = lahmLy.getContext('2d'); c.setTransform(1, 0, 0, 1, 10, -oy); c.clearRect(-10, oy, cw, ch); }
+    if (cp) {      // the front: painted billows stamped down the slope, boiling; small, lit and crisp at the leading edge, huge and dark behind it
+      for (let n = 210; n >= 0; n--) { const id = n * 7 + 3, d = .06 + Math.pow(hsh(id), .75) * .9, xc = xe + (d + (hsh(id + 1) - .5) * .05) * VW; if (xc - .3 * VW > VW) continue;
+        const rowK = hsh(id + 2), base = FY(xc / VW) + .03 * VW, hgt = (.015 + rowK * (.22 + .6 * d) * LAHV.hg) * VW, r = (.07 + .09 * hsh(id + 5) + .26 * d) * VW * LAHV.mass, yc = base - hgt - r * .3 + Math.sin(t * .03 + id * 1.7) * 5 * u, rim = false;
         c.save(); c.globalAlpha = (rim ? .86 : .8 + .15 * hsh(id + 6)) * smooth(LAHM_F0 - 50, LAHM_F0 + 30, t); c.translate(xc, yc); c.rotate((hsh(id + 9) - .5) * .9 + Math.sin(t * .02 + id) * .06); const sc = 1 + .05 * Math.sin(t * .04 + id) + .1 * fp * hsh(id + 3); c.drawImage(rim ? cp.lit : cp.dark, -r * sc, -r * .63 * sc, r * 2 * sc, r * 1.26 * sc); c.restore(); } }
-    if (cp) for (let j = 0; j < 20; j++) { const id = j * 11 + 500, base = FY((xe + .02 * VW) / VW) + .03 * VW, r = (.085 + .05 * hsh(id)) * VW, xc = xe + (hsh(id + 1) - .2) * .08 * VW + Math.sin(t * .05 + j) * 6 * u, yc = base - j * .07 * VW - r * .3 + Math.sin(t * .04 + j * 2.1) * 4 * u;      // the leading wall: lit billows from the slope up past the top of the frame
+    if (cp) for (let j = 0; j < LAHV.rows; j++) { const id = j * 11 + 500, base = FY((xe + .02 * VW) / VW) + .03 * VW, r = (.105 + .06 * hsh(id)) * VW, xc = xe + (hsh(id + 1) - .2) * .08 * VW + Math.sin(t * .05 + j) * 6 * u, yc = base - j * LAHV.rg * VW - r * .3 + Math.sin(t * .04 + j * 2.1) * 4 * u;      // the leading wall: lit billows from the slope up past the top of the frame
       c.save(); c.globalAlpha = .78 * smooth(LAHM_F0 - 50, LAHM_F0 + 30, t); c.translate(xc, yc); c.rotate((hsh(id + 3) - .5) * .8); const sc = 1 + .06 * Math.sin(t * .05 + j); c.drawImage(cp.lit, -r * sc, -r * .63 * sc, r * 2 * sc, r * 1.26 * sc); c.restore(); }
+    if (cp) for (let n = LAHV.gnd - 1; n >= 0; n--) { const id = n * 13 + 900, d = Math.pow(hsh(id), .8) * .85, xc = xe + (.02 + d) * VW; if (xc - .2 * VW > VW) continue;      // ground-hugging rolls: the cloud and mud pouring along the land itself, small near the front, bigger behind
+      const r = (.05 + .07 * hsh(id + 2) + .08 * d) * VW * LAHV.gr / .09, yc = GY - r * .2 - hsh(id + 3) * .05 * VW + Math.sin(t * .035 + id) * 3 * u;
+      c.save(); c.globalAlpha = .86 * smooth(LAHM_F0 - 50, LAHM_F0 + 30, t); c.translate(xc, yc); c.rotate((hsh(id + 4) - .5) * .7); c.drawImage(d < .12 ? cp.lit : cp.dark, -r, -r * .63, r * 2, r * 1.26); c.restore(); }
+    if (LY) { c = c0; const q = LY.cv.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; const m = q.createLinearGradient(0, 0, 0, LY.cv.height); const f = 30 / LY.cv.height + .0; m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(Math.min(.9, f + .45 * (1 - f)), 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = m; q.fillRect(0, 0, LY.cv.width, LY.cv.height); q.globalCompositeOperation = 'source-over'; c.drawImage(LY.cv, -10, LY.oy); }
     c.save(); c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(xe + .05 * VW, FY(e) - .02 * VW, 0, xe + .05 * VW, FY(e) - .02 * VW, .16 * VW); g.addColorStop(0, `rgba(210,104,48,${.2 * fp})`); g.addColorStop(1, 'rgba(210,104,48,0)'); c.fillStyle = g; c.fillRect(xe - .12 * VW, FY(e) - .18 * VW, .34 * VW, .34 * VW); c.restore();      // the dim ember light under its foot
   }
   function lahmDim(c) {      // over the lodge too: the light going out from the right
-    if (!LAHM.on || place !== 'south') return; const t = G.t - LAHM.t0, a = .3 * smooth(LAHM_F0 + 40, LAHM_F1, t); if (a <= .01) return;
+    if (!LAHM.on || place !== 'south') return; const t = G.t - LAHM.t0, a = LAHV.dim * smooth(LAHM_F0 + 40, LAHM_F1, t); if (a <= .01) return;
     const g = c.createLinearGradient(VW * .3, 0, VW, 0); g.addColorStop(0, 'rgba(20,16,20,0)'); g.addColorStop(1, `rgba(20,16,20,${a})`); c.fillStyle = g; c.fillRect(0, -UPX - 40, VW, GY + UPX + 80); }
   const monZoom = () => LAHM.on ? LAHM.z : monZoom0(), monZoom0 = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .5 * smooth(WALL_X - 1900, WALL_X - 900, P.x) + .25 * smooth(DOOR_STOP - 380, DOOR_STOP - 10, P.x);
   function draw() {
