@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 721 · Dec 20 2026</div>
+  <div id="build">build 722 · Dec 20 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3183,6 +3183,7 @@ stage.addEventListener('pointerdown', e => {
   if (HL.on && G.state === 'auto') { HL.touch(sx, sy); return; }
   if (G.state === 'wait' && P.climb) { downs.set(e.pointerId, G.t); return; }      // Dec 17 2026: hold to climb the heap
   if (G.state === 'choice' && G.choiceKind === 'scene') { const NL = newLevelOn(); if (NL) NL.touch(sx, sy); return; }      // build 651: a choice made by touching a thing in the scene (Level 3's bikes)
+  if (G.state === 'maze') { if (typeof mzTouch === 'function') mzTouch(sx, sy); return; }      // Dec 20 2026: in the container yard seen from above, a touch sends him along the aisle
   if (G.state !== 'play') return;
   downs.set(e.pointerId, G.t); const NL = newLevelOn(); if (NL) NL.touch(sx, sy); else if (HL.on) HL.touch(sx, sy); else if (SL.on) SL.touch(sx, sy); else if (CR.on) CR.touch(sx, sy); else touchAt(sx, sy);
 });
