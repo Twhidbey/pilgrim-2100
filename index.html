@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 716 · Dec 20 2026</div>
+  <div id="build">build 717 · Dec 20 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2087,6 +2087,7 @@ function pulseLight() { if (G.flare < .35) { G.flare = Math.max(G.flare, .7); li
 let TVR = null;      // where the shop window's TV was last drawn (screen units), for a touch
 function touchAt(sx, sy) {
   const cam = G.cam, wx = sx + cam, lp = lightPos();
+  if (typeof mzTouch === 'function' && mzTouch(sx, sy)) return true;      // Dec 20 2026: in the container yard seen from above, a touch sends him along the aisle
   if (TVR && sx > TVR.x - 12 && sx < TVR.x + TVR.w + 12 && sy > TVR.y - 12 && sy < TVR.y + TVR.h + 12) { tvNews(); touched(); return true; }
   if (TVR2 && sx > TVR2.x - 12 && sx < TVR2.x + TVR2.w + 12 && sy > TVR2.y - 12 && sy < TVR2.y + TVR2.h + 12) { tvNews(TV_UP); touched(); return true; }      // build 413: the upstairs TV, touched
   if (typeof chainTouch === 'function' && chainTouch(sx, sy)) { touched(); return true; }      // build 399: the loose chain on the port fence      // build 46: the news on the TV
@@ -2940,7 +2941,7 @@ function drawWorld() {
     const y = s.y + Math.sin(G.t / 26 + s.ph) * 4, tw = .82 + .18 * Math.sin(G.t / 11 + s.ph * 3);
     glow(x, y, 54, .5 * tw * s.a); glow(x, y, 17, s.a);
   }
-  if (G.state !== 'title' && !(G.train && G.train.pOn) && !(G.tank && G.tank.pOn)) glow(P.x - cam, GY - 84, 210 + G.got * 2.2, (.1 + Math.min(.2, G.got * .0045)) * dim * (1 - intoGate(P.x)) * (1 - .55 * smooth(UP.a - 40, UP.a + 160, P.x) * (1 - smooth(UP.b - 160, UP.b + 40, P.x))) * (G.carryK = (G.carryK ?? 1) + ((P.climb || P.overFence ? 0 : 1) - (G.carryK ?? 1)) * .03));   // the warmth he carries; Dec 17 2026: under the underpass's deck it is not half as strong (the reviewer: it read as him glowing in the dark, art rule 6); and (the reviewer: a pale oval was left on the heap where he started up): it fades out as he climbs and is gone once he is over
+  if (G.state !== 'title' && !(G.train && G.train.pOn) && !(G.tank && G.tank.pOn) && !(typeof csYard === 'function' && csYard())) glow(P.x - cam, GY - 84, 210 + G.got * 2.2, (.1 + Math.min(.2, G.got * .0045)) * dim * (1 - intoGate(P.x)) * (1 - .55 * smooth(UP.a - 40, UP.a + 160, P.x) * (1 - smooth(UP.b - 160, UP.b + 40, P.x))) * (G.carryK = (G.carryK ?? 1) + ((P.climb || P.overFence ? 0 : 1) - (G.carryK ?? 1)) * .03));   // the warmth he carries; Dec 17 2026: under the underpass's deck it is not half as strong (the reviewer: it read as him glowing in the dark, art rule 6); and (the reviewer: a pale oval was left on the heap where he started up): it fades out as he climbs and is gone once he is over
   for (const m of G.motes) { const x = m.x - cam, tw = (.75 + .25 * Math.sin(G.t / 9 + m.tw)) * (m.a ?? 1); glow(x, m.y, 26, .5 * tw * dim); glow(x, m.y, 8.5, tw * dim); }
   for (const g of G.glints) { const x = g.x - cam * g.par, a = Math.sin(Math.PI * g.t / 56); glow(x, g.y, 34, .6 * a); glow(x, g.y, 12, .8 * a); }      // build 102: a soft round glint only (its four-pointed star of lines read as a cross)
   for (const t of G.taps) { ctx.globalAlpha = .5 * (1 - t.t / 26); ctx.strokeStyle = '#fff3d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.x, t.y, 6 + t.t * 1.3, 0, 6.2832); ctx.stroke(); }

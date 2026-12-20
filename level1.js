@@ -2316,7 +2316,6 @@ function pkReact(kind, sx, sy, b) {
   const [x0, y0, x1, y1, id, , ref] = b, par = (ref && ref.par) || 1, cx = (x0 + x1) / 2;
   if (kind === 'react') { const w = ref.w; if (!w.rx) w.rx = rxStart('crowd-react-' + (CROWD.indexOf(w) + 1), (w.rxN = (w.rxN || 0) + 1) - 1); return; }      /* build 662: the onlooker's own painted move, no sound */
   if (kind === 'csfence') { if (!csFence()) pkSnd('rattle'); return; }      /* the torn gap in the fence: in to the yard */
-  if (kind === 'csgap') { if (CS.wait && !CS.st && ref.i >= 0) csGo(ref.i); else pkSnd('boom'); return; }      /* Dec 20 2026: an alley in the stacks, touched: he goes to it */
   if (kind === 'passer') { ref.w.boost = 1.6; sfxPlay('step-gravel', 4, .35); return; }      /* Dec 20 2026: touched, a passer-by hurries on faster */
   if (kind === 'trav') { if (!P.rx && P.stand) { P.rx = rxStart('pilgrim-idle', (P.rxN = (P.rxN || 0) + 1)); P.stillT = -300; } return; }
   if (kind === 'wood') knockWood(0, .55); else if (kind === 'scuff') sfxPlay('step-gravel', 4, .5); else pkSnd(kind);
@@ -2437,46 +2436,85 @@ function drawPassers(cam, L) {
 // third time small and low (children drew it) beside a plain chalk ring with no rays. After the third he comes out on the road past
 // the fallen boxes. A while without finding it, the sun shows a little more and a side message says to look for it. No score, no cost
 // but a few steps. Drawn in code; while he is held at the pile he walks (the run stops) and runs on again after.
-const CS = { P: .72, AL: [6640, 6960, 7280], Y0: 6420, stop: 7290, FG: 7120, pile: [7330, 7575], after: 7620, round: 0, done: false, yard: false, st: null, t0: 0, fade: 1, pick: -1, wait: false, since: 0, gold: -1 };
-const CS_R = [{ sun: 1, hi: [1, 2, 1, 2] }, { sun: 2, hi: [2, 1, 2, 2], washed: 1, scrawl: 0 }, { sun: 0, hi: [2, 2, 1, 2], small: 1, ring: 2 }];
-function csCols() {      /* the yard's near row: the four stacks round the three alleys, then stacks end to end on both sides */
-  const A = CS.AL, h = 58, w = 203, cols = [[A[0] - h - w, A[0] - h], [A[0] + h, A[1] - h], [A[1] + h, A[2] - h], [A[2] + h, A[2] + h + w]];
-  for (let j = 1; j <= 9; j++) { cols.push([A[0] - h - w * (j + 1), A[0] - h - w * j]); cols.push([A[2] + h + w * j, A[2] + h + w * (j + 1)]); }
-  return cols; }
+const CS = { stop: 7290, FG: 7120, pile: [7330, 7575], after: 7620, done: false, yard: false, st: null, t0: 0, fade: 1 };
 function csYard() { return levelNo() === 1 && CS.yard; }
-function csLim() { if (levelNo() !== 1 || CS.done) return 1e9; if (CS.yard) return CS.stop; return P.x > CS.stop + 5 ? 1e9 : CS.stop; }
-function csLo() { if (levelNo() !== 1) return -1e9; if (CS.yard) return CS.Y0; return CS.done && P.x > CS.pile[1] && P.x < CS.after + 400 ? CS.after - 30 : -1e9; }
-function csA() { return CS.fade; }
+function csLim() { if (levelNo() !== 1 || CS.done) return 1e9; if (CS.yard) return P.x; return P.x > CS.stop + 5 ? 1e9 : CS.stop; }
+function csLo() { if (levelNo() !== 1) return -1e9; if (CS.yard) return P.x; return CS.done && P.x > CS.pile[1] && P.x < CS.after + 400 ? CS.after - 30 : -1e9; }
+function csA() { return CS.yard ? 0 : CS.fade; }
 function csTick() {
   if (levelNo() !== 1) return;
-  if (P.x < 5000 && !CS.yard && (CS.done || CS.round || CS.told0)) { CS.done = false; CS.round = 0; CS.st = null; CS.fade = 1; CS.wait = false; CS.since = 0; CS.told = CS.told0 = CS.h2 = false; }
+  if (P.x < 5000 && !CS.yard && (CS.done || CS.told0)) { CS.done = false; CS.st = null; CS.fade = 1; CS.told0 = false; }
   if (!CS.done && !CS.yard && P.x > CS.stop + 5 && !CS.st) CS.done = true;      /* a jump past it (a link, ?x=) */
   if (CS.done) return;
   if (!CS.yard && P.x > CS.stop - 500 && G.runZone) { G.runZone = false; CS.ran = true; }      /* he walks up to the fallen boxes */
   CS.atPile = !CS.yard && G.state === 'play' && !CS.st && P.x > CS.stop - 220;
   if (CS.atPile && !CS.told0) { CS.told0 = true; hint('cs0', 'Touch the gap in the fence.'); }
-  CS.wait = CS.yard && G.state === 'play' && !CS.st;
-  if (CS.wait && !CS.since) { CS.since = G.t; if (!CS.told) { CS.told = true; hint('cs', 'Touch a way through the stacks.'); } }
-  if (CS.wait && CS.since && G.t - CS.since >= 1500 && !CS.h2) { CS.h2 = true; hint('cs2', 'Look for the chalk sun.'); }
-  const s = CS.st; if (!s) return; const t = G.t - CS.t0;
-  if (s === 'enter') { CS.fade = Math.max(0, 1 - t / 40); if (t === 40) veil(() => { CS.yard = true; csPlace(); }, 420, 500); }
-  else if (s === 'out') { CS.fade = Math.max(0, 1 - t / 40); if (t === 40) { CS.t0 = G.t; CS.st = CS.pick === CS_R[CS.round].sun ? 'deeper' : 'dead'; if (CS.st === 'deeper') csDeeper(); } }
-  else if (s === 'dead') { if (t === 70) pkSnd('boom'); if (t > 100) CS.fade = Math.min(1, (t - 100) / 40); if (t >= 140) { CS.st = null; G.state = 'play'; G.idle = 0; } }
-  else if (s === 'in') { CS.fade = Math.min(1, t / 40); if (t >= 40) { CS.st = null; G.state = 'play'; G.idle = 0; } }
-}
-function csPlace() { P.x = CS.Y0 + 60; G.cam = P.x - 325; P.face = 1; P.stand = { t: 0 }; CS.st = 'in'; CS.t0 = G.t; CS.gold = -1; CS.h2 = false; CS.since = CS.round ? G.t - 600 : 0; }      /* into the yard, at its left end, walking in */
-function csDeeper() {
-  veil(() => { CS.round++;
-    if (CS.round >= CS_R.length) { CS.done = true; CS.yard = false; P.x = CS.after; G.cam = P.x - 325; P.face = 1; CS.fade = 1; CS.st = null; G.state = 'play'; G.idle = 0; if (CS.ran && P.x < RUN_END) G.runZone = true; }
-    else csPlace();
-  }, 420, 500);
+  if (CS.st === 'enter') { const t = G.t - CS.t0; CS.fade = Math.max(0, 1 - t / 40); if (t === 40) veil(() => { clearHint('cs0'); CS.st = null; CS.yard = true; G.state = 'maze'; mzStart(); }, 420, 600); }
+  if (CS.yard) mzTick();
 }
 function csWalk(to, then) { if (Math.abs(P.x - to) < 6) then(); else { G.state = 'auto'; G.auto = { dir: to > P.x ? 1 : -1, to, wait: true, then }; } }
 function csFence() { if (!CS.atPile) return false; csWalk(CS.FG, () => { G.state = 'wait'; P.face = 1; CS.st = 'enter'; CS.t0 = G.t; sfxPlay('step-gravel', 4, .4); }); return true; }
-function csGo(i) {
-  if (CS.st || CS.done || !CS.wait) return; CS.pick = i; if (i === CS_R[CS.round].sun) CS.gold = G.t;
-  csWalk(CS.AL[i], () => { G.state = 'wait'; P.face = 1; CS.st = 'out'; CS.t0 = G.t; sfxPlay('step-gravel', 4, .4); });
+// THE YARD FROM ABOVE, A MAZE (owner, Dec 20 2026: "what if we did a top down view of container yard and made it a maze with sun hints on
+// ground"; "Build the maze"; then "you don't see maze all at once just a few containers and then you move thru it (it's large) and
+// discover"): through the gap in the fence the picture looks straight down on the container yard at night, in the rain, close over him,
+// and follows him: only the stacks near him show (their corrugated roofs, rails, a shadow by their height), wet concrete, rain rings.
+// The maze is large and perfect (25 by 15 cells, a cell 110 = 2.4 m, a container's width; made from a fixed seed, mzGen), in at the
+// left, out at the right. A touch sends him along the aisle toward the touch until a stack stops him (never a whole path: the child
+// finds the way). At every turning on the way out the children have chalked their sun on the ground in the right branch: clear at
+// first, then washed by the rain, the last ones small; some dead ends have a plain chalk ring with no rays. A while without getting on,
+// the suns show a little more. Out at the right: a dark veil and he is on the road past the fallen boxes.
+const MZ = { Z: 110, W: 25, H: 15, seed: 427, S: [7, 0], E: [7, 24], map: null, boxes: null, pos: null, path: [], dir: [0, 1], cx: 0, cy: 0, since: 0, best: 0, bestT: 0, h2: false, out: false, walkF: 0, suns: [], rings: [], sol: null };
+function mzGen() { let s = MZ.seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, W = MZ.W, H = MZ.H, g = Array.from({ length: H }, () => Array(W).fill('#')), st = [[1, 1]]; g[1][1] = '.';
+  while (st.length) { const [r, c] = st[st.length - 1], nb = [[0, 2], [2, 0], [0, -2], [-2, 0]].filter(([dr, dc]) => r + dr > 0 && r + dr < H - 1 && c + dc > 0 && c + dc < W - 1 && g[r + dr][c + dc] === '#'); if (!nb.length) { st.pop(); continue; }
+    const [dr, dc] = nb[Math.floor(rnd() * nb.length)]; g[r + dr / 2][c + dc / 2] = '.'; g[r + dr][c + dc] = '.'; st.push([r + dr, c + dc]); }
+  g[MZ.S[0]][MZ.S[1]] = 'S'; g[MZ.E[0]][MZ.E[1]] = 'E'; MZ.map = g.map(r => r.join('')); }
+const mzOpen = (r, c) => { if (r === MZ.S[0] && c < 0 && c > -6) return true; if (r === MZ.E[0] && c >= MZ.W && c < MZ.W + 6) return true; return r >= 0 && r < MZ.H && c >= 0 && c < MZ.W && MZ.map[r][c] !== '#'; };
+const mzX = c => (c + .5) * MZ.Z, mzY = r => (r + .5) * MZ.Z;
+function mzSolve() {      /* the way out, its turnings, and where the chalk goes */
+  const S = MZ.S, E = MZ.E, k = (r, c) => r * 100 + c, prev = { [k(...S)]: null }, q = [S], D = [[0, 1], [1, 0], [0, -1], [-1, 0]], inside = (r, c) => r >= 0 && r < MZ.H && c >= 0 && c < MZ.W;
+  while (q.length) { const [r, c] = q.shift(); for (const [dr, dc] of D) { const v = [r + dr, c + dc]; if (inside(...v) && mzOpen(...v) && !(k(...v) in prev)) { prev[k(...v)] = [r, c]; q.push(v); } } }
+  const sol = []; for (let u = E; u; u = prev[k(...u)]) sol.unshift(u); MZ.sol = sol; MZ.suns = []; MZ.rings = []; const on = new Set(sol.map(u => k(...u)));
+  sol.forEach((u, i) => { if (i === sol.length - 1) return; const nb = D.map(([dr, dc]) => [u[0] + dr, u[1] + dc]).filter(v => inside(...v) && mzOpen(...v)); if (nb.length < 3) return;
+    MZ.suns.push(sol[i + 1]); const alt = nb.find(v => !on.has(k(...v)) && k(...v) !== k(...(sol[i - 1] || [-9, -9]))); if (alt && MZ.suns.length % 3 === 2) MZ.rings.push(alt); });
 }
+function mzBuild() {      /* the containers, once: the walls as runs along the rows, then what is left down the columns; a border of stacks round it */
+  const Z = MZ.Z, L = 2.5 * Z, R0 = -5, R1 = MZ.H + 5, C0 = -9, C1 = MZ.W + 9, wall = (r, c) => !mzOpen(r, c), used = {}, k = (r, c) => r * 1000 + c, B = [], H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7);
+  const add = (x, y, w, h, a, b) => { const kk = 1 + Math.floor(H(a + 3, b + 9) * 3); B.push({ x, y, w, h, k: kk, col: mix(mix(portCol(.82, VW / 2, .1), BOXC[Math.floor(H(a, b) * BOXC.length)], .15), [8, 10, 16], .42 - kk * .08) }); };
+  for (let r = R0; r < R1; r++) { let c0 = C0; while (c0 < C1) { if (!wall(r, c0)) { c0++; continue; } let c1 = c0; while (c1 + 1 < C1 && wall(r, c1 + 1)) c1++;
+    if (c1 > c0) { for (let q = c0; q <= c1; q++) used[k(r, q)] = 1; let x = c0 * Z + 2, n = 0; const xe = (c1 + 1) * Z - 2; while (x < xe - 4) { const w = Math.min(L, xe - x); add(x, r * Z + 4, w - 3, Z - 8, r, c0 + n++); x += w; } }
+    c0 = c1 + 1; } }
+  for (let q = C0; q < C1; q++) { let r0 = R0; while (r0 < R1) { if (!wall(r0, q) || used[k(r0, q)]) { r0++; continue; } let r1 = r0; while (r1 + 1 < R1 && wall(r1 + 1, q) && !used[k(r1 + 1, q)]) r1++;
+    let y = r0 * Z + 2, n = 0; const ye = (r1 + 1) * Z - 2; while (y < ye - 4) { const h = Math.min(L, ye - y); add(q * Z + 4, y, Z - 8, h - 3, r0 + n++, q + 40); y += h; } r0 = r1 + 1; } }
+  MZ.boxes = B;
+}
+function mzStart() { if (!MZ.map) { mzGen(); mzSolve(); mzBuild(); } MZ.pos = [MZ.S[0], -1]; MZ.path = [[MZ.S[0], 0], [MZ.S[0], 1]]; MZ.dir = [0, 1]; MZ.cx = mzX(2); MZ.cy = mzY(MZ.S[0]); MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 0; MZ.told = false; }
+function mzSay(key, txt) { G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
+function mzView() { const TOPY = -OYD / DPR; return { w: VW, top: TOPY, h: VH - TOPY }; }
+function mzTick() {
+  if (!MZ.pos) return;
+  if (!MZ.told && G.t - MZ.since > 50) { MZ.told = true; mzSay('mz', 'Touch where to go. Follow the chalk suns.'); }
+  { const i = MZ.sol.findIndex(u => u[0] === Math.round(MZ.pos[0]) && u[1] === Math.round(MZ.pos[1])); if (i > MZ.best) { MZ.best = i; MZ.bestT = G.t; if (MZ.h2) { MZ.h2 = false; clearHint('mz2'); } } }      /* how far along the way out he has come */
+  if (!MZ.h2 && G.t - MZ.bestT > 1500) { MZ.h2 = true; clearHint('mz'); mzSay('mz2', 'Look for the chalk suns on the ground.'); }
+  if (MZ.path.length) { const [tr, tc] = MZ.path[0], dr = tr - MZ.pos[0], dc = tc - MZ.pos[1], d = Math.hypot(dr, dc), v = 1 / 28;
+    if (d > 1e-6) MZ.dir = [Math.sign(Math.round(dr * 1e3)), Math.sign(Math.round(dc * 1e3))];
+    if (d <= v) { MZ.pos = [tr, tc]; MZ.path.shift(); } else { MZ.pos = [MZ.pos[0] + dr / d * v, MZ.pos[1] + dc / d * v]; }
+    MZ.walkF += .4; if (Math.floor(MZ.walkF / 7) !== Math.floor((MZ.walkF - .4) / 7)) sfxPlay('step-gravel', 4, .22); }
+  { const V = mzView(), tx = mzX(MZ.pos[1]), ty = mzY(MZ.pos[0]); MZ.cx += (tx - MZ.cx) * .06; MZ.cy += (ty - MZ.cy) * .06; }      /* the view follows him, softly */
+  if (!MZ.out && MZ.pos[1] >= MZ.W) { MZ.out = true; clearHint('mz'); clearHint('mz2');
+    veil(() => { CS.yard = false; CS.done = true; MZ.pos = null; P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: 0 }; CS.fade = 1; G.state = 'play'; G.idle = 0; if (CS.ran && P.x < RUN_END) G.runZone = true; }, 420, 600); }
+}
+function mzW(sx, sy) { const V = mzView(); return [sx - V.w / 2 + MZ.cx, sy - (V.top + V.h / 2) + MZ.cy]; }      /* a point on the screen, in the yard */
+function mzTouch(sx, sy) {      /* a touch in the yard: along the aisle toward it, as far as it can go */
+  if (!csYard() || !MZ.pos || MZ.out || G.state !== 'maze') return false;
+  const [wx, wy] = mzW(sx, sy), o = MZ.path.length ? MZ.path[0] : [Math.round(MZ.pos[0]), Math.round(MZ.pos[1])], tr = wy / MZ.Z - .5, tc = wx / MZ.Z - .5, dr = tr - o[0], dc = tc - o[1];
+  const run = (ar, ac, n) => { const out = []; let r = o[0], c = o[1]; for (let i = 0; i < n && mzOpen(r + ar, c + ac) && c + ac > -1; i++) { r += ar; c += ac; out.push([r, c]); } return out; };
+  const hz = Math.abs(dc) >= Math.abs(dr), A = hz ? [0, Math.sign(dc)] : [Math.sign(dr), 0], B = hz ? [Math.sign(dr), 0] : [0, Math.sign(dc)];
+  let steps = run(A[0], A[1], Math.max(1, Math.round(Math.abs(hz ? dc : dr))));
+  if (!steps.length && (B[0] || B[1])) steps = run(B[0], B[1], Math.max(1, Math.round(Math.abs(hz ? dr : dc))));
+  const keep = MZ.path.length ? [MZ.path[0]] : []; if (steps.length) MZ.path = keep.concat(steps); else pkSnd('knock');
+  touched(); return true;
+}
+function mzTest() { if (csYard() && MZ.pos && !MZ.out && !MZ.path.length) { const i = MZ.sol.findIndex(u => u[0] === Math.round(MZ.pos[0]) && u[1] === Math.round(MZ.pos[1])); MZ.path = MZ.sol.slice(i + 1).concat([[MZ.E[0], MZ.W]]); } }      /* the playtests: the way out */
 function csSun(cx, cy, r, al, o) {      /* the children's sun, as on the tank (tankChalk): a wobbly ring, nine rays, a face; in pale chalk */
   const c = ctx, gold = o.gold, col = gold ? [lerp(214, 252, gold), lerp(214, 226, gold), lerp(206, 170, gold)] : [214, 214, 206];
   if (gold) { const g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6); g.addColorStop(0, `rgba(255,214,150,${(.2 * gold).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r * 2.6, 0, 7); c.fill(); }
@@ -2515,38 +2553,43 @@ function csDraw(cam, part) {      /* on the road: the fallen boxes and the torn 
   c.restore();
   pkBox('csfence', 'csfence', gx - hw * 2.2, base - h, gx + hw * 1.3, base, { par: p, pri: CS.atPile });      /* first, over the rail cars behind it, while it is the way on */
 }
-function csYardDraw(cam) {      /* THE YARD, a place of its own (owner, Dec 20 2026: "the container yard should be it's own distinct place not stuck next to city"): drawn over the whole street, before him */
-  const c = ctx, TOPY = -OYD / DPR, R = CS_R[Math.min(CS.round, CS_R.length - 1)], deep = CS.round, H = (n, k) => portHash(n * 7.3 + k * 13.1 + 3);
+function mzRoof(c, x, y, w, h, col, k) {      /* one container seen from straight above: its shadow by the stack's height, the roof, ribs across, rails */
+  const along = w >= h, sh = 4 + k * 6;
+  c.fillStyle = 'rgba(2,3,6,.28)'; c.fillRect(x + sh * .5, y + sh * .7, w, h); c.fillStyle = 'rgba(2,3,6,.22)'; c.fillRect(x + sh, y + sh * 1.3, w, h);
+  c.fillStyle = css(col); c.fillRect(x, y, w, h);
+  const dk = mix(col, [0, 0, 0], .3), lt = mix(col, [200, 210, 225], .14); c.fillStyle = css(dk, .32);
+  if (along) for (let u = x + 3; u < x + w - 2; u += 3.4) c.fillRect(u, y + 2, .9, h - 4); else for (let v = y + 3; v < y + h - 2; v += 3.4) c.fillRect(x + 2, v, w - 4, .9);      /* the ribs, one way only */
+  c.fillStyle = css(dk, .8); c.fillRect(x, y, w, 1.6); c.fillRect(x, y + h - 1.6, w, 1.6); c.fillRect(x, y, 1.6, h); c.fillRect(x + w - 1.6, y, 1.6, h);
+  c.fillStyle = css(lt, .18); if (along) c.fillRect(x + 2, y + h * .2, w - 4, h * .14); else c.fillRect(x + w * .2, y + 2, w * .14, h - 4);      /* a wet sheen along it */
+}
+function csYardDraw(cam) {      /* the yard from above, close over him, following him; over the whole street, in place of him */
+  const c = ctx, Z = MZ.Z, V = mzView(), ox = V.w / 2 - MZ.cx, oy = V.top + V.h / 2 - MZ.cy, H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), vx0 = -ox - 40, vx1 = -ox + V.w + 40, vy0 = V.top - oy - 40, vy1 = V.top - oy + V.h + 40;
   PK.box.length = 0;
-  { const g = c.createLinearGradient(0, TOPY, 0, GY); g.addColorStop(0, css(mix(portCol(.05, VW * .3, .2), [14, 17, 26], .55))); g.addColorStop(.75, css(portCol(.05, VW * .5, .5))); g.addColorStop(1, css(portCol(.08, VW * .7, .75))); c.fillStyle = g; c.fillRect(0, TOPY, VW, GY - TOPY + 2); }      /* the sky, night rain, paler toward the ground */
-  const row = (p, step, hmin, hmax, colF, detail) => { const base = HORIZON + 140 * p, ch = 2.59 * 83 * p, n0 = Math.floor((325 + (-60 + cam * p - 325) / p) / step), n1 = Math.ceil((325 + (VW + 60 + cam * p - 325) / p) / step);
-    for (let n = n0; n <= n1; n++) { const x = lineUp(n * step, p) - cam * p, w = step * p, k = hmin + Math.floor(H(n, p * 10 + deep) * (hmax - hmin + 1)); if (k <= 0) continue;
-      for (let j = 0; j < k; j++) { const col = colF(x, n, j); if (detail) csEnd(c, x + .5, base - (j + 1) * ch, w - 1, ch - .5, col); else { c.fillStyle = css(col); c.fillRect(x, base - (j + 1) * ch, w - .6, ch - .4); c.fillStyle = css(mix(col, [0, 0, 0], .2)); c.fillRect(x, base - (j + 1) * ch, w - .6, Math.max(.6, ch * .07)); } } }
-    return base; };
-  const haze = (y0, y1, a) => { const g = c.createLinearGradient(0, y0, 0, y1); const hz = portCol(.1, VW * .6, .8); g.addColorStop(0, css(hz, 0)); g.addColorStop(1, css(hz, a)); c.fillStyle = g; c.fillRect(0, y0, VW, y1 - y0); };
-  { const b0 = row(.2, 203, 0, 3, x => portCol(.28, x, .5), false); const p = .2;      /* far: a broken skyline of stacks and two cranes */
-    for (const [a, sz] of [[5900, 1], [7300, .85]]) { const x = lineUp(a, p) - cam * p, hh = 260 * sz, lw = hh * .3, cy = b0 - hh * .6, col = portCol(.25, x, .55); if (x < -200 || x > VW + 200) continue;
-      c.fillStyle = css(col); c.strokeStyle = css(col); for (const lg of [x - lw / 2, x + lw / 2]) { c.beginPath(); c.moveTo(lg - 3.5, b0); c.lineTo(lg - 1, cy); c.lineTo(lg + 2.5, cy); c.lineTo(lg + 3.5, b0); c.fill(); }
-      c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - lw / 2, b0 - hh * .14); c.lineTo(x + lw / 2, b0 - hh * .14); c.moveTo(x - lw / 2, b0 - hh * .14); c.lineTo(x + lw / 2, cy + 5); c.stroke();
-      c.fillRect(x - lw / 2 - 3, cy, lw + 6, 5); c.fillRect(x + lw * .05, cy - 14, lw * .34, 13);
-      c.lineWidth = 3; c.beginPath(); c.moveTo(x - lw * .45, cy); c.lineTo(x - lw * .62, cy - hh * .55); c.stroke(); }      /* the boom raised, leaning back */
-    haze(b0 - 160, b0 + 2, .55); }
-  { const b1 = row(.46, 203, 0, 3, (x, n, j) => mix(mix(portCol(.5, x, .3), BOXC[Math.floor(H(n, j) * BOXC.length)], .06), [10, 12, 18], deep * .06), false); haze(b1 - 140, b1 + 2, .45); }      /* nearer: the next rows, end on */
-  const p = CS.P, base = HORIZON + 140 * p, m = 83 * p, ch = 2.59 * m, sx = a => lineUp(a, p) - cam * p, cols = csCols(), hi = R.hi, glow = CS.wait && CS.since && G.t - CS.since > 1500 ? smooth(0, 120, G.t - CS.since - 1500) : 0;
-  { const lc = portCol(.86, VW / 2, .05); c.fillStyle = css(mix(lc, [10, 12, 18], .25 + deep * .05)); c.fillRect(0, base - 1, VW, GY - base + 3); c.fillStyle = css(mix(portCol(1, VW / 2, 0), [6, 8, 12], .35 + deep * .05)); c.fillRect(0, GY, VW, VH - GY); }      /* the yard's floor, wet concrete */
-  cols.forEach(([a0, a1], i) => { const x = sx(a0), w = (a1 - a0) * p; if (x > VW + 20 || x + w < -20) return;
-    const n = (i < 4 ? hi[i] : 1 + Math.floor(H(a0, deep) * 2)) + (deep ? 1 : 0); for (let j = 0; j < n; j++) { const col = mix(mix(portCol(.8, x, .06), BOXC[Math.floor(portHash(a0 * 3 + j * 11 + CS.round * 5) * BOXC.length)], .2), [10, 12, 18], .12 + deep * .12 + .06 * j); csEnd(c, x, base - (j + 1) * ch, w, ch - .5, col); }
-    pkBox('csc' + i, 'csgap', x, base - n * ch, x + w, base, { i: i <= 3 ? Math.min(i, 2) : -1, par: p }); });
-  CS.AL.forEach((A, i) => { const x0 = sx(A - 58), x1 = sx(A + 58), hh = Math.min(hi[i], hi[i + 1]) + (deep ? 1 : 0), top = base - hh * ch; if (x1 < -20 || x0 > VW + 20) return;
-    const g = c.createLinearGradient(0, top, 0, base); g.addColorStop(0, 'rgba(6,8,12,.8)'); g.addColorStop(1, 'rgba(6,8,12,.95)'); c.fillStyle = g; c.fillRect(x0, top, x1 - x0, base - top);      /* the alley going back, in shadow */
-    { const sd = (x0 + x1) / 2 < P.x - cam ? 1 : -1, wd = (x1 - x0) * .16; c.fillStyle = 'rgba(6,8,12,.5)'; c.beginPath(); if (sd > 0) { c.moveTo(x0, top); c.lineTo(x0 + wd, top + 6); c.lineTo(x0 + wd, base - 3); c.lineTo(x0, base); } else { c.moveTo(x1, top); c.lineTo(x1 - wd, top + 6); c.lineTo(x1 - wd, base - 3); c.lineTo(x1, base); } c.fill(); }      /* the inner side of the near stack */
-    c.fillStyle = 'rgba(150,160,178,.2)'; c.fillRect(x0 + (x1 - x0) * .42, top + (base - top) * .3, (x1 - x0) * .16, (base - top) * .7);      /* grey light at its far end */
-    pkBox('csa' + i, 'csgap', x0 - 6, top, x1 + 6, base, { i, par: p }); });
-  { const onCol = i => { const [a0, a1] = cols[i]; return [sx(a0), (a1 - a0) * p]; };      /* the chalk */
-    { const [x, w] = onCol(R.sun), small = R.small, r = (small ? .15 : .22) * m, cy = base - (small ? .55 : .95) * m, gd = CS.gold >= 0 ? smooth(0, 50, G.t - CS.gold) : 0;
-      csSun(x + w * .7, cy, r, (R.washed ? .3 : small ? .4 : .5) + .25 * glow, { face: !R.washed, part: R.washed ? .55 : 0, gold: gd }); }
-    if (R.scrawl != null) { const [x, w] = onCol(R.scrawl); c.save(); c.strokeStyle = 'rgba(214,214,206,.42)'; c.lineWidth = Math.max(.8, .03 * m); c.lineCap = 'round'; c.beginPath(); const x0 = x + w * .35, y0 = base - 1.1 * m; c.moveTo(x0, y0); for (let k = 1; k < 9; k++) c.lineTo(x0 + k * .07 * m, y0 + (k % 2 ? -.12 : .1) * m); c.stroke(); c.restore(); }
-    if (R.ring != null) { const [x, w] = onCol(R.ring); csSun(x + w * .6, base - 1.55 * m, .3 * m, .5, { rays: 0 }); } }
-  { const k = mix(mix(portCol(.97, VW / 2, 0), BOXC[1], .15), [8, 10, 14], .5), k2 = mix(mix(portCol(.97, VW / 2, 0), BOXC[6], .15), [8, 10, 14], .55);      /* its ends: boxes across the way at both ends */
-    csBlock(c, CS.stop + 40 - cam, GY + 4, true, k, k2); csBlock(c, CS.Y0 - 40 - 203 - cam, GY + 4, false, k2, k); }
+  c.fillStyle = css(mix(portCol(1, VW / 2, .12), [6, 8, 12], .38)); c.fillRect(0, V.top, V.w, V.h);      /* wet concrete */
+  c.save(); c.translate(ox, oy);
+  for (let gy = Math.floor(vy0 / 220); gy <= vy1 / 220; gy++) for (let gx = Math.floor(vx0 / 220); gx <= vx1 / 220; gx++) { if (H(gx, gy) > .3) continue; const px = (gx + H(gy, gx)) * 220, py = (gy + H(gx + 1, gy)) * 220, rw = 16 + H(gx, gy + 2) * 30;
+    c.fillStyle = 'rgba(4,6,10,.13)'; c.beginPath(); c.ellipse(px, py, rw, rw * .55, H(gx, gy) * 9, 0, 7); c.fill(); c.fillStyle = 'rgba(150,162,184,.05)'; c.beginPath(); c.ellipse(px - rw * .2, py - rw * .1, rw * .5, rw * .12, H(gx, gy) * 9, 0, 7); c.fill(); }      /* puddles, the sky faint in them */
+  { const t = G.t; for (let i = 0; i < 30; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
+    c.strokeStyle = `rgba(180,190,210,${(.22 * (1 - ph)).toFixed(3)})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 1.5 + ph * 10, 0, 7); c.stroke(); } }      /* rain landing on the ground */
+  const glow = MZ.h2 ? smooth(0, 120, G.t - MZ.bestT - 1500) : 0, n = MZ.suns.length;
+  MZ.suns.forEach(([r, q], i) => { const x = mzX(q), y = mzY(r); if (x < vx0 || x > vx1 || y < vy0 || y > vy1) return; const washed = i >= n * .45 && i < n - 2, small = i >= n - 2;      /* the chalk on the ground */
+    csSun(x + (H(r, q) - .5) * 20, y + (H(q, r) - .5) * 20, small ? 14 : 19, (washed ? .3 : small ? .42 : .5) + .25 * glow, { face: !washed, part: washed ? .55 : 0 }); });
+  for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (x > vx0 && x < vx1 && y > vy0 && y < vy1) csSun(x, y, 20, .46, { rays: 0 }); }
+  if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), Math.atan2(MZ.dir[0], MZ.dir[1]), MZ.path.length > 0);
+  for (const b of MZ.boxes) if (b.x + b.w + 30 > vx0 && b.x < vx1 && b.y + b.h + 30 > vy0 && b.y < vy1) mzRoof(c, b.x, b.y, b.w, b.h, b.col, b.k);      /* the stacks, over his shadow's edge */
+  c.restore();
+  { const g = c.createRadialGradient(V.w / 2, V.top + V.h / 2, V.h * .3, V.w / 2, V.top + V.h / 2, V.w * .62); g.addColorStop(0, 'rgba(4,5,9,0)'); g.addColorStop(1, 'rgba(4,5,9,.55)'); c.fillStyle = g; c.fillRect(0, V.top, V.w, V.h); }      /* the night closing in at the edges */
+}
+function mzMan(c, x, y, ang, walking) {      /* him from above, drawn in code (owner, Dec 20 2026: "let's get it live and use a simple code generated sprite"): forward is +x before turning */
+  const ph = walking ? Math.sin(MZ.walkF * .45) : 0, k = 1.15;
+  c.save(); c.translate(x, y); c.rotate(ang); c.scale(k, k);
+  c.fillStyle = 'rgba(2,3,6,.32)'; c.beginPath(); c.ellipse(3, 4, 17, 12, 0, 0, 7); c.fill();      /* his shadow */
+  c.fillStyle = '#23262b'; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(ph * sd * 7 + 2, sd * 4.2, 4.6, 2.6, 0, 0, 7); c.fill(); }      /* his boots, one ahead then the other */
+  c.fillStyle = '#4c5047'; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(-ph * sd * 5, sd * 9.5, 5.2, 2.9, 0, 0, 7); c.fill(); }      /* his arms, swinging */
+  c.fillStyle = '#5a5e55'; c.beginPath(); c.ellipse(0, 0, 6.5, 10.5, 0, 0, 7); c.fill();      /* his shoulders, the jacket */
+  c.fillStyle = '#6b6c60'; c.beginPath(); c.roundRect ? c.roundRect(-12.5, -7.5, 9.5, 15, 3.5) : c.rect(-12.5, -7.5, 9.5, 15); c.fill();      /* the pack on his back */
+  c.fillStyle = 'rgba(30,32,30,.35)'; c.fillRect(-11, -6, 1.2, 12); c.fillStyle = 'rgba(200,200,190,.12)'; c.fillRect(-12, -6.5, 7, 2);
+  c.fillStyle = '#26221f'; c.beginPath(); c.arc(1.8, 0, 4.6, 0, 7); c.fill();      /* his head, short dark hair */
+  c.fillStyle = 'rgba(190,180,165,.35)'; c.beginPath(); c.arc(5.2, 0, 1.6, 0, 7); c.fill();      /* a glimpse of his face's edge */
+  c.restore();
 }
