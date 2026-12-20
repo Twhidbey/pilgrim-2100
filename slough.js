@@ -424,6 +424,13 @@ const SL = (() => {
   // the code tree's, as tall as the code tree (the stripped one .93 of it), darkened toward the field's tree tone with its washes kept.
   const BUSHPIC = {}, BUSH_FX = { before: 479.5, after: 400.9 }, BUSH_H = { before: 1, after: .93 }, BUSH_INK = .72;
   ['before', 'after'].forEach(n => { const im = new Image(); im.onload = () => { BUSHPIC[n] = im; }; l2Later(() => { im.src = 'assets/l2-bush-' + n + '.webp?v=1'; }); });
+  // build 710 (owner: "the fire on bush needs work", 56 cents spent on a clip): the bush's fire is a REAL filmed flame loop (sources/burning-bush/, a video
+  // from the painted tree on pure black, 40 pictures at 12 a second, looped seamlessly), laid on the painted tree; black made see-through at load
+  // (alpha is the light's strength), so it is laid over the tree like added light. FIRE_BOX: where the pictures sit on the tree's own 742 x 640 picture.
+  const FIRE_BOX = { u: -20.6, v: -27.8, w: 783.5, h: 668 }, FIRE_N = 40; let FIREC = null, FIRE_T = null;
+  l2Later(() => { const im = new Image(); im.onload = () => { const w = 380, h = 324, fs = []; let f = 0; const step = () => { for (let n = 0; n < 3 && f < FIRE_N; n++, f++) { const c = mk(w, h), k = c.getContext('2d'); k.drawImage(im, (f % 8) * w, Math.floor(f / 8) * h, w, h, 0, 0, w, h);
+        const d = k.getImageData(0, 0, w, h), a = d.data; for (let i = 0; i < a.length; i += 4) { const m = Math.max(a[i], a[i + 1], a[i + 2]); if (m < 3) { a[i + 3] = 0; continue; } const q = 255 / m; a[i] = Math.min(255, a[i] * q); a[i + 1] = Math.min(255, a[i + 1] * q); a[i + 2] = Math.min(255, a[i + 2] * q); a[i + 3] = m; } k.putImageData(d, 0, 0); fs.push(c); }
+      if (f < FIRE_N) setTimeout(step, 16); else FIREC = fs; }; setTimeout(step, 0); }; im.src = 'assets/l2-bush-fire.webp?v=1'; });
   function bushBake(n, code, col) { const im = BUSHPIC[n]; if (!im || !code) return null; const Hw = -code.y0 * BUSH_H[n], k = im.height / Hw, c = mk(im.width, im.height), g = c.getContext('2d');
     g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = css(col, BUSH_INK); g.fillRect(0, 0, c.width, c.height);
     return { c, x0: -BUSH_FX[n] / k, y0: -Hw, k, n }; }
@@ -1286,7 +1293,7 @@ const SL = (() => {
     if (!FLD) fdReset(); const F = FLD;
     // his own moves: down flat (the drop, 21 pictures at 12 a second), lying still, and up again (44 pictures)
     if (F.duckTo && (!F.pose || F.pose.k === 'up')) { F.pose = { k: 'drop', t: F.pose ? 40 : 0 }; F.dropT = G.t; }      // build 337: down again while getting up, so an early drop can be mended
-    if (F.pose) { const P0 = F.pose; P0.t += P0.k === 'drop' ? (P0.sp || 1) : P0.k === 'up' ? UP_SP : P0.k === 'wake' ? WAKE_SP : 1;      /* build 575 (owner: "he needs to get up slightly faster especially with drone frequency"): up again at 1.4 times its pace, coming to at 1.25, a shorter dark, a shorter wait flat before he rises */
+    if (F.pose) { const P0 = F.pose; P0.t += P0.k === 'drop' ? (P0.sp || 1) : P0.k === 'up' ? (F.knee ? .8 : UP_SP) : P0.k === 'wake' ? WAKE_SP : 1;      /* build 575 (owner: "he needs to get up slightly faster especially with drone frequency"): up again at 1.4 times its pace, coming to at 1.25, a shorter dark, a shorter wait flat before he rises */
       if (P0.k === 'drop' && P0.t >= (DROP_META.frames - 1) * 5) { P0.k = 'down'; P0.t = 0; }
       if (P0.k === 'knock' && P0.t >= (KNOCKP.length - 1 - KNOCK0) * 5) { P0.k = 'out'; P0.t = 0; }      /* build 486: thrown down; out for a moment in the dark */
       if (P0.k === 'out' && P0.t >= KO_DARK) { P0.k = 'wake'; P0.t = 0; }
@@ -1327,13 +1334,14 @@ const SL = (() => {
     // ground'"): once, just past the burning tree, he stops, turns his head and then himself back toward it (Level 1's head-first turn), whispers
     // the line, stands a moment, and turns back to the road; the child's hold is set aside meanwhile, then he walks on as before
     { const BB = F.bush;
+      if (F.afterLook > 0) { if (++F.afterLook > 150 || ph !== 'plain' || F.pass) { F.afterLook = 0; F.autoWalk = 0; if (G.state === 'auto') G.state = 'play'; } }
       if (BB && !F.hg && ph === 'plain' && (G.state === 'play' || F.autoWalk) && !F.lock && !F.pass && !F.duckTo && !F.pose && PTN.ready && G.t > BB.t0 + 120 && C2.x > BB.c.x + HG_AT && C2.x < BB.c.x + 620) { F.hg = 1; C2.hg = { i: 0, st: 'in', t: 0 }; F.lock = true; G.state = 'auto'; }
       const H = C2.hg; if (H) { const N1 = PTN.length - 1; H.t++; if (H.st !== 'say' && G.state === 'play') G.state = 'auto';
         if (TBK.ready) { H.f = H.f || 0; if (H.st === 'out') H.f = Math.min(TBK.length - 1, Math.max(H.f, TBK_IN[1]) + TBK_V); else H.f = H.st === 'in' ? Math.min(TBK_IN[0], H.f + TBK_V) : Math.min(TBK_IN[1], H.f + .09); }      // build 516: his own colour turn, away from us to his back and round again
         if (H.st === 'in') { H.i = Math.min(1, H.i + 1 / 7); if (H.i >= 1 && (!TBK.ready || H.f >= TBK_IN[0])) { H.st = 'look'; H.t = 0; } }
         else if (H.st === 'look' && H.t >= 80) { H.st = 'stay'; H.t = 0; }      /* build 706: past the bush he stops and looks, and says nothing (the line is said on his knee) */
         else if (H.st === 'stay' && H.t >= 30) H.st = 'out';
-        else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0 && (!TBK.ready || H.f >= TBK.length - 1)) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; F.autoWalk = 0; F.noRun = true; }      /* build 556: then he sets off running (F.autoRun), held or not; after that he runs while held as before */ } } }
+        else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0 && (!TBK.ready || H.f >= TBK.length - 1)) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; F.afterLook = 1; F.autoWalk = 1; F.noRun = true; }      /* build 710 (owner: "after he looks he can walk on a few steps before player takes over"): he walks on by himself about 2.5 seconds, then the child has him */      /* build 556: then he sets off running (F.autoRun), held or not; after that he runs while held as before */ } } }
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
     // explode next to you ... if three do, you have to start over"; of the two agents' designs, chosen: "hide and dive only", three lives
     // with a restart at the last cover, a soft blast "yes", no shooting or throwing). From the first cover on a drone comes over from behind
@@ -1448,14 +1456,14 @@ const SL = (() => {
   // (3416 px wide, up to 6214 tall), and a phone hitches whenever it has to take one of those up again; once they are in, every picture is cut
   // out ONCE into its own small canvas, a few each tick so the level does not stall, at .45 size (the smoke is drawn at half size anyway, the glow
   // is soft), and the sheets are let go: about a fifth of the memory, and no big picture is drawn while the strike plays
-  const BOOM_SS = .45;
-  function boomSlice() { if (BOOM.sliced || BOOM.slicing || !BOOM.im[0] || !BOOM.im[1] || !BOOM.glow) return; BOOM.slicing = true; const M = BOOM, N = M.t.length, w = Math.round(M.tw * BOOM_SS), h = Math.round(M.th * BOOM_SS), fs = [], fg = []; let f = 0;
-    const step = () => { for (let n = 0; n < 4 && f < N; n++, f++) { const i = f % M.per, a = mk(w, h), b = mk(w, h);
+  const BOOM_SS = .65, BOOM_SG = .4;      /* build 710 (owner: "explosion clouds are a little too blurry"): the smoke pictures kept at .65 (was .45) and drawn at 1/1.3 size (was 1/2); the glow stays small, it is light */
+  function boomSlice() { if (BOOM.sliced || BOOM.slicing || !BOOM.im[0] || !BOOM.im[1] || !BOOM.glow) return; BOOM.slicing = true; const M = BOOM, N = M.t.length, w = Math.round(M.tw * BOOM_SS), h = Math.round(M.th * BOOM_SS), wg = Math.round(M.tw * BOOM_SG), hg = Math.round(M.th * BOOM_SG), fs = [], fg = []; let f = 0;
+    const step = () => { for (let n = 0; n < 4 && f < N; n++, f++) { const i = f % M.per, a = mk(w, h), b = mk(wg, hg);
         a.getContext('2d').drawImage(M.im[Math.floor(f / M.per)], (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, 0, 0, w, h);
-        b.getContext('2d').drawImage(M.glow, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th, M.tw, M.th, 0, 0, w, h); fs.push(a); fg.push(b); }
+        b.getContext('2d').drawImage(M.glow, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th, M.tw, M.th, 0, 0, wg, hg); fs.push(a); fg.push(b); }
       if (f < N) setTimeout(step, 16); else { M.fs = fs; M.fg = fg; M.sliced = true; M.im = []; M.glow = null; } };
     setTimeout(step, 0); }
-  const boomPic = (f, glow) => BOOM.sliced ? [(glow ? BOOM.fg : BOOM.fs)[f], 0, 0, BOOM.fs[0].width, BOOM.fs[0].height] : glow ? [BOOM.glow, (f % BOOM.cols) * BOOM.tw, Math.floor(f / BOOM.cols) * BOOM.th, BOOM.tw, BOOM.th] : [BOOM.im[Math.floor(f / BOOM.per)], (f % BOOM.per % BOOM.cols) * BOOM.tw, Math.floor(f % BOOM.per / BOOM.cols) * BOOM.th, BOOM.tw, BOOM.th];
+  const boomPic = (f, glow) => BOOM.sliced ? (glow ? [BOOM.fg[f], 0, 0, BOOM.fg[0].width, BOOM.fg[0].height] : [BOOM.fs[f], 0, 0, BOOM.fs[0].width, BOOM.fs[0].height]) : glow ? [BOOM.glow, (f % BOOM.cols) * BOOM.tw, Math.floor(f / BOOM.cols) * BOOM.th, BOOM.tw, BOOM.th] : [BOOM.im[Math.floor(f / BOOM.per)], (f % BOOM.per % BOOM.cols) * BOOM.tw, Math.floor(f % BOOM.per / BOOM.cols) * BOOM.th, BOOM.tw, BOOM.th];
   // A DIVE INTO THE GROUND (build 487, owner: "Drone should hit ground going high speed (not slow down) and impact explosion and sound should happen
   // at an instant"): quadFly steers toward a point and brakes as it nears it, so a diving drone eased in over the last metres and the strike came after
   // it had all but stopped; now a dive is its own flight: it goes straight at its aim point on the field, gathering speed all the way (to about twice
@@ -1542,7 +1550,15 @@ const SL = (() => {
       body.push(sb); core.push(sc); }
     return FLAMES = { body, core }; }
   // the tongues themselves, drawn on the land's own layer right after the tree, so he walks IN FRONT of the fire (build 444)
-  function bushFlames(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B || !CTREES[B.c.seed]) return; const c = B.c, g = bankY(c.x) + 4 + (c.dy || 0), P = bushPts(c), sp = Math.max(0, G.t - B.t0), T = G.t / 10, nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3);
+  function bushFlames(ctx, X, Y, z) { const B = FLD && FLD.bush; if (!B || !CTREES[B.c.seed]) return; const c = B.c, g = bankY(c.x) + 4 + (c.dy || 0), P = bushPts(c), sp = Math.max(0, G.t - B.t0), T = G.t / 10,
+      PB = CTREES_B[c.seed];
+    if (FIREC && PB && PB.n === 'after') { const side = B.side == null ? (B.side = Math.sign((FLD.atk && FLD.atk.x || c.x) - c.x) || 1) : B.side, wipe = clamp((sp - 20) / 130), fi = Math.floor(G.t * .2 + Math.floor(G.t / 240) * 0) % FIRE_N;      /* 12 a second at 60 ticks: one picture every 5 ticks */
+      const wx = c.x + (FIRE_BOX.u / PB.k + PB.x0) * c.s, wy = g + (FIRE_BOX.v / PB.k + PB.y0) * c.s, ww = FIRE_BOX.w / PB.k * c.s, hh = FIRE_BOX.h / PB.k * c.s;
+      if (wipe > 0) { if (!FIRE_T) FIRE_T = mk(380, 324); const k = FIRE_T.getContext('2d'); k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; k.clearRect(0, 0, 380, 324); k.drawImage(FIREC[fi], 0, 0);
+        k.globalCompositeOperation = 'destination-in'; const e = side > 0 ? 380 : 0, gr = k.createLinearGradient(e, 0, e - side * 380, 0), q = wipe * 1.4; gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(clamp(q - .35), 'rgba(0,0,0,1)'); gr.addColorStop(clamp(q), 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = gr; k.fillRect(0, 0, 380, 324);
+        ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .96; ctx.drawImage(FIRE_T, X(wx), Y(wy), ww * z, hh * z); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .3; ctx.drawImage(FIRE_T, X(wx), Y(wy), ww * z, hh * z); ctx.restore(); }
+      return; }
+    const nz = (a, b) => .5 + .25 * Math.sin(a * 1.7 + b) + .25 * Math.sin(a * 3.1 + b * 2.3);
     ctx.save();
     const F = flameSprite(), FB = flameBody(), side = B.side == null ? (B.side = Math.sign((FLD.atk && FLD.atk.x || c.x) - c.x) || 1) : B.side;
     P.pts.forEach(([x, y, w], i) => { const reach = clamp((sp - 20 - 80 * (.5 - side * x / (P.H * .9 + 1))) / 50); if (reach <= 0) return;      /* catches from the strike's side */
@@ -1663,7 +1679,7 @@ const SL = (() => {
         g.addColorStop(0, css([255, 250, 230], .95 * k)); g.addColorStop(.35, css([255, 214, 140], .6 * k)); g.addColorStop(1, css([255, 170, 90], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); ctx.restore(); }
       if (!BI) continue; const A = blastAt(b, X, Y, z), { M, N, f0, fr, bx, by, w, h, x0, y0, out, fire, age, flick } = A;
       if (pass === 0) {
-        if (t < 720) { const D2 = 2, W = Math.ceil(w / D2), H = Math.ceil(h / D2); if (!BOOMC || BOOMC.width < W || BOOMC.height < H) BOOMC = mk(Math.max(W, BOOMC ? BOOMC.width : 0), Math.max(H, BOOMC ? BOOMC.height : 0));
+        if (t < 720) { const D2 = 1.3, W = Math.ceil(w / D2), H = Math.ceil(h / D2); if (!BOOMC || BOOMC.width < W || BOOMC.height < H) BOOMC = mk(Math.max(W, BOOMC ? BOOMC.width : 0), Math.max(H, BOOMC ? BOOMC.height : 0));
           const k = BOOMC.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, BOOMC.width, BOOMC.height);
           const putk = (f, al) => { if (f < 0 || f >= N || al <= .01) return; const [im, sx, sy, sw, sh] = boomPic(f); k.globalAlpha = al; k.drawImage(im, sx, sy, sw, sh, 0, 0, W, H); };
           if (fr > .01 && f0 + 1 < N) { putk(f0, 1 - fr); k.globalCompositeOperation = 'lighter'; putk(f0 + 1, fr); k.globalCompositeOperation = 'source-over'; } else putk(f0, 1);      /* build 541 (owner: "it flickers in a strange way"): a true cross-fade, the two pictures' light and cover summed in their shares; laid one over the other the smoke grew thicker between pictures and thinned again at each, a pulse */
@@ -3113,7 +3129,7 @@ const SL = (() => {
         if (P0.k === 'wake') figure(n, 'chr0', WAKEP[Math.min(WAKEP.length - 1, Math.floor(P0.t / 5))], WAKE_META, C2.x + WAKE_DX * CHR_K, C2.y, 1, mix(fig, GFOG(), .6), false, alpha * C2.alpha);
         else figure(n, 'chr0', KNOCKP[P0.k === 'out' ? KNOCKP.length - 1 : Math.min(KNOCKP.length - 1, KNOCK0 + Math.floor(P0.t / 5))], KNOCK_META, C2.x, C2.y, 1, mix(fig, GFOG(), .6 * k), false, alpha * C2.alpha);
         return; }
-      if (P0.k === 'up') figure(n, 'chr0', UPP[Math.min(UPP.length - 1, Math.floor(P0.t / 5) + (FLD && FLD.knee && Math.floor(P0.t / 5) >= KNEE_F ? Math.round(Math.sin((FLD.kneeT || 0) * .08)) : 0))], UP_META, C2.x + UP_DX * CHR_K, C2.y, 1, fig, false, alpha * C2.alpha);
+      if (P0.k === 'up') figure(n, 'chr0', UPP[Math.min(UPP.length - 1, (FLD && FLD.knee && Math.floor(P0.t / 5) >= KNEE_F ? Math.round(KNEE_F - 1 + 1.5 * Math.sin((FLD.kneeT || 0) * .05 + .73)) : Math.floor(P0.t / 5)))], UP_META, C2.x + UP_DX * CHR_K, C2.y, 1, fig, false, alpha * C2.alpha);
       else { const k = P0.k === 'down' ? 1 : smooth(0, (DROP_META.frames - 1) * 5, P0.t);
         { n.save(); n.translate(C2.x + 50, C2.y - 22); n.scale(1, .22); const g = n.createRadialGradient(0, 0, 0, 0, 0, 150); g.addColorStop(0, css(tone(.5), .32 * k)); g.addColorStop(.6, css(tone(.5), .14 * k)); g.addColorStop(1, css(tone(.5), 0)); n.fillStyle = g; n.fillRect(-150, -150, 300, 300); n.restore(); }      // build 332 (review: "lying flat on the open field he almost vanishes"): a soft paler patch of ground behind him, so a child can find him
         figure(n, 'chr0', DROPP[P0.k === 'down' ? DROPP.length - 1 : Math.min(DROPP.length - 1, Math.floor(P0.t / 5))], DROP_META, C2.x, C2.y, 1, mix(fig, GFOG(), k), false, alpha * C2.alpha); }      // build 305: flat, he takes the ground haze's tone
