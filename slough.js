@@ -47,6 +47,7 @@ const SL = (() => {
   const HURRY = [[PG, 'Hurry.']];      // choice 1, the short way
   const FALL = [[YM, 'Is this your new world? You can keep it!'], [YM, 'I\'m going back.']];      // scene 3, in the current (with him)
   const ALONE = [];
+  const HIDE_SAY = [[PG, 'They can\'t see me here.']], GETDOWN = [[PG, 'I should get down.']];      // build 691 (owner: "some indication drone can't see him"; "record a line like 'i should get down'"): both spoken by the traveler, recorded alone (sources/level2/voice)
   const ALONE_ON = [[PG, 'I can\'t go back. Not now.']];      // choice 2 alone, "Swim on"
   const FEARS = [], STRUGGLE = [], STILL = [];      // no storyteller: only the sound of the water (and the dark, and the drums)
   const STUCK = [[PG, 'My pack is dragging me down.']];      // build 299 (owner: "when he sinks in 'my pack is dragging me down'")
@@ -64,7 +65,7 @@ const SL = (() => {
   const HOLY = [[PG, 'This is holy ground.']];      // build 510 (owner: "When he walks past burning bush can he turn and face it a brief moment and whisper to himself 'this is holy ground'")
   const COMETO = [[PG, '...I\'m still here.']];      // build 486 (owner chose it): coming to, lying flat, after a strike knocked him down      // build 299 (owner: "when first drone passes: 'that was close'")
   const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (help) help.give = 0; if (typeof giveWhistle === 'function') giveWhistle((HX + boatOff + 40 - cam.cx) * cam.z + VW / 2, cam.wl - 150 * cam.z); }]      /* build 646: from about where the boatman holds it out */, [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
-  const ALL = [...HOLY, ...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
+  const ALL = [...HOLY, ...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...HIDE_SAY, ...GETDOWN, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
 
   // one patch of mud seen edge-on: a long flat shape with a wavy top and bottom (build 293's far mud, used near and far)
   function wavy(c, sx, gy, w, hUp, hDn, s) {
@@ -141,7 +142,7 @@ const SL = (() => {
   // the bow, reaching), HAUL (Help hauls him up over the side; they stand). The videos' zooms are undone in the cut. RW: world units
   // per pixel of that space; the anchor (its x 640, the pilgrim's water line) is drawn at (HX, 0).
   const SWIM = [], REACHN = [], KNEEL = [], HAUL = [], DROPP = [], UPP = [], RISE = [], BOARD = [];
-  let tbkAsk = null; const tbkLoad = () => { if (TBK.length || tbkAsk) return; tbkAsk = loadPack('pilgrim-turnback-c', TBK).catch(() => {}).then(() => { tbkAsk = null; }); };      // build 653: asked for once (build 650 asked on every tick until the pack came, hundreds of copies on a jump)
+  let tbkAsk = null; const tbkLoad = () => { if (TBK.length || tbkAsk || (ph !== 'plain' && ph !== 'fall')) return; tbkAsk = loadPack('pilgrim-turnback-c', TBK).catch(() => {}).then(() => { tbkAsk = null; if (ph !== 'plain' && ph !== 'fall') { TBK.length = 0; TBK.ready = false; } }); };      // build 691 (owner: "Free the 25 MB on the boat ride"): the bush's turn clip is for the fields only; never fetched, or let go at once, once he is past them      // build 653: asked for once (build 650 asked on every tick until the pack came, hundreds of copies on a jump)
   const TBK = [], TBK_META = { ax: 122, ground: 359 }, TBK_IN = [28, 43], TBK_V = .3;      // build 516: his turn to the burning tree, cut in COLOUR (a colour clip on magenta, for later levels) and drawn here with its colour taken out (FIG_GREY)
   // THE BOARDING (build 339, owner: "let's make a video for how to get him in boat - use green screen and what you learned from climbing mound"):
   // one clip of both men filmed WITH the game's own boat in it, tinted peach on green (sources/boarding/): he gets a hand on the edge, swings a leg
@@ -1235,12 +1236,17 @@ const SL = (() => {
     k.globalCompositeOperation = 'destination-out'; k.drawImage(MFAR, 0, 0, w, h); k.globalCompositeOperation = 'source-over';
     NMECH.back = B; NMECH.split = 1; const mc = COVERS.find(q => q.kind === 'mech'), kk = NMECH.k, pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, w / kk * MECH_S, pyOf(120), pyOf(60)); return true; }
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const d = darkPic(im), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
+      { const sx = d.width / 2752, kd = d.getContext('2d'), fy = 1346 * sx;      // build 691 (owner: "right edge of right portion of shed is 'floating' and needs to be blended into ground"): the lean-to's wall ended 140 rows and its post 55 rows above the ground line; their last rows are drawn on down to it, and the whole foot is let sink into the ground's tone
+        const foot = (x0, x1, y0) => { const w = (x1 - x0) * sx, t = mk(Math.ceil(w), 5), kt = t.getContext('2d'); kt.drawImage(d, x0 * sx, (y0 - 5) * sx, w, 5 * sx, 0, 0, w, 5); kd.drawImage(t, 0, 0, t.width, 5, x0 * sx, (y0 - 1) * sx, w, fy - (y0 - 1) * sx); };
+        foot(2030, 2325, 1207); foot(2548, 2594, 1290);
+        kd.save(); kd.globalCompositeOperation = 'source-atop'; kd.fillStyle = css(tone(.065), .5); kd.fillRect(2030 * sx, 1207 * sx, 295 * sx, 140 * sx); kd.restore();      // the drawn-down foot a shade darker than the wall above, so its stretched boards do not streak
+        kd.save(); kd.globalCompositeOperation = 'source-atop'; const g = kd.createLinearGradient(0, 1215 * sx, 0, 1351 * sx); g.addColorStop(0, css(tone(.065), 0)); g.addColorStop(1, css(tone(.065), .8)); kd.fillStyle = g; kd.fillRect(0, 1215 * sx, d.width, d.height - 1215 * sx); kd.restore(); }
       k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css(tone(.2), .95);
       for (const [x, y, w, h] of SHED_HOLES) { const sx = d.width / 2752, r = [x * sx, y * sx, w * sx, h * sx]; k.fillRect(...r); ki.fillRect(...r); }
       NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(() => { dropAfter(im); im.src = 'assets/shed.webp?v=2'; }, 1); }
   // build 306 (owner: "can we make shed 25% smaller (now too big) ... he can 'go thru' shed and appear in door and window"): its door and
   // window are open (cut out of the front, in the painting's px), a dim inside drawn behind him, so passing behind it he shows in them
-  const SHED_HOLES = [[462, 662, 176, 556], [1452, 728, 196, 180]], SHED_W = 7 * 136 * .5;      // half its build 305 size: true scale against him would be about a third; at half his head shows in the window
+  const SHED_HOLES = [[462, 662, 176, 556], [1452, 728, 196, 180]], SHED_W = 7 * 136 * .5 * 1.25;      // half its build 305 size: true scale against him would be about a third; at half his head shows in the window
   // a painting made dark and soft (build 305, owner: "harvester details are too blotchy ... can also tint pretty dark (like before) so details
   // don't distract, but are subtle"): drawn at half size and up again (softer), multiplied dark, then two thirds laid over with one flat dark
   function darkPic(im, flat = .5) { const w = im.width, h = im.height, c = mk(w, h), k = c.getContext('2d'); k.imageSmoothingEnabled = true; k.drawImage(im, 0, 0, w, h);
@@ -1313,7 +1319,7 @@ const SL = (() => {
         if (H.st === 'in') { H.i = Math.min(1, H.i + 1 / 7); if (H.i >= 1 && (!TBK.ready || H.f >= TBK_IN[0])) { H.st = 'look'; H.t = 0; } }
         else if (H.st === 'look' && H.t >= 24) { H.st = 'say'; talk(HOLY, () => { G.state = 'auto'; H.st = 'stay'; H.t = 0; }); }
         else if (H.st === 'stay' && H.t >= 45) H.st = 'out';
-        else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0 && (!TBK.ready || H.f >= TBK.length - 1)) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; F.autoWalk = 0; F.autoRun = HG_RUN; }      /* build 556: then he sets off running (F.autoRun), held or not; after that he runs while held as before */ } } }
+        else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0 && (!TBK.ready || H.f >= TBK.length - 1)) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; F.autoWalk = 0; F.noRun = true; }      /* build 556: then he sets off running (F.autoRun), held or not; after that he runs while held as before */ } } }
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
     // explode next to you ... if three do, you have to start over"; of the two agents' designs, chosen: "hide and dive only", three lives
     // with a restart at the last cover, a soft blast "yes", no shooting or throwing). From the first cover on a drone comes over from behind
@@ -1327,8 +1333,12 @@ const SL = (() => {
    
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      if (!F.pose || F.pose.k === 'down' && F.duckTo) F.quiet++;      /* build 575: the gap before the next drone counts only while he is up (or lying low by choice), not while he is knocked down, coming to or getting up */ if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; hint('cover', 'A drone is coming. Hide behind the shed, or tap the ground just as it dives.'); }      // the first: as he comes under the first tree
+      if (!F.pose || F.pose.k === 'down' && F.duckTo) F.quiet++;      /* build 575: the gap before the next drone counts only while he is up (or lying low by choice), not while he is knocked down, coming to or getting up */ if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; F.noRun = false; F.autoRun = HG_RUN; caption(GETDOWN); F.hintDue = 1; }      /* build 691 (owner: "maybe he starts running again when next drone is heard ... a line like 'i should get down' and a note to get the player to get him to ground"): he walked on after the holy ground; the drone's whine and he runs and says it, then the note */      // the first: as he comes under the first tree
       else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx + VW / 2 / cam.z + 700, y: -515, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
+    if (F.hintDue && F.pass && G.state === 'play' && G.cap <= 0 && !G.capQ.length && ph === 'plain') { F.hintDue = 0; hint('cover', 'A drone is coming. Tap the ground just as it dives to get down, or hide behind the shed.'); }
+    { const hidden = F.pass && (F.pass.ph === 'sweep' || F.pass.ph === 'lock') && Math.abs(F.pass.x - C2.x) < 420 && covered(C2.x) && ph === 'plain';      // build 691 (owner: "when he's behind foot or in shed there should be some indication drone can't see him"): he says so the first time, and a note stays while it is true
+      if (hidden) { if (!F.hidSaid) { F.hidSaid = 1; caption(HIDE_SAY); } else if (G.hint !== 'hid' && G.state === 'play' && G.cap <= 0 && !G.capQ.length) hint('hid', 'Hidden. The drone can\'t see him here.'); }
+      else if (G.hint === 'hid') clearHint('hid'); }
     const Pz = F.pass;
     if (Pz) { Pz.t++;
       // build 287: every pass flown by quadFly: it cruises leaning into its speed, brakes nose up to hang over him, dives nose down
@@ -1706,7 +1716,7 @@ const SL = (() => {
     for (const [b, sd] of L) if (b && b.c && !b.fib) { if (sd >= 300) drapes(b, sd, 1, 1); else drapes(b, sd); return; } }
   function update() {
     warmDrapes();
-    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree(); if ((ph === 'ferry' || ph === 'drawn') && !TBK.length) tbkLoad();      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
+    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree();      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
     const want = (G.state === 'play' && (keys.r || held())) || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg);      // build 556: he walks to the burning tree by himself
     fStep();
@@ -1735,7 +1745,7 @@ const SL = (() => {
         if (FLD.pass) { drone = FLD.pass; drone.ph = 'chase'; drone.t = 0; FLD.pass = null; } else drone = { x: C2.x + 1100, y: -565, ph: 'chase', t: 0 };      /* one drone: one already over the fields turns on him */ clearHint('walk'); clearHint('cover'); clearHint('dive'); }
       // build 283 (owner: "Ok he should be running"): in the drone fields he RUNS while the child holds (the run pack); let go and he stands
       { const inF = ph === 'plain' && FLD && FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 600 && C2.x < ROAD_STOP - 60 && !C2.run && !FLD.autoWalk; if (FLD && FLD.autoRun > 0) FLD.autoRun--;      // build 324 (owner: "he should be able to run to slough"): he runs on past the drone fields to the water's edge
-        if (inF && (want || FLD.autoRun > 0) && !fLock) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
+        if (inF && (want || FLD.autoRun > 0) && !fLock && !FLD.noRun) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
         else if (C2.frun) { C2.frun = false; C2.sd = 0; C2.sp = null; C2.stand = 1; } }
       if (ph === 'plain' && C2.frun) v = PR_META.vpx * CHR_K * .4;
       if (ph === 'plain' && C2.run) v = PR_META.vpx * CHR_K * .4;
@@ -1846,7 +1856,7 @@ const SL = (() => {
       if (--fearT <= 0) { fearT = 260 + Math.random() * 260; sfxS.fear(); }
       if (G.state === 'play' && !want && G.cap <= 0 && !G.capQ.length && G.t % 600 === 300) hint('wade', 'Hold to swim on.');
       if (want) clearHint('wade');
-      if (C2.x >= STUCK_X) { ph = 'stuck'; strain = 0; slipT = 0; obLoad(); heronLoad(); tbkLoad(); }      /* build 650: the turn clip again (let go when the fields were), for his turns on the boat and the far bank */
+      if (C2.x >= STUCK_X) { ph = 'stuck'; strain = 0; slipT = 0; obLoad(); heronLoad(); }      /* build 650: the turn clip again (let go when the fields were), for his turns on the boat and the far bank */
     } else if (ph === 'stuck') {
       // (build 119: Help walks in while the storyteller says he came; he speaks when he has come)
       // THE HEART OF THE LEVEL: he cannot get out alone. Holding does nothing but strain; he slips back; then Help comes.
