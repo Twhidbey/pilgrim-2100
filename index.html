@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>/* build 496 (owner: "Can we have the links to the levels not have to go thru book"): a link that names a place shows no book, only a dark screen and "Touch to begin" */ if (/[?&](level|at|room|lay)=/.test(location.search) && !navigator.webdriver) document.documentElement.classList.add('linked');</script>
+<script>/* build 496 (owner: "Can we have the links to the levels not have to go thru book"): a link that names a place shows no book, only a dark screen and "Touch to begin" */ if (/[?&](level|at|room|lay|x)=/.test(location.search) && !navigator.webdriver) document.documentElement.classList.add('linked');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 720 · Dec 20 2026</div>
+  <div id="build">build 721 · Dec 20 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1040,7 +1040,7 @@ const EVAN_X = 420, HOME_X = 2150, NEIGH_X = 7850, RUN_END = NEIGH_X,      /* bu
 // SKIP AHEAD (owner, build 89: "is there a way to skip ahead to a moment?"): add ?at=NAME to the link. Each name starts
 // the level just before that moment, after Evangelist. (?x=N still works for any place on the road; ?level=2 starts
 // at the Slough of Despond.)
-const AT = { door: 1500, neighbours: 3950, obstinate: 7650, tank: 8200, gate: GATE_STOP - 330 }      /* build 254: just before the barricade, so the walk up to it, the drone and the sentry play as they do in a walk (it started PAST his stopping place: he walked back, stopped 29 short, and the whole climb sat 29 left of its footholds) */;      /* build 161: ?at=tank, just before the tank shows up */      // build 120: the two men 300 further on
+const AT = { door: 1500, neighbours: 3950, yard: 7180, obstinate: 7650, tank: 8200, gate: GATE_STOP - 330 }      /* build 254: just before the barricade, so the walk up to it, the drone and the sentry play as they do in a walk (it started PAST his stopping place: he walked back, stopped 29 short, and the whole climb sat 29 left of its footholds) */;      /* build 161: ?at=tank, just before the tank shows up */      // build 120: the two men 300 further on
 let TEST_X = +(new URLSearchParams(location.search).get('x')) || AT[new URLSearchParams(location.search).get('at')] || 0, START_X = TEST_X || HOME_X - 280;   // he starts beside his own door; ?x=3600 starts further along, after Evangelist (for testing)
 // (build 472, owner: "if i play and then click worldly wise after completely level it should take me to start of level then, right?"):
 // a link's place (at=, x=, room=) is used by the FIRST level start only; then it is cleared from the address, so choosing a
@@ -4113,7 +4113,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
     const n = +q.get('level') || 1, ps = MO.POINTS[n - 1] && MO.POINTS[n - 1][2]; if (!ps) return false;
     let j = /^\d+$/.test(m) ? +m : ps.findIndex(p => momentSlug(p[2] || p[0]) === momentSlug(m));
     if (!(j >= 0 && j < ps.length - 1)) return false; entered = true; return MO.jumpTo(n - 1, j); }
-  if (/[?&](level|at|room|lay)=/.test(location.search) && !navigator.webdriver) {
+  if (/[?&](level|at|room|lay|x)=/.test(location.search) && !navigator.webdriver) {
     document.getElementById('sub').textContent = 'Touch to begin';
     window.addEventListener('pointerup', function jump(e) { window.removeEventListener('pointerup', jump, true); e.stopPropagation();      /* build 234 (owner: "When I go link it takes me to menu"): a touch on the cover too; the cover's own touch only opens the book now (build 195), so nothing starts twice */      // build 116: a touch on the cover starts it itself (it started twice)
       const room = new URLSearchParams(location.search).has('room'); let begin = () => {}; veil(() => bootL1().then(() => begin()), 120, 0);      /* (the dark comes down at once, before the book opens under it, and lifts only when the linked place's pictures are in: no open book, no half-loaded scene) */ openBook(); tpShow(false);
