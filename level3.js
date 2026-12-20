@@ -1968,7 +1968,8 @@ const L3 = (() => {
   // build 493 (owner: "I like the color ... but desaturate it a little bit to kind of make it that more monochromatic ... just a real light tinted
   // color"): the figures are COLOUR now (sources/level3/colour/): their own picture laid over itself (deep: their darks), their colour held back
   // part way to grey (desat), then a light warm dusk light over them (tint; was a dark grey for the grey figures).
-  const LOOK3 = { road: { rim: [240, 206, 156, .55], side: 1, desat: .5, deep: false, tint: '#c9bdab' }, south: { rim: [214, 200, 186, .3], side: 1, desat: .6, deep: false, tint: '#bab3aa' } };
+  const LOOK3 = { road: { rim: [240, 206, 156, .55], side: 1, desat: .5, deep: false, tint: '#aea595' }, south: { rim: [214, 200, 186, .3], side: 1, desat: .6, deep: false, tint: '#bab3aa' } };
+  // build 688 (owner, Dec 20, of the opening: "is he too light?", chose A): on the road east his tint is deeper, '#aea595' (was '#c9bdab'; his jacket about 104 -> 90 against a mountain of about 100), so he sits in the dusk and reads against it
   // build 484 (owner: "Individual diff coloring doesn't make sense"): ONE colour for everyone, the dusk's own warm light on them all; a colour per figure is out: do not bring back
   const hue3 = () => {};      // build 493: one light for all of them, set with the look
   function drawScene(z) { const t0 = FIG_TINT; FIG_LOOK = RIDING() ? (MOTO ? LOOK3.south : null) : LOOK3[place] || null; if (FIG_LOOK && FIG_LOOK.tint) FIG_TINT = hex(FIG_LOOK.tint); try { drawScene0(z); } finally { FIG_LOOK = null; FIG_TINT = t0; } }
