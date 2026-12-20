@@ -57,7 +57,7 @@ const L4 = (() => {
   // a seeded smooth noise along a line (sampled at fixed places on the land, never from the screen)
   function noise(seed) { const r = rng(seed), v = []; for (let i = 0; i < 256; i++) v.push(r()); return x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return v[i & 255] * (1 - u) + v[(i + 1) & 255] * u; }; }
   function fbm(n) { return x => { let s = 0, a = 1, t = 0; for (let k = 0; k < 4; k++) { s += a * n(x * Math.pow(2, k) + k * 13); t += a; a *= .5; } return s / t; }; }
-  // the far firs (build 698, owner chose option F of seven: "Like F but very tops of some have issue"): ragged Douglas firs, tiers of drooping
+  // the far firs (build 699, owner chose option F of seven: "Like F but very tops of some have issue"): ragged Douglas firs, tiers of drooping
   // branch shelves carried right up to a short tip; about a third are hemlocks whose top branches droop over gently; a few broken snags and
   // low gaps (storm-worn); all leaning a little downwind (right). Before: narrow spires with rounded bulb tops that read as onion domes.
   function fir(q, x, b, h, o, r) { const w = h * .46, N = Math.round(10 + h / 12), L = [], R = [];
@@ -401,7 +401,7 @@ const L4 = (() => {
     const ra = clamp(1 - (P.x - 2000) / 800); if (ra > 0 && TIGER) { c.save(); c.globalAlpha = ra; c.fillStyle = 'rgba(80,84,104,1)'; const r0 = BEACON - 640, r1 = b.fw;
       for (let x = r0; x < r1; x += 3) { const u = (x - BEACON) / 520, y = 352 + 10 * Math.max(0, 1 - u * u); if (TIGER(x) < y - 8) c.fillRect(x - fo, y - 7 + camY * .1, 3, 7); }
       const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * .1, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); }
-    c.drawImage(b.wa, -cam * WA_D, camY * .3);
+    drawWA(c, b.wa);
     farRain(c);
     drawWood(c, b.wb);
     // mist along the foot of the wood, behind him
@@ -522,7 +522,17 @@ const L4 = (() => {
     if (g > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(205,214,240,${(.24 * g).toFixed(3)})`; c.fillRect(0, 0, VW, VH); c.restore(); }
   }
   // the far wood behind the cut, laid in 8 px slices that each stand on the ground under them (the hill is too long for one bake to fit)
-  function drawWood(c, wb) { for (let x = 0; x < VW; x += 8) { const wx = x + cam, u = x + cam * WB_D; if (u >= wb.width) break; c.drawImage(wb, u, 0, 8, VH, x, sy(wx) - GY - (wx > CUT0 ? 12 : 0), 8, VH); } }
+  // build 701 (owner: "do they sway in wind too?", then "Add far sway"): the far firs sway; each column of a band is drawn as its solid foot,
+  // fixed, and its crowns in a few layers above, each shifted sideways a little more the higher it is (none at the foot, most at the tops), by a
+  // wind that wanders along the land and leans right and harder in a squall; plain shifted draws (a tilted draw halved the frame rate)
+  const swayAt = wx => (1 + 3.2 * st.sq) * (.5 + .5 * Math.sin(st.t * .03 + wx * .006)) + (.5 + st.sq) * .7 * Math.sin(st.t * .07 + wx * .017);
+  const WA_CUT = [[0, GY - 92, 1], [GY - 92, GY - 48, .45]], WB_CUT = [[0, GY - 190, 1], [GY - 190, GY - 135, .62], [GY - 135, GY - 88, .28]];
+  function drawWA(c, wa) { const ox = -cam * WA_D, oy = camY * .3, S = GY - 48;
+    c.drawImage(wa, 0, S, wa.width, VH - S, ox, S + oy, wa.width, VH - S);
+    for (let x = 0; x < VW; x += 16) { const u = x - ox; if (u < 0 || u + 16 > wa.width) continue; const d = swayAt(x + cam * WA_D) * .7;
+      for (const [y0, y1, f] of WA_CUT) c.drawImage(wa, u, y0, 16, y1 - y0 + 1, x + d * f, y0 + oy, 16, y1 - y0 + 1); } }
+  function drawWood(c, wb) { const S = GY - 88; for (let x = 0; x < VW; x += 8) { const wx = x + cam, u = x + cam * WB_D; if (u >= wb.width) break; const dy = sy(wx) - GY - (wx > CUT0 ? 12 : 0), d = swayAt(x + cam * WB_D);
+    c.drawImage(wb, u, S, 8, VH - S, x, S + dy, 8, VH - S); for (const [y0, y1, f] of WB_CUT) c.drawImage(wb, u, y0, 8, y1 - y0 + 1, x + d * f, y0 + dy, 8, y1 - y0 + 1); } }
   // lying flat, dropping or getting up, tilted to the hill under him
   function drawLying(c, a) { const Lp = st.lie, x = P.x - cam, y = sy(P.x) + 2, ang = -Math.atan2(hAt(P.x + 40) - hAt(P.x - 40), 80);
     c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; if (!st.caught) FIG_TINT = mix(C.figOut, [8, 9, 14], .3 + .6 * st.glare);      // flat in the wet grass, a step darker
