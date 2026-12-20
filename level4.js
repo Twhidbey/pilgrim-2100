@@ -52,7 +52,7 @@ const L4 = (() => {
   // ---------- the inside: under the beacon tower ----------
   const IN_START = 140, IN_TOWER = 640, IN_LEN = 1500, IN_END = 1380;
   // ---------- colours: the approved look (sources/level4/look/look.html) ----------
-  const C = { sky0: [18, 21, 38], sky1: [38, 42, 64], sky2: [53, 57, 84], far: [60, 64, 90], squak: [36, 38, 58], tiger: [27, 29, 43], woodA: [30, 33, 52], woodB: [24, 26, 42], ground: [22, 24, 38], cut: [44, 47, 69], dark: [10, 11, 17], fig: [58, 62, 82] };
+  const C = { sky0: [18, 21, 38], sky1: [38, 42, 64], sky2: [53, 57, 84], far: [60, 64, 90], squak: [36, 38, 58], tiger: [27, 29, 43], woodA: [30, 33, 52], woodB: [24, 26, 42], ground: [22, 24, 38], cut: [44, 47, 69], dark: [10, 11, 17], fig: [58, 62, 82], figOut: [47, 50, 67] };      /* figOut: build 697 (owner: "he should be shade darker, no?") outside in the storm */
   let mode = 'out', cam = 0, camY = 0, bakes = null, st = null, prevNoWords = null, wind = null;
   // a seeded smooth noise along a line (sampled at fixed places on the land, never from the screen)
   function noise(seed) { const r = rng(seed), v = []; for (let i = 0; i < 256; i++) v.push(r()); return x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return v[i & 255] * (1 - u) + v[(i + 1) & 255] * u; }; }
@@ -174,6 +174,8 @@ const L4 = (() => {
   const doorNear = () => P.x >= NEAR_DOOR || st.door.ph === 'knock' || st.door.ph === 'wait1';
   function heliTick() {
     const H = st.heli, B = st.beam, lo = CUT0 - 150, hi = CUT1 - 150;
+    // build 697 (owner: "the helicopter shouldn't show up till he's transitioning between trees and hill"): unseen and unheard until he reaches the treeline's edge (THERE), then it flies in from the right
+    if (!st.heliOn) { st.glare = 0; if (P.x < THERE) return; st.heliOn = true; Object.assign(H, { x: cam + VW + 380, vx: 0, dir: -1, face: -1, yaw: Math.PI, lane: 1, k: 1 }); Object.assign(B, { ph: 'far', t: 0, next: 200 }); }
     heliSound();
     let tx = H.tgt;
     if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 440 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
@@ -414,26 +416,31 @@ const L4 = (() => {
       const gg = c.createLinearGradient(0, GY + camY - RISE, 0, VH); gg.addColorStop(0, css(C.cut)); gg.addColorStop(.5, css(mix(C.cut, C.ground, .5))); gg.addColorStop(1, css(C.ground)); c.fillStyle = gg; c.fillRect(c0, 0, VW - c0 + 10, VH); c.restore();
       c.strokeStyle = 'rgba(110,116,146,.3)'; c.lineWidth = 2; c.beginPath(); for (let x = Math.max(c0, 0); x <= Math.min(VW, CUT1 + 60 - cam); x += 6) x <= c0 + 6 ? c.moveTo(x, sy(x + cam) + 9) : c.lineTo(x, sy(x + cam) + 9); c.stroke(); }
     grass(c);
-    // the valley's cover: a burned-out car and two tumbled road barriers
-    car(c, 820 - cam, sy(820)); jersey(c, 1500 - cam, sy(1500), 0); jersey(c, 1575 - cam, sy(1575), .08);
+    // the valley's cover: two tumbled road barriers (build 697, owner: "remove car")
+    jersey(c, 1500 - cam, sy(1500), 0); jersey(c, 1575 - cam, sy(1575), .08);
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
     for (const tx of [2380, 2520, 2700, 2860, 3050]) { const w = 30 + (tx % 7) * 3; trunk(c, tx - cam, sy(tx), w, '#0d0e15'); boughs(c, tx - cam, sy(tx), w, tx); }
-    stones(c);
+    rockShadows(c); stones(c);
     // the traveler
     const a = 1 - st.door.fade;
     if (a > 0) { if (P.x > CUT0 - 60 && P.x < CUT0 + 120) { const lg = c.createRadialGradient(P.x - cam, sy(P.x) - 70, 0, P.x - cam, sy(P.x) - 70, 120); lg.addColorStop(0, 'rgba(110,118,146,.24)'); lg.addColorStop(1, 'rgba(110,118,146,0)'); c.fillStyle = lg; c.fillRect(P.x - cam - 120, sy(P.x) - 190, 240, 240); }
-      const lit = st.caught ? .9 : 0; FIG_TINT = lit ? mix(C.fig, [210, 218, 240], .6) : st.glare > .02 ? mix(C.fig, [8, 9, 14], .85 * st.glare) : C.fig;      // in the glare he stands black against it
+      const lit = st.caught ? .9 : 0; FIG_TINT = lit ? mix(C.figOut, [210, 218, 240], .6) : st.glare > .02 ? mix(C.figOut, [8, 9, 14], .85 * st.glare) : C.figOut;      // in the glare he stands black against it
       if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a); }
     trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12'); boughs(c, TREE + 40 - cam, sy(TREE), 46, TREE);
     for (const x of CPS.slice(1)) boulder(c, x + 46);
     ferns(c);
     rain(c);
   }
-  function grass(c) {      // a fringe of wet grass bent right by the wind, laid along the ground in slices (cheap: a few hundred strokes)
-    const r = rng(5), bend = 1 + st.sq * .8; c.strokeStyle = 'rgba(30,33,50,.9)'; c.lineWidth = 1;
-    c.beginPath(); for (let i = 0; i < 260; i++) { const wx = Math.floor(cam / 4) * 4 + r() * (VW + 20) - 10, x = wx - cam, y = sy(wx) + 2 + r() * 10, h = 5 + r() * 9, sw = Math.sin(st.t * .12 + wx * .05) * 2 * st.sq; c.moveTo(x, y); c.quadraticCurveTo(x + h * .3 * bend, y - h * .8, x + h * .95 * bend + sw, y - h * .55 / bend); } c.stroke();
+  // build 697 (owner: "grass should stay stationary and not follow pilgrim", "grass should not flicker and disappear"): each blade belongs to a fixed
+  // place on the land (one every 3.6 px, its own offsets from a hash of that place), so it never moves with the camera or reshuffles
+  function grass(c) {      // a fringe of wet grass bent right by the wind (cheap: a few hundred strokes)
+    const bend = 1 + st.sq * .8, STEP = 3.6, hs = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+    c.strokeStyle = 'rgba(30,33,50,.9)'; c.lineWidth = 1; c.beginPath();
+    for (let i = Math.floor((cam - 20) / STEP), i1 = Math.ceil((cam + VW + 10) / STEP); i <= i1; i++) { const wx = (i + hs(i, 1)) * STEP, x = wx - cam, y = sy(wx) + 2 + hs(i, 2) * 10, h = 5 + hs(i, 3) * 9, sw = Math.sin(st.t * .12 + wx * .05) * 2 * st.sq;
+      c.moveTo(x, y); c.quadraticCurveTo(x + h * .3 * bend, y - h * .8, x + h * .95 * bend + sw, y - h * .55 / bend); }
+    c.stroke();
   }
   function ferns(c) { const r = rng(9); c.strokeStyle = '#0a0b11'; c.lineWidth = 1.3; c.beginPath();
     for (let i = 0; i < 90; i++) { const wx = WOOD + r() * (CUT0 - WOOD + 40), x = wx - cam; if (x < -30 || x > VW + 30) continue; const y = sy(wx) + 8 + r() * 30, h = 8 + r() * 18; c.moveTo(x, y); c.quadraticCurveTo(x + h * .4, y - h, x + h * 1.05, y - h * .55); } c.stroke(); }
@@ -459,7 +466,7 @@ const L4 = (() => {
       // build 686 (owner: boughs vary in thickness): even size, no separate depth stretch
       const tilt = side * (-.22 + .58 * r()), kx = k * (.85 + .3 * r()), ky = k + 0 * r();
       const a = (.016 + .04 * st.sq) * Math.sin(st.t * (.03 + .012 * r()) + ph) + .035 * st.sq;      // stirring in the gale, leaning right with a squall
-      if (r() < .22) { const sl = 10 + r() * 22, sa = side * (.25 + r() * .5); c.save(); c.translate(x + side * w * .4, y + 10 + r() * 14); c.rotate(sa + a * .4); c.strokeStyle = '#0d0e15'; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(side * sl, -sl * .12); c.stroke(); c.restore(); }
+      if (r() < .22) { r(); r(); r(); }      // build 697 (owner: stumps that do not line up with a branch): build 644's dead stubs taken out; their draws kept so the boughs stay where they were
       // build 694 (owner: "vary angle a bit and blend connection ... move away from trunk just a bit - not past end"): wider tilt (above), set out to the trunk's edge, a dark collar where it joins
       const bv = BOUGH.v[BOUGH.r.indexOf(q)][Math.floor(ph) % 3];
       c.save(); c.translate(x + side * w * .4, y); c.rotate(tilt + a); c.scale(side, 1);
@@ -468,7 +475,6 @@ const L4 = (() => {
       y -= 30 + r() * 42; if (r() < .82) side = -side; } }
   function trunk(c, x, base, w, col) { if (x < -80 || x > VW + 80) return; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .62, base + 18); c.quadraticCurveTo(x - w * .5, base - 60, x - w * .46, 0); c.lineTo(x + w * .46, 0); c.quadraticCurveTo(x + w * .5, base - 60, x + w * .62, base + 18); c.fill();
     c.fillStyle = 'rgba(120,128,160,.10)'; c.fillRect(x - w * .46, 0, 2, base); }
-  function car(c, x, y) { if (x < -150 || x > VW + 50) return; const k = 1.3; c.fillStyle = '#13141d'; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x + 4 * k, y - 14 * k); c.lineTo(x + 26 * k, y - 16 * k); c.lineTo(x + 36 * k, y - 28 * k); c.lineTo(x + 70 * k, y - 29 * k); c.lineTo(x + 84 * k, y - 16 * k); c.lineTo(x + 104 * k, y - 13 * k); c.lineTo(x + 106 * k, y + 4); c.fill(); c.fillStyle = 'rgba(150,160,190,.16)'; c.fillRect(x + 30 * k, y - 28 * k, 48 * k, 1.2); }
   function jersey(c, x, y, a) { if (x < -80 || x > VW + 80) return; const k = 1.4; c.save(); c.translate(x, y + 4); c.rotate(a); c.fillStyle = '#191a25'; c.beginPath(); c.moveTo(-40 * k, 0); c.lineTo(-30 * k, -8 * k); c.lineTo(-26 * k, -24 * k); c.lineTo(26 * k, -24 * k); c.lineTo(30 * k, -8 * k); c.lineTo(40 * k, 0); c.fill(); c.fillStyle = 'rgba(160,168,195,.2)'; c.fillRect(-26 * k, -24 * k, 52 * k, 1.3); c.restore(); }
   // the searchlight as ONE light (owner: "the spotlight needs a little work to stay a cohesive whole"): a cone from the lamp's own size
   // out to the ground, one baked soft cone (CONE) so its edge is soft all the way along and its heart brightest, dimming a little with
@@ -484,7 +490,7 @@ const L4 = (() => {
         d[o] = 215; d[o + 1] = 226; d[o + 2] = 248; d[o + 3] = Math.round(255 * Math.min(1, .3 * k * along)); } }
     q.putImageData(im, 0, 0); return c; }
   function searchlight(c) {
-    const B = st.beam, H = st.heli; if (mode !== 'out' || !GUNSIL || B.a < .03) return;
+    const B = st.beam, H = st.heli; if (mode !== 'out' || !GUNSIL || !st.heliOn || B.a < .03) return;
     const [sx, syy] = heliPt(H, GUN.lamp[0], GUN.lamp[1]), pl = poolOf(B.d), op = lampOpen(), a = B.a * op, g = st.glare; if (a < .02) return;
     const tx = B.x - cam, ty = sy(B.x) + pl.dy, hill = -Math.atan2(hAt(B.x + 40) - hAt(B.x - 40), 80);      // the pool lies along the slope of the hill under it
     const rx = pl.rx, ry = rx * .28;
@@ -508,7 +514,7 @@ const L4 = (() => {
   function drawWood(c, wb) { for (let x = 0; x < VW; x += 8) { const wx = x + cam, u = x + cam * WB_D; if (u >= wb.width) break; c.drawImage(wb, u, 0, 8, VH, x, sy(wx) - GY - (wx > CUT0 ? 12 : 0), 8, VH); } }
   // lying flat, dropping or getting up, tilted to the hill under him
   function drawLying(c, a) { const Lp = st.lie, x = P.x - cam, y = sy(P.x) + 2, ang = -Math.atan2(hAt(P.x + 40) - hAt(P.x - 40), 80);
-    c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; if (!st.caught) FIG_TINT = mix(C.fig, [8, 9, 14], .3 + .6 * st.glare);      // flat in the wet grass, a step darker
+    c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; if (!st.caught) FIG_TINT = mix(C.figOut, [8, 9, 14], .3 + .6 * st.glare);      // flat in the wet grass, a step darker
     if (Lp.k === 'up') drawFrame(GUP[Math.min(GUP.length - 1, Math.floor(Lp.t / 5))], UP_META, x + UP_DX * CHR_K, y, 1, a);
     else drawFrame(DRP[Lp.k === 'down' ? DRP.length - 1 : Math.min(DRP.length - 1, Math.floor(Lp.t / 5))], DROP_META, x, y, 1, a);
     FIG_TINT = t0; c.restore(); }
@@ -518,7 +524,23 @@ const L4 = (() => {
   const slopeAt = wx => Math.atan2(sy(wx + 40) - sy(wx - 40), 80);
   function boulder(c, wx) { const x = wx - cam, y = sy(wx) + 10; if (x < -120 || x > VW + 120) return; c.save(); c.translate(x, y); c.rotate(slopeAt(wx)); c.fillStyle = '#12131c'; c.beginPath(); BOUL.forEach(([dx, dy], i) => i ? c.lineTo(dx, dy) : c.moveTo(dx, dy)); c.lineTo(74, 14); c.lineTo(-70, 14); c.closePath(); c.fill();
     c.strokeStyle = 'rgba(130,138,166,.2)'; c.lineWidth = 1.5; c.beginPath(); BOUL.slice(2, 9).forEach(([dx, dy], i) => i ? c.lineTo(dx, dy + 1.5) : c.moveTo(dx, dy + 1.5)); c.stroke(); c.restore(); }
-  function stones(c) { const r = rng(21); c.fillStyle = '#171824'; for (let i = 0; i < 70; i++) { const wx = CUT0 + 60 + r() * (CUT1 - CUT0 - 120), x = wx - cam, w = 6 + r() * 16; if (x < -30 || x > VW + 30) { r(); continue; } const y = sy(wx) + 4 + r() * 18; c.beginPath(); c.ellipse(x, y, w, w * .45, slopeAt(wx), Math.PI, 0); c.fill(); } }
+  // build 697 (owner: "maybe a few less of little rocks"): 44, was 70; laid once
+  let STONES = null;
+  function stoneList() { if (STONES) return STONES; const r = rng(21); STONES = []; for (let i = 0; i < 44; i++) { const wx = CUT0 + 60 + r() * (CUT1 - CUT0 - 120), w = 6 + r() * 16, dy = 4 + r() * 18; STONES.push([wx, w, dy]); } return STONES; }
+  function stones(c) { c.fillStyle = '#171824'; for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -30 || x > VW + 30) continue; c.beginPath(); c.ellipse(x, sy(wx) + dy, w, w * .45, slopeAt(wx), Math.PI, 0); c.fill(); } }
+  // build 697 (owner: "when light shines at us ... can we make long shadows that extend to us from each rock for consistency sake"): in the glare the light is behind
+  // every rock, so each throws a long shadow down the lit ground toward us, fanning away from the lamp
+  function rockShadows(c) { const g = st.glare; if (g < .02 || !GUNSIL) return; const lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0];
+    // build 697 (owner: "you could have gradient of darkness on slope road too from the screen edge up to hill slope"): the ground nearest us, furthest from the light, falls dark toward the bottom edge
+    { let top = VH; for (let x = 0; x <= VW; x += 40) top = Math.min(top, sy(x + cam)); c.save(); c.beginPath(); c.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH + 2); c.clip();
+      const gr = c.createLinearGradient(0, VH, 0, top); gr.addColorStop(0, `rgba(10,11,17,${(.7 * g).toFixed(3)})`); gr.addColorStop(.6, `rgba(10,11,17,${(.25 * g).toFixed(3)})`); gr.addColorStop(1, 'rgba(10,11,17,0)'); c.fillStyle = gr; c.fillRect(0, top, VW, VH - top); c.restore(); }
+    // they run straight away from the ground under the light, as long shadows do, so they fan out to both sides
+    const vy = sy(st.beam.x) - 60;
+    const one = (x, y, w) => { let dx = x - lx, dy = Math.max(150, y - vy); const n = Math.hypot(dx, dy); dx /= n; dy /= n; const L = 80 + w * 6, ex = x + dx * L, ey = y + dy * L, px = -dy, py = dx;
+      const gr = c.createLinearGradient(x, y, ex, ey); gr.addColorStop(0, `rgba(10,11,17,${(.55 * g).toFixed(3)})`); gr.addColorStop(.55, `rgba(10,11,17,${(.22 * g).toFixed(3)})`); gr.addColorStop(1, 'rgba(10,11,17,0)');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(x - w * px, y - w * py); c.lineTo(x + w * px, y + w * py); c.lineTo(ex + 1.4 * w * px, ey + 1.4 * w * py); c.lineTo(ex - 1.4 * w * px, ey - 1.4 * w * py); c.fill(); };
+    for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy - 1, w * .85); }
+    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(wx) + 14, 64); } }
   // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
   // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its
   // OUTLINE, laid flat black (GUNSIL, made once when it loads). It TURNS in three dimensions (owner: "animation of it turning and changing
@@ -533,7 +555,7 @@ const L4 = (() => {
   const heliY = H => sy(H.x) - HALT * H.k - (1 - H.k) * 150;      // further off it hangs a little nearer the far horizon
   function heliPt(H, px, py) { const k = GUN.k * H.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
     return [H.x - cam + X0 * cs - Y0 * sn, heliY(H) + X0 * sn + Y0 * cs]; }
-  function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNSIL || hx < -260 || hx > VW + 260) return;
+  function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNSIL || !st.heliOn || hx < -260 || hx > VW + 260) return;
     const [ax, ay] = heliPt(H, GUN.hub[0], GUN.hub[1]), cs = Math.cos(H.yaw), sn = Math.abs(Math.sin(H.yaw)), k = GUN.k * H.k, m = HS * H.k;      // m: screen px a metre
     const sx = (cs < 0 ? -1 : 1) * Math.max(Math.abs(cs), .07), P = (px, py) => [(px - GUN.hub[0]) * k * cs, (py - GUN.hub[1]) * k];
     c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = GUN_INK; c.globalAlpha = .97 * (1 - .3 * st.sq);      // solid, so even far off it reads in front of the far wood (owner: "helo should be in front of backdrop of trees not behind")      // further off, more veiled by the rain      // the rain veils it, more in a squall
