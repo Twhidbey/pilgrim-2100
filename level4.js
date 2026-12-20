@@ -587,12 +587,17 @@ const L4 = (() => {
     // edge; the layer then darkens the ground beneath ('multiply')
     q.globalCompositeOperation = 'darken';
     const shade = k => `rgb(${255 - k * 215 | 0},${255 - k * 213 | 0},${255 - k * 195 | 0})`;
-    const one = (x, y, w0) => { for (const [sw, sa] of [[1.5, .35], [1.22, .7], [1, 1]]) { const w = w0 * sw; let dx = x - lx, dy = Math.max(150, y - vy); const n = Math.hypot(dx, dy); dx /= n; dy /= n; const L = 80 + w0 * 6, ex = x + dx * L, ey = y + dy * L, px = -dy, py = dx, we = w * 1.15;
-      const gr = q.createLinearGradient(x, y, ex, ey); gr.addColorStop(0, shade(.62 * g * sa)); gr.addColorStop(.5, shade(.26 * g * sa)); gr.addColorStop(1, '#fff');
-      q.fillStyle = gr; q.beginPath(); q.moveTo(x - w * px - dx * 3, y - w * py - dy * 3); q.quadraticCurveTo(x - dx * 6, y - dy * 6, x + w * px - dx * 3, y + w * py - dy * 3);
-      q.lineTo(ex + we * px - dx * we, ey + we * py - dy * we); q.quadraticCurveTo(ex + dx * we * .6, ey + dy * we * .6, ex - we * px - dx * we, ey - we * py - dy * we); q.closePath(); q.fill(); } };
-    for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy - 1, w * .85); }
-    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(wx) + 12, 66); }
+    // build 707 (owner: "each shadow should be a quadrilateral with two corners at the two corners that form the base of the rock and the other
+    // two corners against the edge of the frame"): from each base corner a straight edge runs away from the ground under the light to the frame
+    const toEdge = (px, py, dx, dy) => { let t = (VH + 2 - py) / dy; if (dx > 0) t = Math.min(t, (VW + 2 - px) / dx); else if (dx < 0) t = Math.min(t, (-2 - px) / dx); return [px + dx * t, py + dy * t]; };
+    const one = (x, y, hw, a) => { const ca = Math.cos(a), sa = Math.sin(a), A = [x - hw * ca, y - hw * sa], B = [x + hw * ca, y + hw * sa], Vy = Math.min(vy, y - 150);
+      const ray = P => { const dx = P[0] - lx, dy = P[1] - Vy, n = Math.hypot(dx, dy); return toEdge(P[0], P[1], dx / n, dy / n); }, EA = ray(A), EB = ray(B);
+      const mx = (EA[0] + EB[0]) / 2, my = (EA[1] + EB[1]) / 2, gr = q.createLinearGradient(x, y, mx, my); gr.addColorStop(0, shade(.62 * g)); gr.addColorStop(.35, shade(.4 * g)); gr.addColorStop(1, shade(.22 * g));
+      q.fillStyle = gr; q.beginPath(); q.moveTo(A[0], A[1]); q.lineTo(EA[0], EA[1]);
+      if (Math.abs(EA[1] - EB[1]) > 1 && (EA[1] < VH || EB[1] < VH)) { if (EA[0] > VW || EB[0] > VW) q.lineTo(VW + 2, VH + 2); if (EA[0] < 0 || EB[0] < 0) q.lineTo(-2, VH + 2); }
+      q.lineTo(EB[0], EB[1]); q.lineTo(B[0], B[1]); q.closePath(); q.fill(); };
+    for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy, w * .95, slopeAt(wx)); }
+    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a); }
     q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore(); }
   // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
   // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its
