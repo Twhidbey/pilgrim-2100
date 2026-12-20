@@ -503,7 +503,8 @@ function embTick(dt, set, led, k, viewH) {
   E.sh = E.shT > E.sh ? Math.min(E.shT, E.sh + dt / E_CROSS) : Math.max(E.shT, E.sh - dt / E_CROSS);
   E.view = { k, viewH }; EZ.z += (EZ.to - EZ.z) * Math.min(1, dt * .0012);
   if (E.ov && restT > 0 && !(hold && !drag && led)) restT -= dt;      // an override (a duck, an unclip) plays on by itself; holding on runs it down in advance()
-  const msg = document.getElementById('msg'); let text = led ? 'Hold to climb.' : '';
+  const msg = document.getElementById('msg'); let text = led ? 'Hold to climb.' : (prog < 1 ? 'The professor goes first.' : '');
+  if (led && !E.ledPosted) { E.ledPosted = true; ePost('led'); }      // the child can climb now: the level lets the professor call down
   { const q = eQuakeEv(); if (q && !q.done && !E.cur && prog > q.c - 1.6) EZ.to = E_ZOOM; }      // drawn back as he nears the hollow, so the professor above is in the picture
   if (E.ov && restT <= 0) { const k0 = E.ov.kind; E.ov = null;
     if (E.cur && (k0 === 'unclip' || k0 === 'pocket' || k0 === 'duck' || k0 === 'slip')) { const ev = E.cur;

@@ -27,6 +27,8 @@ const L3 = (() => {
             [PG, 'Off my back?'], [ST, 'Rise early. Work hard. Earn your way out, as every worthy man must. Come, I\'ll take you up. And tell him I sent you.']],
     ask2: [[[PG, 'Show me the way.']], [[PG, 'I\'ll keep to the road.'], [ST, 'Suit yourself. Some people, sadly, simply will not be helped.']], [[ST, 'The way is open, friend.']]],
     // Scene 3: south, off the road
+    // Dec 20 (owner: "Draft B", "let's do it"): at the foot of the cliff, before he climbs first with the rope (script app s14); then drive[0] when he is far enough ahead for the child to climb
+    climbIn: [[ST, 'Wait here. I\'ll go first.'], [PG, 'Is it safe?'], [ST, 'Safer than standing in the road.']],
     drive: [[ST, 'Climb where I climb. Follow the rope, and you can\'t go wrong.'], [ST, 'He\'s a hard man, I grant you. But oh, he gets results. And every soul I bring him, he remembers.']],
     drop: [[ST, 'Well. This is as far as I go. Just up the track, to the gate. And do be sure to tell them who sent you.']],
     // Scene 4: under the mountain
@@ -1526,13 +1528,16 @@ const L3 = (() => {
     way = 'car'; remember('way', 'car'); ph = 'climb'; G.state = 'wait';      // (pp-l3-way 'car' still means "went south", for Level 4)
     veil(() => { stg.a = stg.to = 0;
       if (navigator.webdriver && !/[?&]climb=1\b/.test(location.search)) { climbF = {}; climbMsg({ data: { climb: 'done' }, source: undefined, skip: 1 }); return; }      // the route tests walk on past the climb (its own test: climb.html?embed=1, or &climb=1)
-      climbF = document.createElement('iframe'); climbF.src = 'climb.html?embed=1&v=' + PACK_V;
+            CL3.intro = CL3.led = CL3.said = 0; climbF = document.createElement('iframe'); climbF.src = 'climb.html?embed=1&v=' + PACK_V;
       climbF.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:4;background:#15161b'; climbF.setAttribute('allow', 'autoplay');
       document.body.appendChild(climbF); addEventListener('message', climbMsg); }, 900, 500);
   }
+  const CL3 = { intro: 0, led: 0, said: 0 };
+  function climbDrive() { if (CL3.intro && CL3.led && !CL3.said) { CL3.said = 1; talk([L3_WORDS.drive[0]], () => {}); } }
   function climbMsg(e) {
     const m = e.data && e.data.climb; if (!m || !climbF || (!e.skip && e.source !== climbF.contentWindow)) return;
-    if (m === 'start') wait(60, () => talk([L3_WORDS.drive[0]], () => {}));
+    if (m === 'start') wait(60, () => talk(L3_WORDS.climbIn, () => { CL3.intro = 1; climbDrive(); }));      // Dec 20: at the foot, then he climbs first (Draft B); "Climb where I climb" waits until the child can climb
+    if (m === 'led') { CL3.led = 1; climbDrive(); }
     if (m === 'hard') talk([L3_WORDS.drive[1]], () => {});
     if (m === 'pin') remember('pin', '1');
     if (m === 'done') { removeEventListener('message', climbMsg);
