@@ -47,7 +47,7 @@ const SL = (() => {
   const HURRY = [[PG, 'Hurry.']];      // choice 1, the short way
   const FALL = [[YM, 'Is this your new world? You can keep it!'], [YM, 'I\'m going back.']];      // scene 3, in the current (with him)
   const ALONE = [];
-  const HIDE_SAY = [[PG, 'They can\'t see me here.']], GETDOWN = [[PG, 'I should get down.']], GETDOWN1 = [[PG, 'I should probably get down.']];      // build 691 (owner: "some indication drone can't see him"; "record a line like 'i should get down'"): both spoken by the traveler, recorded alone (sources/level2/voice)
+  const HIDE_SAY = [[PG, 'They can\'t see me here.']], GETDOWN = [[PG, 'I should get down.']], GETDOWN1 = [[PG, 'I should probably get down.']], THATCLOSE = [[PG, 'That was close.']];      // build 706: "That was close." is back at the owner's word (its recording of build 299 kept), said lying flat after the first strike; build 556's rule against it was for its place before the holy ground      // build 691 (owner: "some indication drone can't see him"; "record a line like 'i should get down'"): both spoken by the traveler, recorded alone (sources/level2/voice)
   const ALONE_ON = [[PG, 'I can\'t go back. Not now.']];      // choice 2 alone, "Swim on"
   const FEARS = [], STRUGGLE = [], STILL = [];      // no storyteller: only the sound of the water (and the dark, and the drums)
   const STUCK = [[PG, 'My pack is dragging me down.']];      // build 299 (owner: "when he sinks in 'my pack is dragging me down'")
@@ -65,7 +65,7 @@ const SL = (() => {
   const HOLY = [[PG, 'This is holy ground.']];      // build 510 (owner: "When he walks past burning bush can he turn and face it a brief moment and whisper to himself 'this is holy ground'")
   const COMETO = [[PG, '...I\'m still here.']];      // build 486 (owner chose it): coming to, lying flat, after a strike knocked him down      // build 299 (owner: "when first drone passes: 'that was close'")
   const ONWAY = [[BT, 'Here. If you\'re ever in the water again, blow that.', 0, () => { if (help) help.give = 0; if (typeof giveWhistle === 'function') giveWhistle((HX + boatOff + 40 - cam.cx) * cam.z + VW / 2, cam.wl - 150 * cam.z); }]      /* build 646: from about where the boatman holds it out */, [BT, 'Go on your way. And keep to the road.']];      // build 393 (owner): he gives the traveler a whistle, for later (the tray)
-  const ALL = [...HOLY, ...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...HIDE_SAY, ...GETDOWN, ...GETDOWN1, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
+  const ALL = [...HOLY, ...COMETO, ...OPEN_WITH.flatMap(o => o[1]), ...OPEN_ALONE.flatMap(o => o[1]), ...NEAR_WITH, ...HURRY, ...FALL, ...HIDE_SAY, ...GETDOWN, ...GETDOWN1, ...THATCLOSE, ...ALONE_ON, ...STUCK, ...HELP, ...HELP_POSTS, ...HELP_HURRY, ...GIVE_HAND, ...HIST, ...WHO, ...ONWAY, ...CLOSE];
 
   // one patch of mud seen edge-on: a long flat shape with a wavy top and bottom (build 293's far mud, used near and far)
   function wavy(c, sx, gy, w, hUp, hDn, s) {
@@ -167,7 +167,7 @@ const SL = (() => {
   // own clip's walking frames (40 to 75) mirrored about BACK_W, turns and sits again on its standing-up frames played back (40 to 12)
   const SEAT_DY = 32, seatDy = f => SEAT_DY * (1 - smooth(25, 45, f)), BACK_W = -60.5 + (196 - 737.4) * CHR_K, BACK_WALK = 175, BACK_SIT = 140;
   const backFrame = t => t < BACK_WALK ? 40 + 35 * t / BACK_WALK : 40 - 28 * clamp((t - BACK_WALK) / BACK_SIT);
-  const DROP_META = { ax: 306, ground: 317, frames: 21 }, UP_META = { ax: 247, ground: 317, frames: 44 }, UP_DX = 179, UP_END_DX = 84;      // build 276: throwing himself flat and getting up (sources/figures/recipes/pilgrim-drop.json, pilgrim-getup.json); the getting up drawn UP_DX pack px right so its lying picture lies where the drop's ends; standing again he is UP_END_DX further on
+  const KNEE_F = 26, DROP_META = { ax: 306, ground: 317, frames: 21 }, UP_META = { ax: 247, ground: 317, frames: 44 }, UP_DX = 179, UP_END_DX = 84;      // build 276: throwing himself flat and getting up (sources/figures/recipes/pilgrim-drop.json, pilgrim-getup.json); the getting up drawn UP_DX pack px right so its lying picture lies where the drop's ends; standing again he is UP_END_DX further on
   const NEWR = () => SWIM.ready && REACHN.ready && KNEEL.ready && HAUL.ready;
   // build 305 (owner: "pilgrim and boatman change size when he pulls pilgrim into boat... also it seems pilgrim gets bigger when he goes into
   // bog"): the videos grew them, measured by their heads against the standing packs: the swimmer and his reach RG too big all through, Help
@@ -1292,7 +1292,8 @@ const SL = (() => {
       if (P0.k === 'out' && P0.t >= KO_DARK) { P0.k = 'wake'; P0.t = 0; }
       if (P0.k === 'wake') { if (!P0.said && P0.t >= WAKE_SAY) { P0.said = 1; caption(COMETO); } if (P0.t >= (WAKEP.length - 1) * 5) { C2.x -= KNOCK_BACK * CHR_K; P0.k = 'down'; P0.t = 0; F.duckTo = 0; F.hitUp = 0; } }
       if (P0.k === 'down' && !F.duckTo && P0.t > 16) { P0.k = 'up'; P0.t = 0; }
-      if (P0.k === 'up' && P0.t >= (UP_META.frames - 1) * 5) { F.pose = null; C2.x += UP_END_DX * CHR_K; C2.sd = 0; C2.sp = null; C2.stand = 1; } }
+      if (P0.k === 'up' && F.knee && P0.t >= KNEE_F * 5) { P0.t = KNEE_F * 5; F.kneeT++; if (F.kneeT === 24 && !F.kneeSaid) { F.kneeSaid = 1; caption(HOLY); } if (F.kneeSaid && !saying() && ++F.kneeEnd > 28) F.knee = 0; }      // build 706: he rests there on one knee, hand on it, while he says it
+      if (P0.k === 'up' && P0.t >= (UP_META.frames - 1) * 5) { F.pose = null; F.knee = 0; C2.x += UP_END_DX * CHR_K; C2.sd = 0; C2.sp = null; C2.stand = 1; } }
     F.duck = F.pose ? 1 : 0;
     // the first drone (build 306, owner: "when drone first shows up can it dive, pilgrim lays down (very quickly) and it blow up in front of him
     // (not get caught in branches)"): it comes up behind him, dives; he throws himself flat at once (his drop at 2.5 times its pace) and it
@@ -1318,8 +1319,10 @@ const SL = (() => {
         if (A.go && (A.path ? A.s >= A.pathL : (diveHit(A) || t > A.go + 130))) { A.boom = t; if (A.cx == null) { A.cx = A.x; blast(A.x, true, 0, 'first'); } { const bt = COVERS.find(c => c.kind === 'tree'); if (bt && Math.abs(bt.x - A.x) < 500) F.bush = { c: bt, t0: G.t + 18 }; } if (A.tr) F.olds.push({ tr: A.tr, a: .6 }); A.tr = null; } }
       else if (t >= A.boom + 120) A.done = true; }
     for (const o of F.olds) { ropeTick(o.tr, null); o.a -= .006; }      /* build 440: let go, the whole thread falls to the field and lies there a while */ F.olds = F.olds.filter(o => o.a > 0);      // the lines of drones gone on, lying in the field and fading
-    if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 70; }
-    if (F.atkUp && G.t >= F.atkUp && F.lock && !F.pass) { F.lock = false; F.atkUp = -1; G.state = 'auto'; G.calm = 0; F.duckTo = 0; F.tapDown = 0; F.autoWalk = 1; clearHint('walk'); }      /* build 556 (owner: "After first explosion let's have him walk till he right in front of tree then turn and say holy ground line then run after that"; "an errant 'that was close' line"): he gets up by himself and walks to the burning tree (F.autoWalk), no "That was close." (do not bring back) */      // build 341: he stays down (his own drop) until the child holds
+    if (A && A.done && F.lock && !F.atkUp) { F.atkUp = G.t + 40; }
+    if (F.atkUp > 0 && G.t >= F.atkUp && F.lock && !F.pass) {      /* build 706 (owner: "after he gets up ... say 'that was close' then lay there a second and as he gets up pause, rest on his knees and say 'this is holy ground'"): a beat flat, "That was close.", a second more flat, then up to his knees (the getting-up pictures to the one-knee pause, F.knee), "This is holy ground." there, and on up */
+      if (!F.said1) { F.said1 = 1; caption(THATCLOSE); F.liePast = 0; }
+      else if (!saying() && ++F.liePast >= 66) { F.lock = false; F.atkUp = -1; G.state = 'auto'; G.calm = 0; F.duckTo = 0; F.tapDown = 0; F.knee = 1; F.kneeT = 0; F.kneeEnd = 0; F.autoWalk = 1; clearHint('walk'); } }      /* build 556 (owner: "After first explosion let's have him walk till he right in front of tree then turn and say holy ground line then run after that"; "an errant 'that was close' line"): he gets up by himself and walks to the burning tree (F.autoWalk), no "That was close." (do not bring back) */      // build 341: he stays down (his own drop) until the child holds
     // HOLY GROUND (build 510, owner: "When he walks past burning bush can he turn and face it a brief moment and whisper to himself 'this is holy
     // ground'"): once, just past the burning tree, he stops, turns his head and then himself back toward it (Level 1's head-first turn), whispers
     // the line, stands a moment, and turns back to the road; the child's hold is set aside meanwhile, then he walks on as before
@@ -1328,8 +1331,8 @@ const SL = (() => {
       const H = C2.hg; if (H) { const N1 = PTN.length - 1; H.t++; if (H.st !== 'say' && G.state === 'play') G.state = 'auto';
         if (TBK.ready) { H.f = H.f || 0; if (H.st === 'out') H.f = Math.min(TBK.length - 1, Math.max(H.f, TBK_IN[1]) + TBK_V); else H.f = H.st === 'in' ? Math.min(TBK_IN[0], H.f + TBK_V) : Math.min(TBK_IN[1], H.f + .09); }      // build 516: his own colour turn, away from us to his back and round again
         if (H.st === 'in') { H.i = Math.min(1, H.i + 1 / 7); if (H.i >= 1 && (!TBK.ready || H.f >= TBK_IN[0])) { H.st = 'look'; H.t = 0; } }
-        else if (H.st === 'look' && H.t >= 24) { H.st = 'say'; talk(HOLY, () => { G.state = 'auto'; H.st = 'stay'; H.t = 0; }); }
-        else if (H.st === 'stay' && H.t >= 45) H.st = 'out';
+        else if (H.st === 'look' && H.t >= 80) { H.st = 'stay'; H.t = 0; }      /* build 706: past the bush he stops and looks, and says nothing (the line is said on his knee) */
+        else if (H.st === 'stay' && H.t >= 30) H.st = 'out';
         else if (H.st === 'out') { H.i = Math.max(0, H.i - 1 / 7); if (H.i <= 0 && (!TBK.ready || H.f >= TBK.length - 1)) { C2.hg = null; C2.face = C2.faceA = 1; F.lock = false; G.state = 'play'; F.autoWalk = 0; F.noRun = true; }      /* build 556: then he sets off running (F.autoRun), held or not; after that he runs while held as before */ } } }
     // THE PASSES, A GAME (build 281; owner: "would like this drone avoidance to be game like - maybe start with a life bar and drones
     // explode next to you ... if three do, you have to start over"; of the two agents' designs, chosen: "hide and dive only", three lives
@@ -1344,8 +1347,8 @@ const SL = (() => {
    
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      if (!F.pose || F.pose.k === 'down' && F.duckTo) F.quiet++;      /* build 575: the gap before the next drone counts only while he is up (or lying low by choice), not while he is knocked down, coming to or getting up */ if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; F.hinted = 1; F.noRun = false; F.autoRun = HG_RUN; caption(GETDOWN); F.hintDue = 1; }      /* build 691 (owner: "maybe he starts running again when next drone is heard ... a line like 'i should get down' and a note to get the player to get him to ground"): he walked on after the holy ground; the drone's whine and he runs and says it, then the note */      // the first: as he comes under the first tree
-      else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx + VW / 2 / cam.z + 700, y: -515, vx: -6, vy: 0, t: 0, ph: 'sweep' }; F.quiet = 0; } }
+      if (!F.pose || F.pose.k === 'down' && F.duckTo) F.quiet++;      /* build 575: the gap before the next drone counts only while he is up (or lying low by choice), not while he is knocked down, coming to or getting up */ if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep', cloudy: true }; F.quiet = 0; F.hinted = 1; F.noRun = false; F.autoRun = HG_RUN; caption(GETDOWN); F.hintDue = 1; }      /* build 691 (owner: "maybe he starts running again when next drone is heard ... a line like 'i should get down' and a note to get the player to get him to ground"): he walked on after the holy ground; the drone's whine and he runs and says it, then the note */      // the first: as he comes under the first tree
+      else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx + VW / 2 / cam.z + 700, y: -515, vx: -6, vy: 0, t: 0, ph: 'sweep', cloudy: (F.passN = (F.passN || 0) + 1) % 2 === 1 };      /* build 706 (owner: "i like the smaller drone hiding in clouds ... include this variety with other drones"): the next, the third and so on alternate: one in and out of the clouds and a little smaller while it sweeps, the other plain */ F.quiet = 0; } }
     if (F.hintDue && F.pass && G.state === 'play' && G.cap <= 0 && !G.capQ.length && ph === 'plain') { F.hintDue = 0; hint('cover', 'A drone is coming. Tap the ground just as it dives to get down, or hide behind the shed.'); }
     { const hidden = F.pass && (F.pass.ph === 'sweep' || F.pass.ph === 'lock') && Math.abs(F.pass.x - C2.x) < 420 && covered(C2.x) && ph === 'plain';      // build 691 (owner: "when he's behind foot or in shed there should be some indication drone can't see him"): he says so the first time, and a note stays while it is true
       if (hidden) { if (!F.hidSaid) { F.hidSaid = 1; caption(HIDE_SAY); } else if (G.hint !== 'hid' && G.state === 'play' && G.cap <= 0 && !G.capQ.length) hint('hid', 'Hidden. The drone can\'t see him here.'); }
@@ -1701,7 +1704,7 @@ const SL = (() => {
       if (caught) trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), .6, 1.1);
       if (x < -80 || x > VW + 80) { if (!caught) trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), a, Math.max(.8, 1.1 * z)); continue; }
       const tilt = D.swing ? D.swing.a * .6 : D.fall ? Math.min(1.2, (D.t || 0) * .01) : D.rot || 0;      // build 287: its lean is its flight (quadFly)
-      const patrol = D === FLD.atk && D.over && !D.go && !D.boom, cvT = patrol ? smooth(.3, .7, .5 + .5 * Math.sin(D.x * .0046 + G.t * .0016 + 1.1)) : 1;      // build 703: on its patrol it goes in and out of the clouds, and keeps its distance (smaller)
+      const patrol = (D === FLD.atk && D.over && !D.go && !D.boom) || (D === FLD.pass && D.cloudy && D.ph === 'sweep'), cvT = patrol ? smooth(.3, .7, .5 + .5 * Math.sin(D.x * .0046 + G.t * .0016 + 1.1)) : 1;      // build 703: on its patrol it goes in and out of the clouds, and keeps its distance (smaller)
       D.cv = (D.cv == null ? 1 : D.cv) + (cvT - (D.cv == null ? 1 : D.cv)) * .05; D.dk = (D.dk == null ? 1 : D.dk) + ((patrol ? .8 : 1) - (D.dk == null ? 1 : D.dk)) * .04;
       ctx.save(); ctx.globalAlpha *= D.cv;
       const [ex, ey] = quad(ctx, x, y, z * FIRST_DK * D.dk, tilt, tone(.18 + .25 * look.mist), down, D.ph === 'lock' || D.ph === 'dive', caught ? 1 : ldir(D)); ctx.restore();
@@ -3110,7 +3113,7 @@ const SL = (() => {
         if (P0.k === 'wake') figure(n, 'chr0', WAKEP[Math.min(WAKEP.length - 1, Math.floor(P0.t / 5))], WAKE_META, C2.x + WAKE_DX * CHR_K, C2.y, 1, mix(fig, GFOG(), .6), false, alpha * C2.alpha);
         else figure(n, 'chr0', KNOCKP[P0.k === 'out' ? KNOCKP.length - 1 : Math.min(KNOCKP.length - 1, KNOCK0 + Math.floor(P0.t / 5))], KNOCK_META, C2.x, C2.y, 1, mix(fig, GFOG(), .6 * k), false, alpha * C2.alpha);
         return; }
-      if (P0.k === 'up') figure(n, 'chr0', UPP[Math.min(UPP.length - 1, Math.floor(P0.t / 5))], UP_META, C2.x + UP_DX * CHR_K, C2.y, 1, fig, false, alpha * C2.alpha);
+      if (P0.k === 'up') figure(n, 'chr0', UPP[Math.min(UPP.length - 1, Math.floor(P0.t / 5) + (FLD && FLD.knee && Math.floor(P0.t / 5) >= KNEE_F ? Math.round(Math.sin((FLD.kneeT || 0) * .08)) : 0))], UP_META, C2.x + UP_DX * CHR_K, C2.y, 1, fig, false, alpha * C2.alpha);
       else { const k = P0.k === 'down' ? 1 : smooth(0, (DROP_META.frames - 1) * 5, P0.t);
         { n.save(); n.translate(C2.x + 50, C2.y - 22); n.scale(1, .22); const g = n.createRadialGradient(0, 0, 0, 0, 0, 150); g.addColorStop(0, css(tone(.5), .32 * k)); g.addColorStop(.6, css(tone(.5), .14 * k)); g.addColorStop(1, css(tone(.5), 0)); n.fillStyle = g; n.fillRect(-150, -150, 300, 300); n.restore(); }      // build 332 (review: "lying flat on the open field he almost vanishes"): a soft paler patch of ground behind him, so a child can find him
         figure(n, 'chr0', DROPP[P0.k === 'down' ? DROPP.length - 1 : Math.min(DROPP.length - 1, Math.floor(P0.t / 5))], DROP_META, C2.x, C2.y, 1, mix(fig, GFOG(), k), false, alpha * C2.alpha); }      // build 305: flat, he takes the ground haze's tone
