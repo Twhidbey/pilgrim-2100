@@ -449,7 +449,11 @@ const L4 = (() => {
     const a = 1 - st.door.fade;
     if (a > 0) { if (P.x > CUT0 - 60 && P.x < CUT0 + 120) { const lg = c.createRadialGradient(P.x - cam, sy(P.x) - 70, 0, P.x - cam, sy(P.x) - 70, 120); lg.addColorStop(0, 'rgba(110,118,146,.24)'); lg.addColorStop(1, 'rgba(110,118,146,0)'); c.fillStyle = lg; c.fillRect(P.x - cam - 120, sy(P.x) - 190, 240, 240); }
       FIG_TINT = st.caught ? mix(C.figOut, [8, 9, 14], .85) : st.glare > .02 ? mix(C.figOut, [8, 9, 14], .85 * st.glare) : C.figOut;      /* build 711 (owner: "when light shine on him, he should turn black not light (cause it's behind him)"): caught in the light he goes black, never lit pale */      // in the glare he stands black against it
-      if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a); }
+      // build 714 (owner: "pilgrim shouldn't have bottom shadow just maybe a gradient of darkness (tinted like base color of dark blue) up from his legs to blend him in from below"):
+      // no dark patch under him, no shadow of his own in the glare; his legs darken into the ground's night blue instead
+      const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [16, 18, 32, .9, .42] };
+      if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a);
+      NO_PATCH = np0; FIG_LOOK = fl0; }
     // build 711 (owner: "he should go behind them"): the wood's near trunks now stand in front of him, as the treeline trunk does
     for (const tx of [2380, 2520, 2700, 2860, 3050]) { const w = 30 + (tx % 7) * 3; trunk(c, tx - cam, sy(tx), w, '#0d0e15'); boughs(c, tx - cam, sy(tx), w, tx); }
     trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12'); boughs(c, TREE + 40 - cam, sy(TREE), 46, TREE);
@@ -587,8 +591,8 @@ const L4 = (() => {
       q.lineTo(EB[0], EB[1]); q.lineTo(B[0], B[1]); q.closePath(); q.fill(); };
     for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy, w * .95, slopeAt(wx)); }
     for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a); }
-    // build 711 (owner: "there should similar quadrilateral shadow for him"): his own, from the width of his feet, or his length when he lies flat
-    if (st.door.fade < 1) one(P.x - cam + (st.lie ? -P.face * 6 : 0), sy(P.x) + 3, st.lie ? 38 : 12, slopeAt(P.x));
+    // build 714 (owner: "put shadows on tree trunks too (in same way)"): the near trunks and the treeline trunk throw theirs from their foot; his own (build 711) taken out (owner: "pilgrim shouldn't have bottom shadow")
+    for (const [tx, w] of [[2380, 0], [2520, 0], [2700, 0], [2860, 0], [3050, 0], [TREE + 40, 46]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(tx) + 6, ww * .55, slopeAt(tx)); }
     q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore(); }
   // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
   // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its

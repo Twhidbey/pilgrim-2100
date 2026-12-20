@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 713 · Dec 20 2026</div>
+  <div id="build">build 714 · Dec 20 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1956,6 +1956,10 @@ function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.pe
   if (RIM) {                                 // light from his own door catches the side of him that is toward it
     const side = RIM.dir * face < 0 ? 0 : W, g = c.createLinearGradient(side, 0, side ? W * .62 : W * .38, 0);
     g.addColorStop(0, css(PAL.win, .5 * RIM.a)); g.addColorStop(.4, css(PAL.win, .14 * RIM.a)); g.addColorStop(1, css(PAL.win, 0));
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+  if (FIG_LOOK && FIG_LOOK.foot) {          // build 714 (Level 4, owner: "maybe a gradient of darkness (tinted like base color of dark blue) up from his legs to blend him in from below"): [r, g, b, a, share of his height]
+    const [r, gg, bb, fa, fh] = FIG_LOOK.foot, g = c.createLinearGradient(0, H, 0, H * (1 - fh)); g.addColorStop(0, `rgba(${r},${gg},${bb},${fa})`); g.addColorStop(1, `rgba(${r},${gg},${bb},0)`);
     c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
   c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0, W, H);
@@ -4129,7 +4133,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
 <script src="level3.js?v=129"></script>
-<script src="level4.js?v=39"></script>
+<script src="level4.js?v=40"></script>
 <script src="arrange.js?v=1"></script>
 </body>
 </html>
