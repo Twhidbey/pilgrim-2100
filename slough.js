@@ -561,7 +561,7 @@ const SL = (() => {
         pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
       P.push({ pts, w: lw || Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
     if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
-  let mudA = 1, coughT = 0; const MUD_OPEN = .3, REFL_A = .45, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
+  let mudA = 1, coughT = 0; const MISTY = .5, MUD_OPEN = .3, REFL_A = .45, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -2293,7 +2293,7 @@ const SL = (() => {
     { const aD = inV(.7, 1); if (aD > .01) OILD.forEach((d, i) => {
         const [x0d, p, kind, tilt, sink, sd] = d, x = x0d - drift * (kind === 's' ? 0 : kind === 'b' ? .75 : kind === 'g' ? .9 : 1.05), q = (p - .3) / .7, s = z * p * .72, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * q;
         if (gx < -100 || gx > VW + 100) return;
-        const col = tone(.7 - .4 * p), wat = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), w = kind === 'b' ? 76 : kind === 'g' ? 150 : kind === 's' ? 10 : 50, h = kind === 'b' ? 144 : kind === 'g' ? 150 : kind === 's' ? 230 : 58, cw = kind === 'g' ? 230 : 110;
+        const col = mix(tone(.7 - .4 * p), tone(.9), MISTY), wat = mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), w = kind === 'b' ? 76 : kind === 'g' ? 150 : kind === 's' ? 10 : 50, h = kind === 'b' ? 144 : kind === 'g' ? 150 : kind === 's' ? 230 : 58, cw = kind === 'g' ? 230 : 110;
         const st = SUNK[i] != null ? G.t - SUNK[i] : -1, down = st < 0 ? 0 : Math.min(h + 10, .5 * .011 * st * st + .12 * st), gone = down >= h + 10;      // its own units: under gravity, slowly at first
         if (st < 0 && kind !== 's') FLOT_HIT.push({ i, x: gx, y: gy - .3 * (h - sink) * s, r: Math.max(24, w * s * 1.2) });
         if (!gone) {
@@ -2318,7 +2318,7 @@ const SL = (() => {
     { const aT = inV(.7, 1); if (aT > .01) for (const [nm, meet, p, mw, sk, tl] of FTHINGS) { const im = PROPS[nm]; if (!im) continue;
         const s = z * p * .72, x = meet * p, gx = (x - cx * p) * z + VW / 2, gy = hor + (wl - hor) * (p - .3) / .7, w = mw * 98, h = w * im.height / im.width;
         if (gx < -w * s - 200 || gx > VW + w * s + 200) continue;
-        const col = tone(.7 - .4 * p), t = propToned(nm, col), bob = (nm === 'tractor' || nm === 'mailbox' ? 0 : Math.sin(G.t * .012 + meet)) + 3 * pokeWob(nm, 110, .18);      /* build 659: touched, it rocks and bobs and settles */
+        const col = mix(tone(.7 - .4 * p), tone(.9), MISTY), t = propToned(nm, col),      /* build 692 (owner: "the objects in water like tire and tractor need to blend into mist more ... feel a tad busy"): half way to the mist's tone */ bob = (nm === 'tractor' || nm === 'mailbox' ? 0 : Math.sin(G.t * .012 + meet)) + 3 * pokeWob(nm, 110, .18);      /* build 659: touched, it rocks and bobs and settles */
         TOUCH_HIT.push({ id: nm, x: gx, y: gy - .35 * h * (1 - sk) * s, r: Math.max(26, w * s * .55), kind: { tractor: 'metal', mailbox: 'wood', pallet: 'wood', tyre: 'rubber', rowboat: 'hull' }[nm], ring: [gx, gy, s] });
         ctx.save(); ctx.globalAlpha = aT; ctx.translate(gx, gy);
         for (const m of [-1, 1]) { ctx.save(); if (m < 0) { ctx.globalAlpha = aT * REFL_A; ctx.scale(1, -1); }      /* build 663 (owner: "boat is reflected but poles and other items aren't - everything in non mucky part of water needs reflecting"): each mirrored at its own water line first, faint; the mud laid over later hides it where the water is mire */
@@ -2876,7 +2876,16 @@ const SL = (() => {
         const w = VW * 1.5, h = VH * .42, x = lerp(VW + 40, -w - 40, u), a = am * Math.sin(Math.PI * u);
         ctx.globalAlpha = a; ctx.drawImage(M, x, VH * yk - h / 2, w, h); }
       ctx.globalAlpha = 1; }
-    { ctx.setTransform(S, 0, 0, S, 0, 0); drawNearPole(ctx, inV(.7, 1)); drawPuffs(ctx); }      // build 646: the near power pole and the wires, in front of the boat
+    { ctx.setTransform(S, 0, 0, S, 0, 0); drawNearPole(ctx, inV(.7, 1)); drawPuffs(ctx); }
+    // THE BOAT'S LIGHT, AS A PHOTOGRAPH'S (build 692, owner: "atmospheric, Ansel Adams, realistic"): the ride's tones sat between about 60 and 220 of 255, the sky and the water
+    // both mid grey; one broad luminous break at the horizon behind the boat (the highlight), the sky's top and the picture's corners let fall away toward black (the shadow), so the
+    // range runs wider and the eye goes to the two men, who are the darkest thing in front of the brightest
+    { const vk = ['help', 'drawn', 'ferry', 'look', 'hist'].includes(ph) ? inV(.7, 1) : 0;
+      if (vk > .01) { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.save();
+        const gx = VW * .55, gy = hor - 10 * z, g = ctx.createRadialGradient(gx, gy, 10, gx, gy, VW * .5); g.addColorStop(0, css(LIGHT, .2 * vk)); g.addColorStop(.5, css(LIGHT, .07 * vk)); g.addColorStop(1, css(LIGHT, 0)); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over';
+        const sk = ctx.createLinearGradient(0, 0, 0, hor - 40 * z); sk.addColorStop(0, css([8, 9, 14], .3 * vk)); sk.addColorStop(1, css([8, 9, 14], 0)); ctx.fillStyle = sk; ctx.fillRect(0, 0, VW, hor);
+        const vg = ctx.createRadialGradient(VW / 2, hor + 20 * z, VH * .42, VW / 2, hor + 20 * z, VW * .72); vg.addColorStop(0, css([8, 9, 14], 0)); vg.addColorStop(1, css([8, 9, 14], .36 * vk)); ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
+        ctx.restore(); } }      // build 646: the near power pole and the wires, in front of the boat
     // A BANK OF MIST ON THE WATER (build 454, owner: "bank of mist"): lying still on the flood where the ride is longest, so the boat runs
     // into it, the far things go, and the far bank and the oak come up out of it as it runs out the other side. Fixed in the world (it is the
     // boat that moves), soft at both ends and top and bottom (one small baked veil, stretched), never quite hiding the two men; slow folds
