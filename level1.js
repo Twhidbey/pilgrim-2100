@@ -2513,7 +2513,7 @@ function mzBuild() {      /* the yard once: blocks of different kinds, the falle
   let nv = 0, nh = 0; for (const f of MZ.falls) { f.kind = f.vert ? ['box2', 'stacker', 'box2', 'truck'][nv++ % 4] : ['box', 'fork-big', 'box'][nh++ % 3]; f.flip = H(f.y, f.x) < .5 ? Math.PI : 0; f.col = colr(f.x, f.y, 2); }      /* what closes a lane (owner: "Don't like tilted container being block"): boxes set square across it, or a machine parked there */
 }
 const MZP = {};      /* the painted machines (sources/yard-maze: one 15-cent sheet, cut by cut-props.py), each with a shadow made from its own shape */
-function mzPics() { for (const n of ['gantry', 'stacker', 'truck', 'fork-big', 'fork-small']) if (!MZP[n]) { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const g = cv.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#020306'; g.fillRect(0, 0, cv.width, cv.height); im.sh = cv; }; im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
+function mzPics() { for (const n of ['gantry', 'stacker', 'truck', 'fork-big', 'fork-small', 'roofs']) if (!MZP[n]) { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const g = cv.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#020306'; g.fillRect(0, 0, cv.width, cv.height); im.sh = cv; }; im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
 function mzPicsFree() { for (const n in MZP) delete MZP[n]; }
 function mzPic(c, n, x, y, ang, s = 1, sh = 6) { const im = MZP[n]; if (!im || !im.complete || !im.naturalWidth) return; const w = im.naturalWidth / 2 * s, h = im.naturalHeight / 2 * s;
   c.save(); c.translate(x + sh, y + sh * 1.3); c.rotate(ang); if (im.sh) { c.globalAlpha = .34; c.drawImage(im.sh, -w / 2, -h / 2, w, h); c.globalAlpha = 1; } c.restore();
@@ -2619,7 +2619,7 @@ function csDraw(cam, part) {      /* on the road: the fallen boxes and the torn 
   c.restore();
   pkBox('csfence', 'csfence', gx - hw * 2.2, base - h, gx + hw * 1.3, base, { par: p, pri: CS.atPile });      /* first, over the rail cars behind it, while it is the way on */
 }
-function mzRoof(c, x, y, w, h, col, k) {      /* one container seen from straight above: its shadow by the stack's height, the roof, ribs across, rails */
+function mzRoof(c, x, y, w, h, col, k, ri) {      /* one container seen from straight above: its shadow by the stack's height, the roof, ribs across, rails */
   const along = w >= h, sh = 4 + k * 6;
   c.fillStyle = 'rgba(2,3,6,.28)'; c.fillRect(x + sh * .5, y + sh * .7, w, h); c.fillStyle = 'rgba(2,3,6,.22)'; c.fillRect(x + sh, y + sh * 1.3, w, h);
   c.fillStyle = css(col); c.fillRect(x, y, w, h);
@@ -2627,6 +2627,9 @@ function mzRoof(c, x, y, w, h, col, k) {      /* one container seen from straigh
   if (along) for (let u = x + 3; u < x + w - 2; u += 3.4) c.fillRect(u, y + 2, .9, h - 4); else for (let v = y + 3; v < y + h - 2; v += 3.4) c.fillRect(x + 2, v, w - 4, .9);      /* the ribs, one way only */
   c.fillStyle = css(dk, .8); c.fillRect(x, y, w, 1.6); c.fillRect(x, y + h - 1.6, w, 1.6); c.fillRect(x, y, 1.6, h); c.fillRect(x + w - 1.6, y, 1.6, h);
   c.fillStyle = css(lt, .18); if (along) c.fillRect(x + 2, y + h * .2, w - 4, h * .14); else c.fillRect(x + w * .2, y + 2, w * .14, h - 4);      /* a wet sheen along it */
+  const R = MZP.roofs; if (R && R.complete && R.naturalWidth) {      /* the painted roof over it (owner: "Can we get like 10 varieties of top of container"; one 15-cent sheet, cut-roofs.py): one of eleven, by its place */
+    const n = R.naturalHeight / 160, i = ri != null ? ri : Math.floor(portHash(x * .37 + y * .11) * n); c.save(); c.translate(x + w / 2, y + h / 2); if (!along) c.rotate(Math.PI / 2); const L = along ? w : h, S = along ? h : w;
+    c.drawImage(R, 0, i * 160, 400, 160, -L / 2, -S / 2, L, S); c.fillStyle = `rgba(4,6,10,${(.3 - k * .06).toFixed(3)})`; c.fillRect(-L / 2, -S / 2, L, S); c.restore(); }      /* lower stacks a little darker */
 }
 function csYardDraw(cam) {      /* the yard from above, close over him, following him; over the whole street, in place of him */
   const c = ctx, Z = MZ.Z, V = mzView(), ox = V.w / 2 - MZ.cx, oy = V.top + V.h / 2 - MZ.cy, H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), vx0 = -ox - 60, vx1 = -ox + V.w + 60, vy0 = V.top - oy - 60, vy1 = V.top - oy + V.h + 60, see = (x, y, w, h) => x + w + 40 > vx0 && x < vx1 && y + h + 40 > vy0 && y < vy1;
@@ -2650,7 +2653,7 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
     else if (f.kind === 'box2') for (const d of [-.5, .5]) mzRoof(c, f.x + d * Z - Z * .47, f.y - 1.25 * Z, Z * .94, 2.5 * Z, mix(f.col, [8, 10, 16], d > 0 ? .1 : 0), 2);
     else mzPic(c, f.kind, f.x, f.y, (f.vert ? Math.PI / 2 : 0) + f.flip, f.kind === 'truck' ? .9 : 1, 7); }
   for (const o of MZ.props) if (!o.top && see(o.x - 300, o.y - 300, 600, 600)) mzProp(c, o);
-  for (const b of MZ.boxes) if (see(b.x, b.y, b.w, b.h)) { mzRoof(c, b.x, b.y, b.w, b.h, b.col, b.k); if (b.reefer) { c.fillStyle = 'rgba(20,24,30,.45)'; c.fillRect(b.x + 3, b.y + 3, b.w - 6, 14); } }      /* the blocks of stacks; a refrigerated box's grille at its end */
+  for (const b of MZ.boxes) if (see(b.x, b.y, b.w, b.h)) { mzRoof(c, b.x, b.y, b.w, b.h, b.col, b.k, b.reefer ? 6 : null); if (b.reefer) { c.fillStyle = 'rgba(20,24,30,.45)'; c.fillRect(b.x + 3, b.y + 3, b.w - 6, 14); } }      /* the blocks of stacks; a refrigerated box's grille at its end */
   for (const o of MZ.props) if (o.top && see(o.x - 600, o.y - 300, 1200, 600)) mzProp(c, o);      /* the gantry cranes over the boxes */
   c.restore();
   mzRain(c, V);
