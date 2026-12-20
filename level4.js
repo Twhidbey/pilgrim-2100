@@ -60,7 +60,7 @@ const L4 = (() => {
   // the far firs (build 699, owner chose option F of seven: "Like F but very tops of some have issue"): ragged Douglas firs, tiers of drooping
   // branch shelves carried right up to a short tip; about a third are hemlocks whose top branches droop over gently; a few broken snags and
   // low gaps (storm-worn); all leaning a little downwind (right). Before: narrow spires with rounded bulb tops that read as onion domes.
-  function fir(q, x, b, h, o, r) { const w = h * .46, N = Math.round(10 + h / 12), L = [], R = [];
+  function fir(q, x, b, h, o, r) { const w = h * (o.w || .46), N = Math.round(10 + h / 12), L = [], R = [];
     const off = t => t * t * h * o.lean + (o.nod ? Math.max(0, t - .8) ** 2 * h * 1.1 : 0), drop = t => o.nod ? Math.max(0, t - .88) ** 2 * h * 1.6 : 0;
     for (let i = 0; i < N; i++) { const t = i / N, y = b - h * t + drop(t), taper = Math.pow(1 - t, 1.05) * (1 - t * .1), sh = off(t);
       const lw = w * .5 * taper * (.6 + .7 * r()) + .6, rw = w * .5 * taper * (.6 + .7 * r()) + .6, dr = h / N * (.5 + .4 * r());
@@ -72,12 +72,17 @@ const L4 = (() => {
   function snag(q, x, b, h, r) { const w = Math.max(2.5, h * .05); q.beginPath(); q.moveTo(x - w, b + 4); q.lineTo(x - w * .6, b - h); q.lineTo(x - w * .1, b - h - h * .04 * r()); q.lineTo(x + w * .5, b - h * .97); q.lineTo(x + w, b + 4); q.fill();
     for (let k = 0; k < 3; k++) { const y = b - h * (.35 + .18 * k) - r() * 8, s = r() < .5 ? -1 : 1; q.beginPath(); q.moveTo(x, y); q.lineTo(x + s * h * .09, y + h * .03); q.lineTo(x + s * h * .09, y + h * .04); q.lineTo(x, y + 2.5); q.fill(); } }
   // a band of forest: a filled mass to the bottom, its top a ragged line of fir crowns
-  function forest(q, W, foot, hmin, hmax, col, seed) { const r = rng(seed), n = fbm(noise(seed)); q.fillStyle = css(col);
-    q.beginPath(); q.moveTo(0, VH); for (let x = 0; x <= W; x += 6) q.lineTo(x, foot(x) - hmin * .85); q.lineTo(W, VH); q.fill();      // build 699: higher, so no light shows between the sparser firs at their foot
-    let x = -20; while (x < W + 20) { let h = (hmin + (hmax - hmin) * n(x / 90)) * (.75 + r() * .5);
-      if (r() < .04) { snag(q, x, foot(x), h * .85, r); x += h * .12 + r() * h * .1; continue; }
-      if (r() < .06) h *= .45;
-      fir(q, x, foot(x), h, { lean: .035, nod: r() < .3 }, r); x += h * .11 + r() * h * .09; } }
+  // build 704 (owner: "something i liked about old trees is they went up and down more ... the lower 2/3 is a band of dark", "they also all seem
+  // same size like a row of trees instead of hillside of forest"): a hillside, not a row: the whole treeline climbs and dips with the land (hill),
+  // a back row of smaller firs shows over the front one, heights vary widely in clumps with a few tall ones, narrower firs cut deeper notches
+  function forest(q, W, foot, hmin, hmax, col, seed) { const r = rng(seed), n = fbm(noise(seed)), n2 = fbm(noise(seed + 11)); q.fillStyle = css(col);
+    const hill = x => Math.pow(n2(x / 260), 1.3) * hmax * .38;
+    q.beginPath(); q.moveTo(0, VH); for (let x = 0; x <= W; x += 6) q.lineTo(x, foot(x) - hill(x) - hmax * .22); q.lineTo(W, VH); q.fill();
+    let x = -20; while (x < W + 20) { const h = hmax * (.3 + .3 * n(x / 60 + 7)) * (.7 + r() * .5); fir(q, x, foot(x) - hill(x) - hmax * .22 + 4, h, { lean: .035, nod: r() < .25, w: .4 }, r); x += h * .12 + r() * h * .12; }
+    x = -20; while (x < W + 20) { const m = n(x / 70); let h = (hmin * .55 + (hmax * 1.1 - hmin * .55) * Math.pow(m, 1.4)) * (.5 + r() * .9); if (r() < .05) h *= 1.35;
+      const b = foot(x) - hill(x) * .9;
+      if (r() < .04) { snag(q, x, b, h * .85, r); x += h * .12 + r() * h * .1; continue; }
+      fir(q, x, b, h, { lean: .035, nod: r() < .3, w: .38 }, r); x += h * .1 + r() * h * .1; } }
   // ---------- the bakes: made once when the level starts, freed when it stops ----------
   const FAR_D = .08, WA_D = .3, WB_D = .5;
   function bake() {
@@ -404,8 +409,8 @@ const L4 = (() => {
     drawWA(c, b.wa);
     farRain(c);
     drawWood(c, b.wb);
-    // mist along the foot of the wood, behind him
-    const mg = c.createLinearGradient(0, GY - 90 + camY, 0, GY + 10 + camY); mg.addColorStop(0, 'rgba(110,118,146,0)'); mg.addColorStop(1, `rgba(110,118,146,${(.22 + .1 * st.sq).toFixed(3)})`); c.fillStyle = mg; c.fillRect(0, GY - 90 + camY, VW, 100);
+    // mist along the foot of the wood, behind him; build 704 (owner: "the base of the trees in forest needs to blend into ground (just lots of dark down there is fine)"): only a breath of it now
+    const mg = c.createLinearGradient(0, GY - 90 + camY, 0, GY + 10 + camY); mg.addColorStop(0, 'rgba(110,118,146,0)'); mg.addColorStop(1, `rgba(110,118,146,${(.06 + .05 * st.sq).toFixed(3)})`); c.fillStyle = mg; c.fillRect(0, GY - 90 + camY, VW, 100);
     // the helicopter, in the distance: behind the wood's trunks (owner, build 579: "Make sure it behind trees") and always behind the ring wall (owner: "always behind gate wall")
     heli(c);
     // the ring wall itself at the top of the cut, rising out of the picture, and the steel door with its lamp
@@ -453,8 +458,24 @@ const L4 = (() => {
       c.moveTo(x, y); c.quadraticCurveTo(x + h * .3 * bend, y - h * .8, x + h * .95 * bend + sw, y - h * .55 / bend); }
     c.stroke();
   }
-  function ferns(c) { const r = rng(9); c.strokeStyle = '#0a0b11'; c.lineWidth = 1.3; c.beginPath();
-    for (let i = 0; i < 90; i++) { const wx = WOOD + r() * (CUT0 - WOOD + 40), x = wx - cam; if (x < -30 || x > VW + 30) continue; const y = sy(wx) + 8 + r() * 30, h = 8 + r() * 18; c.moveTo(x, y); c.quadraticCurveTo(x + h * .4, y - h, x + h * 1.05, y - h * .55); } c.stroke(); }
+  // build 704 (owner: "the darker grass among the tree trunks needs work"): sword-fern clumps on the wood floor, each four to six arching fronds
+  // from one crown, a short leaflet either side along each frond, tapering to the tip (was a scribble of hooks). Six clumps drawn once into
+  // little pictures (FERNS), each placed clump one of them, sized and mirrored, its fronds leaning a little in the wind
+  let FERNS = null;
+  function fernPics() { if (FERNS) return FERNS; const r = rng(19); FERNS = [];
+    for (let v = 0; v < 6; v++) { const cv = mk(120, 70), q = cv.getContext('2d'), x0 = 60, y0 = 64, nf = 4 + v % 3, sz = 34; q.strokeStyle = '#0b0c12'; q.lineCap = 'round'; q.lineWidth = 2.4; q.beginPath();
+      for (let f = 0; f < nf; f++) { const ra = r(), rl = r(), ang = -Math.PI / 2 + (f / (nf - 1) - .5) * 2.3 + (ra - .5) * .3, L = sz * (.75 + .45 * rl);
+        const tipx = x0 + Math.cos(ang) * L, tipy = y0 + Math.sin(ang) * L * .8 + L * .35 * Math.abs(Math.cos(ang)), cx = x0 + Math.cos(ang) * L * .5, cy = y0 + Math.sin(ang) * L * .75;
+        q.moveTo(x0, y0); q.quadraticCurveTo(cx, cy, tipx, tipy);
+        for (let k = 1; k < 7; k++) { const t = k / 7, u = 1 - t, px = u * u * x0 + 2 * u * t * cx + t * t * tipx, py = u * u * y0 + 2 * u * t * cy + t * t * tipy;
+          const dx = 2 * u * (cx - x0) + 2 * t * (tipx - cx), dy = 2 * u * (cy - y0) + 2 * t * (tipy - cy), n = Math.hypot(dx, dy) || 1, ll = L * .17 * (1 - t * .7);
+          q.moveTo(px - dy / n * ll + dx / n * ll * .4, py + dx / n * ll + dy / n * ll * .4); q.lineTo(px, py); q.lineTo(px + dy / n * ll + dx / n * ll * .4, py - dx / n * ll + dy / n * ll * .4); } }
+      q.stroke(); FERNS.push(cv); }
+    return FERNS; }
+  function ferns(c) { const r = rng(9), F = fernPics();
+    for (let i = 0; i < 70; i++) { const wx = WOOD - 40 + r() * (CUT0 - WOOD + 60), x0 = wx - cam, k = (14 + r() * 16) / 34, ph = r() * 6.3, yb = 6 + r() * 22, flip = r() < .5 ? -1 : 1;
+      if (x0 < -50 || x0 > VW + 50) continue; const y0 = sy(wx) + yb, lean = (.02 + .06 * st.sq) * Math.sin(st.t * .05 + ph) + .03 * st.sq;
+      c.save(); c.transform(k * flip, 0, -lean * k, k, x0, y0); c.drawImage(F[i % 6], -60, -64); c.restore(); } }
   // fir boughs on the near trunks (owner: "I like first but maybe no branches lower than 10 ft and then you could use image model to generate
   // variety of branches like these"): eight painted Douglas fir boughs (sources/level4/boughs/, about 15 cents), cut into one atlas toned to the
   // trunks' night ink; on each trunk from 10 ft (254 px at his 83 px a metre) up out of the picture, a bough every 38 to 68 px, mostly
@@ -551,17 +572,28 @@ const L4 = (() => {
   function stones(c) { c.fillStyle = '#171824'; for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -30 || x > VW + 30) continue; c.beginPath(); c.ellipse(x, sy(wx) + dy, w, w * .45, slopeAt(wx), Math.PI, 0); c.fill(); } }
   // build 697 (owner: "when light shines at us ... can we make long shadows that extend to us from each rock for consistency sake"): in the glare the light is behind
   // every rock, so each throws a long shadow down the lit ground toward us, fanning away from the lamp
+  let SHC = null;
   function rockShadows(c) { const g = st.glare; if (g < .02 || !GUNSIL) return; const lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0];
     // build 697 (owner: "you could have gradient of darkness on slope road too from the screen edge up to hill slope"): the ground nearest us, furthest from the light, falls dark toward the bottom edge
     { let top = VH; for (let x = 0; x <= VW; x += 40) top = Math.min(top, sy(x + cam)); c.save(); c.beginPath(); c.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH + 2); c.clip();
       const gr = c.createLinearGradient(0, VH, 0, top); gr.addColorStop(0, `rgba(10,11,17,${(.7 * g).toFixed(3)})`); gr.addColorStop(.6, `rgba(10,11,17,${(.25 * g).toFixed(3)})`); gr.addColorStop(1, 'rgba(10,11,17,0)'); c.fillStyle = gr; c.fillRect(0, top, VW, VH - top); c.restore(); }
-    // they run straight away from the ground under the light, as long shadows do, so they fan out to both sides
-    const vy = sy(st.beam.x) - 60;
-    const one = (x, y, w) => { let dx = x - lx, dy = Math.max(150, y - vy); const n = Math.hypot(dx, dy); dx /= n; dy /= n; const L = 80 + w * 6, ex = x + dx * L, ey = y + dy * L, px = -dy, py = dx;
-      const gr = c.createLinearGradient(x, y, ex, ey); gr.addColorStop(0, `rgba(10,11,17,${(.55 * g).toFixed(3)})`); gr.addColorStop(.55, `rgba(10,11,17,${(.22 * g).toFixed(3)})`); gr.addColorStop(1, 'rgba(10,11,17,0)');
-      c.fillStyle = gr; c.beginPath(); c.moveTo(x - w * px, y - w * py); c.lineTo(x + w * px, y + w * py); c.lineTo(ex + 1.4 * w * px, ey + 1.4 * w * py); c.lineTo(ex - 1.4 * w * px, ey - 1.4 * w * py); c.fill(); };
+    // they run straight away from the ground under the light, as long shadows do, so they fan out to both sides; build 704 (owner: "their ends have
+    // corners that stick out.... needs to be more 'connected' to rocks themselves and run along ground not air"): each starts tucked under its
+    // rock's foot, keeps the rock's width, ends in a soft round tip, and all are clipped to the ground so none runs up into the sky
+    const vy = sy(st.beam.x) - 60; if (!SHC) SHC = mk(VW, VH); const q = SHC.getContext('2d');
+    q.save(); q.globalCompositeOperation = 'source-over'; q.fillStyle = '#fff'; q.fillRect(0, 0, VW, VH);
+    q.beginPath(); q.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) q.lineTo(x, sy(x + cam) + 2); q.lineTo(VW + 2, VH + 2); q.clip();
+    // all the shadows go on one hidden layer, white where none, the darkest one winning where they cross (no stacking), three widths for a soft
+    // edge; the layer then darkens the ground beneath ('multiply')
+    q.globalCompositeOperation = 'darken';
+    const shade = k => `rgb(${255 - k * 215 | 0},${255 - k * 213 | 0},${255 - k * 195 | 0})`;
+    const one = (x, y, w0) => { for (const [sw, sa] of [[1.5, .35], [1.22, .7], [1, 1]]) { const w = w0 * sw; let dx = x - lx, dy = Math.max(150, y - vy); const n = Math.hypot(dx, dy); dx /= n; dy /= n; const L = 80 + w0 * 6, ex = x + dx * L, ey = y + dy * L, px = -dy, py = dx, we = w * 1.15;
+      const gr = q.createLinearGradient(x, y, ex, ey); gr.addColorStop(0, shade(.62 * g * sa)); gr.addColorStop(.5, shade(.26 * g * sa)); gr.addColorStop(1, '#fff');
+      q.fillStyle = gr; q.beginPath(); q.moveTo(x - w * px - dx * 3, y - w * py - dy * 3); q.quadraticCurveTo(x - dx * 6, y - dy * 6, x + w * px - dx * 3, y + w * py - dy * 3);
+      q.lineTo(ex + we * px - dx * we, ey + we * py - dy * we); q.quadraticCurveTo(ex + dx * we * .6, ey + dy * we * .6, ex - we * px - dx * we, ey - we * py - dy * we); q.closePath(); q.fill(); } };
     for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy - 1, w * .85); }
-    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(wx) + 14, 64); } }
+    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(wx) + 12, 66); }
+    q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore(); }
   // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
   // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its
   // OUTLINE, laid flat black (GUNSIL, made once when it loads). It TURNS in three dimensions (owner: "animation of it turning and changing
