@@ -2455,66 +2455,82 @@ function csTick() {
 function csWalk(to, then) { if (Math.abs(P.x - to) < 6) then(); else { G.state = 'auto'; G.auto = { dir: to > P.x ? 1 : -1, to, wait: true, then }; } }
 function csFence() { if (!CS.atPile) return false; csWalk(CS.FG, () => { G.state = 'wait'; P.face = 1; CS.st = 'enter'; CS.t0 = G.t; sfxPlay('step-gravel', 4, .4); }); return true; }
 // THE YARD FROM ABOVE, A MAZE (owner, Dec 20 2026: "what if we did a top down view of container yard and made it a maze with sun hints on
-// ground"; "Build the maze"; then "you don't see maze all at once just a few containers and then you move thru it (it's large) and
-// discover"): through the gap in the fence the picture looks straight down on the container yard at night, in the rain, close over him,
-// and follows him: only the stacks near him show (their corrugated roofs, rails, a shadow by their height), wet concrete, rain rings.
-// The maze is large and perfect (25 by 15 cells, a cell 110 = 2.4 m, a container's width; made from a fixed seed, mzGen), in at the
-// left, out at the right. A touch sends him along the aisle toward the touch until a stack stops him (never a whole path: the child
-// finds the way). At every turning on the way out the children have chalked their sun on the ground in the right branch: clear at
-// first, then washed by the rain, the last ones small; some dead ends have a plain chalk ring with no rays. A while without getting on,
-// the suns show a little more. Out at the right: a dark veil and he is on the road past the fallen boxes.
-const MZ = { Z: 110, W: 25, H: 15, seed: 427, S: [7, 0], E: [7, 24], map: null, boxes: null, pos: null, path: [], dir: [0, 1], cx: 0, cy: 0, since: 0, best: 0, bestT: 0, h2: false, out: false, walkF: 0, suns: [], rings: [], sol: null };
-function mzGen() { let s = MZ.seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, W = MZ.W, H = MZ.H, g = Array.from({ length: H }, () => Array(W).fill('#')), st = [[1, 1]]; g[1][1] = '.';
-  while (st.length) { const [r, c] = st[st.length - 1], nb = [[0, 2], [2, 0], [0, -2], [-2, 0]].filter(([dr, dc]) => r + dr > 0 && r + dr < H - 1 && c + dc > 0 && c + dc < W - 1 && g[r + dr][c + dc] === '#'); if (!nb.length) { st.pop(); continue; }
-    const [dr, dc] = nb[Math.floor(rnd() * nb.length)]; g[r + dr / 2][c + dc / 2] = '.'; g[r + dr][c + dc] = '.'; st.push([r + dr, c + dc]); }
-  g[MZ.S[0]][MZ.S[1]] = 'S'; g[MZ.E[0]][MZ.E[1]] = 'E'; MZ.map = g.map(r => r.join('')); }
-const mzOpen = (r, c) => { if (r === MZ.S[0] && c < 0 && c > -6) return true; if (r === MZ.E[0] && c >= MZ.W && c < MZ.W + 6) return true; return r >= 0 && r < MZ.H && c >= 0 && c < MZ.W && MZ.map[r][c] !== '#'; };
+// ground"; "you don't see maze all at once just a few containers and then you move thru it (it's large) and discover"; then, with
+// aerial photographs of real yards: "I'd like organization of containers to be more typical but then a few pieces that turn it to
+// maze"): a real yard seen straight down at night in the rain, close over him and following him: BLOCKS of containers side by side
+// (each block six across and two deep, 20-foot boxes, stacks of 1 to 4, now and then a box missing), wide lanes two cells wide in a
+// grid between the blocks, a fence round it. What makes it a maze: a few containers fallen ACROSS lanes (10), chosen from a fixed
+// seed (mzGen: a spanning tree of the lane crossings, 5 loops added back; the rest blocked). In at the left, out at the right. A touch
+// sends him along the lane toward the touch until something stops him. At each crossing on the way out the children have chalked
+// their sun on the ground in the lane to take; at every third, a plain ring with no rays down a wrong lane. 25 s without getting
+// further: the suns show a little more. Out at the right: a dark veil and he is on the road past the fallen boxes.
+const MZ = { Z: 80, NI: 4, NJ: 6, PX: 8, PY: 7, seed: 254, loops: 5, Si: 2, Ei: 1, map: null, W: 0, H: 0, boxes: null, falls: null, route: null, pos: null, path: [], dir: [0, 1], cx: 0, cy: 0, since: 0, best: 0, bestT: 0, h2: false, out: false, walkF: 0, suns: [], rings: [], told: false };
+function mzGen() {      /* the lane graph from the seed, then the map: '#' a container, '.' the ground */
+  let s = MZ.seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, NI = MZ.NI, NJ = MZ.NJ, id = (i, j) => i * 10 + j, key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+  const open = new Set(), seen = new Set([id(0, 0)]), st = [[0, 0]];
+  while (st.length) { const [i, j] = st[st.length - 1], nb = [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && a < NI && b >= 0 && b < NJ && !seen.has(id(a, b)));
+    if (!nb.length) { st.pop(); continue; } const v = nb[Math.floor(rnd() * nb.length)]; open.add(key(id(i, j), id(...v))); seen.add(id(...v)); st.push(v); }
+  const all = []; for (let i = 0; i < NI; i++) for (let j = 0; j < NJ; j++) { if (j + 1 < NJ) all.push([[i, j], [i, j + 1]]); if (i + 1 < NI) all.push([[i, j], [i + 1, j]]); }
+  const closed = all.filter(([u, v]) => !open.has(key(id(...u), id(...v)))); for (let n = 0; n < MZ.loops && closed.length; n++) { const k = Math.floor(rnd() * closed.length); const [u, v] = closed.splice(k, 1)[0]; open.add(key(id(...u), id(...v))); }
+  const PX = MZ.PX, PY = MZ.PY, W = MZ.W = (NJ - 1) * PX + 2, H = MZ.H = (NI - 1) * PY + 2, g = Array.from({ length: H }, (_, r) => Array.from({ length: W }, (_, c) => (r % PY < 2 || c % PX < 2) ? '.' : '#'));
+  MZ.falls = []; for (const [u, v] of closed) { if (u[0] === v[0]) { const r = u[0] * PY, c = u[1] * PX + 4; for (const rr of [r, r + 1]) for (const cc of [c, c + 1]) g[rr][cc] = '#'; MZ.falls.push({ x: (c + 1) * MZ.Z, y: (r + 1) * MZ.Z, vert: true }); }
+    else { const r = u[0] * PY + 4, c = u[1] * PX; g[r][c] = g[r][c + 1] = '#'; MZ.falls.push({ x: (c + 1) * MZ.Z, y: (r + .5) * MZ.Z, vert: false }); } }
+  MZ.map = g.map(r => r.join('')); MZ.open = (u, v) => open.has(key(id(...u), id(...v)));
+}
+const mzOpen = (r, c) => { const sr = MZ.Si * MZ.PY, er = MZ.Ei * MZ.PY; if ((r === sr || r === sr + 1) && c < 0 && c > -8) return true; if ((r === er || r === er + 1) && c >= MZ.W && c < MZ.W + 8) return true; return r >= 0 && r < MZ.H && c >= 0 && c < MZ.W && MZ.map[r][c] !== '#'; };
 const mzX = c => (c + .5) * MZ.Z, mzY = r => (r + .5) * MZ.Z;
-function mzSolve() {      /* the way out, its turnings, and where the chalk goes */
-  const S = MZ.S, E = MZ.E, k = (r, c) => r * 100 + c, prev = { [k(...S)]: null }, q = [S], D = [[0, 1], [1, 0], [0, -1], [-1, 0]], inside = (r, c) => r >= 0 && r < MZ.H && c >= 0 && c < MZ.W;
-  while (q.length) { const [r, c] = q.shift(); for (const [dr, dc] of D) { const v = [r + dr, c + dc]; if (inside(...v) && mzOpen(...v) && !(k(...v) in prev)) { prev[k(...v)] = [r, c]; q.push(v); } } }
-  const sol = []; for (let u = E; u; u = prev[k(...u)]) sol.unshift(u); MZ.sol = sol; MZ.suns = []; MZ.rings = []; const on = new Set(sol.map(u => k(...u)));
-  sol.forEach((u, i) => { if (i === sol.length - 1) return; const nb = D.map(([dr, dc]) => [u[0] + dr, u[1] + dc]).filter(v => inside(...v) && mzOpen(...v)); if (nb.length < 3) return;
-    MZ.suns.push(sol[i + 1]); const alt = nb.find(v => !on.has(k(...v)) && k(...v) !== k(...(sol[i - 1] || [-9, -9]))); if (alt && MZ.suns.length % 3 === 2) MZ.rings.push(alt); });
+function mzSolve() {      /* the way out over the lane crossings, and where the chalk goes */
+  const NI = MZ.NI, NJ = MZ.NJ, id = (i, j) => i * 10 + j, S = [MZ.Si, 0], E = [MZ.Ei, NJ - 1], prev = { [id(...S)]: null }, q = [S], D = [[0, 1], [1, 0], [0, -1], [-1, 0]], ok = ([i, j]) => i >= 0 && i < NI && j >= 0 && j < NJ;
+  while (q.length) { const u = q.shift(); for (const [a, b] of D) { const v = [u[0] + a, u[1] + b]; if (ok(v) && MZ.open(u, v) && !(id(...v) in prev)) { prev[id(...v)] = u; q.push(v); } } }
+  const R = []; for (let u = E; u; u = prev[id(...u)]) R.unshift(u); MZ.route = R; MZ.suns = []; MZ.rings = [];
+  const at = (u, d, k) => [u[0] * MZ.PY + .5 + d[0] * k, u[1] * MZ.PX + .5 + d[1] * k];      /* a point k cells down the lane from crossing u, in the lane's middle */
+  R.forEach((u, n) => { const nx = R[n + 1] || [u[0], u[1] + 1], d = [nx[0] - u[0], nx[1] - u[1]], prv = R[n - 1] || [u[0], u[1] - 1];
+    const outs = D.filter(([a, b]) => { const v = [u[0] + a, u[1] + b]; return (ok(v) && MZ.open(u, v)) || (n === 0 && a === 0 && b === -1) || (n === R.length - 1 && a === 0 && b === 1); });
+    if (outs.length < 3) return; MZ.suns.push(at(u, d, 3));
+    if (MZ.suns.length % 3 === 2) { const w = outs.find(([a, b]) => !(a === d[0] && b === d[1]) && !(u[0] + a === prv[0] && u[1] + b === prv[1])); if (w) MZ.rings.push(at(u, w, 3.2)); } });
 }
-function mzBuild() {      /* the containers, once: the walls as runs along the rows, then what is left down the columns; a border of stacks round it */
-  const Z = MZ.Z, L = 2.5 * Z, R0 = -5, R1 = MZ.H + 5, C0 = -9, C1 = MZ.W + 9, wall = (r, c) => !mzOpen(r, c), used = {}, k = (r, c) => r * 1000 + c, B = [], H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7);
-  const add = (x, y, w, h, a, b) => { const kk = 1 + Math.floor(H(a + 3, b + 9) * 3); B.push({ x, y, w, h, k: kk, col: mix(mix(portCol(.82, VW / 2, .1), BOXC[Math.floor(H(a, b) * BOXC.length)], .15), [8, 10, 16], .42 - kk * .08) }); };
-  for (let r = R0; r < R1; r++) { let c0 = C0; while (c0 < C1) { if (!wall(r, c0)) { c0++; continue; } let c1 = c0; while (c1 + 1 < C1 && wall(r, c1 + 1)) c1++;
-    if (c1 > c0) { for (let q = c0; q <= c1; q++) used[k(r, q)] = 1; let x = c0 * Z + 2, n = 0; const xe = (c1 + 1) * Z - 2; while (x < xe - 4) { const w = Math.min(L, xe - x); add(x, r * Z + 4, w - 3, Z - 8, r, c0 + n++); x += w; } }
-    c0 = c1 + 1; } }
-  for (let q = C0; q < C1; q++) { let r0 = R0; while (r0 < R1) { if (!wall(r0, q) || used[k(r0, q)]) { r0++; continue; } let r1 = r0; while (r1 + 1 < R1 && wall(r1 + 1, q) && !used[k(r1 + 1, q)]) r1++;
-    let y = r0 * Z + 2, n = 0; const ye = (r1 + 1) * Z - 2; while (y < ye - 4) { const h = Math.min(L, ye - y); add(q * Z + 4, y, Z - 8, h - 3, r0 + n++, q + 40); y += h; } r0 = r1 + 1; } }
+function mzBuild() {      /* the containers once: the blocks, the fallen ones, more yard beyond the fence */
+  const Z = MZ.Z, L = 2.5 * Z, B = [], H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), PX = MZ.PX, PY = MZ.PY;
+  const colr = (a, b, k) => mix(mix(portCol(.82, VW / 2, .1), BOXC[Math.floor(H(a, b) * BOXC.length)], .22), [8, 10, 16], .34 - k * .06);
+  for (let bi = -2; bi < MZ.NI + 1; bi++) for (let bj = -2; bj < MZ.NJ + 1; bj++) {      /* a block: six boxes across, two deep */
+    const inside = bi >= 0 && bi < MZ.NI - 1 && bj >= 0 && bj < MZ.NJ - 1, x0 = (bj * PX + 2) * Z, y0 = (bi * PY + 2) * Z;
+    for (let k = 0; k < 6; k++) for (let e = 0; e < 2; e++) { const gone = inside && H(bi * 31 + k, bj * 7 + e) < .04; if (gone) { const r0 = bi * PY + 2 + (e ? 3 : 0); for (const r of [r0, r0 + 1]) { const row = MZ.map[r].split(''); row[bj * PX + 2 + k] = '.'; MZ.map[r] = row.join(''); } continue; }
+      const kk = 1 + Math.floor(H(bi * 13 + k, bj * 3 + e) * 4); B.push({ x: x0 + k * Z + 3, y: y0 + e * L + 2, w: Z - 6, h: L - 4, k: kk, col: colr(bi * 6 + k, bj + e, kk) }); } }
   MZ.boxes = B;
+  for (const f of MZ.falls) { const a = (H(f.x, f.y) - .5) * .3; f.r = (f.vert ? Math.PI / 2 : 0) + a; f.col = mix(colr(f.x, f.y, 1), [150, 70, 50], .12); }
 }
-function mzStart() { if (!MZ.map) { mzGen(); mzSolve(); mzBuild(); } MZ.pos = [MZ.S[0], -1]; MZ.path = [[MZ.S[0], 0], [MZ.S[0], 1]]; MZ.dir = [0, 1]; MZ.cx = mzX(2); MZ.cy = mzY(MZ.S[0]); MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 0; MZ.told = false; }
+function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r, -2]; MZ.path = [[r, -1], [r, 0], [r, 1]]; MZ.dir = [0, 1]; MZ.cx = mzX(2); MZ.cy = mzY(r); MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 0; MZ.told = false; }
 function mzSay(key, txt) { G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
 function mzView() { const TOPY = -OYD / DPR; return { w: VW, top: TOPY, h: VH - TOPY }; }
 function mzTick() {
   if (!MZ.pos) return;
   if (!MZ.told && G.t - MZ.since > 50) { MZ.told = true; mzSay('mz', 'Touch where to go. Follow the chalk suns.'); }
-  { const i = MZ.sol.findIndex(u => u[0] === Math.round(MZ.pos[0]) && u[1] === Math.round(MZ.pos[1])); if (i > MZ.best) { MZ.best = i; MZ.bestT = G.t; if (MZ.h2) { MZ.h2 = false; clearHint('mz2'); } } }      /* how far along the way out he has come */
+  MZ.route.forEach((u, n) => { if (n > MZ.best && Math.hypot(MZ.pos[0] - (u[0] * MZ.PY + .5), MZ.pos[1] - (u[1] * MZ.PX + .5)) < 1.6) { MZ.best = n; MZ.bestT = G.t; if (MZ.h2) { MZ.h2 = false; clearHint('mz2'); } } });      /* how far along the way out he has come */
   if (!MZ.h2 && G.t - MZ.bestT > 1500) { MZ.h2 = true; clearHint('mz'); mzSay('mz2', 'Look for the chalk suns on the ground.'); }
-  if (MZ.path.length) { const [tr, tc] = MZ.path[0], dr = tr - MZ.pos[0], dc = tc - MZ.pos[1], d = Math.hypot(dr, dc), v = 1 / 28;
+  if (MZ.path.length) { const [tr, tc] = MZ.path[0], dr = tr - MZ.pos[0], dc = tc - MZ.pos[1], d = Math.hypot(dr, dc), v = 1 / 18;
     if (d > 1e-6) MZ.dir = [Math.sign(Math.round(dr * 1e3)), Math.sign(Math.round(dc * 1e3))];
     if (d <= v) { MZ.pos = [tr, tc]; MZ.path.shift(); } else { MZ.pos = [MZ.pos[0] + dr / d * v, MZ.pos[1] + dc / d * v]; }
     MZ.walkF += .4; if (Math.floor(MZ.walkF / 7) !== Math.floor((MZ.walkF - .4) / 7)) sfxPlay('step-gravel', 4, .22); }
-  { const V = mzView(), tx = mzX(MZ.pos[1]), ty = mzY(MZ.pos[0]); MZ.cx += (tx - MZ.cx) * .06; MZ.cy += (ty - MZ.cy) * .06; }      /* the view follows him, softly */
-  if (!MZ.out && MZ.pos[1] >= MZ.W) { MZ.out = true; clearHint('mz'); clearHint('mz2');
+  { const tx = mzX(MZ.pos[1]), ty = mzY(MZ.pos[0]); MZ.cx += (tx - MZ.cx) * .06; MZ.cy += (ty - MZ.cy) * .06; }      /* the view follows him, softly */
+  if (!MZ.out && MZ.pos[1] >= MZ.W + 1) { MZ.out = true; clearHint('mz'); clearHint('mz2');
     veil(() => { CS.yard = false; CS.done = true; MZ.pos = null; P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: 0 }; CS.fade = 1; G.state = 'play'; G.idle = 0; if (CS.ran && P.x < RUN_END) G.runZone = true; }, 420, 600); }
 }
 function mzW(sx, sy) { const V = mzView(); return [sx - V.w / 2 + MZ.cx, sy - (V.top + V.h / 2) + MZ.cy]; }      /* a point on the screen, in the yard */
-function mzTouch(sx, sy) {      /* a touch in the yard: along the aisle toward it, as far as it can go */
+function mzTouch(sx, sy) {      /* a touch in the yard: along the lane toward it, as far as it can go */
   if (!csYard() || !MZ.pos || MZ.out || G.state !== 'maze') return false;
   const [wx, wy] = mzW(sx, sy), o = MZ.path.length ? MZ.path[0] : [Math.round(MZ.pos[0]), Math.round(MZ.pos[1])], tr = wy / MZ.Z - .5, tc = wx / MZ.Z - .5, dr = tr - o[0], dc = tc - o[1];
-  const run = (ar, ac, n) => { const out = []; let r = o[0], c = o[1]; for (let i = 0; i < n && mzOpen(r + ar, c + ac) && c + ac > -1; i++) { r += ar; c += ac; out.push([r, c]); } return out; };
+  const run = (ar, ac, n) => { const out = []; let r = o[0], c = o[1]; for (let i = 0; i < n && mzOpen(r + ar, c + ac) && c + ac > -2; i++) { r += ar; c += ac; out.push([r, c]); } return out; };
   const hz = Math.abs(dc) >= Math.abs(dr), A = hz ? [0, Math.sign(dc)] : [Math.sign(dr), 0], B = hz ? [Math.sign(dr), 0] : [0, Math.sign(dc)];
   let steps = run(A[0], A[1], Math.max(1, Math.round(Math.abs(hz ? dc : dr))));
-  if (!steps.length && (B[0] || B[1])) steps = run(B[0], B[1], Math.max(1, Math.round(Math.abs(hz ? dr : dc))));
+  if (!steps.length && (B[0] || B[1]) && Math.abs(hz ? dr : dc) > .6) steps = run(B[0], B[1], Math.max(1, Math.round(Math.abs(hz ? dr : dc))));
   const keep = MZ.path.length ? [MZ.path[0]] : []; if (steps.length) MZ.path = keep.concat(steps); else pkSnd('knock');
   touched(); return true;
 }
-function mzTest() { if (csYard() && MZ.pos && !MZ.out && !MZ.path.length) { const i = MZ.sol.findIndex(u => u[0] === Math.round(MZ.pos[0]) && u[1] === Math.round(MZ.pos[1])); MZ.path = MZ.sol.slice(i + 1).concat([[MZ.E[0], MZ.W]]); } }      /* the playtests: the way out */
+function mzTest() {      /* the playtests: the way out, cell by cell */
+  if (!csYard() || !MZ.pos || MZ.out || MZ.path.length) return; const k = (r, c) => r * 1000 + c, S = [Math.round(MZ.pos[0]), Math.round(MZ.pos[1])], E = [MZ.Ei * MZ.PY, MZ.W + 1], prev = { [k(...S)]: null }, q = [S];
+  while (q.length) { const [r, c] = q.shift(); if (r === E[0] && c === E[1]) break; for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const v = [r + a, c + b]; if (mzOpen(...v) && v[1] > -2 && !(k(...v) in prev)) { prev[k(...v)] = [r, c]; q.push(v); } } }
+  const p = []; for (let u = E; u && k(...u) in prev; u = prev[k(...u)]) p.unshift(u); MZ.path = p.slice(1);
+}
 function csSun(cx, cy, r, al, o) {      /* the children's sun, as on the tank (tankChalk): a wobbly ring, nine rays, a face; in pale chalk */
   const c = ctx, gold = o.gold, col = gold ? [lerp(214, 252, gold), lerp(214, 226, gold), lerp(206, 170, gold)] : [214, 214, 206];
   if (gold) { const g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6); g.addColorStop(0, `rgba(255,214,150,${(.2 * gold).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r * 2.6, 0, 7); c.fill(); }
@@ -2563,25 +2579,29 @@ function mzRoof(c, x, y, w, h, col, k) {      /* one container seen from straigh
   c.fillStyle = css(lt, .18); if (along) c.fillRect(x + 2, y + h * .2, w - 4, h * .14); else c.fillRect(x + w * .2, y + 2, w * .14, h - 4);      /* a wet sheen along it */
 }
 function csYardDraw(cam) {      /* the yard from above, close over him, following him; over the whole street, in place of him */
-  const c = ctx, Z = MZ.Z, V = mzView(), ox = V.w / 2 - MZ.cx, oy = V.top + V.h / 2 - MZ.cy, H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), vx0 = -ox - 40, vx1 = -ox + V.w + 40, vy0 = V.top - oy - 40, vy1 = V.top - oy + V.h + 40;
+  const c = ctx, Z = MZ.Z, V = mzView(), ox = V.w / 2 - MZ.cx, oy = V.top + V.h / 2 - MZ.cy, H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), vx0 = -ox - 60, vx1 = -ox + V.w + 60, vy0 = V.top - oy - 60, vy1 = V.top - oy + V.h + 60, see = (x, y, w, h) => x + w + 40 > vx0 && x < vx1 && y + h + 40 > vy0 && y < vy1;
   PK.box.length = 0;
   c.fillStyle = css(mix(portCol(1, VW / 2, .12), [6, 8, 12], .38)); c.fillRect(0, V.top, V.w, V.h);      /* wet concrete */
   c.save(); c.translate(ox, oy);
-  for (let gy = Math.floor(vy0 / 220); gy <= vy1 / 220; gy++) for (let gx = Math.floor(vx0 / 220); gx <= vx1 / 220; gx++) { if (H(gx, gy) > .3) continue; const px = (gx + H(gy, gx)) * 220, py = (gy + H(gx + 1, gy)) * 220, rw = 16 + H(gx, gy + 2) * 30;
+  for (let gy = Math.floor(vy0 / 200); gy <= vy1 / 200; gy++) for (let gx = Math.floor(vx0 / 200); gx <= vx1 / 200; gx++) { if (H(gx, gy) > .3) continue; const px = (gx + H(gy, gx)) * 200, py = (gy + H(gx + 1, gy)) * 200, rw = 14 + H(gx, gy + 2) * 26;
     c.fillStyle = 'rgba(4,6,10,.13)'; c.beginPath(); c.ellipse(px, py, rw, rw * .55, H(gx, gy) * 9, 0, 7); c.fill(); c.fillStyle = 'rgba(150,162,184,.05)'; c.beginPath(); c.ellipse(px - rw * .2, py - rw * .1, rw * .5, rw * .12, H(gx, gy) * 9, 0, 7); c.fill(); }      /* puddles, the sky faint in them */
-  { const t = G.t; for (let i = 0; i < 30; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
-    c.strokeStyle = `rgba(180,190,210,${(.22 * (1 - ph)).toFixed(3)})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 1.5 + ph * 10, 0, 7); c.stroke(); } }      /* rain landing on the ground */
+  { const t = G.t; for (let i = 0; i < 34; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
+    c.strokeStyle = `rgba(180,190,210,${(.22 * (1 - ph)).toFixed(3)})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 1.5 + ph * 9, 0, 7); c.stroke(); } }      /* rain landing on the ground */
+  { const W = MZ.W * Z, Hh = MZ.H * Z, m = .5 * Z, sr = MZ.Si * MZ.PY * Z, er = MZ.Ei * MZ.PY * Z;      /* the fence round the yard: posts and a faint line, open where the ways in and out are */
+    c.strokeStyle = 'rgba(150,160,178,.28)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-m, sr); c.lineTo(-m, -m); c.lineTo(W + m, -m); c.lineTo(W + m, er); c.moveTo(W + m, er + 2 * Z); c.lineTo(W + m, Hh + m); c.lineTo(-m, Hh + m); c.lineTo(-m, sr + 2 * Z); c.stroke();
+    c.fillStyle = 'rgba(150,160,178,.4)'; for (let x = -m; x <= W + m; x += 2 * Z) for (const y of [-m, Hh + m]) c.fillRect(x - 1.5, y - 1.5, 3, 3); for (let y = -m; y <= Hh + m; y += 2 * Z) for (const x of [-m, W + m]) if ((x < 0 ? (y < sr || y > sr + 2 * Z) : (y < er || y > er + 2 * Z))) c.fillRect(x - 1.5, y - 1.5, 3, 3); }
   const glow = MZ.h2 ? smooth(0, 120, G.t - MZ.bestT - 1500) : 0, n = MZ.suns.length;
-  MZ.suns.forEach(([r, q], i) => { const x = mzX(q), y = mzY(r); if (x < vx0 || x > vx1 || y < vy0 || y > vy1) return; const washed = i >= n * .45 && i < n - 2, small = i >= n - 2;      /* the chalk on the ground */
-    csSun(x + (H(r, q) - .5) * 20, y + (H(q, r) - .5) * 20, small ? 14 : 19, (washed ? .3 : small ? .42 : .5) + .25 * glow, { face: !washed, part: washed ? .55 : 0 }); });
-  for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (x > vx0 && x < vx1 && y > vy0 && y < vy1) csSun(x, y, 20, .46, { rays: 0 }); }
+  MZ.suns.forEach(([r, q], i) => { const x = mzX(q), y = mzY(r); if (!see(x - 30, y - 30, 60, 60)) return; const washed = i >= n * .45 && i < n - 2, small = i >= n - 2;      /* the chalk on the ground */
+    csSun(x + (H(r, q) - .5) * 14, y + (H(q, r) - .5) * 14, small ? 11 : 15, (washed ? .3 : small ? .42 : .5) + .25 * glow, { face: !washed, part: washed ? .55 : 0 }); });
+  for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (see(x - 30, y - 30, 60, 60)) csSun(x, y, 16, .46, { rays: 0 }); }
   if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), Math.atan2(MZ.dir[0], MZ.dir[1]), MZ.path.length > 0);
-  for (const b of MZ.boxes) if (b.x + b.w + 30 > vx0 && b.x < vx1 && b.y + b.h + 30 > vy0 && b.y < vy1) mzRoof(c, b.x, b.y, b.w, b.h, b.col, b.k);      /* the stacks, over his shadow's edge */
+  for (const f of MZ.falls) if (see(f.x - 120, f.y - 120, 240, 240)) { c.save(); c.translate(f.x, f.y); c.rotate(f.r); mzRoof(c, -1.25 * Z, -Z * .47, 2.5 * Z, Z * .94, f.col, 1); c.restore(); }      /* the fallen boxes across the lanes */
+  for (const b of MZ.boxes) if (see(b.x, b.y, b.w, b.h)) mzRoof(c, b.x, b.y, b.w, b.h, b.col, b.k);      /* the blocks of stacks */
   c.restore();
   { const g = c.createRadialGradient(V.w / 2, V.top + V.h / 2, V.h * .3, V.w / 2, V.top + V.h / 2, V.w * .62); g.addColorStop(0, 'rgba(4,5,9,0)'); g.addColorStop(1, 'rgba(4,5,9,.55)'); c.fillStyle = g; c.fillRect(0, V.top, V.w, V.h); }      /* the night closing in at the edges */
 }
 function mzMan(c, x, y, ang, walking) {      /* him from above, drawn in code (owner, Dec 20 2026: "let's get it live and use a simple code generated sprite"): forward is +x before turning */
-  const ph = walking ? Math.sin(MZ.walkF * .45) : 0, k = 1.15;
+  const ph = walking ? Math.sin(MZ.walkF * .45) : 0, k = 1.3;
   c.save(); c.translate(x, y); c.rotate(ang); c.scale(k, k);
   c.fillStyle = 'rgba(2,3,6,.32)'; c.beginPath(); c.ellipse(3, 4, 17, 12, 0, 0, 7); c.fill();      /* his shadow */
   c.fillStyle = '#23262b'; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(ph * sd * 7 + 2, sd * 4.2, 4.6, 2.6, 0, 0, 7); c.fill(); }      /* his boots, one ahead then the other */
