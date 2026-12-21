@@ -2514,8 +2514,18 @@ function mzBuild() {      /* the yard once: blocks of different kinds, the falle
       B.push({ x: x0 + k * Z + 3, y: y0 + e * L + 2, w: Z - 6, h: (forty ? 5 * Z : L) - 4, k: kk, reefer, sd, ri: reefer ? 3 + (k % 2) : sd, ti: reefer ? (k % 2 ? 0 : 2) : sd * 3 + 1, col: reefer ? mix([196, 200, 202], [8, 10, 16], .42 - kk * .05) : colr(bi * 6 + k, bj + e, kk) }); }
     if (kind === 'e') PR.push({ t: 'pic', n: 'gantry', x: x0 + 3 * Z, y: y0 + (2 + H(bi, bj) * 1) * Z, r: 0, s: 1, top: true });      /* a rubber-tyred gantry crane standing over the block */
   }
-  MZ.boxes = B; MZ.props = PR;
+  MZ.boxes = B; MZ.props = PR; MZ.boxesByH = B.slice().sort((a, b) => a.k - b.k);
+  { const D = [], Zc = Z, R = (n) => H(n, 77);      /* the asphalt's marks, along the lanes */
+    for (let i = 0; i < MZ.NI; i++) for (let j = 0; j < MZ.NJ - 1; j++) { const y = (i * PY + 1) * Zc, xa = (j * PX + 3.2) * Zc, xb = ((j + 1) * PX - 1.2) * Zc;
+      for (let x = xa; x < xb - 30; x += 70) D.push({ t: 'dash', x, y: y - 2, w: 34, h: 4 }); D.push({ t: 'track', x: xa - Zc, y: y - 34, w: xb - xa + 2 * Zc, h: 9 }, { t: 'track', x: xa - Zc, y: y + 25, w: xb - xa + 2 * Zc, h: 9 }); }
+    for (let j = 0; j < MZ.NJ; j++) for (let i = 0; i < MZ.NI - 1; i++) { const x = (j * PX + 1) * Zc, ya = (i * PY + 3.2) * Zc, yb = ((i + 1) * PY - 1.2) * Zc;
+      for (let y = ya; y < yb - 30; y += 70) D.push({ t: 'dash', x: x - 2, y, w: 4, h: 34 }); D.push({ t: 'track', x: x - 34, y: ya - Zc, w: 9, h: yb - ya + 2 * Zc }, { t: 'track', x: x + 25, y: ya - Zc, w: 9, h: yb - ya + 2 * Zc }); }
+    for (let n = 0; n < 220; n++) { const x = (R(n) * (MZ.W + 6) - 3) * Zc, y = (H(n, 91) * (MZ.H + 6) - 3) * Zc; if (n % 3) D.push({ t: 'oil', x, y, rr: 10 + H(n, 5) * 26 }); else D.push({ t: 'patch', x, y, w: 60 + H(n, 6) * 160, h: 40 + H(n, 8) * 120, r: (H(n, 9) - .5) * .2, dark: H(n, 10) < .5 }); }
+    MZ.decor = D; }
+  MZ.towers = [[(2 * PX + 2) * Z + 4, (1 * PY + 2) * Z + 4], [(4 * PX + 2) * Z + 4, (0 * PY + 2) * Z + 4], [(0 * PX + 2) * Z + 4, (2 * PY + 2) * Z + 4], [(4 * PX + 2) * Z + 4, (2 * PY + 2) * Z + 4]]; MZ.light = MZ.towers[0];      /* four towers, the first still lit */
+  MZ.shade = B.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER }));
   let nv = 0, nh = 0; for (const f of MZ.falls) { f.kind = f.vert ? ['box2', 'van', 'box2', 'handler', 'pickup2'][nv++ % 5] : ['box', 'pickup', 'box', 'van', 'pickup2'][nh++ % 5];      /* only things about a lane's width close a lane; the long rigs stand on their own pad */ f.flip = H(f.y, f.x) < .5 ? Math.PI : 0; f.col = colr(f.x, f.y, 2); }      /* what closes a lane (owner: "Don't like tilted container being block"): boxes set square across it, or a machine parked there */
+  for (const f of MZ.falls) { f.boxes = f.kind === 'box' ? [{ x: f.x - 1.25 * Z, y: f.y - Z * .47, w: 2.5 * Z, h: Z * .94, k: 2, col: f.col, ri: Math.floor(f.x / 7), ti: Math.floor(f.y / 9) }] : f.kind === 'box2' ? [-.5, .5].map((d, n) => ({ x: f.x + d * Z - Z * .47, y: f.y - 1.25 * Z, w: Z * .94, h: 2.5 * Z, k: 2 - n, col: f.col, ri: Math.floor(f.x / 5) + n * 3, ti: n * 2 + 1 })) : []; for (const b of f.boxes) MZ.shade.push({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER }); }      /* the boxes set square across lanes, with their height and shadows */
 }
 const MZP = {};      /* the painted machines (sources/yard-maze: one 15-cent sheet, cut by cut-props.py), each with a shadow made from its own shape */
 function mzPics() { for (const n of ['gantry', 'stacker', 'tractor40', 'tractor20', 'pickup', 'fork', 'handler', 'hut', 'pallets', 'reel', 'drums', 'tyres', 'office', 'bowser', 'sweeper', 'tr20green', 'flatbed', 'tank', 'van', 'pickup2', 'tr40blue', 'tr40orange', 'tractor', 'roofs', 'roofs40', 'walk']) if (!MZP[n]) { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const g = cv.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#020306'; g.fillRect(0, 0, cv.width, cv.height); im.sh = cv; }; im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
@@ -2527,7 +2537,7 @@ function mzProp(c, o) {      /* the yard's machines and pads, from straight abov
   const Z = MZ.Z, shade = (x, y, w, h, d) => { c.fillStyle = 'rgba(2,3,6,.26)'; c.fillRect(x + d, y + d * 1.3, w, h); };
   if (o.t === 'pad') { c.strokeStyle = 'rgba(150,160,178,.26)'; c.lineWidth = 1.1; c.strokeRect(o.x, o.y, o.w, o.h); c.fillStyle = 'rgba(150,160,178,.4)'; for (let x = o.x; x <= o.x + o.w; x += Z) for (const y of [o.y, o.y + o.h]) c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); return; }      /* a low fence round it */
   if (o.t === 'pallet') { shade(o.x - 14, o.y - 12, 28, 24, 3); c.fillStyle = 'rgb(74,66,54)'; c.fillRect(o.x - 14, o.y - 12, 28, 24); c.fillStyle = 'rgba(20,18,14,.5)'; for (let i = 1; i < 5; i++) c.fillRect(o.x - 14 + i * 5.6, o.y - 12, 1, 24); return; }
-  if (o.t === 'pic') { mzPic(c, o.n, o.x, o.y, o.r, o.s, o.top ? 22 : 6); return; }
+  if (o.t === 'pic') { if (o.top) { const sc = MZ_CAM / (MZ_CAM - 560), [px, py] = mzProj(o.x, o.y, 560); mzPic(c, o.n, px, py, o.r, o.s * sc, 30); return; } mzPic(c, o.n, o.x, o.y, o.r, o.s, 6); return; }      /* a gantry stands 17 m: drawn where its top truly falls */
   c.save(); c.translate(o.x, o.y); c.rotate(o.r || 0);
   if (o.t === 'fork') {      /* a forklift: forks ahead, the body, its counterweight, the roof guard */
     shade(-30, -14, 52, 28, 4); c.fillStyle = 'rgb(46,46,48)'; c.fillRect(22, -10, 20, 4); c.fillRect(22, 6, 20, 4); c.fillRect(18, -13, 5, 26);
@@ -2637,7 +2647,7 @@ const MZ_TINT = [null, [240, 222, 214], [216, 224, 242], [222, 236, 218], [240, 
 const MZ_GREY = .2;      /* on top of the colour already held back in the paintings (cut-*.py) */
 function mzRoof(c, x, y, w, h, col, k, ri, ti) {      /* one container seen from straight above: its shadow by the stack's height, the roof, ribs across, rails */
   const along = w >= h, sh = 4 + k * 6;
-  c.fillStyle = 'rgba(2,3,6,.28)'; c.fillRect(x + sh * .5, y + sh * .7, w, h); c.fillStyle = 'rgba(2,3,6,.22)'; c.fillRect(x + sh, y + sh * 1.3, w, h);
+  if (!MZ_NOSH) { c.fillStyle = 'rgba(2,3,6,.28)'; c.fillRect(x + sh * .5, y + sh * .7, w, h); c.fillStyle = 'rgba(2,3,6,.22)'; c.fillRect(x + sh, y + sh * 1.3, w, h); }
   c.fillStyle = css(col); c.fillRect(x, y, w, h);
   const dk = mix(col, [0, 0, 0], .3), lt = mix(col, [200, 210, 225], .14); c.fillStyle = css(dk, .32);
   if (along) for (let u = x + 3; u < x + w - 2; u += 3.4) c.fillRect(u, y + 2, .9, h - 4); else for (let v = y + 3; v < y + h - 2; v += 3.4) c.fillRect(x + 2, v, w - 4, .9);      /* the ribs, one way only */
@@ -2648,6 +2658,50 @@ function mzRoof(c, x, y, w, h, col, k, ri, ti) {      /* one container seen from
     c.drawImage(R, 0, i * 160, RW, 160, -L / 2, -S / 2, L, S); const T = ti != null ? MZ_TINT[((ti % MZ_TINT.length) + MZ_TINT.length) % MZ_TINT.length] : null; if (T) { c.globalCompositeOperation = 'multiply'; c.fillStyle = css(T); c.fillRect(-L / 2, -S / 2, L, S); c.globalCompositeOperation = 'source-over'; }
     c.fillStyle = `rgba(4,6,10,${(.2 - k * .045).toFixed(3)})`; c.fillRect(-L / 2, -S / 2, L, S); c.restore(); }      /* lower stacks a little darker */
 }
+// VOLUME AND LIGHT FROM ABOVE (owner, Dec 21 2026: "heights on stacks - good idea - make thing have some volume that the perspective shifts as we
+// move - think of a two touching parallelograms one for each perspective face and the two dark parallelograms for shadows merged together to make
+// one shadow"; and "less like looking down at toys"): the camera hangs MZ_CAM above the middle of the picture; a stack of k boxes (a box 2.59 m
+// = MZ_TIER) has its top drawn where it truly falls, a little out from the middle and a little larger, and the two walls that face the camera
+// drawn between the top and the foot (two touching parallelograms, each box's seam marked); as the view follows him, the stacks lean and shift.
+// One floodlight still works on its tower (the power is patchy, as in the street); every stack casts its shadow away from it, and all the
+// shadows are laid down as ONE shape, so where they meet they merge, darker near the light and fading with distance.
+const MZ_CAM = 2600, MZ_TIER = 85, MZ_HL = 985;
+let MZ_NOSH = false;
+function mzProj(x, y, h) { const s = MZ_CAM / (MZ_CAM - h); return [MZ.cx + (x - MZ.cx) * s, MZ.cy + (y - MZ.cy) * s]; }
+function mzAvg(im) { const n = im.naturalHeight / 160, cv = document.createElement('canvas'); cv.width = 8; cv.height = n; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, 8, n); const d = g.getImageData(0, 0, 8, n).data, out = [];
+  for (let i = 0; i < n; i++) { let r = 0, gg = 0, b = 0; for (let x = 0; x < 8; x++) { const o = (i * 8 + x) * 4; r += d[o]; gg += d[o + 1]; b += d[o + 2]; } out.push([r / 8, gg / 8, b / 8]); } return out; }
+function mzWallCol(b) {      /* a wall the colour of its own roof, darker */
+  const forty = Math.max(b.w, b.h) / Math.min(b.w, b.h) > 3.6, R = forty ? MZP.roofs40 : MZP.roofs; let col = b.col;
+  if (R && R.naturalWidth) { R.avg = R.avg || mzAvg(R); const n = R.avg.length; col = R.avg[((b.ri % n) + n) % n]; const T = MZ_TINT[((b.ti % MZ_TINT.length) + MZ_TINT.length) % MZ_TINT.length]; if (T) col = col.map((v, j) => v * T[j] / 255); }
+  return col; }
+function mzBox(c, b) {      /* a stack with its height: the two walls toward the camera, then its top where it truly falls */
+  const H = b.k * MZ_TIER, x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h, [X0, Y0] = mzProj(x0, y0, H), [X1, Y1] = mzProj(x1, y1, H), col = mzWallCol(b);
+  const quad = (pts, f) => { c.fillStyle = css(mix(col, [4, 5, 8], f)); c.beginPath(); c.moveTo(...pts[0]); for (const q of pts.slice(1)) c.lineTo(...q); c.closePath(); c.fill(); };
+  const seams = (ax, ay, bx, by, side) => { c.strokeStyle = 'rgba(4,5,8,.45)'; c.lineWidth = 1; c.beginPath(); for (let j = 1; j < b.k; j++) { const [p0x, p0y] = mzProj(ax, ay, j * MZ_TIER), [p1x, p1y] = mzProj(bx, by, j * MZ_TIER); c.moveTo(p0x, p0y); c.lineTo(p1x, p1y); } c.stroke(); };
+  if (X1 < x1 - .5) { quad([[X1, Y0], [x1, y0], [x1, y1], [X1, Y1]], .52); seams(x1, y0, x1, y1); }      /* the right wall (the stack left of the middle) */
+  if (X0 > x0 + .5) { quad([[x0, y0], [X0, Y0], [X0, Y1], [x0, y1]], .52); seams(x0, y0, x0, y1); }      /* the left wall */
+  if (Y1 < y1 - .5) { quad([[X0, Y1], [X1, Y1], [x1, y1], [x0, y1]], .38); seams(x0, y1, x1, y1); }      /* the near wall */
+  if (Y0 > y0 + .5) { quad([[x0, y0], [x1, y0], [X1, Y0], [X0, Y0]], .38); seams(x0, y0, x1, y0); }      /* the far wall */
+  MZ_NOSH = true; mzRoof(c, X0, Y0, X1 - X0, Y1 - Y0, b.col, b.k, b.ri, b.ti); MZ_NOSH = false;
+  if (b.reefer) { c.fillStyle = 'rgba(20,24,30,.45)'; c.fillRect(X0 + 3, Y0 + 3, X1 - X0 - 6, 14); }
+}
+function mzHull(P) { P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1)); }
+function mzShadows(c, list, see) {      /* every stack's shadow from the one light, laid down as ONE shape (where they meet they merge) */
+  const L = MZ.light; if (!L) return; c.beginPath();
+  for (const b of list) { if (!see(b.x - 400, b.y - 400, b.w + 800, b.h + 800)) continue; const H = b.H, f = MZ_HL / (MZ_HL - H), C = [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]];
+    const hull = mzHull(C.concat(C.map(([x, y]) => [L[0] + (x - L[0]) * f, L[1] + (y - L[1]) * f]))); c.moveTo(...hull[0]); for (const q of hull.slice(1)) c.lineTo(...q); c.closePath(); }
+  const g = c.createRadialGradient(L[0], L[1], 0, L[0], L[1], 16 * MZ.Z); g.addColorStop(0, 'rgba(2,3,6,.55)'); g.addColorStop(.5, 'rgba(2,3,6,.34)'); g.addColorStop(1, 'rgba(2,3,6,.2)'); c.fillStyle = g; c.fill('nonzero');
+}
+function mzTower(c, t, lit) {      /* a floodlight tower seen from above: its mast runs out from its foot toward the head, which hangs where it truly falls */
+  const [hx, hy] = mzProj(t[0], t[1], MZ_HL), dx = hx - t[0], dy = hy - t[1], d = Math.hypot(dx, dy) || 1, px = -dy / d, py = dx / d;
+  c.fillStyle = 'rgb(38,40,44)'; c.beginPath(); c.moveTo(t[0] + px * 6, t[1] + py * 6); c.lineTo(hx + px * 4, hy + py * 4); c.lineTo(hx - px * 4, hy - py * 4); c.lineTo(t[0] - px * 6, t[1] - py * 6); c.closePath(); c.fill();
+  c.save(); c.translate(hx, hy); c.rotate(Math.atan2(py, px)); c.fillStyle = 'rgb(50,52,56)'; c.fillRect(-22, -7, 44, 14);
+  if (lit) { c.globalCompositeOperation = 'lighter'; for (const u of [-14, 0, 14]) { const g = c.createRadialGradient(u, 0, 0, u, 0, 16); g.addColorStop(0, 'rgba(255,214,160,.85)'); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.fillRect(u - 16, -16, 32, 32); } c.globalCompositeOperation = 'source-over'; }
+  else { c.fillStyle = 'rgb(28,30,33)'; for (const u of [-14, 0, 14]) c.fillRect(u - 4, -4, 8, 8); }
+  c.restore(); }
 function csYardDraw(cam) {      /* the yard from above, close over him, following him; over the whole street, in place of him */
   const c = ctx, Z = MZ.Z, V = mzView(), ox = V.w / 2 - MZ.cx, oy = V.top + V.h / 2 - MZ.cy, H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), vx0 = -ox - 60, vx1 = -ox + V.w + 60, vy0 = V.top - oy - 60, vy1 = V.top - oy + V.h + 60, see = (x, y, w, h) => x + w + 40 > vx0 && x < vx1 && y + h + 40 > vy0 && y < vy1;
   PK.box.length = 0;
@@ -2655,6 +2709,13 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   c.save(); c.translate(ox, oy);
   for (let gy = Math.floor(vy0 / 200); gy <= vy1 / 200; gy++) for (let gx = Math.floor(vx0 / 200); gx <= vx1 / 200; gx++) { if (H(gx, gy) > .3) continue; const px = (gx + H(gy, gx)) * 200, py = (gy + H(gx + 1, gy)) * 200, rw = 14 + H(gx, gy + 2) * 26;
     c.fillStyle = 'rgba(4,6,10,.13)'; c.beginPath(); c.ellipse(px, py, rw, rw * .55, H(gx, gy) * 9, 0, 7); c.fill(); c.fillStyle = 'rgba(150,162,184,.05)'; c.beginPath(); c.ellipse(px - rw * .2, py - rw * .1, rw * .5, rw * .12, H(gx, gy) * 9, 0, 7); c.fill(); }      /* puddles, the sky faint in them */
+  for (const d of MZ.decor) { if (!see(d.x - 20, d.y - 20, (d.w || 0) + 40, (d.h || 0) + 40)) continue;      /* the asphalt: patches, oil, tyre tracks, the faded lane lines */
+    if (d.t === 'patch') { c.fillStyle = d.dark ? 'rgba(4,5,8,.12)' : 'rgba(150,160,175,.05)'; c.save(); c.translate(d.x + d.w / 2, d.y + d.h / 2); c.rotate(d.r); c.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); c.restore(); }
+    else if (d.t === 'oil') { const g = c.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.rr); g.addColorStop(0, 'rgba(2,3,5,.32)'); g.addColorStop(1, 'rgba(2,3,5,0)'); c.fillStyle = g; c.fillRect(d.x - d.rr, d.y - d.rr, d.rr * 2, d.rr * 2); }
+    else if (d.t === 'track') { c.fillStyle = 'rgba(2,3,5,.09)'; c.fillRect(d.x, d.y, d.w, d.h); }
+    else if (d.t === 'dash') { c.fillStyle = 'rgba(190,180,140,.13)'; c.fillRect(d.x, d.y, d.w, d.h); } }
+  if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 11 * Z); g.addColorStop(0, 'rgba(255,196,128,.22)'); g.addColorStop(.6, 'rgba(255,180,110,.07)'); g.addColorStop(1, 'rgba(255,180,110,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 11 * Z, ly - 11 * Z, 22 * Z, 22 * Z); c.globalCompositeOperation = 'source-over'; }      /* the one working floodlight's pool */
+  mzShadows(c, MZ.shade, see);
   { const t = G.t; for (let i = 0; i < 90; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
     c.strokeStyle = `rgba(180,190,210,${(.22 * (1 - ph)).toFixed(3)})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 1.5 + ph * 9, 0, 7); c.stroke(); } }      /* rain landing on the ground */
   { const W = MZ.W * Z, Hh = MZ.H * Z, m = .5 * Z, sr = MZ.Si * MZ.PY * Z, er = MZ.Ei * MZ.PY * Z;      /* the fence round the yard: posts and a faint line, open where the ways in and out are */
@@ -2666,20 +2727,23 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (see(x - 30, y - 30, 60, 60)) csSun(x, y, 16, .46, { rays: 0 }); }
   if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), MZ.ang, MZ.path.length > 0 || MZ.spd > .002);
   for (const f of MZ.falls) if (see(f.x - 280, f.y - 280, 560, 560)) {      /* what closes each of those lanes: boxes set square across it, or a parked machine */
-    if (f.kind === 'box') mzRoof(c, f.x - 1.25 * Z, f.y - Z * .47, 2.5 * Z, Z * .94, f.col, 2);
-    else if (f.kind === 'box2') for (const d of [-.5, .5]) mzRoof(c, f.x + d * Z - Z * .47, f.y - 1.25 * Z, Z * .94, 2.5 * Z, mix(f.col, [8, 10, 16], d > 0 ? .1 : 0), 2);
+    if (f.kind === 'box' || f.kind === 'box2') for (const b of f.boxes) mzBox(c, b);
     else mzPic(c, f.kind, f.x, f.y, (f.vert ? Math.PI / 2 : 0) + f.flip, 1, 7); }
   for (const o of MZ.props) if (!o.top && see(o.x - 300, o.y - 300, 600, 600)) mzProp(c, o);
-  for (const b of MZ.boxes) if (see(b.x, b.y, b.w, b.h)) { mzRoof(c, b.x, b.y, b.w, b.h, b.col, b.k, b.ri, b.ti); if (b.reefer) { c.fillStyle = 'rgba(20,24,30,.45)'; c.fillRect(b.x + 3, b.y + 3, b.w - 6, 14); } }      /* the blocks of stacks; a refrigerated box's grille at its end */
+  for (const b of MZ.boxesByH) if (see(b.x - 120, b.y - 120, b.w + 240, b.h + 240)) mzBox(c, b);      /* the stacks with their height, the lowest first so a taller one stands over it */
+  for (const t of MZ.towers) if (see(t[0] - 700, t[1] - 700, 1400, 1400)) mzTower(c, t, t === MZ.towers[0]);      /* the floodlight towers, one still lit */
+  if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 9 * Z); g.addColorStop(0, 'rgba(255,200,140,.12)'); g.addColorStop(1, 'rgba(255,200,140,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 9 * Z, ly - 9 * Z, 18 * Z, 18 * Z); c.globalCompositeOperation = 'source-over'; }      /* its light on the tops near it */
   for (const o of MZ.props) if (o.top && see(o.x - 600, o.y - 300, 1200, 600)) mzProp(c, o);      /* the gantry cranes over the boxes */
   c.restore();
   c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${MZ_GREY})`; c.fillRect(0, V.top, V.w, V.h); c.globalCompositeOperation = 'source-over';      /* colour held back (owner: "More rain, less color"): MZ_GREY of the way to grey */
   mzRain(c, V);
-  { const g = c.createRadialGradient(V.w / 2, V.top + V.h / 2, V.h * .3, V.w / 2, V.top + V.h / 2, V.w * .62); g.addColorStop(0, 'rgba(4,5,9,0)'); g.addColorStop(1, 'rgba(4,5,9,.55)'); c.fillStyle = g; c.fillRect(0, V.top, V.w, V.h); }      /* the night closing in at the edges */
+  { const cx = V.w / 2, cy = V.top + V.h / 2, g = c.createRadialGradient(cx, cy, V.h * .25, cx, cy, V.w * .62); g.addColorStop(0, 'rgba(120,130,150,0)'); g.addColorStop(.7, 'rgba(120,130,150,.12)'); g.addColorStop(1, 'rgba(110,120,140,.26)'); c.fillStyle = g; c.fillRect(0, V.top, V.w, V.h);      /* rain haze, thicker toward the edges */
+    const g2 = c.createRadialGradient(cx, cy, V.h * .45, cx, cy, V.w * .7); g2.addColorStop(0, 'rgba(4,5,9,0)'); g2.addColorStop(1, 'rgba(4,5,9,.35)'); c.fillStyle = g2; c.fillRect(0, V.top, V.w, V.h); }      /* and the night beyond it */
 }
-function mzMan(c, x, y, ang, walking) {      /* him from above: his PAINTED walk (owner: "Needs to be more top down, huh?"; gen-walk2.py painted over the code figure's poses, cut-walk.py: eight frames, assets/yard-walk.webp), turned to the way he goes; the code figure below only if it is not in */
-  const Wk = MZP.walk; if (Wk && Wk.complete && Wk.naturalWidth) { const f = walking ? Math.floor(MZ.walkF / 2.4) % 8 : 0, S = 78;
-    c.save(); c.translate(x, y); c.rotate(ang); c.fillStyle = 'rgba(2,3,6,.3)'; c.beginPath(); c.ellipse(4, 5, 21, 17, 0, 0, 7); c.fill(); c.drawImage(Wk, f * 200, 0, 200, 200, -S * .5, -S * .5, S, S); c.restore(); return; }
+function mzMan(c, x, y, ang, walking) {      /* him from above: his walk, a free Wan clip from his painted top-down frame (wan-walk.py, cut-wan-walk.py: a loop of frames in assets/yard-walk.webp; owner: "i want the walk to look more natural and less toy like"), turned to the way he goes; the code figure below only if it is not in */
+  const Wk = MZP.walk; if (Wk && Wk.complete && Wk.naturalWidth) { const NF = Math.max(1, Math.round(Wk.naturalWidth / 200)), f = walking ? Math.floor(MZ.walkF / 19.2 * NF) % NF : 0, S = 86, L = MZ.light, dl = L ? Math.hypot(x - L[0], y - L[1]) || 1 : 1, sx = L ? (x - L[0]) / dl * 9 : 4, sy = L ? (y - L[1]) / dl * 9 : 5;
+    c.fillStyle = 'rgba(2,3,6,.3)'; c.beginPath(); c.ellipse(x + sx, y + sy, 14, 11, Math.atan2(sy, sx), 0, 7); c.fill();      /* his shadow, cast away from the floodlight */
+    c.save(); c.translate(x, y); c.rotate(ang); c.drawImage(Wk, f * 200, 0, 200, 200, -S * .5, -S * .5, S, S); c.restore(); return; }
   mzManCode(c, x, y, ang, walking);
 }
 function mzManCode(c, x, y, ang, walking) {      /* him from above, drawn in code (owner, Dec 20 2026: "let's get it live and use a simple code generated sprite"): forward is +x before turning */
