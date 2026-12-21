@@ -2554,7 +2554,7 @@ function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: 
     c.strokeStyle = `rgba(190,200,220,${(.06 + .22 * (1 - d.h)).toFixed(3)})`; c.lineWidth = .6 + 1.4 * d.h; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x0, y0); c.stroke(); }
 }
 
-function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r, -2]; MZ.path = [[r, -1], [r, 0], [r, 1]]; MZ.dir = [0, 1]; MZ.cx = mzX(2); MZ.cy = mzY(r); MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 0; MZ.told = false; }
+function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -2]; MZ.path = [[r + .5, 1]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(2); MZ.cy = mzY(r); MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 0; MZ.told = false; }
 function mzSay(key, txt) { G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
 function mzView() { const TOPY = -OYD / DPR; return { w: VW, top: TOPY, h: VH - TOPY }; }
 function mzTick() {
@@ -2562,30 +2562,39 @@ function mzTick() {
   if (!MZ.told && G.t - MZ.since > 50) { MZ.told = true; mzSay('mz', 'Touch where to go. Follow the chalk suns.'); }
   MZ.route.forEach((u, n) => { if (n > MZ.best && Math.hypot(MZ.pos[0] - (u[0] * MZ.PY + .5), MZ.pos[1] - (u[1] * MZ.PX + .5)) < 1.6) { MZ.best = n; MZ.bestT = G.t; if (MZ.h2) { MZ.h2 = false; clearHint('mz2'); } } });      /* how far along the way out he has come */
   if (!MZ.h2 && G.t - MZ.bestT > 1500) { MZ.h2 = true; clearHint('mz'); mzSay('mz2', 'Look for the chalk suns on the ground.'); }
-  if (MZ.path.length) { const [tr, tc] = MZ.path[0], dr = tr - MZ.pos[0], dc = tc - MZ.pos[1], d = Math.hypot(dr, dc), v = 1 / 18;
-    if (d > 1e-6) MZ.dir = [Math.sign(Math.round(dr * 1e3)), Math.sign(Math.round(dc * 1e3))];
-    if (d <= v) { MZ.pos = [tr, tc]; MZ.path.shift(); } else { MZ.pos = [MZ.pos[0] + dr / d * v, MZ.pos[1] + dc / d * v]; }
-    MZ.walkF += .4; if (Math.floor(MZ.walkF / 7) !== Math.floor((MZ.walkF - .4) / 7)) sfxPlay('step-gravel', 4, .22); }
+  if (MZ.path.length) {      /* he walks at a man's pace (owner: "he moves a little unrealistically - too fast and jerky"): easing in and out, along a smoothed way, turning gradually, his steps by the ground covered */
+    let left = 0, q = MZ.pos; for (const w of MZ.path) { left += Math.hypot(w[0] - q[0], w[1] - q[1]); q = w; }
+    const vmax = 1 / 78, want = Math.min(vmax, .004 + left * .02); MZ.spd += (want - MZ.spd) * .08;
+    const [tr, tc] = MZ.path[0], dr = tr - MZ.pos[0], dc = tc - MZ.pos[1], d = Math.hypot(dr, dc), v = Math.min(MZ.spd, d);
+    if (d > 1e-4) { const want2 = Math.atan2(dr, dc); let da = want2 - MZ.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); MZ.ang += da * .16; }
+    if (MZ.path.length > 1 && d < .45 && mzClear(MZ.pos, MZ.path[1])) { MZ.path.shift(); }      /* he rounds a corner instead of stepping onto it */
+    else if (d <= MZ.spd) { MZ.pos = [tr, tc]; MZ.path.shift(); } else MZ.pos = [MZ.pos[0] + dr / d * v, MZ.pos[1] + dc / d * v];
+    const was = MZ.walkF; MZ.walkF += v * MZ.Z * (19.2 / 58); if (Math.floor(MZ.walkF / 9.6) !== Math.floor(was / 9.6)) sfxPlay('step-gravel', 4, .2); }
+  else MZ.spd = 0;
   { const tx = mzX(MZ.pos[1]), ty = mzY(MZ.pos[0]); MZ.cx += (tx - MZ.cx) * .06; MZ.cy += (ty - MZ.cy) * .06; }      /* the view follows him, softly */
   if (!MZ.out && MZ.pos[1] >= MZ.W + 1) { MZ.out = true; clearHint('mz'); clearHint('mz2');
     veil(() => { CS.yard = false; CS.done = true; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: 0 }; CS.fade = 1; G.state = 'play'; G.idle = 0; if (CS.ran && P.x < RUN_END) G.runZone = true; }, 420, 600); }
 }
 function mzW(sx, sy) { const V = mzView(); return [sx - V.w / 2 + MZ.cx, sy - (V.top + V.h / 2) + MZ.cy]; }      /* a point on the screen, in the yard */
-function mzTouch(sx, sy) {      /* a touch in the yard: along the lane toward it, as far as it can go */
+function mzCells(from, to) {      /* the shortest way over the cells, from one to another (the way in counts) */
+  const k = (r, c) => r * 1000 + c, prev = { [k(...from)]: null }, q = [from];
+  while (q.length) { const [r, c] = q.shift(); if (r === to[0] && c === to[1]) break; for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const v = [r + a, c + b]; if (mzOpen(...v) && v[1] > -3 && !(k(...v) in prev)) { prev[k(...v)] = [r, c]; q.push(v); } } }
+  if (!(k(...to) in prev)) return null; const p = []; for (let u = to; u; u = prev[k(...u)]) p.unshift(u); return p.slice(1); }
+function mzClear(a, b) {      /* can he walk straight from a to b (his width kept clear of the stacks)? */
+  const dr = b[0] - a[0], dc = b[1] - a[1], d = Math.hypot(dr, dc); if (d < 1e-3) return true; const n = Math.ceil(d * 5), pr = -dc / d * .32, pc = dr / d * .32;
+  for (let i = 0; i <= n; i++) { const t = i / n, r = a[0] + dr * t, c = a[1] + dc * t; for (const o of [-1, 0, 1]) if (!mzOpen(Math.round(r + pr * o), Math.round(c + pc * o))) return false; } return true; }
+function mzGoTo(cell) {      /* walk there by the shortest way, smoothed: straight wherever he can see straight */
+  const from = [Math.round(MZ.pos[0]), Math.round(MZ.pos[1])], cells = mzCells(from, cell); if (!cells) return false;
+  const out = []; let cur = MZ.pos, i = 0; while (i < cells.length) { let j = i; while (j + 1 < cells.length && mzClear(cur, cells[j + 1])) j++; out.push(cells[j]); cur = cells[j]; i = j + 1; }
+  MZ.path = out; return true; }
+function mzTouch(sx, sy) {      /* a touch on the ground: he walks to that spot, however far, by the way the lanes allow (owner: "I like being able to click on a spot on ground and he walks to that spot no matter how far") */
   if (!csYard() || !MZ.pos || MZ.out || G.state !== 'maze') return false;
-  const [wx, wy] = mzW(sx, sy), o = MZ.path.length ? MZ.path[0] : [Math.round(MZ.pos[0]), Math.round(MZ.pos[1])], tr = wy / MZ.Z - .5, tc = wx / MZ.Z - .5, dr = tr - o[0], dc = tc - o[1];
-  const run = (ar, ac, n) => { const out = []; let r = o[0], c = o[1]; for (let i = 0; i < n && mzOpen(r + ar, c + ac) && c + ac > -2; i++) { r += ar; c += ac; out.push([r, c]); } return out; };
-  const hz = Math.abs(dc) >= Math.abs(dr), A = hz ? [0, Math.sign(dc)] : [Math.sign(dr), 0], B = hz ? [Math.sign(dr), 0] : [0, Math.sign(dc)];
-  let steps = run(A[0], A[1], Math.max(1, Math.round(Math.abs(hz ? dc : dr))));
-  if (!steps.length && (B[0] || B[1]) && Math.abs(hz ? dr : dc) > .6) steps = run(B[0], B[1], Math.max(1, Math.round(Math.abs(hz ? dr : dc))));
-  const keep = MZ.path.length ? [MZ.path[0]] : []; if (steps.length) MZ.path = keep.concat(steps); else pkSnd('knock');
+  const [wx, wy] = mzW(sx, sy); let t = [Math.round(wy / MZ.Z - .5), Math.round(wx / MZ.Z - .5)];
+  if (!mzOpen(...t)) { let best = null, bd = 1e9; for (let dr = -3; dr <= 3; dr++) for (let dc = -3; dc <= 3; dc++) { const v = [t[0] + dr, t[1] + dc], dd = dr * dr + dc * dc; if (mzOpen(...v) && dd < bd) { bd = dd; best = v; } } t = best; }      /* a touch on a stack: the open ground nearest it */
+  if (!t || !mzGoTo(t)) pkSnd('knock');
   touched(); return true;
 }
-function mzTest() {      /* the playtests: the way out, cell by cell */
-  if (!csYard() || !MZ.pos || MZ.out || MZ.path.length) return; const k = (r, c) => r * 1000 + c, S = [Math.round(MZ.pos[0]), Math.round(MZ.pos[1])], E = [MZ.Ei * MZ.PY, MZ.W + 1], prev = { [k(...S)]: null }, q = [S];
-  while (q.length) { const [r, c] = q.shift(); if (r === E[0] && c === E[1]) break; for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const v = [r + a, c + b]; if (mzOpen(...v) && v[1] > -2 && !(k(...v) in prev)) { prev[k(...v)] = [r, c]; q.push(v); } } }
-  const p = []; for (let u = E; u && k(...u) in prev; u = prev[k(...u)]) p.unshift(u); MZ.path = p.slice(1);
-}
+function mzTest() { if (csYard() && MZ.pos && !MZ.out && !MZ.path.length) mzGoTo([MZ.Ei * MZ.PY, MZ.W + 1]); }      /* the playtests: out by the shortest way */
 function csSun(cx, cy, r, al, o) {      /* the children's sun, as on the tank (tankChalk): a wobbly ring, nine rays, a face; in pale chalk */
   const c = ctx, gold = o.gold, col = gold ? [lerp(214, 252, gold), lerp(214, 226, gold), lerp(206, 170, gold)] : [214, 214, 206];
   if (gold) { const g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6); g.addColorStop(0, `rgba(255,214,150,${(.2 * gold).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r * 2.6, 0, 7); c.fill(); }
@@ -2654,7 +2663,7 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   MZ.suns.forEach(([r, q], i) => { const x = mzX(q), y = mzY(r); if (!see(x - 30, y - 30, 60, 60)) return; const washed = i >= n * .45 && i < n - 2, small = i >= n - 2;      /* the chalk on the ground */
     csSun(x + (H(r, q) - .5) * 14, y + (H(q, r) - .5) * 14, small ? 11 : 15, (washed ? .3 : small ? .42 : .5) + .25 * glow, { face: !washed, part: washed ? .55 : 0 }); });
   for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (see(x - 30, y - 30, 60, 60)) csSun(x, y, 16, .46, { rays: 0 }); }
-  if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), Math.atan2(MZ.dir[0], MZ.dir[1]), MZ.path.length > 0);
+  if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), MZ.ang, MZ.path.length > 0 || MZ.spd > .002);
   for (const f of MZ.falls) if (see(f.x - 280, f.y - 280, 560, 560)) {      /* what closes each of those lanes: boxes set square across it, or a parked machine */
     if (f.kind === 'box') mzRoof(c, f.x - 1.25 * Z, f.y - Z * .47, 2.5 * Z, Z * .94, f.col, 2);
     else if (f.kind === 'box2') for (const d of [-.5, .5]) mzRoof(c, f.x + d * Z - Z * .47, f.y - 1.25 * Z, Z * .94, 2.5 * Z, mix(f.col, [8, 10, 16], d > 0 ? .1 : 0), 2);
