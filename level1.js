@@ -2747,9 +2747,9 @@ function mzShadows(c, list, see) {      /* every stack's shadow from the one lig
     const at = k => C.map(([x, y]) => [L[0] + (x - L[0]) * k, L[1] + (y - L[1]) * k]), hull = mzHull(at(f0).concat(at(f))); c.moveTo(...hull[0]); for (const q of hull.slice(1)) c.lineTo(...q); c.closePath(); }
   const g = c.createRadialGradient(L[0], L[1], 0, L[0], L[1], 16 * MZ.Z); g.addColorStop(0, 'rgba(2,3,6,.55)'); g.addColorStop(.5, 'rgba(2,3,6,.34)'); g.addColorStop(1, 'rgba(2,3,6,.2)'); c.fillStyle = g; c.fill('nonzero');
 }
-function mzTower(c, t, lit) {      /* a floodlight tower seen from above: its mast runs out from its foot toward the head, which hangs where it truly falls */
+function mzTower(c, t, lit, head) {      /* a floodlight tower seen from above: its mast runs out from its foot toward the head, which hangs where it truly falls */
   const [hx, hy] = mzProj(t[0], t[1], MZ_HL), dx = hx - t[0], dy = hy - t[1], d = Math.hypot(dx, dy) || 1, px = -dy / d, py = dx / d;
-  c.fillStyle = 'rgb(38,40,44)'; c.beginPath(); c.moveTo(t[0] + px * 6, t[1] + py * 6); c.lineTo(hx + px * 4, hy + py * 4); c.lineTo(hx - px * 4, hy - py * 4); c.lineTo(t[0] - px * 6, t[1] - py * 6); c.closePath(); c.fill();
+  if (!head) { c.fillStyle = 'rgb(38,40,44)'; c.beginPath(); c.moveTo(t[0] + px * 6, t[1] + py * 6); c.lineTo(hx + px * 4, hy + py * 4); c.lineTo(hx - px * 4, hy - py * 4); c.lineTo(t[0] - px * 6, t[1] - py * 6); c.closePath(); c.fill(); }
   c.save(); c.translate(hx, hy); c.rotate(Math.atan2(py, px)); c.fillStyle = 'rgb(50,52,56)'; c.fillRect(-22, -7, 44, 14);
   if (lit) { c.globalCompositeOperation = 'lighter'; for (const u of [-14, 0, 14]) { const g = c.createRadialGradient(u, 0, 0, u, 0, 16); g.addColorStop(0, 'rgba(255,214,160,.85)'); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.fillRect(u - 16, -16, 32, 32); } c.globalCompositeOperation = 'source-over'; }
   else { c.fillStyle = 'rgb(28,30,33)'; for (const u of [-14, 0, 14]) c.fillRect(u - 4, -4, 8, 8); }
@@ -2779,10 +2779,11 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (see(x - 30, y - 30, 60, 60)) csSun(x, y, 16, .46, { rays: 0 }); }
   if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), MZ.ang, MZ.path.length > 0 || MZ.spd > .002);
   for (const o of MZ.props) if (o.t === 'pad' && see(o.x, o.y, o.w, o.h)) mzPad(c, o);
-  { const L = [], box = b => { if (see(b.x - 40, b.y - 40, b.w + 80, b.h + 80)) L.push({ x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h, draw: () => mzBox(c, b) }); };      /* everything that stands, in one order (mzOrder) */
+  const small = MZ.cars.filter(o => !Y3CAR.has(o.n) && see(o.x - 100, o.y - 100, 200, 200)); if (!Y3.bad) for (const o of small) mzCar(c, o.n, o.x, o.y, o.r, o.s);      /* pallets, drums, the reel, tyres */
+  if (Y3.draw(c, MZ.cars.filter(o => see(o.x - 280, o.y - 280, 560, 560)), MZ.cx, MZ.cy)) { for (const t of MZ.towers) if (see(t[0] - 60, t[1] - 60, 120, 120)) mzTower(c, t, t === MZ.towers[0], true); }      /* the stacks and vehicles as one 3D picture (yard3d.js) */
+  else { const L = [], box = b => { if (see(b.x - 40, b.y - 40, b.w + 80, b.h + 80)) L.push({ x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h, draw: () => mzBox(c, b) }); };      /* everything that stands, in one order (mzOrder) */
     MZ.boxes.forEach(box); for (const f of MZ.falls) f.boxes.forEach(box);
-    Y3.frame(MZ.cars.filter(o => see(o.x - 180, o.y - 180, 360, 360)), MZ.cx, MZ.cy, Math.abs(c.getTransform().a) || 2);      /* the painted 3D models in sight (yard3d.js) */
-    for (const o of MZ.cars) if (see(o.x - 280, o.y - 280, 560, 560)) L.push(mzItem(mzFoot(o.n, o.x, o.y, o.r, o.s), () => { if (!Y3.put(c, o)) mzCar(c, o.n, o.x, o.y, o.r, o.s); }));
+    for (const o of MZ.cars) if (see(o.x - 280, o.y - 280, 560, 560)) L.push(mzItem(mzFoot(o.n, o.x, o.y, o.r, o.s), () => mzCar(c, o.n, o.x, o.y, o.r, o.s)));
     for (const o of MZ.props) if (o.t === 'crane' && see(o.x - 280, o.y - 200, 560, 400)) for (const sd of [-1, 1]) L.push({ x0: o.x + sd * MZC.X - 7, x1: o.x + sd * MZC.X + 7, y0: o.y - MZC.Y - 27, y1: o.y + MZC.Y + 27, draw: () => mzCraneSide(c, o, sd) });
     for (const t of MZ.towers) if (see(t[0] - 60, t[1] - 60, 120, 120)) L.push({ x0: t[0] - 4, x1: t[0] + 4, y0: t[1] - 4, y1: t[1] + 4, draw: () => mzTower(c, t, t === MZ.towers[0]) });
     for (const o of mzOrder(L)) o.draw(); }
