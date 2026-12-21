@@ -2633,8 +2633,8 @@ function csDraw(cam, part) {      /* on the road: the fallen boxes and the torn 
   c.restore();
   pkBox('csfence', 'csfence', gx - hw * 2.2, base - h, gx + hw * 1.3, base, { par: p, pri: CS.atPile });      /* first, over the rail cars behind it, while it is the way on */
 }
-const MZ_TINT = [null, [255, 206, 192], [198, 214, 255], [212, 240, 206], [255, 236, 186], [232, 212, 255]];      /* tints laid over a painted roof to give it a new colour */
-const MZ_GREY = .55;
+const MZ_TINT = [null, [240, 222, 214], [216, 224, 242], [222, 236, 218], [240, 234, 214], [230, 222, 240]];      /* tints laid over a painted roof to give it a new colour */
+const MZ_GREY = .55;      /* on top of the colour already held back in the paintings (cut-*.py) */
 function mzRoof(c, x, y, w, h, col, k, ri, ti) {      /* one container seen from straight above: its shadow by the stack's height, the roof, ribs across, rails */
   const along = w >= h, sh = 4 + k * 6;
   c.fillStyle = 'rgba(2,3,6,.28)'; c.fillRect(x + sh * .5, y + sh * .7, w, h); c.fillStyle = 'rgba(2,3,6,.22)'; c.fillRect(x + sh, y + sh * 1.3, w, h);
