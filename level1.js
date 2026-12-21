@@ -2531,8 +2531,8 @@ function mzBuild() {      /* the yard once: blocks of different kinds, the falle
   MZ.cars = PR.filter(o => o.t === 'pic').map(o => ({ n: o.n, x: o.x, y: o.y, r: o.r, s: o.s })).concat(MZ.falls.filter(f => !f.boxes.length).map(f => ({ n: f.kind, x: f.x, y: f.y, r: f.ang, s: f.s }))); MZ.carShade = false;
 }
 const MZP = {};      /* the painted machines (sources/yard-maze: one 15-cent sheet, cut by cut-props.py), drawn by mzCar with their height */
-function mzPics() { for (const n of ['stacker', 'tractor20', 'pickup', 'fork', 'handler', 'hut', 'pallets', 'reel', 'drums', 'tyres', 'office', 'bowser', 'sweeper', 'tr20green', 'tank', 'van', 'pickup2', 'tr40blue', 'tr40orange', 'tractor', 'roofs', 'roofs40', 'walk']) if (!MZP[n]) { const im = new Image(); im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
-function mzPicsFree() { for (const n in MZP) delete MZP[n]; for (const k of ['leg', 'gir', 'gir2', 'end', 'hou', 'rail']) delete MZC[k]; }
+function mzPics() { y3Load(); for (const n of ['stacker', 'tractor20', 'pickup', 'fork', 'handler', 'hut', 'pallets', 'reel', 'drums', 'tyres', 'office', 'bowser', 'sweeper', 'tr20green', 'tank', 'van', 'pickup2', 'tr40blue', 'tr40orange', 'tractor', 'roofs', 'roofs40', 'walk']) if (!MZP[n]) { const im = new Image(); im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
+function mzPicsFree() { y3Free(); for (const n in MZP) delete MZP[n]; for (const k of ['leg', 'gir', 'gir2', 'end', 'hou', 'rail']) delete MZC[k]; }
 function mzPad(c, o) {      /* a low fence round an open pad */
   const Z = MZ.Z; c.strokeStyle = 'rgba(150,160,178,.26)'; c.lineWidth = 1.1; c.strokeRect(o.x, o.y, o.w, o.h); c.fillStyle = 'rgba(150,160,178,.4)'; for (let x = o.x; x <= o.x + o.w; x += Z) for (const y of [o.y, o.y + o.h]) c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); }
 function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: "rain should descend away from viewer cause we are looking down"): each drop runs in toward the middle of the picture and shrinks as it falls, then lands */
@@ -2781,7 +2781,8 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   for (const o of MZ.props) if (o.t === 'pad' && see(o.x, o.y, o.w, o.h)) mzPad(c, o);
   { const L = [], box = b => { if (see(b.x - 40, b.y - 40, b.w + 80, b.h + 80)) L.push({ x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h, draw: () => mzBox(c, b) }); };      /* everything that stands, in one order (mzOrder) */
     MZ.boxes.forEach(box); for (const f of MZ.falls) f.boxes.forEach(box);
-    for (const o of MZ.cars) if (see(o.x - 280, o.y - 280, 560, 560)) L.push(mzItem(mzFoot(o.n, o.x, o.y, o.r, o.s), () => mzCar(c, o.n, o.x, o.y, o.r, o.s)));
+    Y3.frame(MZ.cars.filter(o => see(o.x - 180, o.y - 180, 360, 360)), MZ.cx, MZ.cy, Math.abs(c.getTransform().a) || 2);      /* the painted 3D models in sight (yard3d.js) */
+    for (const o of MZ.cars) if (see(o.x - 280, o.y - 280, 560, 560)) L.push(mzItem(mzFoot(o.n, o.x, o.y, o.r, o.s), () => { if (!Y3.put(c, o)) mzCar(c, o.n, o.x, o.y, o.r, o.s); }));
     for (const o of MZ.props) if (o.t === 'crane' && see(o.x - 280, o.y - 200, 560, 400)) for (const sd of [-1, 1]) L.push({ x0: o.x + sd * MZC.X - 7, x1: o.x + sd * MZC.X + 7, y0: o.y - MZC.Y - 27, y1: o.y + MZC.Y + 27, draw: () => mzCraneSide(c, o, sd) });
     for (const t of MZ.towers) if (see(t[0] - 60, t[1] - 60, 120, 120)) L.push({ x0: t[0] - 4, x1: t[0] + 4, y0: t[1] - 4, y1: t[1] + 4, draw: () => mzTower(c, t, t === MZ.towers[0]) });
     for (const o of mzOrder(L)) o.draw(); }
