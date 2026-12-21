@@ -427,7 +427,7 @@ function embPieces(pts, ty, py) {      // the protection on the short climb: one
 function embClamp() {      // he stops at the next stop: nothing carries him past it
   if (!E.ev || E.cur) return;
   for (const ev of E.ev.values()) if (!ev.done && prog >= ev.c - 1e-6 && prog < ev.c + .5) { prog = ev.c; E.cur = ev; ev.ph = ev.kind === 'rock' || ev.kind === 'quake' ? 'warn' : 'wait'; ev.t = 0; restT = Math.max(restT, 60);
-    if (ev.kind === 'rock') eRumble(); if (ev.kind === 'quake') { eRumble(); EZ.to = E_ZOOM; ePost('quake'); } if (ev.kind === 'ledge') { EZ.to = E_ZOOM; ePost('hard'); } break; }
+    if (ev.kind === 'rock') { eRumble(); goatLeap(); } if (ev.kind === 'quake') { eRumble(); EZ.to = E_ZOOM; ePost('quake'); } if (ev.kind === 'ledge') { EZ.to = E_ZOOM; ePost('hard'); } break; }
 }
 
 // ---- THE QUAKE AND THE ONE PLACE OF SHELTER (Dec 20) ----
@@ -533,15 +533,21 @@ function embTick(dt, set, led, k, viewH) {
   for (const p of E.pebbles) { p.vy += dt * .0016; p.y -= p.vy * dt; } E.pebbles = E.pebbles.filter(p => p.y > camY - 20);
   msg.textContent = E.ov ? '' : text;
 }
-const GOAT = { x: 1228, y: 1519, h: 62, im: new Image() }; GOAT.im.src = 'assets/climb/goat-down.png?v=1';      // build 744: a mountain goat on the pillar top above the halfway ledge, looking down at them (owner); sources/level3/climb/goatpin/
-function embGoat(k, toS) {
+const GOAT = { x: 1228, y: 1517, h: 74, im: new Image(), lim: new Image(), leap: -1 }; GOAT.im.src = 'assets/climb/goat-down.png?v=3'; GOAT.lim.src = 'assets/climb/goat-leap.png?v=3';      // build 744: a mountain goat on the pillar top above the halfway ledge, looking down at them (owner); sources/level3/climb/goatpin/
+function goatLeap() { if (GOAT.leap < 0) GOAT.leap = 0; }      // startled by the clink of the pin or the first rock coming down, it bounds off up and away to the right
+function embGoat(k, toS, dt) {
   if (!GOAT.h || !GOAT.im.complete || !GOAT.im.naturalWidth) return;
-  const [X, Y] = toS([GOAT.x, GOAT.y]), H = GOAT.h * k, W = H * GOAT.im.naturalWidth / GOAT.im.naturalHeight;
+  const L = GOAT.leap; let im = GOAT.im, X, Y, a = 1; const FLY = 1100;
+  if (L >= 0) { if (L > FLY) return; GOAT.leap += dt; const u = L / FLY; im = GOAT.lim; if (!im.complete || !im.naturalWidth) return; [X, Y] = toS([GOAT.x + 150 * u, GOAT.y + 36 * Math.sin(Math.min(1, u * 1.15) * Math.PI) + 30 * u]); a = 1 - Math.max(0, (u - .6) / .4); }
+  else [X, Y] = toS([GOAT.x, GOAT.y]);
+  const H = GOAT.h * k * (L >= 0 ? 1.05 : 1), W = H * im.naturalWidth / im.naturalHeight;
   if (Y < -H || Y > cv.height + H) return;
-  cx.save(); cx.filter = 'brightness(.7) saturate(.6) contrast(.95)'; cx.translate(X, Y + 3 * k); cx.scale(-1, 1); cx.drawImage(GOAT.im, -W / 2, -H, W, H); cx.restore();      // turned to look down-left at the climber, dimmed to the dusk of the rock
+  cx.save(); cx.globalAlpha = a; cx.filter = 'brightness(.7) saturate(.6) contrast(.95)'; cx.translate(X, Y + (L >= 0 ? 0 : 3 * k));
+  if (L < 0) cx.scale(-1, 1);      // standing: turned to look down-left at the climber; leaping: away to the right, as drawn
+  cx.drawImage(im, -W / 2, L >= 0 ? -H * .8 : -H, W, H); cx.restore();
 }
 function embDraw(k, viewH, toS) {
-  const t = performance.now(); E.toS = toS; embGoat(k, toS);
+  const t = performance.now(); E.toS = toS; embGoat(k, toS, Math.min(60, t - (E.gt || t))); E.gt = t;
   for (const ev of E.ev ? E.ev.values() : []) {      // the glow on what to tap
     if (E.cur !== ev || E.ov) continue;
     let p = null; if (ev.kind === 'quake' && ev.ph === 'warn' && ev.t > 1400 && ev.hollowS) { const [X, Y] = ev.hollowS, r = (46 + 6 * Math.sin(t * .006)) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, 'rgba(255,236,190,.28)'); g.addColorStop(1, 'rgba(255,236,190,0)'); cx.fillStyle = g; cx.fillRect(X - r, Y - r, 2 * r, 2 * r); ev.tap = [X, Y]; continue; }
@@ -563,7 +569,7 @@ function embTap(clientX, clientY) {
   const X = clientX * cv.width / innerWidth, Y0s = clientY * cv.height / innerHeight, port = cv.height > cv.width, PH = port ? Math.round(cv.width * 9 / 16) : cv.height, PY = port ? Math.round((cv.height - PH) * .42) : 0;
   if (Math.hypot(X - ev.tap[0], Y0s - PY - ev.tap[1]) > (ev.kind === 'quake' ? 230 : 140) * (devicePixelRatio || 1)) return;      // a generous reach for small fingers
   if (ev.kind === 'unclip') { ev.taken = true; eStartOv('unclip'); eClink(); }
-  if (ev.kind === 'ledge') { eStartOv('pocket'); ePost('pin'); eClink(); }
+  if (ev.kind === 'ledge') { eStartOv('pocket'); ePost('pin'); eClink(); goatLeap(); }
   if (ev.kind === 'quake' && ev.ph === 'warn' && ev.t > 1000) ev.go = true;
 }
 function embDone() { if (!E.done) { E.done = true; ePost('done'); } }
