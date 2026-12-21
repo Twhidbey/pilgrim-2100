@@ -2547,11 +2547,11 @@ function mzProp(c, o) {      /* the yard's machines and pads, from straight abov
   c.restore();
 }
 function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: "rain should descend away from viewer cause we are looking down"): each drop runs in toward the middle of the picture and shrinks as it falls, then lands */
-  const D = MZ.drops || (MZ.drops = Array.from({ length: 90 }, () => ({ gx: (Math.random() - .5) * V.w * 1.1, gy: (Math.random() - .5) * V.h * 1.1, h: Math.random() }))), cx = V.w / 2, cy = V.top + V.h / 2, dt = Math.min(3, G.t - (MZ.rainT || G.t)); MZ.rainT = G.t;
+  const D = MZ.drops || (MZ.drops = Array.from({ length: 220 }, () => ({ gx: (Math.random() - .5) * V.w * 1.1, gy: (Math.random() - .5) * V.h * 1.1, h: Math.random() }))), cx = V.w / 2, cy = V.top + V.h / 2, dt = Math.min(3, G.t - (MZ.rainT || G.t)); MZ.rainT = G.t;
   c.lineCap = 'round';
   for (const d of D) { d.h -= .022 * dt; if (d.h <= 0) { d.h = 1; d.gx = (Math.random() - .5) * V.w * 1.1; d.gy = (Math.random() - .5) * V.h * 1.1; continue; }
     const s0 = 1 / (1 - d.h * .82), s1 = 1 / (1 - Math.min(.99, d.h + .07) * .82), x0 = cx + d.gx * s0, y0 = cy + d.gy * s0, x1 = cx + d.gx * s1, y1 = cy + d.gy * s1;
-    c.strokeStyle = `rgba(190,200,220,${(.06 + .22 * (1 - d.h)).toFixed(3)})`; c.lineWidth = .6 + 1.4 * d.h; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x0, y0); c.stroke(); }
+    c.strokeStyle = `rgba(190,200,220,${(.08 + .26 * (1 - d.h)).toFixed(3)})`; c.lineWidth = .6 + 1.4 * d.h; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x0, y0); c.stroke(); }
 }
 
 function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -2]; MZ.path = [[r + .5, 1]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(2); MZ.cy = mzY(r); MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 0; MZ.told = false; }
@@ -2634,6 +2634,7 @@ function csDraw(cam, part) {      /* on the road: the fallen boxes and the torn 
   pkBox('csfence', 'csfence', gx - hw * 2.2, base - h, gx + hw * 1.3, base, { par: p, pri: CS.atPile });      /* first, over the rail cars behind it, while it is the way on */
 }
 const MZ_TINT = [null, [255, 206, 192], [198, 214, 255], [212, 240, 206], [255, 236, 186], [232, 212, 255]];      /* tints laid over a painted roof to give it a new colour */
+const MZ_GREY = .55;
 function mzRoof(c, x, y, w, h, col, k, ri, ti) {      /* one container seen from straight above: its shadow by the stack's height, the roof, ribs across, rails */
   const along = w >= h, sh = 4 + k * 6;
   c.fillStyle = 'rgba(2,3,6,.28)'; c.fillRect(x + sh * .5, y + sh * .7, w, h); c.fillStyle = 'rgba(2,3,6,.22)'; c.fillRect(x + sh, y + sh * 1.3, w, h);
@@ -2654,7 +2655,7 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   c.save(); c.translate(ox, oy);
   for (let gy = Math.floor(vy0 / 200); gy <= vy1 / 200; gy++) for (let gx = Math.floor(vx0 / 200); gx <= vx1 / 200; gx++) { if (H(gx, gy) > .3) continue; const px = (gx + H(gy, gx)) * 200, py = (gy + H(gx + 1, gy)) * 200, rw = 14 + H(gx, gy + 2) * 26;
     c.fillStyle = 'rgba(4,6,10,.13)'; c.beginPath(); c.ellipse(px, py, rw, rw * .55, H(gx, gy) * 9, 0, 7); c.fill(); c.fillStyle = 'rgba(150,162,184,.05)'; c.beginPath(); c.ellipse(px - rw * .2, py - rw * .1, rw * .5, rw * .12, H(gx, gy) * 9, 0, 7); c.fill(); }      /* puddles, the sky faint in them */
-  { const t = G.t; for (let i = 0; i < 34; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
+  { const t = G.t; for (let i = 0; i < 90; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
     c.strokeStyle = `rgba(180,190,210,${(.22 * (1 - ph)).toFixed(3)})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 1.5 + ph * 9, 0, 7); c.stroke(); } }      /* rain landing on the ground */
   { const W = MZ.W * Z, Hh = MZ.H * Z, m = .5 * Z, sr = MZ.Si * MZ.PY * Z, er = MZ.Ei * MZ.PY * Z;      /* the fence round the yard: posts and a faint line, open where the ways in and out are */
     c.strokeStyle = 'rgba(150,160,178,.28)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-m, sr); c.lineTo(-m, -m); c.lineTo(W + m, -m); c.lineTo(W + m, er); c.moveTo(W + m, er + 2 * Z); c.lineTo(W + m, Hh + m); c.lineTo(-m, Hh + m); c.lineTo(-m, sr + 2 * Z); c.stroke();
@@ -2672,6 +2673,7 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   for (const b of MZ.boxes) if (see(b.x, b.y, b.w, b.h)) { mzRoof(c, b.x, b.y, b.w, b.h, b.col, b.k, b.ri, b.ti); if (b.reefer) { c.fillStyle = 'rgba(20,24,30,.45)'; c.fillRect(b.x + 3, b.y + 3, b.w - 6, 14); } }      /* the blocks of stacks; a refrigerated box's grille at its end */
   for (const o of MZ.props) if (o.top && see(o.x - 600, o.y - 300, 1200, 600)) mzProp(c, o);      /* the gantry cranes over the boxes */
   c.restore();
+  c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${MZ_GREY})`; c.fillRect(0, V.top, V.w, V.h); c.globalCompositeOperation = 'source-over';      /* colour held back (owner: "More rain, less color"): MZ_GREY of the way to grey */
   mzRain(c, V);
   { const g = c.createRadialGradient(V.w / 2, V.top + V.h / 2, V.h * .3, V.w / 2, V.top + V.h / 2, V.w * .62); g.addColorStop(0, 'rgba(4,5,9,0)'); g.addColorStop(1, 'rgba(4,5,9,.55)'); c.fillStyle = g; c.fillRect(0, V.top, V.w, V.h); }      /* the night closing in at the edges */
 }
