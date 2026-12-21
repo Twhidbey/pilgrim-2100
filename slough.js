@@ -463,7 +463,7 @@ const SL = (() => {
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
   const PROPS = {}, PROPT = new Map();
   ['bale', 'gate'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/prop-' + n + '.webp?v=1'; }); });
-  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'heron-climb', 'heron-climb2', 'heron-climb3', 'heron-m1', 'heron-m2', 'heron-m3', 'heron-m4', 'heron-m5', 'heron-m6', 'tractor', 'pallet', 'tyre', 'rowboat', 'pole', 'pole-can'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 743 (owner: a smoother heron): six more wingbeat pictures (sources/level2/heron/, 15 cents), the beat at 5 ticks a picture, eleven pictures; build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
+  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'heron-climb', 'heron-climb2', 'heron-climb3', 'heron-m1', 'heron-m2', 'heron-m3', 'heron-m4', 'heron-m5', 'heron-m6', 'bear-1', 'bear-2', 'bear-3', 'bear-4', 'bear-5', 'bear-6', 'tractor', 'pallet', 'tyre', 'rowboat', 'pole', 'pole-can'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 743 (owner: a smoother heron): six more wingbeat pictures (sources/level2/heron/, 15 cents), the beat at 5 ticks a picture, eleven pictures; build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
   const PROP_W = { bale: 147, gate: 343 };
   // THE POWER POLES OF THE RIDE (build 646): painted weathered wooden poles (sources/level2/poles, one 2K sheet, about 15 cents; their crossarms
   // trimmed to one bracket each, never a cross). poleAt(k): where the far or near pole stands on the screen; its base, scale and lean.
@@ -2380,6 +2380,18 @@ const SL = (() => {
           if (hi && ha > .01) { TOUCH_HIT.push({ id: 'heron', x: gx + (.16 * w - w / 2) * s, y: gy + (sk * h - .64 * h - 50) * s, r: 60 * s + 20, kind: 'heron' }); const hh = 98 * hi.height / 200, hw = hh * hi.width / hi.height, fx = fl > 0 ? 2.6 * fl + .012 * fl * fl : 0, fy = fl > 0 ? -1.1 * fl - .004 * fl * fl - (fl > HR_CLIMB ? .9 * (fl - HR_CLIMB) + .006 * (fl - HR_CLIMB) ** 2 : 0) : 0;      /* climbing: it rises faster */
             const ht = propToned(fr, mix(col, tone(.3), .3)); ctx.globalAlpha = aT * ha; ctx.scale(s, s); ctx.drawImage(ht, .16 * w - hw / 2 + fx, sk * h - .64 * h - hh + 4 + fy, hw, hh); } }
         ctx.restore(); }
+      // A BEAR SWIMMING ACROSS, FAR OFF (build 745, owner: "let's do bear painted with multiple sprites to build simple animation"): one painted sheet
+      // (sources/level2/bear/, about 15 cents), six pictures of one slow stroke, cycled; it moves left at its own slow pace while the boat goes right, head
+      // and back above the water, a faint wake trailing behind, never turning toward the boat. Calm; at the far depth, half into the mist.
+      if (aT > .01 && ph === 'ferry' && PROPS['bear-1'] && PROPS['bear-6']) { const p = .66, bx = 2350 - .16 * ferryT, bs = z * p * .72, bgx = (bx * p - cx * p) * z + VW / 2, bgy = hor + (wl - hor) * (p - .3) / .7, bw = 2.5 * 98;
+        if (bgx > -bw * bs - 200 && bgx < VW + bw * bs + 200) { const fi = Math.floor(G.t / 15) % 6 + 1, bim = PROPS['bear-' + fi], bh = bw * bim.height / bim.width, bcol = mix(mix(tone(.7 - .4 * p), tone(.9), MISTY), tone(.9), .55), bt = propToned('bear-' + fi, bcol), bob = Math.sin(G.t * .02) * 1.4 + 1.2 * Math.sin(G.t * .05 + 1);
+          ctx.save(); ctx.globalAlpha = aT; ctx.translate(bgx, bgy);
+          { ctx.save(); ctx.globalAlpha = aT * .3; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(.8, 1.2 * z); ctx.strokeStyle = css(mix(tone(.7), LIGHT, .5));      /* the wake: a V trailing behind (to the right, it swims left), and a ring about its nose */
+            for (const m of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bw * bs * .32, 0); ctx.quadraticCurveTo(bw * bs * 1.1, m * 3.5 * bs, bw * bs * 2.3, m * 9 * bs); ctx.stroke(); } ctx.restore(); }
+          ctx.save(); ctx.globalAlpha = aT * REFL_A * .8; ctx.scale(1, -1); ctx.translate(0, 0); ctx.beginPath(); ctx.rect(-bw * bs, -bh * 2 * bs, 2 * bw * bs, bh * 2 * bs); ctx.clip(); ctx.scale(bs, bs); ctx.drawImage(bt, -bw / 2, -bh - bob + 2, bw, bh); ctx.restore();
+          ctx.save(); ctx.scale(bs, bs); ctx.drawImage(bt, -bw / 2, -bh + bob + 3, bw, bh); ctx.restore();
+          ctx.fillStyle = css(mix(tone(.4), tone(.84), .5), .8); ctx.beginPath(); ctx.ellipse(0, 1 * bs, bw * bs * .5, 3.5 * bs, 0, Math.PI, Math.PI * 2); ctx.fill();
+          ripplesAt(ctx, 0, 0, bw * bs * .5, bs, 7.3, .8); ctx.restore(); } }
       // the power line (build 646, owner: "The near telephone pole should be in front of the boat. So they kind of pass under the line and between
       // the two poles ... the base can almost be going into the water off screen in front of us"): the far pole, with its transformer, stands
       // in the water across the way (here, so it is mirrored); the near one and the wires are drawn in front of the boat (drawNearPole)
