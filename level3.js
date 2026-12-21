@@ -1098,6 +1098,7 @@ const L3 = (() => {
   // stretch's milepost, as if he had come back to it, the car way remembered as taken
   // THE MONASTERY IN THE MENU (Dec 17, owner: "Can you make link to church in menu"): straight onto the walk up, a little before the camera
   // starts to draw back, as if he came by the professor's car (way 'car', so Phillip at the door says the car-way lines)
+  function jumpClimb() { clearHint('l3'); stg.a = stg.to = 0; phl.a = phl.to = 0; toClimb(); }      // Dec 21 (owner: "we need a link to the climbing level"): the moment 'The climb' goes straight to the foot of the cliff (the three lines, then the climb)
   function jumpMon(x = 1650) { way = 'car'; remember('way', 'car'); clearHint('l3'); setPlace('south', x); car.on = false; stg.a = stg.to = 0; phl.a = phl.to = 0;
     L.heavy = x >= HEAVY_X ? 1 : 0; L.wrong = x >= WRONG_X ? 1 : 0; ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }
   function jumpRide(p, x) { if (p === 'd1') p = 'd2'; way = 'car'; MOTO = true; HT = /[?&]bike=(hardtail|bicycle)/.test(location.search); enterRide(); clearHint('l3'); RK.mile = { place: p, x }; restartAtMile(); }
@@ -2042,7 +2043,7 @@ const L3 = (() => {
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { bikeHit: BIKE_HIT, colourOff: () => { travColour(false); if (R.eng || PED) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
+  Object.assign(L, { bikeHit: BIKE_HIT, colourOff: () => { travColour(false); if (R.eng || PED) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, jumpClimb, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();
