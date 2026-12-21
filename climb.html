@@ -533,8 +533,15 @@ function embTick(dt, set, led, k, viewH) {
   for (const p of E.pebbles) { p.vy += dt * .0016; p.y -= p.vy * dt; } E.pebbles = E.pebbles.filter(p => p.y > camY - 20);
   msg.textContent = E.ov ? '' : text;
 }
+const GOAT = { x: 1228, y: 1519, h: 62, im: new Image() }; GOAT.im.src = 'assets/climb/goat-down.png?v=1';      // build 744: a mountain goat on the pillar top above the halfway ledge, looking down at them (owner); sources/level3/climb/goatpin/
+function embGoat(k, toS) {
+  if (!GOAT.h || !GOAT.im.complete || !GOAT.im.naturalWidth) return;
+  const [X, Y] = toS([GOAT.x, GOAT.y]), H = GOAT.h * k, W = H * GOAT.im.naturalWidth / GOAT.im.naturalHeight;
+  if (Y < -H || Y > cv.height + H) return;
+  cx.save(); cx.filter = 'brightness(.7) saturate(.6) contrast(.95)'; cx.translate(X, Y + 3 * k); cx.scale(-1, 1); cx.drawImage(GOAT.im, -W / 2, -H, W, H); cx.restore();      // turned to look down-left at the climber, dimmed to the dusk of the rock
+}
 function embDraw(k, viewH, toS) {
-  const t = performance.now();
+  const t = performance.now(); E.toS = toS; embGoat(k, toS);
   for (const ev of E.ev ? E.ev.values() : []) {      // the glow on what to tap
     if (E.cur !== ev || E.ov) continue;
     let p = null; if (ev.kind === 'quake' && ev.ph === 'warn' && ev.t > 1400 && ev.hollowS) { const [X, Y] = ev.hollowS, r = (46 + 6 * Math.sin(t * .006)) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, 'rgba(255,236,190,.28)'); g.addColorStop(1, 'rgba(255,236,190,0)'); cx.fillStyle = g; cx.fillRect(X - r, Y - r, 2 * r, 2 * r); ev.tap = [X, Y]; continue; }
