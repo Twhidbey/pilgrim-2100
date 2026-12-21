@@ -529,8 +529,8 @@ const L3 = (() => {
   // the camera is held at the stop and goes before the ride (FG_DARK grades it in code).
   // Out (do not bring back): the code-baked, red-tinted hill (bake-hill.py, l3-hill.webp), the lodge close and filling the frame.
   // HILL.L: each layer's box in units [x from the frame's left at the stop, y from the ground (negative up), w, h]; HILL.lamp the lodge lamp.
-  const HILL = {"L":{"far":[2.1,-652.1,1507.9,707.9],"mid":[44.3,-618.6,1520.7,647.1],"near":[12.9,-182.9,777.1,238.6],"crown":[1061.4,-1010.0,738.6,942.9],"lodge":[270.7,-506.4,1500.0,561.4],"fg":[0,-416.8,1371.4,581.8]},"lamp":[1155.7,-280.7],"sky":[0,0,0,0,0,49,54,62,81,86,90,97,114,139,152,155,162,174,203,229,231,234,237,244,252,260,263,264,266,270,272,277,283,285,291,296,301,307,313,319,325,334,338,344,349,353,366,381,394,392,399,401,404,404,412,413,414,421,427,429,431,441,447,456,461,466,472,479,481,476,474,475,481,489,485,484,487,491,496,499,502,505,509,512,516,521,526,531,535,541,550,556,566,571,576,581,582,584,589,593,596,599,601,604,608,614,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,614,608,604,601,599,596,593,589,584,582,581,576,571,566,556,550,546,555,562,569,574,581,583,583,588,592,595,598,601]};
-  const HILL_P = { far: .30, mid: .38, crown: .38, near: .40, lodge: .40, fg: 1.1 }, HILL_BACK = ['far'], HILL_FRONT = ['mid', 'near', 'crown', 'lodge'], FG_DARK = .62;
+  const HILL = {"L":{"far":[2.1,-652.1,1507.9,707.9],"mid":[44.3,-618.6,1520.7,647.1],"near":[12.9,-182.9,777.1,238.6],"crown":[1061.4,-1010.0,738.6,942.9],"lodge":[270.7,-506.4,1500.0,561.4],"fg":[0,-416.8,1371.4,581.8],"walk":[-1142.9,-390.0,1392.9,700.0]},"lamp":[1155.7,-280.7],"sky":[0,0,0,0,0,49,54,62,81,86,90,97,114,139,152,155,162,174,203,229,231,234,237,244,252,260,263,264,266,270,272,277,283,285,291,296,301,307,313,319,325,334,338,344,349,353,366,381,394,392,399,401,404,404,412,413,414,421,427,429,431,441,447,456,461,466,472,479,481,476,474,475,481,489,485,484,487,491,496,499,502,505,509,512,516,521,526,531,535,541,550,556,566,571,576,581,582,584,589,593,596,599,601,604,608,614,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,618,614,608,604,601,599,596,593,589,584,582,581,576,571,566,556,550,546,555,562,569,574,581,583,583,588,592,595,598,601]};
+  const HILL_P = { far: .30, mid: .38, crown: .38, near: .40, lodge: .40, fg: 1.1, walk: .38 }, HILL_BACK = ['far'], HILL_FRONT = ['mid', 'near', 'crown', 'lodge'], FG_DARK = .62;
   const hillIm = {};
   const hillRef = () => PLACE.south.len - VW0 / .7;      // the drawn camera's x at the stop (it is held at the place's end)
   const hillX = k => -(cam - hillRef()) * HILL_P[k];      // a layer's frame on the screen: its left edge
@@ -538,19 +538,109 @@ const L3 = (() => {
     const u = (sx - hillX('mid')) / 10, s = HILL.sky; if (u < 0) return 0; if (u >= s.length - 1) return s[s.length - 1];
     const i = Math.floor(u); return s[i] + (s[i + 1] - s[i]) * (u - i); }
   function hillPic(k) { if (!hillIm[k]) hillIm[k] = img('assets/l3-hill-' + k + '.webp'); const im = hillIm[k]; return im.complete && im.naturalWidth ? im : null; }
+  // THE WALK UP (owner, after build 729: "As he walks up we need similar landscape - the transition is rough"): the painted hillside is there
+  // from the first step of the walk up, far off in mist and low behind the rise of the track, coming up out of the mist and rising into its
+  // place as he climbs (hillRise), never fading in as a see-through block. HILL_MIST: each layer once as a soft silhouette in the mist's colour.
+  const hillRise = () => place !== 'south' || RIDING() ? 0 : LAHM.on ? 1 : smooth(DROP_X - 40, WALL_X - 1000, P.x);
+  const hillSink = () => 330 * Math.pow(1 - hillRise(), 1.2), hillHaze = () => .84 * Math.pow(1 - hillRise(), .8);
+  const HILL_MIST = {};
+  function hillMist(k, im) { if (HILL_MIST[k]) return HILL_MIST[k]; const o = document.createElement('canvas'); o.width = Math.ceil(im.naturalWidth / 3); o.height = Math.ceil(im.naturalHeight / 3);
+    const q = o.getContext('2d'); q.drawImage(im, 0, 0, o.width, o.height); q.globalCompositeOperation = 'source-in';
+    const g = q.createLinearGradient(0, 0, 0, o.height); g.addColorStop(0, 'rgb(156,154,162)'); g.addColorStop(1, 'rgb(176,166,158)'); q.fillStyle = g; q.fillRect(0, 0, o.width, o.height); return HILL_MIST[k] = o; }
   function drawLayers(c, list, a) {
+    const sk = hillSink(), hz = hillHaze();
     for (const k of list) { const im = hillPic(k); if (!im) continue;      // nothing stands in while it loads
-      const [bx, by, bw, bh] = HILL.L[k], x = hillX(k) + bx; if (x > VW + 20 || x + bw < -20) continue;
-      c.globalAlpha = a; c.drawImage(im, x, GY + 6 + by, bw, bh); }
+      const [bx, by, bw, bh] = HILL.L[k], x = hillX(k) + bx, y = GY + 6 + by + sk * (k === 'far' ? .6 : 1); if (x > VW + 20 || x + bw < -20) continue;
+      c.globalAlpha = a; c.drawImage(im, x, y, bw, bh);
+      const h2 = k === 'walk' ? .16 + .84 * hz : hz;      // the walk up's forest always a breath of mist (it is the brightest painting)
+      if (h2 > .01) { c.globalAlpha = a * h2 * (k === 'far' ? 1 : k === 'near' ? .85 : .92); c.drawImage(hillMist(k, im), x, y, bw, bh); } }
     c.globalAlpha = 1; }
-  function drawHillBack(c) { const a = lahmLandA(); if (a > .01) drawLayers(c, HILL_BACK, a); }      // behind the lahar
+  function drawHillBack(c) {      // the far ridge, behind the burnt forest of the walk up and the lahar; carried on to the left by its own mirror image (its low misty tail meets itself)
+    if (place !== 'south' || RIDING()) return; drawLayers(c, HILL_BACK, 1);
+    const im = hillPic('far'); if (!im) return; const [bx, by, bw, bh] = HILL.L.far, x0 = hillX('far') + bx; if (x0 < -20) return;
+    const y = GY + 6 + by + hillSink() * .6, hz = hillHaze(); c.save(); c.translate(x0 + 1, 0); c.scale(-1, 1); c.drawImage(im, 0, y, bw, bh);
+    if (hz > .01) { c.globalAlpha = hz; c.drawImage(hillMist('far', im), 0, y, bw, bh); } c.restore(); }
+  // THE MIDDLE RIB BECOMES THE FLOW (owner, after build 729: "The middle rib needs to be an animation - starts as scree and burnt trees then
+  // turns to mud rush and lahar ... no smoke just the flow"): in the lahar moment a lobed front runs down the rib's own face from the upper
+  // right to the lower left, and behind it the rib turns to rushing wet mud: the rib's own picture darkened and warmed toward wet earth,
+  // streaks scrolling down its slope, a churn over them, lumps sliding, a wet lit lip at the front; the rock shows through where it is thin
+  // (near the front, under the skyline, on the ribs between channels). Only on the rib's own pixels; the near rib, crown and lodge stay in
+  // front of it. A few burnt snags stand on the rib all along the walk and go over as the front reaches them. Code only.
+  const RIB = { x1: 1100, S: .8, L: 3, dx: -.92, dy: .39, W1: .012 };      // the flow canvas covers the rib's first x1 units at S px a unit; its mask is L times coarser; (dx,dy) down the slope
+  let ribA = null, ribF = null;
+  const ribS = (x, y) => x * RIB.dx + y * RIB.dy, ribQ = (x, y) => x * RIB.dy - y * RIB.dx;      // along the slope (down), across it (units, in the layer)
+  function ribAnalyse() {      // once: the rib's alpha, its top edge, each mask cell's place in the flow, and where the snags stand (small arrays, kept)
+    if (ribA) return ribA; const im = hillPic('mid'); if (!im) return null;
+    const [, , bw, bh] = HILL.L.mid, k = im.naturalWidth / bw, ux = RIB.L / RIB.S, w = Math.ceil(RIB.x1 / ux), h = Math.ceil(bh / ux);
+    const o = document.createElement('canvas'); o.width = w; o.height = h; const q = o.getContext('2d'); q.drawImage(im, 0, 0, RIB.x1 * k, bh * k, 0, 0, w, h);
+    const d = q.getImageData(0, 0, w, h).data, al = new Float32Array(w * h), top = new Float32Array(w).fill(h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = d[(j * w + i) * 4 + 3] / 255; al[j * w + i] = v; if (v > .5 && top[i] === h) top[i] = j; }
+    let s0 = 1e9, s1 = -1e9; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (al[j * w + i] > .5) { const s = ribS(i * ux, j * ux); s0 = Math.min(s0, s); s1 = Math.max(s1, s); }
+    const fld = new Float32Array(w * h), wall = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i * ux, y = j * ux, s = ribS(x, y), qq = ribQ(x, y), n = j * w + i;
+      fld[n] = (s - s0) / (s1 - s0) + .05 * Math.sin(qq * .021 + 1.3) + .03 * Math.sin(qq * .049 + 4.1) + .018 * Math.sin(qq * .11 + 2.2) + .012 * Math.sin(x * .07) * Math.sin(y * .09);      // the front's lobes
+      const dep = (j - top[i]) * ux, isl = smooth(.82, .92, .5 + .5 * Math.sin(qq * .045 + 1.7 * Math.sin(s * .006 + qq * .01)));      // rock ribs between the channels
+      wall[n] = al[n] * smooth(3, 11, dep + 14 * Math.sin(s * .03 + qq * .004)) * (1 - .6 * isl); }
+    const snags = []; for (let id = 0; snags.length < 7 && id < 400; id++) { const x = 90 + hsh(id * 3.1 + 7) * 860, i = Math.floor(x / ux), j = Math.floor(top[Math.min(w - 1, i)] + (30 + hsh(id * 5.3 + 1) * 150) / ux);
+      if (j >= h || al[j * w + i] < .9 || snags.some(s => Math.abs(s.x - x) < 70)) continue;
+      snags.push({ x, y: j * ux, h: 30 + 26 * hsh(id * 2.7), lean: (hsh(id * 9.1) - .5) * .16, wd: 1.2 + 1 * hsh(id * 4.4), f: fld[j * w + i], b: hsh(id * 6.6) }); }
+    return ribA = { w, h, ux, fld, wall, snags }; }
+  function ribTile() {      // a tileable patch of wet mud: lumpy ridges lit from above (wet sheen), darker troughs, debris specks, stretched down the slope
+    const W = 512, H = 160, o = document.createElement('canvas'); o.width = W; o.height = H; const q = o.getContext('2d'), id = q.createImageData(W, H), D = id.data;
+    const lat = (cx, cy, sd) => { const a = new Float32Array(cx * cy); for (let i = 0; i < a.length; i++) a[i] = hsh(i * 1.37 + sd); return (x, y) => { const X = x * cx, Y = y * cy, i0 = Math.floor(X), j0 = Math.floor(Y), fx = X - i0, fy = Y - j0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), g = (i, j) => a[((j % cy + cy) % cy) * cx + ((i % cx + cx) % cx)];
+      return (g(i0, j0) * (1 - sx) + g(i0 + 1, j0) * sx) * (1 - sy) + (g(i0, j0 + 1) * (1 - sx) + g(i0 + 1, j0 + 1) * sx) * sy; }; };
+    const o1 = lat(8, 10, 11), o2 = lat(18, 22, 23), o3 = lat(40, 44, 37), o4 = lat(3, 3, 51), o5 = lat(10, 3, 61), ht = (x, y) => .45 * o1(x, y) + .25 * o2(x, y) + .12 * o3(x, y) + .18 * o5(x, y);      /* o5: standing waves across the flow */
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W, v = y / H, h = ht(u, v), sh = (h - ht(u + 1.5 / W, v - 2.5 / H)) * 7.5, m = o4(u, v), p = (y * W + x) * 4;
+      const lt = Math.max(0, sh) * (.55 + .45 * m), dk = Math.max(0, -sh), t = clamp((h - .3) / .45), r = hsh(x * 7.13 + y * 131.7);
+      let R = 34 + 32 * t + 112 * lt - 14 * dk, Gc = 28 + 28 * t + 104 * lt - 12 * dk, B = 26 + 24 * t + 94 * lt - 10 * dk;
+      if (r > .9985) { R = Gc = B = 20; } else if (r > .997) { R += 44; Gc += 40; B += 36; }      // a stone, a stick
+      D[p] = R; D[p + 1] = Gc; D[p + 2] = B; D[p + 3] = 255; }
+    q.putImageData(id, 0, 0); return o; }
+  function ribMake() {      // at the lahar's start: the wet rib (its own picture darkened toward wet earth), the mud tile, the canvases (let go after)
+    if (ribF) return ribF; const A = ribAnalyse(), im = hillPic('mid'); if (!A || !im) return null;
+    const [, , bw, bh] = HILL.L.mid, k = im.naturalWidth / bw, W = Math.ceil(RIB.x1 * RIB.S), H = Math.ceil(bh * RIB.S), mk = (w, h) => { const o = document.createElement('canvas'); o.width = w; o.height = h; return o; };
+    const wet = mk(W, H), q = wet.getContext('2d'); q.drawImage(im, 0, 0, RIB.x1 * k, bh * k, 0, 0, W, H); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(44,34,29,.7)'; q.fillRect(0, 0, W, H);
+    const tile = ribTile(), out = mk(W, H), mask = mk(A.w, A.h), lip = mk(A.w, A.h);
+    const lump = mk(48, 48), lq = lump.getContext('2d'), lg = lq.createRadialGradient(19, 15, 0, 24, 24, 24); lg.addColorStop(0, 'rgba(120,100,84,.55)'); lg.addColorStop(.35, 'rgba(46,37,32,.8)'); lg.addColorStop(1, 'rgba(36,29,26,0)'); lq.fillStyle = lg; lq.fillRect(0, 0, 48, 48);
+    return ribF = { t: -9, lump, W, H, wet, out, mask, lip, mi: mask.getContext('2d').createImageData(A.w, A.h), li: lip.getContext('2d').createImageData(A.w, A.h), pat: out.getContext('2d').createPattern(tile, 'repeat') }; }
+  const ribFront = () => { if (!LAHM.on) return -1; const t = G.t - LAHM.t0; return -.04 + 1.22 * Math.pow(clamp((t - LAHM_F0 + 20) / (LAHM_F1 - LAHM_F0)), 1.1); };      // how far down the rib the front has come (0 its top, 1 its foot)
+  function ribFlow(c, a) {      // over the middle rib, under the near rib, the crown and the lodge
+    if (!LAHM.on) { ribF = null; return; }
+    const f = ribFront(); if (f <= -.02) return; const A = ribAnalyse(), F = A && ribMake(); if (!F) return;
+    const t = G.t - LAHM.t0, { mi, li } = F, M = mi.data, Lp = li.data, [bx, by] = HILL.L.mid;
+    if (F.t === t || (F.t >= 0 && t - F.t < 2)) { c.globalAlpha = a; c.drawImage(F.out, hillX('mid') + bx, GY + 6 + by + hillSink(), RIB.x1, F.H / RIB.S); c.globalAlpha = 1; return; }      // painted afresh every other frame (it is the heaviest thing in the scene)
+    F.t = t;
+    for (let n = 0; n < A.w * A.h; n++) { const g = f - A.fld[n], w = A.wall[n], p = n * 4; if (g <= 0 || w <= 0) { M[p + 3] = 0; Lp[p + 3] = 0; continue; }
+      M[p + 3] = 255 * w * smooth(0, RIB.W1, g); const lp = smooth(.003, .01, g) * (1 - smooth(.014, .045, g)); Lp[p] = 150; Lp[p + 1] = 136; Lp[p + 2] = 122; Lp[p + 3] = 200 * lp * w; }
+    F.mask.getContext('2d').putImageData(mi, 0, 0); F.lip.getContext('2d').putImageData(li, 0, 0);
+    const q = F.out.getContext('2d'), W = F.W, H = F.H, S = RIB.S, rot = Math.atan2(-RIB.dy, -RIB.dx);
+    q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, W, H); q.drawImage(F.wet, 0, 0);
+    q.globalCompositeOperation = 'source-atop'; q.fillStyle = F.pat;
+    for (const [sc, v, al] of [[1.35, 3.4, .92], [2.6, 6, .25]]) { q.save(); q.globalAlpha = al; q.rotate(rot); q.scale(sc, sc); const o = (t * v / sc) % 512; q.translate(-o, (sc - 1) * 37); q.fillRect(o - (W + H) / sc, -(W + H) / sc, 2 * (W + H) / sc, 2 * (W + H) / sc); q.restore(); }      // the streaks running down, and a slower-looking churn over them (it scrolls faster at its bigger size)
+    for (let n = 0; n < 34; n++) { const id = n * 11 + 5, s = (hsh(id) + t * (.0011 + .0007 * hsh(id + 1))) % 1, qq = 150 + hsh(id + 2) * 650, sr = -1010 + s * 1260, x = (sr * RIB.dx + qq * RIB.dy) * S, y = (sr * RIB.dy - qq * RIB.dx) * S;
+      if (x < -40 || x > W + 40 || y < -40 || y > H + 40) continue; const r = (8 + 12 * hsh(id + 3)) * S;      // lumps sliding down
+      q.save(); q.translate(x, y); q.rotate(rot); q.scale(1.7, 1); q.globalAlpha = .9; q.drawImage(F.lump, -r, -r, 2 * r, 2 * r); q.restore(); }
+    q.globalAlpha = .6; q.imageSmoothingEnabled = true; q.drawImage(F.lip, 0, 0, W, H);      // the wet lip at the front
+    q.globalAlpha = 1; q.globalCompositeOperation = 'destination-in'; q.drawImage(F.mask, 0, 0, W, H); q.globalCompositeOperation = 'source-over';
+    c.globalAlpha = a; c.drawImage(F.out, hillX('mid') + bx, GY + 6 + by + hillSink(), RIB.x1, F.H / S); c.globalAlpha = 1; }
+  function ribSnags(c, a) {      // the burnt snags on the rib: they stand all along the walk, and go over and are carried off as the front reaches them
+    const A = ribAnalyse(); if (!A) return; const [bx, by] = HILL.L.mid, X0 = hillX('mid') + bx, Y0 = GY + 6 + by, f = ribFront();
+    c.save(); c.globalAlpha = a; c.fillStyle = 'rgb(50,47,54)';
+    for (const sn of A.snags) { const g = f - sn.f, fall = smooth(-.02, .05, g), gone = clamp((g - .06) / .07); if (gone >= 1) continue;
+      const sl = 26 * smooth(.01, .12, g), x = X0 + sn.x + sl * RIB.dx, y = Y0 + sn.y + sl * RIB.dy + 2, ang = sn.lean - fall * 1.3, ca = Math.cos(ang), sa = Math.sin(ang), h = sn.h, w = sn.wd;
+      c.globalAlpha = a * (1 - gone) * .85; if (fall < .5) { c.save(); c.globalAlpha *= .35 * (1 - 2 * fall); c.beginPath(); c.ellipse(x, y, w * 3.2, w * 1.1, 0, 0, 6.29); c.fill(); c.restore(); }      /* its foot sunk in the scree */
+      const P = (k, o) => [x + sa * h * k + o * ca, y - ca * h * k + o * sa], pts = [P(0, -w), P(.55, -w * .62), P(1, -w * .42), P(.93, -w * .05), P(.98, w * .4), P(.5, w * .6), P(0, w)];      // a broken trunk: tapering, its top snapped off ragged
+      c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.fill();
+      const bh = h * (.45 + .25 * sn.b), bl = 5 + 6 * sn.b, bd = sn.b > .5 ? 1 : -1; c.beginPath(); c.moveTo(x + sa * bh, y - ca * bh); c.lineTo(x + sa * (bh + 4) + bd * bl * ca, y - ca * (bh + 4) + bd * bl * sa); c.lineTo(x + sa * (bh + 1.5), y - ca * (bh + 1.5)); c.closePath(); c.fill(); }      // one broken branch stub
+    c.restore(); }
   function drawHill(c) {      // in front of the lahar, before the road; in the meadow's frame (translated by its rise)
-    const a = lahmLandA(); if (a <= .01) return;
-    drawLayers(c, HILL_FRONT, a);
+    const a = place === 'south' && !RIDING() ? 1 : 0; if (a <= .01) return;
+    drawLayers(c, ['walk', 'mid'], a); ribSnags(c, a); drawLayers(c, ['near'], a); ribFlow(c, a); drawLayers(c, ['crown', 'lodge'], a);      // the walk up's burnt forest first, its right end behind the rib's toe; the flow over the near rib's edge too, under the crown and the lodge
     const g = c.createLinearGradient(0, GY - 125, 0, GY + 8); g.addColorStop(0, 'rgba(189,164,143,0)'); g.addColorStop(1, `rgba(189,164,143,${.42 * a})`);      // peach-ash mist at its foot (behind the people)
-    c.fillStyle = g; c.fillRect(-10, GY - 125, VW + 20, 133);
+    c.fillStyle = g; c.fillRect(-10, GY - 125, VW + 20, 125 + VH + UPX - Math.min(0, sy(WALL_X) - GY));      // down to the frame's foot: on the walk up the meadow's frame is high, and a short band ended in a hard line across the hill
     LAMP3 = { x: hillX('lodge') + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .3 * a * door.lamp };      // its small cold lamp still catches a falling flake or two
   }
+  function hillFree() { for (const k in hillIm) delete hillIm[k]; for (const k in HILL_MIST) delete HILL_MIST[k]; FGC = null; ribA = null; ribF = null; }      // on the ride the hillside is behind him: let its pictures go (they load again if he comes back)
   let FGC = null;
   function fgPic() {      // the strip in colour, darkened once toward a near-silhouette (FG_DARK), so it can be graded again in one place
     if (FGC) return FGC; const im = hillPic('fg'); if (!im) return null;
@@ -933,7 +1023,7 @@ const L3 = (() => {
     if (R.mode === 'push' || R.mode === 'back' || R.mode === 'top') return ['push', Math.floor(R.pf)];
     return ['mount', 0];
   }
-  function enterRide() { if (LAHM.on) lahmEnd();
+  function enterRide() { if (LAHM.on) lahmEnd(); hillFree();
     loadBikes(); setPlace('d2', RIDE_FROM); R.lb = 0; lahReset(); ph = 'ride'; G.state = 'wait'; rocksReset(); Object.assign(RK, { lives: 2, lost: null, mile: { place: 'd2', x: RIDE_FROM } });
     Object.assign(R, { camY: gAt(RIDE_FROM), mode: 'mount', clip: null, rf: 0, pf: 0, v: 0, line: 0, lineY: 0, spin: 0, fade: null, fork: -1, pick: [], spilled: [], puffs: [], boomT: 300, tick: 0, flareT: 999, flareN: 0, flareBoom: 0 });
     ash.k = .55; heavyK = 1; FIG_TINT = hex(RIDE_TINT);
@@ -1818,6 +1908,7 @@ const L3 = (() => {
   // THE CAMERA DRAWS BACK FOR THE MONASTERY (Dec 17, owner: "have to zoom out to see it"): on the walk up, as he nears it, the picture is drawn
   // at a smaller scale (from 1 to .5, the whole lodge to its bell tower in view, then in to .75 at the door for the knock and Phillip), its foot held at the bottom, more sky above
   // and more of the meadow to the right; the far layer's top carried up into the sky it opens.
+  // (Build 730: the ash front below is gone; the middle rib itself becomes the mud flow, ribFlow, owner: "no smoke just the flow".)
   // THE LAHAR'S OPENING, built again (build 693; owner: "Yes, no mirror", after a second opinion): the lodge faces WEST and is NOT mirrored (he
   // turns round under the veil, so the mountain is on his right going up and behind-left riding down). The land behind it is drawn in code
   // (it cannot move): ONE vast pale flank climbing to the right toward the mountain (never drawn), a darker ridge in front of it with the
@@ -1829,11 +1920,6 @@ const L3 = (() => {
   const flankH = fx => .19 + .62 * Math.pow(Math.max(0, fx), 1.45);      /* build 711: the flank's skyline climbing out of the frame at the right, as in the mock-up */      // skylines as a fraction of the view width above the ground, rising to the right
   const lahmLandA = () => place !== 'south' || RIDING() ? 0 : LAHM.on ? 1 : smooth(WALL_X - 1900, WALL_X - 1100, P.x);      // fades in as the lodge comes up
   const lahmEdge = () => { if (!LAHM.on) return 9; const t = G.t - LAHM.t0; return .8 - 1.15 * Math.pow(clamp((t - LAHM_F0) / (LAHM_F1 - LAHM_F0)), 1.15); };      // where the front's leading edge is, as a fraction of the view width (it runs right to left)
-  let lahmCl = null, lahmClT = null;
-  function lahmCloudPic() { if (lahmClT) return lahmClT; if (!lahmCl) lahmCl = img('assets/l3-lahar-cloud.webp'); if (!lahmCl.complete || !lahmCl.naturalWidth) return null;
-    const mk = (fill, a) => { const o = document.createElement('canvas'); o.width = lahmCl.naturalWidth; o.height = lahmCl.naturalHeight; const q = o.getContext('2d'); q.drawImage(lahmCl, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(${fill},${a})`; q.fillRect(0, 0, o.width, o.height);
-      q.globalCompositeOperation = 'destination-in'; q.save(); q.translate(o.width / 2, o.height / 2); q.scale(1, o.height / o.width); const g = q.createRadialGradient(0, 0, 0, 0, 0, o.width / 2); g.addColorStop(0, '#000'); g.addColorStop(.55, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(-o.width / 2, -o.width / 2, o.width, o.width); q.restore(); return o; };      /* build 711: windowed, so the picture's faint fringe never shows its box */
-    return lahmClT = { dark: mk('26,21,22', .84), mid: mk('50,42,44', .74), top: mk('112,100,100', .5) }; }      // build 711: the mass near black, its rolling top a cool ash grey; no warm lit billows (owner's round 2: no orange)
   const flankY = x => GY - flankH(Math.max(0, x / VW)) * VW + (nB(Math.max(0, x / VW) * 5 + 3) - .5) * 20 * VW / 960;      // the flank's skyline at screen x
   function lahmLand(c, ext) {      // between the far layer and the old hills: the mountain's own flank (build 711: cool pale blue-violet, a rose edge toward the west; the rib in front is in the baked hill now)
     const a0 = lahmLandA(); if (a0 <= .01) return;
@@ -1856,38 +1942,26 @@ const L3 = (() => {
     return lahmMud = { band: mk(lahmBandI, '26,20,19', .62), crest: mk(lahmCrestI, '30,24,22', .6) }; }
   function lahmStart(then) { Object.assign(LAHM, { on: true, t0: G.t, z0: monZoom0(), z: monZoom0(), then, done: false }); LH.t = 0; ph = 'lahar'; G.state = 'wait'; }
   function lahmEnd() { LAHM.on = false; lahSilence(); }
-  const LAHV = { cap: .25, rows: 6, rg: .045, hg: .45, mass: .9, sky: .2, dim: .26, mud: .125, gnd: 30, gr: .085 };      // build 694 (owner chose B of three, "hug surface more"): the front hugs the ground under a ceiling of a quarter of the view width, thick mud, little sky darkening
-  function lahmDraw(c) {      // behind the lodge: the ash front
+  const LAHV = { cap: .25, rows: 6, rg: .045, hg: .45, mass: .9, sky: .2, dim: .26, mud: .022, gnd: 30, gr: .085 };      // build 694 (owner chose B of three, "hug surface more"): the front hugs the ground under a ceiling of a quarter of the view width, thick mud, little sky darkening
+  function lahmDraw(c) {      // the clock, the zoom, the rumble and the mud on the meadow (the rib itself is the flow: ribFlow)
     if (!LAHM.on || place !== 'south') return;
     const t = G.t - LAHM.t0, u = VW / 960; LAHM.z = LAHM.z0 + (LAHM_Z - LAHM.z0) * smooth(0, LAHM_IN, t);
     if (!LAHM.done && t >= LAHM_END) { LAHM.done = true; const f = LAHM.then; LAHM.then = null; if (f) f(); }
     const fp = clamp((t - LAHM_F0) / (LAHM_F1 - LAHM_F0)), e = lahmEdge(), xe = e * VW, top = -UPX - 40;
     LH.t++; lahSound(smooth(0, 340, t) * .95); ash.k = Math.max(ash.k, .45 + .5 * smooth(40, 380, t));      // the rumble swells; the char flakes thicken
-    const FY = fx => GY - flankH(Math.max(0, Math.min(1, fx))) * VW;
-    // the dusk light going out: the sky darkens from the right, ahead of the front
-    let g = c.createLinearGradient(xe - .26 * VW, 0, xe + .08 * VW, 0); g.addColorStop(0, 'rgba(34,28,31,0)'); g.addColorStop(1, `rgba(28,23,25,${LAHV.sky * smooth(LAHM_F0 - 30, LAHM_F0 + 180, t)})`);
-    c.fillStyle = g; c.fillRect(-10, top, VW + 20, GY - top + 10);
-    const mp = LAHV.mud && lahmMudPics(); if (mp) {      // the MUD along the ground: low, dark, dragging behind the ash (the cloud leads, the flow follows), flowing left
-      const xm = xe + .22 * VW, k0 = xm - .05 * VW; c.save(); c.beginPath(); c.moveTo(k0, GY + 14);
-      for (let x = k0; x <= VW + 20; x += 10) { const k = clamp((x - k0) / (.17 * VW)); c.lineTo(x, GY - (.014 + (LAHV.mud || .055) * Math.pow(k, .55)) * VW - Math.sin(x * .02 + t * .06) * 3 * u * k); }
-      c.lineTo(VW + 20, GY + 14); c.closePath(); c.clip();
+    // (the billowing ash front of builds 693 to 729 is gone, owner: "no smoke just the flow": the rib itself becomes the flow, ribFlow; do not bring back)
+  }
+  function lahmMudDraw(c) {      // build 730: in front of the hillside now (the walk up's painted forest stands where the meadow showed), behind the people
+    if (!LAHM.on || place !== 'south' || ribFront() < .8) return; const t = G.t - LAHM.t0, u = VW / 960;
+    const mp = LAHV.mud && lahmMudPics(); if (mp) {      // the MUD along the ground: low and dark, pouring out of the rib's foot and flowing left over the meadow
+      const toe = hillX('mid') + HILL.L.mid[0] + 24, xm = toe - smooth(.8, 1.18, ribFront()) * (toe + .3 * VW) + .05 * VW, k0 = xm - .05 * VW;      /* it pours out from the rib's foot once the rib's front gets there */ c.save(); c.beginPath(); c.moveTo(k0, GY + 14);
+      const xr = toe + .07 * VW; for (let x = k0; x <= xr; x += 10) { const k = clamp((x - k0) / (.17 * VW)) * (1 - smooth(xr - .06 * VW, xr, x)); c.lineTo(x, GY - (.003 + (LAHV.mud || .055) * Math.pow(k, .7) * (.8 + .2 * Math.sin(x * .013))) * VW - Math.sin(x * .02 + t * .06) * 3 * u * k); }
+      c.lineTo(xr, GY + 14); c.closePath(); c.clip();
       c.fillStyle = '#251e1c'; c.fillRect(k0 - 5, GY - .14 * VW, VW + 30, .15 * VW);
       const bh = .17 * VW, bw = bh * mp.band.width / mp.band.height, off = (t * 2.4 * u) % bw; c.globalAlpha = .9; for (let x = k0 - bw * 2 - off; x < VW + bw; x += bw) c.drawImage(mp.band, x, GY - bh * .86, bw + 1, bh);
       c.restore();
-      const cw = .15 * VW, ch = cw * mp.crest.height / mp.crest.width; c.save(); c.globalAlpha = .92 * smooth(LAHM_F0, LAHM_F0 + 120, t); c.drawImage(mp.crest, xm - cw * .72, GY - .045 * VW - ch * .8 + Math.sin(t * .05) * 3 * u, cw, ch); c.restore();
+      /* (the curling crest sprite gone with the ash front: a tall wave alone on the meadow) */
       }      /* build 711: the ember glow under its crest gone (owner's round 2: no orange) */
-    // THE FRONT (build 711, the owner's round 2: "a long low front along the flank from the right, many small soft billows, dark base,
-    // no orange"): it pours down the valley behind the hill's rib and the lodge, its dark base hidden behind the rib, its rolling top a
-    // little above the rib's skyline (HILL.sky), taller behind, small and low at its leading edge; it hugs the land (build 695 B in spirit).
-    const cp = lahmCloudPic(); if (!cp) return;
-    const dy = sy(WALL_X) - GY, ribY = x => GY + 6 + dy - hillSky(x), fa = smooth(LAHM_F0 - 50, LAHM_F0 + 30, t);
-    const stamp = (pic, xc, yc, r, rot) => { c.save(); c.translate(xc, yc); c.rotate(rot); c.drawImage(pic, -r, -r * .63, r * 2, r * 1.26); c.restore(); };
-    c.globalAlpha = .9 * fa;
-    for (let n = 420; n >= 0; n--) { const id = n * 7 + 3, d = Math.pow(hsh(id), .8), xc = xe + d * (VW - xe + 140) + (hsh(id + 1) - .5) * 30; if (xc < -90 || xc > VW + 140) continue;
-      const lay = Math.pow(hsh(id + 2), 1.3), yc = ribY(xc) + 30 - lay * (55 + 320 * Math.pow(d, .8)) + Math.sin(t * .03 + id * 1.7) * 3, r = (22 + 26 * hsh(id + 5)) * (1 + 1.5 * d) * (1.3 - .45 * lay) * (1 + .06 * Math.sin(t * .04 + id));
-      stamp(lay > .8 && hsh(id + 6) < .45 ? cp.top : lay > .4 ? cp.mid : cp.dark, xc, yc, r, hsh(id + 9) * 6.28 + Math.sin(t * .02 + id) * .08); }
-    for (let n = 0; n < 30; n++) { const id = n * 13 + 900, xc = xe - 24 + hsh(id) * 96; stamp(hsh(id + 1) < .6 ? cp.mid : cp.top, xc, ribY(xc) + 8 - hsh(id + 2) * 36 + Math.sin(t * .05 + n) * 2, 10 + 12 * hsh(id + 3), hsh(id + 4) * 6.28 + t * .01); }      // the leading edge: small soft billows tumbling ahead, low
-    c.globalAlpha = 1;
   }
   function lahmDim(c) {      // over the lodge too: the light going out from the right
     if (!LAHM.on || place !== 'south') return; const t = G.t - LAHM.t0, a = LAHV.dim * smooth(LAHM_F0 + 40, LAHM_F1, t); if (a <= .01) return;
@@ -1913,9 +1987,11 @@ const L3 = (() => {
   function drawScene0(z) {
     const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
     const b = bakePlace(place), ext = VH * (1 - z) / z; UPX = ext;
-    for (const part of ['far', 'mid', 'near']) { if (part === 'mid' && place === 'south' && !RIDING()) { lahmLand(c, ext); warmSky(c, ext); } const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
+    for (const part of ['far', 'mid', 'near']) { if (part === 'mid' && place === 'south' && !RIDING()) { lahmLand(c, ext); warmSky(c, ext); } if (part === 'near' && place === 'south' && !RIDING()) { const dy0 = sy(WALL_X) - GY; c.save(); c.translate(0, dy0); drawHillBack(c); c.restore(); }      /* build 730: the far ridge behind the walk up's burnt forest */ const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
       const hd = WRAP[place] && b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;
       if (part === 'near' && RIDING()) { nearSlices(c, im, hd, hw, u, y, w, h, ext); continue; }
+      if (part === 'mid' && place === 'south' && hillPic('walk')) continue;      /* build 730: the old code-drawn foothills give way to the painted far ridge behind the walk up */
+      if (part === 'near' && place === 'south') { const wl = hillX('walk') + HILL.L.walk[0] + 40; if (wl <= 0) continue; c.save(); c.beginPath(); c.rect(-10, -2000, wl + 10, 5000); c.clip(); c.drawImage(im, -u, y, w, h); c.restore(); continue; }      /* build 730: the painted walk up (l3-hill-walk) stands for the old code-drawn burnt slope; this only where he has gone back past its left end */
       if (!WRAP[place]) { c.drawImage(im, -u, y, w, h); continue; }      // the wrapping stretch: its head first, then the land round and round
       if (hd && u < hw) c.drawImage(hd, -u, y, hw, h);
       if (u + VW > hw) { let x = hw - u; if (x < -w) x = ((x % w) + w) % w - w; for (; x < VW; x += w) if (x + w > 0) c.drawImage(im, x, y, w, h); } }
@@ -1930,9 +2006,8 @@ const L3 = (() => {
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(92,80,72,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(120,104,90,0)');      /* build 570: warming below the land's top line toward the road east's dusk */ c.save(); c.globalAlpha = 1 - .92 * lahmLandA(); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); c.restore(); }      // (build 693: faded out where the new land stands, which supplies its own sky) drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
       if (ext > 0) { const fA = lahmLandA(); c.save(); if (fA > .01) { c.beginPath(); c.moveTo(-10, -ext - 30); c.lineTo(VW + 10, -ext - 30); for (let x = VW + 10; x >= -10; x -= 10) c.lineTo(x, flankY(x) + (1 - fA) * 900); c.closePath(); c.clip(); } cloudBand(c, smooth(0, 160, ext)); c.restore(); }      // build 711: the cloud bank lies only over the sky, never across the flank climbing through it
-      { const dy0 = sy(WALL_X) - GY; c.save(); c.translate(0, dy0); drawHillBack(c); c.restore(); }      // build 729: the far ridge, behind the lahar
       lahmDraw(c);      // build 693: the ash front, behind the lodge      // build 562 (owner: "Can we have a cloud layer that blends line of transition"): a drifting bank of cloud over the line where the painted land ends and the opened sky begins
-      const dy = sy(WALL_X) - GY; c.save(); c.translate(0, dy); drawHill(c); c.restore();      // build 711: the lodge on its hillside, a far layer, the lahar behind it
+      const dy = sy(WALL_X) - GY; c.save(); c.translate(0, dy); drawHill(c); c.restore(); lahmMudDraw(c);      // build 711: the lodge on its hillside, a far layer, the lahar behind it
       drawRoadDown(c);
       c.save(); c.translate(0, dy); drawDoor(c); c.restore(); monAsh(c, 0, dy); monAsh(c, 1, dy);
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
