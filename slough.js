@@ -151,7 +151,7 @@ const SL = (() => {
   // build 306 (owner: "when boat comes up, we should have boatman sitting in back holding motor handle"): RISE (sources/help-seat/, assets/
   // help-rise.pack, 96 pictures at 12 a second, in game facing): seated at the stern, his hand on the painted tiller's grip, as the boat comes
   // in; it stops, he lets go, stands and walks forward to where the kneel begins (its last picture is KNEEL[0]). Drawn at (HX, the water).
-  const RISE_META = { ax: 737.4, ground: 350.1 }, RISE_FROM = 12;
+  const RISE_META = { ax: 737.4, ground: 350.1 }, RISE_FROM = 12; const RISE_K = 1.11;
   // build 461 (owner: "animation of pilgrim sitting and then standing back up"; "include boatmen whistle give"): one green-screen clip of three
   // figures (sources/boat-sit/: still.png 15 cents, sit.mp4 56 cents, cut-sit.py): he sits down on the boat's middle bench for the crossing,
   // stands up as it glides in, and the seated boatman holds out the whistle as he gives it. 49 pictures each at 12 a second (5 ticks a picture)
@@ -463,7 +463,7 @@ const SL = (() => {
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
   const PROPS = {}, PROPT = new Map();
   ['bale', 'gate'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/prop-' + n + '.webp?v=1'; }); });
-  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'heron-climb', 'heron-climb2', 'heron-climb3', 'tractor', 'mailbox', 'pallet', 'tyre', 'rowboat', 'pole', 'pole-can'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
+  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'heron-climb', 'heron-climb2', 'heron-climb3', 'heron-m1', 'heron-m2', 'heron-m3', 'heron-m4', 'heron-m5', 'heron-m6', 'tractor', 'pallet', 'tyre', 'rowboat', 'pole', 'pole-can'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 743 (owner: a smoother heron): six more wingbeat pictures (sources/level2/heron/, 15 cents), the beat at 5 ticks a picture, eleven pictures; build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
   const PROP_W = { bale: 147, gate: 343 };
   // THE POWER POLES OF THE RIDE (build 646): painted weathered wooden poles (sources/level2/poles, one 2K sheet, about 15 cents; their crossarms
   // trimmed to one bracket each, never a cross). poleAt(k): where the far or near pole stands on the screen; its base, scale and lean.
@@ -494,11 +494,12 @@ const SL = (() => {
     // build 646 (owner: "you should be able to see the base in the water with ripples around it"): its foot in the water, a faint broken
     // reflection under it and slow rings round it
     { const im = PROPS.pole, { Q, gx, gy, s } = N, w = im.width * POLE_U * s, h = im.height * POLE_U * s, sk = Q.sink * s, col = tone(.5);
-      c.save(); c.globalAlpha = a * REFL_A; c.beginPath(); c.rect(gx - w, gy, 2 * w, h - sk); c.clip(); c.translate(gx, gy); c.scale(-1, -1); c.translate(0, sk); c.drawImage(propToned('pole', col), -Q.ax * w, -h, w, h); c.restore();      /* build 670 (owner: "The closest pole still needs reflection"): it was shifted down by twice its sunk part, so it fell below the picture */
+      const wx0 = gx + Math.sin(Q.lean) * sk;      /* where the leaning trunk meets the water */
+      c.save(); c.globalAlpha = a * REFL_A; c.beginPath(); c.rect(gx - w, gy, 2 * w, h - sk); c.clip(); c.translate(gx, gy); c.scale(1, -1); c.translate(0, sk); c.rotate(Q.lean); if (Q.flip) c.scale(-1, 1); c.drawImage(propToned('pole', col), -Q.ax * w, -h, w, h); c.restore();      /* build 743 (owner: the pole's shadow is not lined up): the mirror image of the leaning pole, mirrored about the water line, not an upside-down copy standing straight */      /* build 670 (owner: "The closest pole still needs reflection"): it was shifted down by twice its sunk part, so it fell below the picture */
       c.save(); c.strokeStyle = css(mix(tone(.45), LIGHT, .35)); c.lineWidth = Math.max(.6, 1.3 * cam.z);
       for (let k = 0; k < 4; k++) { const u = ((G.t / 170 + k / 4) % 1), fa = a * Math.min(1, u * 6) * (1 - u), rx = (14 + 110 * u) * s * 3, ry = (2.6 + 11 * u) * s * 3; c.lineWidth = Math.max(.9, 1.8 * cam.z);      /* build 650 (owner: "can you put ripple rings around base of close telephone pole"): clearer, each a dark trough with a light crest under it */
-        c.strokeStyle = css(tone(.2)); c.globalAlpha = Math.min(1, fa * 1.1); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1, rx, ry, 0, 0, Math.PI * 2); c.stroke();
-        c.strokeStyle = css(mix(tone(.6), LIGHT, .5)); c.globalAlpha = Math.min(1, fa * 1.1); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1 + 2 * cam.z, rx * 1.01, ry * 1.04, 0, 0, Math.PI * 2); c.stroke(); }
+        c.strokeStyle = css(tone(.2)); c.globalAlpha = Math.min(1, fa * 1.1); c.beginPath(); c.ellipse(wx0, gy + 1, rx, ry, 0, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = css(mix(tone(.6), LIGHT, .5)); c.globalAlpha = Math.min(1, fa * 1.1); c.beginPath(); c.ellipse(wx0, gy + 1 + 2 * cam.z, rx * 1.01, ry * 1.04, 0, 0, Math.PI * 2); c.stroke(); }
       c.fillStyle = css(tone(.3), .55 * a); c.beginPath(); c.ellipse(gx + 2 * s, gy + 1, 15 * s * 3, 2.2 * s * 3, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
     poleDraw(c, 'pole', N, a); }
   const FTHINGS = [['tyre', 760, .66, 1.5, .5, 0], ['tractor', 1250, .97, 3.4, .48, .04], ['pallet', 3250, .86, 1.2, .6, .03], ['rowboat', 4450, .74, 3, .5, -.03]];      // its width in the flotsam's own units (about 98 to the metre)
@@ -507,7 +508,7 @@ const SL = (() => {
       ek.imageSmoothingEnabled = true; ek.drawImage(sm, 0, 0, w, h); ek.globalAlpha = .5; ek.drawImage(im, 0, 0); ek.globalAlpha = 1;      /* build 741 (owner: the poles are slightly too detailed, and the far one's canister is white at the top): half the pole's own detail, its bolts, hooks and glints softened ... */
       if (n === 'pole-can') ek.clearRect(w * .3, h * .135, w * .7, h * .18);      /* ... and the far pole's transformer taken off */
       if (n === 'pole') { ek.clearRect(w * .43, h * .16, w, h); ek.clearRect(0, h * .16, w * .09, h); }      /* the climbing pegs on its sides taken off */
-      ek.globalCompositeOperation = 'source-atop'; ek.fillStyle = 'rgba(85,85,85,.62)'; ek.fillRect(0, 0, w, h * .09);      /* the white insulator tips toned down to the pole's own grey */
+      ek.globalCompositeOperation = 'source-atop'; { const g = ek.createLinearGradient(0, 0, 0, h * .16); g.addColorStop(0, 'rgba(85,85,85,.62)'); g.addColorStop(.5, 'rgba(85,85,85,.4)'); g.addColorStop(1, 'rgba(85,85,85,0)'); ek.fillStyle = g; ek.fillRect(0, 0, w, h * .16); }      /* build 743 (owner: the very tops look cut into grey): a long fade, not a hard band */      /* the white insulator tips toned down to the pole's own grey */
       im = e; }
     k.drawImage(im, 0, 0); k.globalCompositeOperation = 'multiply'; k.fillStyle = css(mix(col, LIGHT, .25)); k.fillRect(0, 0, c.width, c.height);
     if (n === 'mailbox') { k.globalCompositeOperation = 'source-atop'; k.fillStyle = css(mix(col, LIGHT, .25), .5); k.fillRect(0, 0, c.width, c.height); }      // build 700 (owner: "mailbox looks off ... more monochromatic like other elements"): its painted lights and darks were the strongest of any thing in the flood; half a veil of its own tone, so it sits in the same grey
@@ -584,7 +585,7 @@ const SL = (() => {
         pts.push([gx + ux * s, gy + uy * s, ux * 2 + seed * 50]); }
       P.push({ pts, w: lw || Math.max(.4, .5 * z), base: css(tone(Math.round((tn - .1) * 10) / 10), .45), g: .8, sd: seed }); }
     if (!into) fibres(c, P, sunX, col, disc, cx); }      // into: gathered, to be stroked together in one pass
-  let mudA = 1, coughT = 0; const MISTY = .5, MUD_OPEN = .14, REFL_A = .45, HERON = { t0: 0 }, HR_CLIMB = 42, HR_BEAT = ['heron-up', 'heron-climb', 'heron-down2', 'heron-down', 'heron-climb3', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
+  let mudA = 1, coughT = 0; const MISTY = .5, MUD_OPEN = .14, REFL_A = .45, HERON = { t0: 0 }, HR_CLIMB = 55, HR_BEAT = ['heron-up', 'heron-m1', 'heron-m2', 'heron-m3', 'heron-m4', 'heron-down2', 'heron-down', 'heron-m5', 'heron-climb3', 'heron-m6', 'heron-up2'], HR_UP = ['heron-climb2', 'heron-climb', 'heron-climb3', 'heron-climb'];      // build 658: the heron's flight pictures, in order (seven ticks each)
   let SHB = null, FARMUD = [], mudDk = null, mudLt = null, shC = null, mistC = null, fogC = null, SHN = [], SH0 = [];
   // build 111 (owner: "make level 2 load fast too"): the three mud textures (mudMap, mudDk, mudLt) took about 3 s to compute on the level's
   // first start (a noise sum for every pixel of a 2650 x 270 strip). They are baked once into pictures (tools/bake-l2.js writes
@@ -1872,6 +1873,7 @@ const SL = (() => {
     const burst = k => smooth(.3, .7, .5 + .5 * Math.sin(G.t / (52 + 9 * k) + 2.2 * Math.sin(G.t / (131 + 17 * k) + k)));
     if (['fall', 'pli', 'backtalk'].includes(ph)) { const b = burst(1); waStep(calm ? .06 : .07 + .13 * b); }      // (build 143: the mud's answer comes from his pictures: see sense())
     if (ph === 'fall') {
+      if (C2.fallT === 26 || C2.fallT === 34) { splash(C2.x + C2.face * 20, 9, 1.2); rings.push({ x: C2.x + C2.face * 20, y: 0, t: 0, k: 1.5 }); }
       if (C2.fallT === 8 || C2.fallT === 14) { rings.push({ x: C2.x, y: 0, t: 0, k: 1.3 }); if (pli) rings.push({ x: pli.x, y: 0, t: 0, k: 1.1 }); }
       if (C2.fallT === 120) { ph = 'pli'; heave(-1); { const go = () => { if (pli) { pli.mode = 'climb'; pli.wal = false; pli.turn = 1; } pliGo = 1; }; if (alone) { G.state = 'play'; go(); } else talk(FALL, go); } }
     } else if (ph === 'pli' && pliGo) {
@@ -2373,7 +2375,7 @@ const SL = (() => {
         ctx.fillStyle = css(mix(tone(.4), tone(.84), Math.pow(1 - (p - .3) / .7, 1.1)), .8); ctx.beginPath(); ctx.ellipse(0, .5 * s, w * .45 * s, 4 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
         ripplesAt(ctx, 0, 0, w * s * .42, s, meet, .9);
         if (nm === 'tractor') { const H = HERON; if (!H.t0 && ph === 'ferry' && C2.x > meet - 330) H.t0 = G.t;
-          const t = H.t0 ? G.t - H.t0 : -1, fl = t - 26, fr = t < 0 ? 'heron-stand' : t < 26 ? 'heron-crouch' : fl < HR_CLIMB ? HR_BEAT[Math.floor(fl / 7) % HR_BEAT.length] : HR_UP[Math.floor((fl - HR_CLIMB) / 7) % HR_UP.length], hi = PROPS[fr] || PROPS['heron-up'];      /* build 658 (owner: "an intermediate sprite of heron mid flight and then going up"): the first beats level, with the climbing picture between strokes; then it climbs away, body tilted up */
+          const t = H.t0 ? G.t - H.t0 : -1, fl = t - 26, fr = t < 0 ? 'heron-stand' : t < 26 ? 'heron-crouch' : fl < HR_CLIMB ? HR_BEAT[Math.floor(fl / 5) % HR_BEAT.length] : HR_UP[Math.floor((fl - HR_CLIMB) / 7) % HR_UP.length], hi = PROPS[fr] || PROPS['heron-up'];      /* build 658 (owner: "an intermediate sprite of heron mid flight and then going up"): the first beats level, with the climbing picture between strokes; then it climbs away, body tilted up */
           const ha = t < 0 ? 1 : 1 - smooth(170, 260, fl); if (t >= 22 && !H.called) { H.called = 1; heronCall(gx); }
           if (hi && ha > .01) { TOUCH_HIT.push({ id: 'heron', x: gx + (.16 * w - w / 2) * s, y: gy + (sk * h - .64 * h - 50) * s, r: 60 * s + 20, kind: 'heron' }); const hh = 98 * hi.height / 200, hw = hh * hi.width / hi.height, fx = fl > 0 ? 2.6 * fl + .012 * fl * fl : 0, fy = fl > 0 ? -1.1 * fl - .004 * fl * fl - (fl > HR_CLIMB ? .9 * (fl - HR_CLIMB) + .006 * (fl - HR_CLIMB) ** 2 : 0) : 0;      /* climbing: it rises faster */
             const ht = propToned(fr, mix(col, tone(.3), .3)); ctx.globalAlpha = aT * ha; ctx.scale(s, s); ctx.drawImage(ht, .16 * w - hw / 2 + fx, sk * h - .64 * h - hh + 4 + fy, hw, hh); } }
@@ -2473,9 +2475,9 @@ const SL = (() => {
     } else {
       TALKM = vt > 0 ? null : talkH || { sh: 0, sy: breath(3) };      // not while he kneels and reaches: his hand must stay where Christian's meets it; standing, he breathes (build 120)
       if (help && NEWR()) {      // build 76: the 2100 Help: standing by the console as his boat comes in, then down on one knee in the bow, reaching
-        if (help.w < HSEQ.length - 1) { if (RISE.ready) figure(n, 'help', RISE[RISE_FROM], RISE_META, HX + boatOff, SEAT_DY, 1, fig, false, help.a); else figure(n, 'help', KNEEL[0], META.res, HX + boatOff, 0, MIR, fig, false, help.a); }
-        else if (help.rise != null) { const f = Math.min(RISE.length - 1, Math.floor(help.rise)); figure(n, 'help', RISE[f], RISE_META, HX, seatDy(f), 1, fig, false, help.a); }
-        else if (mixIn < 1) { const kf = Math.min(KNEEL.length - 1, Math.floor(vt)); FIG_S = (.9 + .1 * smooth(0, KNEEL_REACH, vt)) / gKneel(kf);      /* build 741 (owner: when he sits down to pull Christian out the boatman grows a little): the kneeling picture of him is about 11% bigger than the one that walked across the boat (heads measured: 90 against 100); he now sits down at the walking size and eases up to the kneel's own over the long reach, where the haul's join expects it */ figure(n, 'help', KNEEL[kf], META.res, HX, 0, MIR, fig, false, help.a * (1 - mixIn)); FIG_S = 1; }
+        if (help.w < HSEQ.length - 1) { if (RISE.ready) { FIG_S = RISE_K; figure(n, 'help', RISE[RISE_FROM], RISE_META, HX + boatOff, SEAT_DY, 1, fig, false, help.a); FIG_S = 1; } else figure(n, 'help', KNEEL[0], META.res, HX + boatOff, 0, MIR, fig, false, help.a); }
+        else if (help.rise != null) { const f = Math.min(RISE.length - 1, Math.floor(help.rise)); FIG_S = RISE_K; figure(n, 'help', RISE[f], RISE_META, HX, seatDy(f), 1, fig, false, help.a); FIG_S = 1; }
+        else if (mixIn < 1) { const kf = Math.min(KNEEL.length - 1, Math.floor(vt)); FIG_S = 1 / gKneel(kf);      /* build 743 (owner: "when he walks across, that's when he gets small, make that 11% bigger"): the kneel is as it was; the walking-across picture is drawn 11% bigger instead (RISE_K) */ figure(n, 'help', KNEEL[kf], META.res, HX, 0, MIR, fig, false, help.a * (1 - mixIn)); FIG_S = 1; }
       }
       else if (help && help.w < HSEQ.length - 1) figure(n, 'help', HELPF[0], META.help, HX + boatOff, HY(), 1, fig, false, help.a);      // build 65: standing in his boat as it comes in
       else if (help && mixIn < 1) figure(n, 'help', HELPF[at(HELP_SRC, vt)], META.help, HX, HY(), 1, fig, false, help.a * (1 - mixIn));
@@ -2678,7 +2680,7 @@ const SL = (() => {
         if (ph === 'wade' || ph === 'stuck' || ph === 'help') { const k = ph === 'wade' ? smooth(WADE0 + 150, WADE0 + 600, C2.x) : 1;      // build 700 (owner: "once we get a good distance into water, the half circle of darkness under him - please remove"): the patch of mud under the swimmer is cleared, softly
           if (k > .01) { mc.save(); mc.globalCompositeOperation = 'destination-out'; mc.translate(X(C2.x), wl + 8 * z); mc.scale(1, .3); const rg = mc.createRadialGradient(0, 0, 0, 0, 0, 1300 * z); rg.addColorStop(0, 'rgba(0,0,0,' + k * .5 + ')'); rg.addColorStop(.35, 'rgba(0,0,0,' + k * .38 + ')'); rg.addColorStop(.7, 'rgba(0,0,0,' + k * .14 + ')'); rg.addColorStop(1, 'rgba(0,0,0,0)'); mc.fillStyle = rg; mc.fillRect(-1300 * z, -1300 * z, 2600 * z, 2600 * z);      /* build 741 (owner: the mud under him is lighter and does not match the mud beyond): half as strong and about two and a half times as wide, so it fades into the mud round it instead of showing as a pale lens */ mc.restore(); } }
         mc.globalCompositeOperation = 'source-over'; }
-      { const tgt = ['help', 'drawn', 'ferry', 'hist', 'look', 'on'].includes(ph) && (help || ph !== 'help') ? MUD_OPEN : 1; mudA += (tgt - mudA) * .025; }      /* build 634 (owner, the water review: flat dark blotches on the water by the boat): out on the open water the old mire's patches fade to a breath (MUD_OPEN), leaving the still reflections */
+      { const tgt = ['help', 'drawn', 'ferry', 'hist', 'look', 'on'].includes(ph) && (help || ph !== 'help') ? MUD_OPEN : ph === 'wade' || ph === 'stuck' ? .2 : ph === 'fall' || ph === 'pli' ? .6 : 1;      /* build 743 (owner: the water before the boatman comes is dark in front and pale behind, a break; after he comes it is pale all through, which they like): the swim now has most of it */ mudA += (tgt - mudA) * .025; }      /* build 634 (owner, the water review: flat dark blotches on the water by the boat): out on the open water the old mire's patches fade to a breath (MUD_OPEN), leaving the still reflections */
       ctx.globalAlpha = mudA; ctx.drawImage(mudC, 0, 0, VW, VH); ctx.globalAlpha = 1;
       for (let sx = Math.floor(wx0 / bw) * bw; sx < VW; sx += bw) {
         const x = (sx + bw / 2 - VW / 2) / z + cx;
@@ -3155,10 +3157,11 @@ const SL = (() => {
     // build 76: in the water he is the 2100 pilgrim swimming (SWIM), or lifting his arm to Help (REACHN), cut at the water line;
     // drawn about his own middle, so he faces either way without jumping
     if (NEWR() && inWater && (wk > 0 || (ph === 'fall' && PR.ready)) && ['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) {      // build 347: the whole fall drawn here, cut at the water
-      const bl = ph === 'fall' ? smooth(42, 62, C2.fallT) : 1;      /* build 741 (owner: "he kind of just tips and then turns into the swimmer"): he keeps tipping forward to nearly flat as he goes under, and the swimmer is faded in over him (about a third of a second) instead of swapped in */
-      if (ph === 'fall' ? bl < 1 : wk < .5) { const lean = ph === 'fall' ? 1.3 * smooth(10, 56, C2.fallT) : 0;      // build 347: he pitches forward into the water as he sinks, so the swim takes over from a dive, not from standing
+      const bl = ph === 'fall' ? smooth(46, 70, C2.fallT) : 1;      /* build 741 (owner: "he kind of just tips and then turns into the swimmer"): he keeps tipping forward to nearly flat as he goes under, and the swimmer is faded in over him (about a third of a second) instead of swapped in */
+      if (ph === 'fall' ? bl < 1 : wk < .5) { if (ph === 'fall' && DROPP.ready && C2.fallT >= 6) { figure(n, 'chr0', DROPP[Math.min(DROPP.length - 1, Math.floor((C2.fallT - 6) / 2.7))], DROP_META, C2.x, lerp(C2.fy ?? C2.y, C2.sink ?? C2.y, smooth(28, 70, C2.fallT)), C2.face, fig, true, alpha * C2.alpha * (1 - bl)); if (bl <= 0) return; }      /* build 743 (owner: entering the water should be an animation): he goes in on his own painted fall, the flat throw-down of the drone lesson (21 pictures, about two thirds of a second), cut at the water; the swimmer is faded in under him */
+      else { const lean = ph === 'fall' ? 1.3 * smooth(10, 56, C2.fallT) : 0;      // build 347: he pitches forward into the water as he sinks, so the swim takes over from a dive, not from standing
         if (lean > .001) { n.save(); n.beginPath(); n.rect(-1e5, -1e5, 2e5, 1e5); { const bh = 55 * smooth(.4, .8, lean / 1.3); if (bh > .5) n.rect(C2.x - C2.face * 20 - (C2.face > 0 ? 200 : 0), -bh, 200, bh); } n.clip('evenodd'); n.translate(C2.x, 0); n.rotate(lean * C2.face); n.translate(-C2.x, 0);      /* about the water line where he is; his kicking boot, just over the water behind him, is under the splash */ figure(n, 'chr0', walkIm, walkM, C2.x, C2.y, C2.face, fig, false, alpha * C2.alpha * (1 - bl)); n.restore(); }
-        else figure(n, 'chr0', walkIm, walkM, C2.x, C2.y, C2.face, fig, true, alpha * C2.alpha * (1 - bl)); if (ph !== 'fall' || bl <= 0) return; }
+        else figure(n, 'chr0', walkIm, walkM, C2.x, C2.y, C2.face, fig, true, alpha * C2.alpha * (1 - bl)); if (ph !== 'fall' || bl <= 0) return; } }
       let im = SWIM[C2.tr ? Math.round(C2.trF) : ((Math.floor(C2.sw || 0) % SWIM.length) + SWIM.length) % SWIM.length], fc = C2.face;
       if (ph === 'help' && C2.rf != null) { im = REACHN[Math.min(REACHN.length - 1, Math.floor(C2.rf))]; fc = MIR; }
       FIG_DIP = 0; FIG_S = 1 / RG; figure(n, 'swim', im, META.res, C2.x - fc * PIL_DX, 1, fc, fig, true, alpha * C2.alpha * bl); FIG_S = 1; return;
