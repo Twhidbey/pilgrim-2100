@@ -1510,19 +1510,19 @@ const SL = (() => {
     if (!BOOMC) BOOMC = mk(760, 430); if (!BOOM.bl) BOOM.bl = mk(100, 60);      /* build 498: the strike's working canvases made now, not in the frame of the first strike (a hitch on a phone) */
     const get = (src, put) => { const im = new Image(); im.onload = () => { const done = () => { warm(im); put(im); }; if (im.decode) im.decode().then(done, done); else done(); }; im.src = src; };
     BOOM.sheets.forEach((nm, q) => get('assets/' + nm + '.webp?v=' + PACK_V, im => { BOOM.im[q] = im; }));
-    get('assets/l2-boom-glow.webp?v=' + PACK_V, im => { BOOM.glow = im; }); }
+    get('assets/l2-boom-glow.webp?v=796', im => { BOOM.glow = im; }); }
   // build 553 (owner: "animation of explosion seems to stutter - maybe loading issue"): each strike picture was copied out of three huge sheets
   // (3416 px wide, up to 6214 tall), and a phone hitches whenever it has to take one of those up again; once they are in, every picture is cut
   // out ONCE into its own small canvas, a few each tick so the level does not stall, at .45 size (the smoke is drawn at half size anyway, the glow
   // is soft), and the sheets are let go: about a fifth of the memory, and no big picture is drawn while the strike plays
-  const BOOM_SS = .65, BOOM_SG = .4;      /* build 710 (owner: "explosion clouds are a little too blurry"): the smoke pictures kept at .65 (was .45) and drawn at 1/1.3 size (was 1/2); the glow stays small, it is light */
+  const BOOM_SS = .65, BOOM_SG = .4;      /* build 796: the glow's sheet is kept ready-shrunk to .4 (342 x 191 a picture; the full one in sources/explosion): 13 MB as it loads, was 81, and no longer taller than a phone's 4096 */      /* build 710 (owner: "explosion clouds are a little too blurry"): the smoke pictures kept at .65 (was .45) and drawn at 1/1.3 size (was 1/2); the glow stays small, it is light */
   function boomSlice() { if (BOOM.sliced || BOOM.slicing || !BOOM.im[0] || !BOOM.im[1] || !BOOM.glow) return; BOOM.slicing = true; const M = BOOM, N = M.t.length, w = Math.round(M.tw * BOOM_SS), h = Math.round(M.th * BOOM_SS), wg = Math.round(M.tw * BOOM_SG), hg = Math.round(M.th * BOOM_SG), fs = [], fg = []; let f = 0;
     const step = () => { for (let n = 0; n < 4 && f < N; n++, f++) { const i = f % M.per, a = mk(w, h), b = mk(wg, hg);
         a.getContext('2d').drawImage(M.im[Math.floor(f / M.per)], (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, 0, 0, w, h);
-        b.getContext('2d').drawImage(M.glow, (f % M.cols) * M.tw, Math.floor(f / M.cols) * M.th, M.tw, M.th, 0, 0, wg, hg); fs.push(a); fg.push(b); }
+        b.getContext('2d').drawImage(M.glow, (f % M.cols) * wg, Math.floor(f / M.cols) * hg, wg, hg, 0, 0, wg, hg); fs.push(a); fg.push(b); }
       if (f < N) setTimeout(step, 16); else { M.fs = fs; M.fg = fg; M.sliced = true; M.im = []; M.glow = null; } };
     setTimeout(step, 0); }
-  const boomPic = (f, glow) => BOOM.sliced ? (glow ? [BOOM.fg[f], 0, 0, BOOM.fg[0].width, BOOM.fg[0].height] : [BOOM.fs[f], 0, 0, BOOM.fs[0].width, BOOM.fs[0].height]) : glow ? [BOOM.glow, (f % BOOM.cols) * BOOM.tw, Math.floor(f / BOOM.cols) * BOOM.th, BOOM.tw, BOOM.th] : [BOOM.im[Math.floor(f / BOOM.per)], (f % BOOM.per % BOOM.cols) * BOOM.tw, Math.floor(f % BOOM.per / BOOM.cols) * BOOM.th, BOOM.tw, BOOM.th];
+  const boomPic = (f, glow) => BOOM.sliced ? (glow ? [BOOM.fg[f], 0, 0, BOOM.fg[0].width, BOOM.fg[0].height] : [BOOM.fs[f], 0, 0, BOOM.fs[0].width, BOOM.fs[0].height]) : glow ? [BOOM.glow, (f % BOOM.cols) * 342, Math.floor(f / BOOM.cols) * 191, 342, 191] : [BOOM.im[Math.floor(f / BOOM.per)], (f % BOOM.per % BOOM.cols) * BOOM.tw, Math.floor(f % BOOM.per / BOOM.cols) * BOOM.th, BOOM.tw, BOOM.th];
   // A DIVE INTO THE GROUND (build 487, owner: "Drone should hit ground going high speed (not slow down) and impact explosion and sound should happen
   // at an instant"): quadFly steers toward a point and brakes as it nears it, so a diving drone eased in over the last metres and the strike came after
   // it had all but stopped; now a dive is its own flight: it goes straight at its aim point on the field, gathering speed all the way (to about twice
@@ -2959,7 +2959,7 @@ function farLegs(n, mx, my, b) { if (!MGL.gl) { n.save(); n.translate(mx, my); p
     }
     // build 395: THE NEAR MIRE DARKER AND WETTER (the mud was one mid grey from the horizon to the words): a deep wash
     // from a little below the water line down to the foot of the picture, laid before the figures in the mire
-    { const dT = Math.max(0, Math.min(120, G.t - (ndT ?? G.t))); ndT = G.t; nearDk += ((['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph) ? 1 : 0) - nearDk) * (1 - Math.pow(.98, dT));
+    { const dT = Math.max(0, Math.min(120, G.t - (ndT ?? G.t))); ndT = G.t; nearDk += ((['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph) ? 1 : 0) - nearDk) * (1 - Math.pow(ph === 'drawn' || ph === 'ferry' ? .9945 : .98, dT));      /* build 796 (the full check): the front water's dark lifted in half a second the moment he landed in the boat; now over about ten seconds, into the ride */
       if (nearDk > .01) { const g = ctx.createLinearGradient(0, wl + 20 * z, 0, VH); g.addColorStop(0, css(DARK, 0)); g.addColorStop(.45, css(DARK, .28 * nearDk)); g.addColorStop(1, css(DARK, .58 * nearDk)); ctx.fillStyle = g; ctx.fillRect(0, wl + 20 * z, VW, VH); } }
     // --- THE MIRE, IN FRONT OF THE MIRROR (build 143): the churned mud, the far half of every ring, the figures in the mire,
     // then the mud surface that answers them (see "THE MUD ANSWERS THE FIGURES"), the strings, the drops, and the near
@@ -3046,7 +3046,7 @@ function farLegs(n, mx, my, b) { if (!MGL.gl) { n.save(); n.translate(mx, my); p
           ctx.lineWidth = lerp(2.8, .6, t) * (.55 + .45 * th); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke(); px = x; py = y; }
       }
     }
-    ctx.strokeStyle = css(fig); ctx.lineCap = 'round';
+    ctx.strokeStyle = css(ph === 'plain' ? fig : tone(.6)); ctx.lineCap = 'round';      /* build 796: over the water the splash is water's own mid grey; in the men's dark it read as black specks by his feet */
     for (const d of drops) { ctx.globalAlpha = clamp(1.4 - d.t / 60); ctx.lineWidth = d.r; ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.vx * .45, d.y - d.vy * .45); ctx.stroke(); } ctx.globalAlpha = 1;
     ctx.setTransform(S, 0, 0, S, 0, 0);
     ripples(false);      // the near half of every ripple, in front of the figures
