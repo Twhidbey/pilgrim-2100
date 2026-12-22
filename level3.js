@@ -563,12 +563,12 @@ const L3 = (() => {
   // THE HILLSIDE COMES DOWN (owner: "needs total hillside to come down in mud and rocks - think epic - entire layer flows"; "I need the flow coming
   // from above and the right - like the entire right side of hill gets overrun with mud that takes over entire scene and the entire hillside becomes a
   // churning river of mud and trees and boulders"; "it need to continue flying in from the right"): in the lahar moment a painted clip
-  // (assets/l3-flow, stitched and cut out by sources/level3/monastery/flow-video/stitch-flow.py) runs over the hill's layers and the cliff, under the
-  // lodge. Only what moves is in it: its colour on top, its matte in grey beneath at half size, so the painted hill never changes under it. It is a
+  // (assets/l3-flow, stitched and cut out by sources/level3/monastery/flow-video/stitch-flow.py) runs down the RIB only (far ridge, middle and near rib; owner,
+  // of build 751: "the lahar flow should only happen in that blue layer, right?"), behind the cliff and the lodge's slope. Only what moves is in it: its colour on top, its matte in grey beneath at half size, so the painted hill never changes under it. It is a
   // <video> drawn to a canvas once for each of its frames, never a strip of frames; loaded near the lodge, started inside the touch on a bike
   // (flowUnlock, for iPhones), let go when the ride starts. After FLOWV.end it goes on from FLOWV.loop. Over it, on the mud only (source-atop, so never on the
-  // sky, the hill or a person), boulders and burnt logs cut from the same clip keep coming in over the ridge and from the right.
-  const FLOWV = { box: [-160, -990, 1880, 1040], W: 1296, H: 720, loop: 5.834, end: 13.25, at: 20, bits: [[0, 0, 128, 70], [132, 0, 114, 59], [250, 0, 152, 103], [406, 0, 87, 66], [497, 0, 270, 182]], vid: null, out: null, last: -1 };
+  // sky, the hill or a person), boulders and burnt logs cut from the same clip keep coming in from beside the cliff.
+  const FLOWV = { box: [0, -790, 1400, 840], W: 1280, H: 768, loop: 4.75, end: 12.16, at: 20, bits: [[0, 0, 128, 70], [132, 0, 114, 59], [250, 0, 152, 103], [406, 0, 87, 66], [497, 0, 270, 182]], vid: null, out: null, last: -1 };
   function flowLoad() { if (FLOWV.vid) return; const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
     v.src = 'assets/l3-flow.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=' + PACK_V; FLOWV.vid = v; FLOWV.pic = img('assets/l3-flow-bits.webp'); try { v.load(); } catch (e) {} }
   function flowPlay() { const v = FLOWV.vid; if (!v || !v.paused) return; try { const p = v.play(); if (p && p.then) p.then(() => { if (!LAHM.on) flowStop(); }, () => {}); } catch (e) {} }
@@ -584,10 +584,10 @@ const L3 = (() => {
     const pic = FLOWV.pic; if (pic && pic.complete && pic.naturalWidth) { q.globalCompositeOperation = 'source-atop'; const [X0, Y0, BW] = FLOWV.box, S = W / BW, t = G.t - LAHM.t0;
       for (let n = 0; n < 9; n++) { const per = 190 + 14 * (n % 4), k = Math.floor((t + n * 47) / per), id = k * 31 + n * 7, u = ((t + n * 47) % per) / per;      // nine places, each sending one down every three seconds or so, one after another
         const b = FLOWV.bits[Math.floor(hsh(id) * FLOWV.bits.length)], log = b[2] > 200, L = (log ? 150 : 52 + 42 * hsh(id + 1)), far = 180 + 720 * (.35 * u + .65 * u * u), hop = Math.abs(Math.sin(u * (9 + 4 * hsh(id + 2)))) * 26 * (1 - u);
-        const right = hsh(id + 3) < .5, x0 = right ? 1790 : 1120 + 560 * hsh(id + 4), y0 = right ? -760 + 480 * hsh(id + 4) : -480 - .436 * (x0 - 1010), x = x0 - .917 * far, y = y0 + .4 * far - hop;      // from just under the ridge (higher, they showed on the standing trunks) or in from beyond the right edge, down the slope's own diagonal, faster as it goes
+        const x0 = 1010 + 260 * hsh(id + 4), y0 = -500 - .436 * (x0 - 1010) + 210 * hsh(id + 3), x = x0 - .917 * far, y = y0 + .4 * far - hop;      // from just under the ridge by the cliff (higher, they showed on the standing trunks), down the slope's own diagonal, faster as it goes
         q.save(); q.globalAlpha = smooth(0, .06, u) * (1 - smooth(.8, 1, u)); q.translate((x - X0) * S, (y - Y0) * S); q.rotate((hsh(id + 5) - .5) * 2 - u * (log ? 1.1 : 5 + 3 * hsh(id + 6))); const s = L * S / b[2]; q.drawImage(pic, b[0], b[1], b[2], b[3], -b[2] * s / 2, -b[3] * s / 2, b[2] * s, b[3] * s); q.restore(); } }
     q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; }
-  function drawFlow(c, a) {      // over the hill's layers and the cliff, under the lodge
+  function drawFlow(c, a) {      // over the rib, behind the cliff and the lodge's slope
     if (P.x > WALL_X - 1000) flowLoad(); if (!LAHM.on) return; const v = FLOWV.vid, t = G.t - LAHM.t0; if (!v || t < FLOWV.at) return;
     if (v.ended || v.currentTime >= FLOWV.end) try { v.currentTime = FLOWV.loop; } catch (e) {}
     flowPlay(); if (v.readyState >= 2 && !v.seeking && v.currentTime !== FLOWV.last) { FLOWV.last = v.currentTime; flowFrame(v); }
@@ -613,7 +613,7 @@ const L3 = (() => {
     c.restore(); }
   function drawHill(c) {      // in front of the lahar, before the road; in the meadow's frame (translated by its rise)
     const a = place === 'south' && !RIDING() ? 1 : 0; if (a <= .01) return;
-    drawLayers(c, ['walk', 'mid'], a); ribSnags(c, a); drawLayers(c, ['near'], a); drawLayers(c, ['crown'], a); drawFlow(c, a); drawLayers(c, ['lodge'], a);      // the walk up's burnt forest first, its right end behind the rib's toe; the lahar over them all and the cliff, under the lodge
+    drawLayers(c, ['walk', 'mid'], a); ribSnags(c, a); drawLayers(c, ['near'], a); drawFlow(c, a); drawLayers(c, ['crown', 'lodge'], a);      // the walk up's burnt forest first, its right end behind the rib's toe; the lahar on the rib only, the cliff and the lodge's slope standing in front of it
     const g = c.createLinearGradient(0, GY - 125, 0, GY + 8); g.addColorStop(0, 'rgba(189,164,143,0)'); g.addColorStop(1, `rgba(189,164,143,${.42 * a})`);      // peach-ash mist at its foot (behind the people)
     c.fillStyle = g; c.fillRect(-10, GY - 125, VW + 20, 125 + VH + UPX - Math.min(0, sy(WALL_X) - GY));      // down to the frame's foot: on the walk up the meadow's frame is high, and a short band ended in a hard line across the hill
     LAMP3 = { x: hillX('lodge') + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .3 * a * door.lamp };      // its small cold lamp still catches a falling flake or two
