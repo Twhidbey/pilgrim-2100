@@ -616,7 +616,7 @@ const SL = (() => {
     // land stays one clean silhouette; beyond where people stand it swells and dips gently, and the oak's foot flares.
     SHORE = true;
     // build 10: a 5th entry marks a tree of the PLAIN's composition (one, framing the left; it never crosses a machine); the others belong to the mire and come in as the machines go
-    GHOSTS = [[-760, .5, 3, .8], [-1500, .36, 5, .88], [560, .46, 8, .84], [-230, .3, 9, .9], [-2300, .42, 12, .86], [-3100, .4, 14, .85], [-1075, .5, 21, .8, 1]]
+    GHOSTS = [[-760, .5, 3, .8], [-1500, .36, 5, .88], [-230, .3, 9, .9], [-2300, .42, 12, .86], [-3100, .4, 14, .85], [-1075, .5, 21, .8, 1]]
       .map(g => { const t = oak(g[2], false, 3); return { x: g[0], p: g[1], pl: !!g[4], tn: g[3], b: bakeTree(t, tone(g[3]), .7), d: bakeTree(t, tone(.74 - g[1] * .42), .7) }; });   // d (build 7): a darker copy for the plain, where the trees stand in front of the far machines
     // SHRUBS IN THE SWAMP (owner: "we need more shrubbery to highlight cables", then "too much, the opening scene looked
     // great without more schrubbery... just when we entered swamp area there wasn't any"): none on the plain; low bare
@@ -2370,7 +2370,7 @@ const SL = (() => {
         for (let sx = 0; sx <= VW + 4; sx += 3) { const wx = cx * p + (sx - VW / 2) / z, h = (16 + 34 * bankN(wx * .004, 61) + 14 * bankN(wx * .017, 62)) * z, t = (wx * .9 % 7 + 7) % 7 < 3.5 ? 2.2 * z * bankN(wx * .5, 63) : 0;
           ctx.lineTo(sx, base - h - t); }
         ctx.lineTo(VW, base); ctx.closePath(); ctx.fill(); ctx.restore(); }
-      const put = (wx, p, draw, tn, a = 1) => { if (a < .01) return; const s = z * p * .9, gx = (wx - cx * p) * z + VW / 2, gy = hor + (wl - hor) * p * .55; if (gx < -400 * s - 40 || gx > VW + 400 * s + 40) return;
+      const put = (wx, p, draw, tn, a = 1) => { if (a < .01) return; const s = z * p * .9, gx = (wx - cx * p) * z + VW / 2, gy = hor + (wl - hor) * p * .55; if (gx < -900 * s - 40 || gx > VW + 1300 * s + 40) return;
         const col = css(tone(tn));
         ctx.save(); ctx.globalAlpha = aV * a; ctx.translate(gx, gy); ctx.scale(s, s); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore();
       };      // build 666 (owner: "The far ones don't need shadows"): the valley's far shapes have no reflection (it was .22, then .55 in build 665)
@@ -2388,7 +2388,7 @@ const SL = (() => {
         c.fillRect(-48, -935, 96, 90); c.beginPath(); c.moveTo(-72, -932); c.lineTo(0, -995); c.lineTo(72, -932); c.closePath(); c.fill();      // the cupola
         c.beginPath(); c.moveTo(-95, -790); c.lineTo(0, -900); c.lineTo(95, -790); c.closePath(); c.fill();      // the hay hood
         c.save(); c.fillStyle = css(tone(.55)); c.globalAlpha *= .55; c.fillRect(-62, -735, 124, 175);      // the loft door
-        c.fillRect(-400, -105, 250, 105); c.fillRect(150, -105, 250, 105); c.fillRect(-900, -95, 110, 60); c.restore(); }, .7, inV(.35, .75) * (1 - smooth(150, 700, C2.x)));      // the big doors' tops, a lean-to window
+        c.fillRect(-400, -105, 250, 105); c.fillRect(150, -105, 250, 105); c.fillRect(-900, -95, 110, 60); c.restore(); }, .7, inV(.35, .75) * (1 - .7 * smooth(150, 1500, C2.x)));      // the big doors' tops, a lean-to window. build 792 (owner: "barn disappeared... can we keep it but it can get very dim"): it dims slowly to under a third as the boat goes and slides away behind, never gone at once (build 305 had it gone by 700)
       // build 305: the small shed out (a calmer valley)
       put(-500, .13, c => { const L = 1900, x0 = 0, top = x => -150 - 210 * Math.sin(Math.PI * (x - x0) / L), N = 8, d = L / N;
         c.fillRect(-1700, -150, 1700 + L + 900, 34);      // the deck, its approaches running on to the banks
