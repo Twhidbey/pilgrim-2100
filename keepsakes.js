@@ -43,7 +43,7 @@ body.playing #ribbon{display:block}
    tucked in his Bible on the title, in his hand (Nanum Pen Script, small capitals, straight lines, ink); every line of it
    sits on a ruled line (--L apart); under the level he is in, its moments so far, each on its own line, an arrow at where he is */
 #ksmenu{flex-direction:column}
-#ksbible .kbfit{--u:1;width:652px;height:462px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+#ksbible .kbfit{--u:1;width:652px;height:462px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;perspective:1800px}
 #ksbible .tbook{transform:none!important;opacity:1!important;margin:0;transition:none}
 #ksbible .tleaf{transition:none}
 .tnote .kblevels .lv{font-family:var(--hand),cursive;text-transform:uppercase;letter-spacing:0;font-size:19px;line-height:1;height:21.8px;padding:0 .1em;display:flex;align-items:flex-end;width:100%;background:none;border:none;cursor:pointer;color:var(--ink);text-align:left}
@@ -523,7 +523,7 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
     const src = document.querySelector('#title .tbook'); if (!src) { openBook(); return; }
     if (!bib) {
       bib = mkEl(`<div id="ksbible" class="kscover"><div class="kbfit"></div><button class="ksx" aria-label="Close">×</button></div>`);
-      const cl = src.cloneNode(true); cl.querySelectorAll('[id]').forEach(e => { if (e.id === 'levels') e.classList.add('kblevels'); e.removeAttribute('id'); });
+      const cl = src.cloneNode(true); cl.classList.remove('turned'); cl.querySelectorAll('[id]').forEach(e => { if (e.id === 'levels') e.classList.add('kblevels'); e.removeAttribute('id'); });
       const lvs = cl.querySelector('.kblevels'); if (lvs) { lvs.style.display = ''; lvs.insertAdjacentHTML('beforeend', '<button class="lv kbmore"><i></i><span>more &rsaquo;</span></button>'); }
       bib.querySelector('.kbfit').appendChild(cl); document.body.appendChild(bib);
       bib.addEventListener('click', e => {
@@ -531,11 +531,13 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
         if (e.target.closest('.kbmore')) { hide(true); openMenu(); return; }
         const lv = e.target.closest('.lv'); if (lv && lv.dataset.lv) { const n = +lv.dataset.lv; hide(); if (n !== curLv()) goTo(String(n)); return; }
         { const ph = e.target.closest('.tslipin'); if (ph) { ph.classList.toggle('out'); return; } }      // build 308: the photograph slides out and back
-        if (e.target.closest('.tscrap') && G.roll) { hide(true); openRoll(G.roll.sealed); }
+        if (e.target.closest('.tscrap') && G.roll) { hide(true); openRoll(G.roll.sealed); return; }
+        bookTouch(bib.querySelector('.tbook'), e.target);      // build 796: the pages turn to Hebrews and back, as on the title
       });
     }
     for (const b of bib.querySelectorAll('.lv[data-lv]')) b.classList.toggle('dim', +b.dataset.lv !== curLv());
     const sc = bib.querySelector('.tscrap'); if (sc) sc.style.visibility = G.roll ? '' : 'hidden';      // the slip only once Phillip has given it
+    bib.querySelector('.tbook').classList.remove('turned');      // it always opens at the note
     fitBible(); show(bib, .45); rustle(1);
   }
   function fitBible() { if (!bib) return; const f = bib.querySelector('.kbfit'), k = Math.min(innerWidth * .94 / 652, innerHeight * .9 / 462); f.style.transform = `scale(${k.toFixed(4)})`; }
@@ -663,5 +665,5 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
   // fetch the fonts early, so the book and the roll look right the first time
   setTimeout(() => { if (document.fonts && document.fonts.load) for (const f of ['16px "IM Fell English"', 'italic 16px "IM Fell English"', '16px "IM Fell English SC"', '16px "Herr Von Muellerhoff"', '700 16px "UnifrakturCook"', '16px "La Belle Aurore"']) document.fonts.load(f).catch(() => {}); }, 2500);
 
-  return { paused: false, autoLabel, book: openBible, oldBook: openBook, roll: openRoll, look: openLook, menu: openMenu, close: () => hide(), turn, waxSeal, get page() { return sp; } };
+  return { paused: false, autoLabel, rustle, book: openBible, oldBook: openBook, roll: openRoll, look: openLook, menu: openMenu, close: () => hide(), turn, waxSeal, get page() { return sp; } };
 })();
