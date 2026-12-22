@@ -808,17 +808,26 @@ const SL = (() => {
     if (!loadingW) loadingW = Promise.all([lpC('pilgrim-swim', SWIM), lpC('pilgrim-reach', REACHN), lpC('help-kneel', KNEEL), lpC('haul', HAUL), lpC('help-rise', RISE).catch(() => {}),  lpC('pilgrim-sit', SITP).catch(() => {}), lpC('pilgrim-standup', SUPP).catch(() => {}), lpC('help-whistle', WHIS).catch(() => {}), lpC('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loadingW;
   }
-  let fieldGone = false, allGone = true;
+  let fieldGone = false, allGone = true, shedLoader = null, shedGone = false;
+  // BUILD 768 (memory, the Studio chat; owner, via the Level 2 chat: the Level 2 link went dark and pictures disappeared at the water on an iPhone):
+  // in the fields, what he can no longer walk back to (he goes back only as far as the last cover he reached, FLD.lastCover) is let go: the turn
+  // to the burning tree once the shed is his last cover, the shed once the harvester is; and once the game takes over the last run to the water
+  // (past FD_END, no going back, no more strikes on him), the rest of the fields (fieldFree, measured against the camera's left edge)
+  function fieldsBehind() { const F = FLD; if (!F || ph !== 'plain') return;
+    const barn = COVERS.find(q => q.kind === 'barn').x, mech = COVERS.find(q => q.kind === 'mech').x;
+    if (TBK.length && !C2.hg && F.lastCover != null && F.lastCover >= barn) { TBK.length = 0; TBK.ready = false; }
+    if (NSHED && F.lastCover != null && F.lastCover >= mech && C2.x > mech) { NSHED = NSHED_IN = null; shedGone = true; }
+    if (C2.x >= FD_END && G.state === 'auto' && !F.pose) fieldFree(); }
   const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, SITP, SUPP, WHIS, BOARD];
   function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; }
   // once another level runs, all of Level 2's figures and the fields' pictures are let go (from the engine's update); start() fetches them again
   function freeAll() { if (allGone) return; allGone = true; waterFree(); fieldGone = false; fieldFree(true); }
   function fieldFree(all) {
     if (!fieldGone) { fieldGone = true; for (const a of [DROPP, UPP, KNOCKP, WAKEP, TBK]) { a.length = 0; a.ready = false; } loading = null; }
-    const far = x => all || x < C2.x - 3000;      // well off the picture's left, and he only goes on to the right from here
-    if ((BOOM.sliced || all) && !BOOM.slicing && (!FLD || FLD.blasts.every(b => far(b.x)))) { BOOM.fs = BOOM.fg = null; BOOM.im = []; BOOM.glow = null; BOOM.sliced = false; BOOM.asked = false; }
+    const camL = cam.cx - VW / (2 * Math.min(cam.z || 1, .6)) - 200, far = x => all || x < Math.max(C2.x - 3000, camL);      // well off the picture's left (build 768: also once left of even the widest view), and he only goes on to the right from here
+    if ((BOOM.sliced || all) && !BOOM.slicing && (!FLD || FLD.blasts.every(b => far(b.x + 700)))) { BOOM.fs = BOOM.fg = null; BOOM.im = []; BOOM.glow = null; BOOM.sliced = false; BOOM.asked = false; }
     const mc = COVERS.find(q => q.kind === 'mech');
-    if ((NMECH || NSHED || MFAR) && far(mc.x + mc.w)) { NMECH = NSHED = NSHED_IN = MFAR = null; for (const nm in MLEGS) delete MLEGS[nm]; L2Q.push(...L2M); }
+    if ((NMECH || NSHED || MFAR) && far(mc.x + (NMECH ? NMECH.c.width / NMECH.k * MECH_S / 2 + 120 : 1100))) { NMECH = NSHED = NSHED_IN = MFAR = null; for (const nm in MLEGS) delete MLEGS[nm]; L2Q.push(...L2M); }
   }
   // the middle of Pliable in a frame of his climbing video (measured once per frame, on a small copy), to mirror him about himself
   const plCenC = {};
@@ -951,6 +960,7 @@ const SL = (() => {
     Object.assign(cam, { cx: -240, z: .6, wl: 392 }); Object.assign(look, { mist: .55, veil: 0, gold: .12, disc: 1, sky: .5 });
   }
   function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); tbkLoad(); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
+    if (shedGone) { shedGone = false; if (!L2Q.includes(shedLoader)) L2Q.push(shedLoader); }      // build 768
     SL.on = true; SL.show = false; if (!allGone) waterFree(); fieldGone = false; allGone = false; build(); preload();
     document.getElementById('title').style.display = 'none';
     document.getElementById('endc').className = 'card';
@@ -1272,7 +1282,8 @@ const SL = (() => {
     const B = mk(w, h), bk = B.getContext('2d'); bk.drawImage(c, 0, 0); bk.globalCompositeOperation = 'destination-in'; bk.drawImage(MFAR, 0, 0, w, h); bk.globalCompositeOperation = 'source-atop'; { const g = bk.createLinearGradient(0, h * .35, 0, h * .96); g.addColorStop(0, css(tone(.26), .72)); g.addColorStop(1, css(tone(.5), .9)); bk.fillStyle = g;      /* build 715 (owner: "far legs ... in front of other things in back ... darken and flatten"): darker and more solid */ bk.fillRect(0, 0, w, h); } bk.globalCompositeOperation = 'source-over';
     { const sm = mk(Math.ceil(w / 5), Math.ceil(h / 5)), ks = sm.getContext('2d'); ks.imageSmoothingEnabled = true; ks.drawImage(B, 0, 0, sm.width, sm.height); bk.save(); bk.globalCompositeOperation = 'copy'; bk.globalAlpha = 1; bk.drawImage(B, 0, 0); bk.globalCompositeOperation = 'source-over'; bk.globalAlpha = .4; bk.imageSmoothingEnabled = true; bk.drawImage(sm, 0, 0, w, h); bk.restore(); bk.save(); bk.globalCompositeOperation = 'destination-in'; { const g = bk.createLinearGradient(0, h * .9, 0, h * .99); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); bk.fillStyle = g; bk.fillRect(0, 0, w, h); } bk.restore(); }      /* build 719 (owner: \"the other harvester legs are too into distance, need closer\"): the foot fades low, at .9 to .99 of the picture (was .78 to .93), so they stand on the ground nearer him */ /* build 702 (owner: \"paint the far legs back ... hazed\"): the far legs' own picture under a mist that thickens toward the ground, a little out of focus (built soft by a small copy of itself drawn back over), not a flat shape */      /* build 582 (owner: "the shadows from harvester don't look great - revise or remove"): the far legs had read as flat black shadows on the mist; now hazed back into it like the far side of the machine */
     k.globalCompositeOperation = 'destination-out'; k.drawImage(MFAR, 0, 0, w, h); k.globalCompositeOperation = 'source-over';
-    NMECH.back = B; NMECH.split = 1; const mc = COVERS.find(q => q.kind === 'mech'), kk = NMECH.k, pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, w / kk * MECH_S, pyOf(120), pyOf(60)); return true; }
+    NMECH.back = FAR_LEGS ? B : null; NMECH.split = 1; for (const nm in MLEGS) delete MLEGS[nm]; MFAR = null;      // build 768 (memory): once laid into the machine, the close-up legs (about 60 MB), the far-leg mask and (with FAR_LEGS off) the far legs' own copy are let go; nothing draws them after the split
+    const mc = COVERS.find(q => q.kind === 'mech'), kk = NMECH.k, pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, w / kk * MECH_S, pyOf(120), pyOf(60)); return true; }
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const d = darkPic(im), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
       { const sx = d.width / 2752, kd = d.getContext('2d'), fy = 1346 * sx;      // build 691 (owner: "right edge of right portion of shed is 'floating' and needs to be blended into ground"): the lean-to's wall ended 140 rows and its post 55 rows above the ground line; their last rows are drawn on down to it, and the whole foot is let sink into the ground's tone
         const foot = (x0, x1, y0) => { const w = (x1 - x0) * sx, t = mk(Math.ceil(w), 5), kt = t.getContext('2d'); kt.drawImage(d, x0 * sx, (y0 - 5) * sx, w, 5 * sx, 0, 0, w, 5); kd.drawImage(t, 0, 0, t.width, 5, x0 * sx, (y0 - 1) * sx, w, fy - (y0 - 1) * sx); };
@@ -1281,7 +1292,7 @@ const SL = (() => {
         kd.save(); kd.globalCompositeOperation = 'source-atop'; const g = kd.createLinearGradient(0, 1215 * sx, 0, 1351 * sx); g.addColorStop(0, css(tone(.065), 0)); g.addColorStop(1, css(tone(.065), .8)); kd.fillStyle = g; kd.fillRect(0, 1215 * sx, d.width, d.height - 1215 * sx); kd.restore(); }
       k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css(tone(.2), .95);
       for (const [x, y, w, h] of SHED_HOLES) { const sx = d.width / 2752, r = [x * sx, y * sx, w * sx, h * sx]; k.fillRect(...r); ki.fillRect(...r); }
-      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(() => { dropAfter(im); im.src = 'assets/shed.webp?v=2'; }, 1); }
+      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(shedLoader = () => { dropAfter(im); im.src = 'assets/shed.webp?v=2'; }, 1); }
   // build 306 (owner: "can we make shed 25% smaller (now too big) ... he can 'go thru' shed and appear in door and window"): its door and
   // window are open (cut out of the front, in the painting's px), a dim inside drawn behind him, so passing behind it he shows in them
   const SHED_HOLES = [[462, 662, 176, 556], [1452, 728, 196, 180]], SHED_W = 7 * 136 * .5 * 1.25;      // half its build 305 size: true scale against him would be about a third; at half his head shows in the window
@@ -1790,7 +1801,7 @@ const SL = (() => {
     for (const [b, sd] of L) if (b && b.c && !b.fib) { if (sd >= 300) drapes(b, sd, 1, 1); else drapes(b, sd); return; } }
   function update() {
     warmDrapes();
-    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree();      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
+    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree(); fieldsBehind();      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
     const want = (G.state === 'play' && (keys.r || held())) || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg);      // build 556: he walks to the burning tree by himself
     fStep();
