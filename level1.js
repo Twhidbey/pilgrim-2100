@@ -2427,16 +2427,14 @@ function drawPassers(cam, L) {
     const fr = pk[Math.floor(w.f) % pk.length]; drawFrame(fr, PS_META[w.n], x, y, w.dir, 1, K);
     { const H = 270 * K; pkBox('pass' + w.born, 'passer', x - H * .18, y - H, x + H * .18, y, { w }); } }
 }
-// THE WAY THROUGH THE STACKS (Dec 20 2026, owner: "how can we make this level longer, more engaging and interactive", chose "the
-// chalk-sun way through the port"): where the port begins, containers fallen off a stack lie across the road (CS.pile) and he can go
-// no further on it. Behind the lane fence a row of container stacks, end on, has three alleys between them; children have chalked a
-// sun (the tank's sun: the same ring, nine rays and face) beside the one that goes through. A touch on an alley (or its stack) walks
-// him to it and he goes in: the wrong one is a dead end and he comes back out; the right one leads deeper in (a dark dissolve, the
-// stacks higher and darker, the fence gone), three times: the second time the sun is half washed off by the rain beside a scrawl, the
-// third time small and low (children drew it) beside a plain chalk ring with no rays. After the third he comes out on the road past
-// the fallen boxes. A while without finding it, the sun shows a little more and a side message says to look for it. No score, no cost
-// but a few steps. Drawn in code; while he is held at the pile he walks (the run stops) and runs on again after.
-const CS = { stop: 7290, FG: 7120, pile: [7330, 7575], after: 7620, done: false, yard: false, st: null, t0: 0, fade: 1 };
+// THE WAY THROUGH THE YARD (Dec 20 2026, owner: "how can we make this level longer, more engaging and interactive", chose the chalk-sun way
+// through the port; Dec 22 2026: "the ending should be obvious and entering and leaving yard needs to be clear and more thought out ... i don't
+// like container blocking way", and chose a fallen port crane): the arm of a great crane lies across the road (csCrane). Beside it a gate in the
+// lane fence stands open, a cold lamp over it, the children's sun chalked on its post (csGate); past the crane the same gate again, its lamp warm:
+// where he will come out. A touch on the gate walks him in; the yard is then seen from above, from that same gate, the crane on the road behind
+// him. The way out is the yard's one warm light, felt from far off, at the end of a straight lane with a great gold sun on the ground before it;
+// he walks out through the gate onto the road, the crane behind him. While he is held at the crane he walks (the run stops), and runs again after.
+const CS = { stop: 7285, FG: 7110, FG2: 7720, pile: [7300, 7600], after: 7725, done: false, yard: false, st: null, t0: 0, fade: 1 };
 function csYard() { return levelNo() === 1 && CS.yard; }
 function csLim() { if (levelNo() !== 1 || CS.done) return 1e9; if (CS.yard) return P.x; return P.x > CS.stop + 5 ? 1e9 : CS.stop; }
 function csLo() { if (levelNo() !== 1) return -1e9; if (CS.yard) return P.x; return CS.done && P.x > CS.pile[1] && P.x < CS.after + 400 ? CS.after - 30 : -1e9; }
@@ -2445,11 +2443,11 @@ function csTick() {
   if (levelNo() !== 1) return;
   if (P.x < 5000 && !CS.yard && (CS.done || CS.told0)) { CS.done = false; CS.st = null; CS.fade = 1; CS.told0 = false; }
   if (!CS.done && !CS.yard && P.x > CS.stop + 5 && !CS.st) CS.done = true;      /* a jump past it (a link, ?x=) */
-  if (CS.done) return;
+  if (CS.done) { if (CS.fade < 1) CS.fade = Math.min(1, CS.fade + 1 / 45); return; }      /* out of the far gate, he comes in softly */
   if (!CS.yard && P.x > CS.stop - 900) mzPics();      /* the machines' pictures, fetched as he nears the yard (the veil waits for them) */
   if (!CS.yard && P.x > CS.stop - 500 && G.runZone) { G.runZone = false; CS.ran = true; }      /* he walks up to the fallen boxes */
   CS.atPile = !CS.yard && G.state === 'play' && !CS.st && P.x > CS.stop - 220;
-  if (CS.atPile && !CS.told0) { CS.told0 = true; hint('cs0', 'Touch the gap in the fence.'); }
+  if (CS.atPile && !CS.told0) { CS.told0 = true; hint('cs0', 'Touch the open gate.'); }
   if (CS.st === 'enter') { const t = G.t - CS.t0; CS.fade = Math.max(0, 1 - t / 40); if (t === 40) veil(() => { clearHint('cs0'); CS.st = null; CS.yard = true; G.state = 'maze'; mzStart(); }, 420, 600); }
   if (CS.yard) mzTick();
 }
@@ -2478,7 +2476,7 @@ function mzGen() {      /* the lane graph from the seed, then the map: '#' a con
     else { const r = u[0] * PY + 4, c = u[1] * PX; for (const rr of [r - 1, r, r + 1]) g[rr][c] = g[rr][c + 1] = '#'; MZ.falls.push({ x: (c + 1) * MZ.Z, y: (r + .5) * MZ.Z, vert: false }); } }
   MZ.map = g.map(r => r.join('')); MZ.open = (u, v) => open.has(key(id(...u), id(...v)));
 }
-const mzOpen = (r, c) => { const sr = MZ.Si * MZ.PY, er = MZ.Ei * MZ.PY; if ((r === sr || r === sr + 1) && c < 0 && c > -8) return true; if ((r === er || r === er + 1) && c >= MZ.W && c < MZ.W + 8) return true; return r >= 0 && r < MZ.H && c >= 0 && c < MZ.W && MZ.map[r][c] !== '#'; };
+const mzOpen = (r, c) => { const sr = MZ.Si * MZ.PY, er = MZ.Ei * MZ.PY; if ((r === sr || r === sr + 1) && c < 0 && c > -7) return true; if ((r === er || r === er + 1) && c >= MZ.W && c < MZ.W + 8) return true; return r >= 0 && r < MZ.H && c >= 0 && c < MZ.W && MZ.map[r][c] !== '#'; };
 const mzX = c => (c + .5) * MZ.Z, mzY = r => (r + .5) * MZ.Z;
 function mzSolve() {      /* the way out over the lane crossings, and where the chalk goes */
   const NI = MZ.NI, NJ = MZ.NJ, id = (i, j) => i * 10 + j, S = [MZ.Si, 0], E = [MZ.Ei, NJ - 1], prev = { [id(...S)]: null }, q = [S], D = [[0, 1], [1, 0], [0, -1], [-1, 0]], ok = ([i, j]) => i >= 0 && i < NI && j >= 0 && j < NJ;
@@ -2495,7 +2493,7 @@ function mzBuild() {      /* the yard once: blocks of different kinds, the falle
   const colr = (a, b, k) => mix(mix(portCol(.82, VW / 2, .1), BOXC[Math.floor(H(a, b) * BOXC.length)], .22), [8, 10, 16], .34 - k * .06);
   const KIND = ['b', 'b', 'a', 'e', 'c', 'd', 'b', 'b', 'c', 'g', 'h', 'e', 'b', 'f', 'b'];      /* h: a pad of long rigs, two 40-foot boxes on their trucks */      /* more 40-footers (owner: "we need more 40 footers too") */      /* g: a depot pad (the site office, the guard hut, a fuel bowser, a road sweeper) */      /* the fifteen blocks inside, left to right, top to bottom: a 20-foot boxes two deep, b 40-foot boxes, c refrigerated boxes (white, a grille at one end), d trucks parked, e boxes under a gantry crane, f an empty pad with a forklift */
   const gone = (bi, bj, k, e) => { const r0 = bi * PY + 2 + (e ? 3 : 0); for (const r of [r0, r0 + 1]) { const row = MZ.map[r].split(''); row[bj * PX + 2 + k] = '.'; MZ.map[r] = row.join(''); } };
-  for (let bi = -2; bi < MZ.NI + 1; bi++) for (let bj = -2; bj < MZ.NJ + 1; bj++) {
+  for (let bi = -2; bi < MZ.NI + 1; bi++) for (let bj = -1; bj < MZ.NJ; bj++) {      /* one row of blocks past the maze each side, then the roads */
     const inside = bi >= 0 && bi < MZ.NI - 1 && bj >= 0 && bj < MZ.NJ - 1, x0 = (bj * PX + 2) * Z, y0 = (bi * PY + 2) * Z, kind = inside ? KIND[bi * (MZ.NJ - 1) + bj] : bi === 1 && bj === -1 ? 's' : 'abbcb'[Math.floor(H(bi, bj + 40) * 5)];      /* s: by the way in, a reach stacker parked */
     if (kind === 'd' || kind === 'f' || kind === 'g' || kind === 'h' || kind === 's') {      /* an open lot, no fence round it (owner, build 754: "don't need fence around vehicles"; do not bring back): trucks with their chassis parked aslant, or one forklift by a few pallets */
       const P2 = (n, dx, dy, r = 0) => PR.push({ t: 'pic', n, x: x0 + dx * Z, y: y0 + dy * Z, r, s: 1 });
@@ -2522,8 +2520,9 @@ function mzBuild() {      /* the yard once: blocks of different kinds, the falle
     for (let i = 0; i < MZ.NI - 1; i++) for (let j = 0; j < MZ.NJ - 1; j++) { const x0 = (j * PX + 2) * Zc - 13, y0 = (i * PY + 2) * Zc - 13, w = 6 * Zc + 26, h = 5 * Zc + 26; for (const [a, b, c, d] of [[x0, y0, w, 3], [x0, y0 + h - 3, w, 3], [x0, y0, 3, h], [x0 + w - 3, y0, 3, h]]) for (let u = 0, L = Math.max(c, d); u < L; u += 40) if (H(a + u, b) > .07) D.push({ t: 'line', x: c > d ? a + u : a, y: c > d ? b : b + u, w: c > d ? Math.min(40, L - u) : 3, h: c > d ? 3 : Math.min(40, L - u), al: .045 + H(b + u, a) * .04 }); }      /* a worn painted line round each block, where the stacks may stand; no dashed centre line, that is a road's (owner, build 754: "do container yards have road markings like these?"): do not bring back */
     for (let n = 0; n < 60; n++) { const x = (R(n) * (MZ.W + 6) - 3) * Zc, y = (H(n, 91) * (MZ.H + 6) - 3) * Zc; if (n % 3) D.push({ t: 'oil', x, y, rr: 9 + H(n, 5) * 18 }); else D.push({ t: 'patch', x, y, w: 60 + H(n, 6) * 160, h: 40 + H(n, 8) * 120, r: (H(n, 9) - .5) * .2, dark: H(n, 10) < .5 }); }
     MZ.decor = D; }
+  { const W = MZ.W * Z, sr = MZ.Si * PY * Z, er = MZ.Ei * PY * Z; MZ.gate = { gl: -6.6 * Z, gr: W + 6.6 * Z }; MZ.girders = [[-9.9 * Z, sr - 5.4 * Z, -7.4 * Z, sr + 9 * Z, 92, 60, 0], [-7.5 * Z, sr - 5 * Z, -10.4 * Z, sr - 2.6 * Z, 46, 0, 0]]; MZ.lamp = [W + 6.45 * Z, er - 8, 130]; MZ.lampIn = [-6.45 * Z, sr - 8, 130];      /* on the gatepost, not over him */ }      /* the two gates on the two roads, the fallen crane across the first, the warm lamp over the way out */
   MZ.towers = [[(2 * PX + 2) * Z - 8, (1 * PY + 2) * Z - 8], [(4 * PX + 2) * Z - 8, (0 * PY + 2) * Z - 8], [(0 * PX + 2) * Z - 8, (2 * PY + 2) * Z - 8], [(4 * PX + 2) * Z - 8, (2 * PY + 2) * Z - 8]]; MZ.light = MZ.towers[0];      /* four towers, the first still lit */
-  MZ.shade = B.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER }));
+  MZ.shade = MZ.girders.map(([x0, y0, x1, y1, w, za]) => { const L = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / L * w / 2, ny = (x1 - x0) / L * w / 2; return { x: x0 - 100, y: y0 - 100, w: 300, h: 300, G: 1, P: [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]], D: [-18 - za * .3, 10], H: 500 }; }).concat(B.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER })));
   let nv = 0, nh = 0; for (const f of MZ.falls) { f.kind = f.vert ? ['box2', 'van', 'box2', 'handler', 'box2', 'box2', 'box2'][nv++] || 'box2' : ['box', 'pickup', 'box', 'box', 'pickup2', 'box'][nh++] || 'box';      /* one or two of each vehicle in the whole yard (owner: "don't need quite as many vehicles - maybe one or two of each"); the rest boxes */      /* only things about a lane's width close a lane; the long rigs stand on their own pad */ f.flip = H(f.y, f.x) < .5 ? Math.PI : 0; f.col = colr(f.x, f.y, 2); }      /* what closes a lane (owner: "Don't like tilted container being block"): boxes set square in it, or a machine parked there */
   for (const f of MZ.falls) { f.boxes = f.kind.startsWith('box') ? [-.5, .5].map((d, n) => { const w = (f.vert ? 2.5 : .94) * Z, h = (f.vert ? .94 : 2.5) * Z; return { x: f.x + (f.vert ? 0 : d * Z) - w / 2, y: f.y + (f.vert ? d * Z : 0) - h / 2, w, h, k: 2 - n, col: f.col, ri: Math.floor(f.x / 5) + n * 3, ti: n * 2 + 1 }; }) : [];      /* two boxes side by side, lying along the lane, so they close it from stack to stack and touch neither (build 738) */
     f.ang = (f.kind === 'handler' ? 0 : f.vert ? Math.PI / 2 : 0) + f.flip; f.s = f.kind === 'handler' ? .92 : .86; for (const b of f.boxes) MZ.shade.push({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER }); }
@@ -2531,7 +2530,7 @@ function mzBuild() {      /* the yard once: blocks of different kinds, the falle
   MZ.cars = PR.filter(o => o.t === 'pic').map(o => ({ n: o.n, x: o.x, y: o.y, r: o.r, s: o.s })).concat(MZ.falls.filter(f => !f.boxes.length).map(f => ({ n: f.kind, x: f.x, y: f.y, r: f.ang, s: f.s }))); MZ.carShade = false;
 }
 const MZP = {};      /* the painted machines (sources/yard-maze: one 15-cent sheet, cut by cut-props.py), drawn by mzCar with their height */
-function mzPics() { y3Load(); for (const n of ['stacker', 'pickup', 'fork', 'handler', 'hut', 'pallets', 'reel', 'drums', 'tyres', 'office', 'bowser', 'sweeper', 'tr20green', 'tank', 'van', 'pickup2', 'tr40blue', 'tr40orange', 'tractor', 'roofs', 'roofs40', 'walk']) if (!MZP[n]) { const im = new Image(); im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
+function mzPics() { y3Load(); for (const n of ['stacker', 'pickup', 'fork', 'handler', 'hut', 'pallets', 'reel', 'drums', 'tyres', 'office', 'bowser', 'sweeper', 'tr20green', 'tank', 'van', 'pickup2', 'tr40blue', 'tr40orange', 'tractor', 'roofs', 'roofs40', 'walk', 'steel']) if (!MZP[n]) { const im = new Image(); im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
 function mzPicsFree() { y3Free(); for (const n in MZP) delete MZP[n]; for (const k of ['leg', 'gir', 'gir2', 'end', 'hou', 'rail']) delete MZC[k]; }
 function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: "rain should descend away from viewer cause we are looking down"): each drop runs in toward the middle of the picture and shrinks as it falls, then lands */
   const D = MZ.drops || (MZ.drops = Array.from({ length: 220 }, () => ({ gx: (Math.random() - .5) * V.w * 1.1, gy: (Math.random() - .5) * V.h * 1.1, h: Math.random() }))), cx = V.w / 2, cy = V.top + V.h / 2, dt = Math.min(3, G.t - (MZ.rainT || G.t)); MZ.rainT = G.t;
@@ -2541,7 +2540,7 @@ function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: 
     c.strokeStyle = `rgba(190,200,220,${(.08 + .26 * (1 - d.h)).toFixed(3)})`; c.lineWidth = .6 + 1.4 * d.h; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x0, y0); c.stroke(); }
 }
 
-function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -2]; MZ.path = [[r + .5, 1]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(2); MZ.cy = mzY(r); MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 5.3; MZ.told = false; }
+function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -6.4]; MZ.path = [[r + .5, -2.5]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(-6.4); MZ.cy = mzY(r + .5);      /* he comes in by the gate, the road and the fallen crane behind him */  MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 5.3; MZ.told = false; }
 function mzSay(key, txt) { G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
 function mzView() { const TOPY = -OYD / DPR; return { w: VW, top: TOPY, h: VH - TOPY }; }
 function mzTick() {
@@ -2559,13 +2558,13 @@ function mzTick() {
     const was = MZ.walkF; MZ.walkF += v * MZ.Z * (19.2 / 58); if (Math.floor(MZ.walkF / 9.6) !== Math.floor(was / 9.6)) sfxPlay('step-gravel', 4, .2); }
   else { MZ.spd = 0; const h = (MZ.walkF / 9.6 % 1 + 1) % 1; if (Math.abs(h - .55) > .04) MZ.walkF += .16; }      /* standing: his arms and boots come on to the middle of the step and rest there */
   { const tx = mzX(MZ.pos[1]), ty = mzY(MZ.pos[0]); MZ.cx += (tx - MZ.cx) * .06; MZ.cy += (ty - MZ.cy) * .06; }      /* the view follows him, softly */
-  if (!MZ.out && MZ.pos[1] >= MZ.W + 1) { MZ.out = true; clearHint('mz'); clearHint('mz2');
-    veil(() => { CS.yard = false; CS.done = true; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: 0 }; CS.fade = 1; G.state = 'play'; G.idle = 0; if (CS.ran && P.x < RUN_END) G.runZone = true; }, 420, 600); }
+  if (!MZ.out && MZ.pos[1] >= MZ.W + 6.1) { MZ.out = true; clearHint('mz'); clearHint('mz2');
+    veil(() => { CS.yard = false; CS.done = true; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: 0 }; CS.fade = 0;      /* he comes out of the far gate (csTick brings him in) */  G.state = 'play'; G.idle = 0; if (CS.ran && P.x < RUN_END) G.runZone = true; }, 420, 600); }
 }
 function mzW(sx, sy) { const V = mzView(); return [sx - V.w / 2 + MZ.cx, sy - (V.top + V.h / 2) + MZ.cy]; }      /* a point on the screen, in the yard */
 function mzCells(from, to) {      /* the shortest way over the cells, from one to another (the way in counts) */
   const k = (r, c) => r * 1000 + c, prev = { [k(...from)]: null }, q = [from];
-  while (q.length) { const [r, c] = q.shift(); if (r === to[0] && c === to[1]) break; for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const v = [r + a, c + b]; if (mzOpen(...v) && v[1] > -3 && !(k(...v) in prev)) { prev[k(...v)] = [r, c]; q.push(v); } } }
+  while (q.length) { const [r, c] = q.shift(); if (r === to[0] && c === to[1]) break; for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const v = [r + a, c + b]; if (mzOpen(...v) && v[1] > -7 && !(k(...v) in prev)) { prev[k(...v)] = [r, c]; q.push(v); } } }
   if (!(k(...to) in prev)) return null; const p = []; for (let u = to; u; u = prev[k(...u)]) p.unshift(u); return p.slice(1); }
 function mzClear(a, b) {      /* can he walk straight from a to b (his width kept clear of the stacks)? */
   const dr = b[0] - a[0], dc = b[1] - a[1], d = Math.hypot(dr, dc); if (d < 1e-3) return true; const n = Math.ceil(d * 5), pr = -dc / d * .32, pc = dr / d * .32;
@@ -2581,7 +2580,7 @@ function mzTouch(sx, sy) {      /* a touch on the ground: he walks to that spot,
   if (!t || !mzGoTo(t)) pkSnd('knock');
   touched(); return true;
 }
-function mzTest() { if (csYard() && MZ.pos && !MZ.out && !MZ.path.length) mzGoTo([MZ.Ei * MZ.PY, MZ.W + 1]); }      /* the playtests: out by the shortest way */
+function mzTest() { if (csYard() && MZ.pos && !MZ.out && !MZ.path.length) mzGoTo([MZ.Ei * MZ.PY, MZ.W + 7]); }      /* the playtests: out by the shortest way */
 function csSun(cx, cy, r, al, o) {      /* the children's sun, as on the tank (tankChalk): a wobbly ring, nine rays, a face; in pale chalk */
   const c = ctx, gold = o.gold, col = gold ? [lerp(214, 252, gold), lerp(214, 226, gold), lerp(206, 170, gold)] : [214, 214, 206];
   if (gold) { const g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6); g.addColorStop(0, `rgba(255,214,150,${(.2 * gold).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r * 2.6, 0, 7); c.fill(); }
@@ -2592,34 +2591,40 @@ function csSun(cx, cy, r, al, o) {      /* the children's sun, as on the tank (t
   c.restore();
 }
 // one container seen end on: its doors, the four locking bars, the rails and corner castings
-function csEnd(c, x, y, w, h, col) {
-  const dk = mix(col, [0, 0, 0], .34), lt = mix(col, [255, 255, 255], .1);
-  c.fillStyle = css(col); c.fillRect(x, y, w, h);
-  c.fillStyle = css(dk, .75); c.fillRect(x, y, w, h * .07); c.fillRect(x, y + h * .93, w, h * .07); c.fillRect(x, y, w * .05, h); c.fillRect(x + w * .95, y, w * .05, h);      /* the frame */
-  c.fillStyle = css(dk, .5); c.fillRect(x + w * .495, y + h * .08, Math.max(.6, w * .012), h * .84);      /* the seam between the two doors */
-  c.fillStyle = css(dk, .6); for (const u of [.17, .36, .64, .83]) c.fillRect(x + w * u, y + h * .1, Math.max(.6, w * .014), h * .8);      /* locking bars */
-  c.fillStyle = css(dk, .7); for (const u of [.17, .36, .64, .83]) c.fillRect(x + w * u - w * .015, y + h * .5, w * .045, h * .035);      /* their handles */
-  c.fillStyle = css(lt, .2); c.fillRect(x + w * .05, y + h * .07, w * .9, Math.max(.5, h * .025));
-  const cc = Math.max(1, h * .075); c.fillStyle = css(dk, .9); for (const xx of [x, x + w - cc]) for (const yy of [y, y + h - cc]) c.fillRect(xx, yy, cc, cc);
-}
-function csBlock(c, x, y, two, k1, k2) {      /* containers fallen end on across the way: one, or one with another tipped on top */
-  const M = 83; if (two) { c.save(); c.translate(x + .25 * M, y - 2.55 * M); c.rotate(-.11); csEnd(c, 0, -2.59 * M, 2.44 * M, 2.59 * M, k2); c.restore(); }
-  c.save(); c.translate(x, y); c.rotate(.025); csEnd(c, 0, -2.59 * M, 2.44 * M, 2.59 * M, k1); c.restore(); }
-function csDraw(cam, part) {      /* on the road: the fallen boxes and the torn gap in the lane fence beside them */
-  if (levelNo() !== 1 || CS.yard || cam + VW < 6600 || cam > 7800 || part !== 'pile') return;
-  const c = ctx, x = CS.pile[0] - cam, y = GY + 4, M = 83;
-  if (x < VW + 40 && x + 300 > -40) { csBlock(c, x, y, true, mix(mix(portCol(.97, x, 0), BOXC[0], .18), [8, 10, 14], .45), mix(mix(portCol(.97, x, 0), BOXC[5], .14), [8, 10, 14], .5)); pkBox('cspile', 'boom', x, y - 5.3 * M, x + 2.9 * M, y, { par: 1, floor: y }); }
-  const p = .88, base = HORIZON + 140 * p, h = 120 * p, gx = lineUp(CS.FG, p) - cam * p, hw = 40 * p; if (gx < -80 || gx > VW + 80) return;
-  const col = portCol(.82, VW / 2, 0), dk = col.map(v => v * .55);
-  c.save(); c.fillStyle = 'rgba(8,10,16,.38)'; c.fillRect(gx - hw, base - h * .8, hw * 2, h * .8);      /* through the hole, the dark of the yard */
-  c.strokeStyle = css(dk, .9); c.lineWidth = 1.4; c.beginPath();      /* the cut edges of the mesh, ragged, from the ground to most of the way up */
-  c.moveTo(gx - hw, base); for (let k = 1; k <= 7; k++) c.lineTo(gx - hw + (k % 2 ? 3 : -1) * p, base - h * .78 * k / 7); c.lineTo(gx + hw * .2, base - h * .82);
-  for (let k = 6; k >= 0; k--) c.lineTo(gx + hw + (k % 2 ? -2 : 2) * p, base - h * .78 * k / 7); c.stroke();
-  c.fillStyle = css(col, .4); c.beginPath(); c.moveTo(gx - hw, base); c.lineTo(gx - hw, base - h * .78); c.lineTo(gx - hw * 2.1, base - h * .62); c.lineTo(gx - hw * 1.9, base - 2); c.closePath(); c.fill();      /* the mesh peeled back to one side */
-  c.strokeStyle = css(dk, .4); c.lineWidth = .7; c.beginPath(); for (let k = 1; k < 6; k++) { const u = k / 6; c.moveTo(gx - hw - u * hw * 1.1, base - 1); c.lineTo(gx - hw - u * hw * .9, base - h * .7); } c.stroke();      /* its wires, one way only */
+const CSB = { nose: 7575, ang: .62, d: 175, L: 1500 };      /* the fallen crane's arm on the road: where its broken end lies, its slope, its depth, its length */
+function csCrane(cam) {      /* THE FALLEN PORT CRANE (owner, Dec 22 2026, for the container that blocked the road: "Yes port crane fallen"): the arm of one of the great cranes, down across the road, slanting out of the sky to its broken end on the wet road; he walks in under it till there is no room to go on.  One slanting line, its braces all one way: nothing crosses */
+  const c = ctx, y = GY + 6, x = CSB.nose - cam;
+  if (x < -40 || x > VW + 1300) return;
+  const base = mix(portCol(.97, Math.min(VW, Math.max(0, x - 200)), 0), [140, 96, 74], .13), col = mix(base, [8, 10, 14], .5), dk = mix(col, [0, 0, 0], .42), lt = mix(col, [190, 196, 206], .16), { d, L } = CSB;
+  c.save(); c.fillStyle = 'rgba(4,6,10,.4)'; c.beginPath(); c.ellipse(x - 150, y + 3, 250, 11, 0, 0, 7); c.fill();      /* its shadow on the wet road */
+  c.translate(x, y + 16); c.rotate(CSB.ang);      /* the arm runs back and up from here, to the left */
+  c.fillStyle = css(col); c.beginPath(); c.moveTo(-L, -d); c.lineTo(-54, -d); c.lineTo(-30, -d * .8); c.lineTo(-46, -d * .62); c.lineTo(-8, -d * .44); c.lineTo(-26, -d * .25); c.lineTo(2, -d * .08); c.lineTo(-20, 0); c.lineTo(-L, 0); c.closePath(); c.fill();      /* a deep box of riveted plate, torn at the end */
+  c.fillStyle = css(lt, .5); c.fillRect(-L, -d, L - 56, 7); c.fillStyle = css(dk, .85); c.fillRect(-L, -d + 7, L - 58, 5); c.fillRect(-L, -13, L - 22, 13);      /* its flanges */
+  c.fillStyle = css(dk, .55); for (let u = -120; u > -L; u -= 118) { c.fillRect(u, -d + 12, 5, d - 25); c.fillStyle = css(lt, .16); c.fillRect(u + 5, -d + 12, 2, d - 25); c.fillStyle = css(dk, .55); }      /* the stiffeners */
+  for (let i = 0; i < 13; i++) { const u = -60 - portHash(i * 3.1) * 900, w = 26 + portHash(i * 7.7) * 70, h = 20 + portHash(i * 5.3) * 70, g = c.createLinearGradient(0, -d + 12, 0, -d + 12 + h); g.addColorStop(0, 'rgba(108,64,44,.17)'); g.addColorStop(1, 'rgba(108,64,44,0)'); c.fillStyle = g; c.fillRect(u, -d + 12, w, h); }      /* rust running down from the top flange */
+  c.strokeStyle = css(dk, .95); c.lineWidth = 3; c.beginPath(); c.moveTo(-L, -d - 26); c.lineTo(-90, -d - 26); for (let u = -100; u > -L; u -= 84) { c.moveTo(u, -d); c.lineTo(u, -d - 26); } c.stroke();      /* the walkway's rail along its top */
   c.restore();
-  pkBox('csfence', 'csfence', gx - hw * 2.2, base - h, gx + hw * 1.3, base, { par: p, pri: CS.atPile });      /* first, over the rail cars behind it, while it is the way on */
+  c.strokeStyle = 'rgba(12,14,20,.85)'; c.lineWidth = 2.2; for (const [u, len, bend] of [[420, 118, 14], [500, 210, -10], [610, 170, 18]]) { const X = x - u * Math.cos(CSB.ang), Y = y + 16 - u * Math.sin(CSB.ang); c.beginPath(); c.moveTo(X, Y - 4); c.quadraticCurveTo(X + bend * .3, Y + len * .6, X + bend, Y + len); c.stroke(); }      /* its cables, hanging loose */
+  c.fillStyle = css(dk); c.beginPath(); c.moveTo(x - 96, y + 4); c.lineTo(x - 70, y - 22); c.lineTo(x - 38, y - 12); c.lineTo(x - 6, y - 30); c.lineTo(x + 22, y - 9); c.lineTo(x + 40, y + 4); c.closePath(); c.fill();      /* the road heaved up where it struck */
+  pkBox('cspile', 'boom', x - 330, y - 260, x + 20, y, { par: 1, floor: y });
 }
+function csGate(cam, at, warm, key) {      /* a gate in the lane fence, standing open: two concrete posts, the leaf swung back, a lamp on the post, the children's sun chalked on it; through it, the lane between the stacks. The same gate where he goes in and where he comes out, its lamp cold at the first, warm at the second */
+  const c = ctx, p = .88, base = HORIZON + 140 * p, x = lineUp(at, p) - cam * p, hw = 58, h = 128; if (x < -160 || x > VW + 160) return;
+  const col = portCol(.82, VW / 2, 0), dk = col.map(v => v * .55), mist = portCol(.35, VW / 2, .05), st = portCol(.62, VW / 2, 0), post = mix(portCol(.9, VW / 2, 0), [150, 150, 146], .16);
+  c.save(); { const g = c.createLinearGradient(0, base - h, 0, base); g.addColorStop(0, css(mist)); g.addColorStop(1, css(mix(mist, st, .5))); c.fillStyle = g; c.fillRect(x - hw, base - h, hw * 2, h); }
+  for (const s of [-1, 1]) for (const [k, u, w, hh] of [[.34, .2, .24, 78], [.66, .42, .6, 112]]) { const a = x + s * hw * u, q = s * hw * w; c.fillStyle = css(mix(mist, st, k)); c.fillRect(Math.min(a, a + q), base - 6 - hh, Math.min(Math.abs(q), hw - hw * u), hh); c.fillStyle = css(mix(mist, dk, k), .5); for (let j = 1; j < 4; j++) c.fillRect(Math.min(a, a + q), base - 6 - hh * j / 4, Math.min(Math.abs(q), hw - hw * u), 1.3); }      /* the stacks either side of the lane, going back into the mist */
+  c.fillStyle = css(mix(st, dk, .4)); c.beginPath(); c.moveTo(x - hw, base); c.lineTo(x - hw * .2, base - 9); c.lineTo(x + hw * .2, base - 9); c.lineTo(x + hw, base); c.closePath(); c.fill();
+  if (warm) { const g = c.createRadialGradient(x, base - 30, 4, x, base - 30, 95); g.addColorStop(0, 'rgba(255,190,112,.42)'); g.addColorStop(1, 'rgba(255,180,100,0)'); c.fillStyle = g; c.fillRect(x - hw, base - h, hw * 2, h); }
+  c.fillStyle = css(col, .22); c.strokeStyle = css(dk, .95); c.lineWidth = 2; c.beginPath(); c.moveTo(x + hw + 7, base - h + 12); c.lineTo(x + hw + 74, base - h + 24); c.lineTo(x + hw + 74, base + 5); c.lineTo(x + hw + 7, base); c.closePath(); c.fill(); c.stroke(); c.lineWidth = .7; c.strokeStyle = css(dk, .5); c.beginPath(); for (let u = 8; u < 67; u += 7) { c.moveTo(x + hw + 7 + u, base - h + 12 + u * .18); c.lineTo(x + hw + 7 + u, base + u * .07); } c.stroke();      /* the leaf, swung back toward us */
+  for (const s of [-1, 1]) { const X = x + s * hw - 9; c.fillStyle = css(post); c.fillRect(X, base - h - 8, 18, h + 11); c.fillStyle = css(mix(post, [0, 0, 0], .35), .6); c.fillRect(X + (s < 0 ? 12 : 0), base - h - 8, 6, h + 11); c.fillStyle = css(mix(post, [255, 255, 255], .1)); c.fillRect(X - 2, base - h - 12, 22, 5); }      /* the posts */
+  const lx = x - hw + 24, ly = base - h - 34; c.strokeStyle = css(dk); c.lineWidth = 2.6; c.beginPath(); c.moveTo(x - hw, base - h - 10); c.lineTo(x - hw, ly - 4); c.quadraticCurveTo(x - hw, ly - 14, x - hw + 12, ly - 12); c.lineTo(lx, ly - 6); c.stroke(); c.fillStyle = css(dk); c.beginPath(); c.moveTo(lx - 10, ly + 2); c.lineTo(lx - 4, ly - 8); c.lineTo(lx + 4, ly - 8); c.lineTo(lx + 10, ly + 2); c.closePath(); c.fill();      /* the lamp on its bent arm */
+  c.globalCompositeOperation = 'lighter'; { const R = warm ? 190 : 120, k = warm ? '255,196,122' : '196,210,236', g = c.createRadialGradient(lx, ly + 3, 1, lx, ly + 3, R); g.addColorStop(0, `rgba(${k},${warm ? .75 : .5})`); g.addColorStop(.12, `rgba(${k},${warm ? .3 : .17})`); g.addColorStop(1, `rgba(${k},0)`); c.fillStyle = g; c.fillRect(lx - R, ly - R, 2 * R, 2 * R); } c.globalCompositeOperation = 'source-over'; c.fillStyle = warm ? 'rgb(255,234,196)' : 'rgb(222,230,242)'; c.fillRect(lx - 7, ly + 1, 14, 3); c.restore();
+  csSun(x + hw, base - h * .56, 6.5, .85, { face: 1 });      /* the children's sun on the post */
+  if (key) pkBox('csfence', 'csfence', x - hw - 14, base - h - 40, x + hw + 80, base + 4, { par: p, pri: CS.atPile });
+}
+function csDraw(cam, part) {      /* on the road: the two gates in the lane fence, the fallen crane between them */
+  if (levelNo() !== 1 || CS.yard || cam + VW < 6500 || cam > 8100 || part !== 'pile') return;
+  csGate(cam, CS.FG, false, !CS.done); csGate(cam, CS.FG2, true, false); csCrane(cam); }
 const MZ_TINT = [null, [240, 222, 214], [216, 224, 242], [222, 236, 218], [240, 234, 214], [230, 222, 240]];      /* tints laid over a painted roof to give it a new colour */
 const MZ_GREY = .2;      /* on top of the colour already held back in the paintings (cut-*.py) */
 function mzRoof(c, x, y, w, h, col, k, ri, ti) {      /* one container seen from straight above: its shadow by the stack's height, the roof, ribs across, rails */
@@ -2725,8 +2730,10 @@ function mzCraneSide(c, o, sd) {      /* one side of the crane on the ground: it
   for (const v of [-Y, Y]) for (const w of [-15, 15]) mzPrism(c, x - 7, y + v + w - 12, x + 7, y + v + w + 12, 0, 34, drk);
   mzPrism(c, x - 7, y - Y - 14, x + 7, y + Y + 14, 34, 56, yel, sk);
   for (const v of (MZ.cy < y ? [Y, -Y] : [-Y, Y])) mzPrism(c, x - 7, y + v - 10, x + 7, y + v + 10, 56, 470, yel); }
+function mzSteel(k, u, L, S, seed, col) {      /* a length of the painted girder (assets/yard-steel.webp, off the 4K sheet), from u (0 to 1) on; the drawn skin until it is in */
+  const im = MZP.steel; if (!im || !im.naturalWidth) return mzSkin(seed, col, L, S); if (!MZC[k]) { const cv = document.createElement('canvas'); cv.width = L * 2; cv.height = S * 2; const w = Math.min(1080 * (1 - u), L * 2.2); cv.getContext('2d').drawImage(im, 1080 * u, 0, w, 76, 0, 0, cv.width, cv.height); MZC[k] = cv; } return MZC[k]; }
 function mzCraneTop(c, o) {      /* above the stacks: the spreader on its cables, the girders, the trolley and its house */
-  const { X, Y, yel, blu, drk } = MZC, x = o.x, y = o.y, tx = x + o.tx, ty = y + 18, gs = MZC.gir || (MZC.gir = mzSkin(1, yel, 540, 22)), g2 = MZC.gir2 || (MZC.gir2 = mzSkin(2, yel, 540, 22)), e = MZC.end || (MZC.end = mzSkin(3, yel, 300, 16)), hs = MZC.hou || (MZC.hou = mzSkin(9, blu, 76, 56)), rl = MZC.rail || (MZC.rail = mzSkin(12, [104, 100, 84], 324, 8)), S = mzPrism;
+  const { X, Y, yel, blu, drk } = MZC, x = o.x, y = o.y, tx = x + o.tx, ty = y + 18, gs = mzSteel('gir', 0, 540, 22, 1, yel), g2 = mzSteel('gir2', .1, 540, 22, 2, yel), e = mzSteel('end', .3, 300, 16, 3, yel), hs = MZC.hou || (MZC.hou = mzSkin(9, blu, 76, 56)), rl = MZC.rail || (MZC.rail = mzSkin(12, [104, 100, 84], 324, 8)), S = mzPrism;
   for (const v of [-96, 86]) S(c, tx - 36, ty + v, tx + 36, ty + v + 10, 392, 404, yel); for (const u of [-36, 27]) S(c, tx + u, ty - 96, tx + u + 9, ty + 96, 392, 406, yel); S(c, tx - 27, ty - 20, tx + 27, ty + 20, 398, 420, blu);      /* the spreader, hanging empty: a plain frame the size of a box, a winch block across its middle (no middle beam: that read as a cross) */
   c.strokeStyle = 'rgba(14,15,20,.8)'; c.lineWidth = 1.2; c.beginPath(); for (const a of [-16, 16]) for (const b of [-14, 14]) { c.moveTo(...mzProj(tx + a, ty + b, 420)); c.lineTo(...mzProj(tx + a, ty + b, 490)); } c.stroke();
   S(c, tx + 30, y + 72, tx + 58, y + 104, 425, 470, drk);      /* the driver's cab under the trolley */
@@ -2740,7 +2747,7 @@ function mzHull(P) { P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o
   return lo.slice(0, -1).concat(up.slice(0, -1)); }
 function mzShadows(c, list, see) {      /* every stack's shadow from the one light, laid down as ONE shape (where they meet they merge) */
   const L = MZ.light; if (!L) return; c.beginPath();
-  if (!MZ.carShade && MZ.cars.every(o => MZP[o.n] && MZP[o.n].naturalWidth)) { MZ.carShade = true; MZ.shade = MZ.shade.filter(b => !b.P);      /* the vehicles' shadows, once their pictures are in: short, close under them, each part its own (owner, build 750: "the shadows from the trucks don't look good (too big)") */
+  if (!MZ.carShade && MZ.cars.every(o => MZP[o.n] && MZP[o.n].naturalWidth)) { MZ.carShade = true; MZ.shade = MZ.shade.filter(b => !b.P || b.G);      /* the vehicles' shadows, once their pictures are in: short, close under them, each part its own (owner, build 750: "the shadows from the trucks don't look good (too big)") */
     for (const o of MZ.cars) { const im = MZP[o.n], w = im.naturalWidth / 2 * o.s, h = im.naturalHeight / 2 * o.s, ca = Math.cos(o.r), sa = Math.sin(o.r), dx = o.x - L[0], dy = o.y - L[1], d = Math.hypot(dx, dy) || 1, R = (MZ_CAR[o.n] || [[0, 0, 1, 1, 0, 1]]).slice(); if (!['stacker', 'handler', 'fork'].includes(o.n)) R.push([.02, .14, .98, .86, 0, 1]);
       for (const r of R) { const P = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(([u, v]) => { const a = (u - .5) * w * .98, b = (v - .5) * h * .92; return [o.x + a * ca - b * sa, o.y + a * sa + b * ca]; }), len = 4 + r[5] * 5; MZ.shade.push({ x: o.x - 60, y: o.y - 60, w: 120, h: 120, P, D: [dx / d * len, dy / d * len], H: 100 }); } } list = MZ.shade; }
   for (const b of list) { { const m = b.H > 400 ? 1600 : 400; if (!see(b.x - m, b.y - m, b.w + 2 * m, b.h + 2 * m)) continue; } const H = b.H, f = MZ_SH / (MZ_SH - H), f0 = MZ_SH / (MZ_SH - (b.H0 || 0)), C = b.P || [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]];
@@ -2752,8 +2759,8 @@ function mzTower(c, t, lit, head) {      /* a floodlight tower seen from above: 
   if (!head) { c.fillStyle = 'rgb(38,40,44)'; c.beginPath(); c.moveTo(t[0] + px * 6, t[1] + py * 6); c.lineTo(hx + px * 4, hy + py * 4); c.lineTo(hx - px * 4, hy - py * 4); c.lineTo(t[0] - px * 6, t[1] - py * 6); c.closePath(); c.fill(); }
   if (head) for (const b of MZ.tall) { if (Math.abs(b.x - t[0]) > 560 || Math.abs(b.y - t[1]) > 560) continue; for (let z = MZ_HL + 8; z < b.k * MZ_TIER; z += 12) { const q = (MZ_CAM - z) / (MZ_CAM - MZ_HL), x = MZ.cx + (t[0] - MZ.cx) * q, y = MZ.cy + (t[1] - MZ.cy) * q; if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return; } }      /* hidden behind a taller stack */
   c.save(); c.translate(hx, hy); c.fillStyle = 'rgb(46,48,53)'; c.beginPath(); c.arc(0, 0, 19, 0, 7); c.fill(); c.fillStyle = 'rgb(30,31,35)'; c.beginPath(); c.arc(0, 0, 9, 0, 7); c.fill();      /* a high mast's round crown of lamps: it does not turn as the view moves (owner, build 750: "the light post tops rotate in a weird way") */
-  for (let i = 0; i < 7; i++) { const a = i * Math.PI * 2 / 7, u = Math.cos(a) * 14, v = Math.sin(a) * 14; c.fillStyle = lit ? 'rgb(246,204,150)' : 'rgb(74,77,84)'; c.beginPath(); c.arc(u, v, 3.6, 0, 7); c.fill(); }
-  if (lit) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, 0, 4, 0, 0, 46); g.addColorStop(0, 'rgba(255,200,140,.42)'); g.addColorStop(.4, 'rgba(255,190,120,.2)'); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 46, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
+  for (let i = 0; i < 7; i++) { const a = i * Math.PI * 2 / 7, u = Math.cos(a) * 14, v = Math.sin(a) * 14; c.fillStyle = lit ? 'rgb(214,224,240)' : 'rgb(74,77,84)'; c.beginPath(); c.arc(u, v, 3.6, 0, 7); c.fill(); }
+  if (lit) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, 0, 4, 0, 0, 46); g.addColorStop(0, 'rgba(190,206,232,.34)'); g.addColorStop(.4, 'rgba(180,198,228,.15)'); g.addColorStop(1, 'rgba(180,198,228,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 46, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
   c.restore(); }
 function csYardDraw(cam) {      /* the yard from above, close over him, following him; over the whole street, in place of him */
   const c = ctx, Z = MZ.Z, V = mzView(), ox = V.w / 2 - MZ.cx, oy = V.top + V.h / 2 - MZ.cy, H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), vx0 = -ox - 60, vx1 = -ox + V.w + 60, vy0 = V.top - oy - 60, vy1 = V.top - oy + V.h + 60, see = (x, y, w, h) => x + w + 40 > vx0 && x < vx1 && y + h + 40 > vy0 && y < vy1;
@@ -2767,16 +2774,18 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
     else if (d.t === 'oil') { const g = c.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.rr); g.addColorStop(0, 'rgba(2,3,5,.2)'); g.addColorStop(1, 'rgba(2,3,5,0)'); c.fillStyle = g; c.fillRect(d.x - d.rr, d.y - d.rr, d.rr * 2, d.rr * 2); }
     else if (d.t === 'track') { c.fillStyle = 'rgba(2,3,5,.05)'; c.fillRect(d.x, d.y, d.w, d.h); }
     else if (d.t === 'line') { c.fillStyle = `rgba(196,196,186,${d.al.toFixed(3)})`; c.fillRect(d.x, d.y, d.w, d.h); } }
-  if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 11 * Z); g.addColorStop(0, 'rgba(255,196,128,.22)'); g.addColorStop(.6, 'rgba(255,180,110,.07)'); g.addColorStop(1, 'rgba(255,180,110,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 11 * Z, ly - 11 * Z, 22 * Z, 22 * Z); c.globalCompositeOperation = 'source-over'; }      /* the one working floodlight's pool */
+  if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 11 * Z); g.addColorStop(0, 'rgba(190,204,226,.17)'); g.addColorStop(.6, 'rgba(180,196,222,.055)'); g.addColorStop(1, 'rgba(180,196,222,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 11 * Z, ly - 11 * Z, 22 * Z, 22 * Z); c.globalCompositeOperation = 'source-over'; }      /* the one working floodlight's pool */
+  { const { gl, gr } = MZ.gate, Hh = (MZ.H + 8) * Z; for (const [x, d] of [[gl, -1], [gr, 1]]) { const a = d > 0 ? x + 14 : x - 14 - 6 * Z, k = d > 0 ? a : a + 6 * Z - 5; if (!see(a, -8 * Z, 6 * Z, Hh + 8 * Z)) continue; c.fillStyle = 'rgba(96,104,120,.13)'; c.fillRect(a, -8 * Z, 6 * Z, Hh + 8 * Z); c.fillStyle = 'rgba(170,176,186,.2)'; { const y = (d < 0 ? MZ.Si : MZ.Ei) * MZ.PY * Z; c.fillRect(k, -8 * Z, 5, 8 * Z + y); c.fillRect(k, y + 2 * Z, 5, Hh - y - 2 * Z); } c.fillStyle = 'rgba(200,200,190,.13)'; c.fillRect(x + d * 6 * Z, -8 * Z, 3, Hh + 8 * Z); } }      /* the two roads outside: smoother, a kerb, a worn edge line */
+  { const [lx, ly] = MZ.lamp, R = 17 * Z, g = c.createRadialGradient(lx, ly, 0, lx, ly, R); g.addColorStop(0, 'rgba(255,186,104,.5)'); g.addColorStop(.2, 'rgba(255,176,96,.25)'); g.addColorStop(.55, 'rgba(255,170,92,.08)'); g.addColorStop(1, 'rgba(255,170,92,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; if (see(lx - R, ly - R, 2 * R, 2 * R)) c.fillRect(lx - R, ly - R, 2 * R, 2 * R);      /* the one warm light: the lamp over the way out, felt from far off, growing as he comes */
+    const [ix, iy] = MZ.lampIn, q = c.createRadialGradient(ix, iy, 0, ix, iy, 3 * Z); q.addColorStop(0, 'rgba(210,214,226,.16)'); q.addColorStop(1, 'rgba(210,214,226,0)'); c.fillStyle = q; if (see(ix - 3 * Z, iy - 3 * Z, 6 * Z, 6 * Z)) c.fillRect(ix - 3 * Z, iy - 3 * Z, 6 * Z, 6 * Z); c.globalCompositeOperation = 'source-over'; }
   mzShadows(c, MZ.shade, see);
   { const t = G.t; for (let i = 0; i < 90; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
     c.strokeStyle = `rgba(180,190,210,${(.22 * (1 - ph)).toFixed(3)})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 1.5 + ph * 9, 0, 7); c.stroke(); } }      /* rain landing on the ground */
-  { const W = MZ.W * Z, Hh = MZ.H * Z, m = -1, flat = Y3.bad || !Y3.yard, sr = MZ.Si * MZ.PY * Z, er = MZ.Ei * MZ.PY * Z;      /* the fence round the yard: posts and a faint line, open where the ways in and out are */
-    if (flat) { c.strokeStyle = 'rgba(150,160,178,.28)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-m, sr); c.lineTo(-m, -m); c.lineTo(W + m, -m); c.lineTo(W + m, er); c.moveTo(W + m, er + 2 * Z); c.lineTo(W + m, Hh + m); c.lineTo(-m, Hh + m); c.lineTo(-m, sr + 2 * Z); c.stroke();
-    c.fillStyle = 'rgba(150,160,178,.4)'; for (let x = -m; x <= W + m; x += 2 * Z) for (const y of [-m, Hh + m]) c.fillRect(x - 1.5, y - 1.5, 3, 3); for (let y = -m; y <= Hh + m; y += 2 * Z) for (const x of [-m, W + m]) if ((x < 0 ? (y < sr || y > sr + 2 * Z) : (y < er || y > er + 2 * Z))) c.fillRect(x - 1.5, y - 1.5, 3, 3); } }
+  if (Y3.bad || !Y3.yard) { const { gl, gr } = MZ.gate, Hh = (MZ.H + 6) * Z, sr = MZ.Si * MZ.PY * Z, er = MZ.Ei * MZ.PY * Z; c.strokeStyle = 'rgba(150,160,178,.4)'; c.lineWidth = 2; c.beginPath(); for (const [x, y] of [[gl, sr], [gr, er]]) { c.moveTo(x, -6 * Z); c.lineTo(x, y); c.moveTo(x, y + 2 * Z); c.lineTo(x, Hh); } c.stroke(); for (const g of MZ.girders) { c.strokeStyle = 'rgb(112,104,80)'; c.lineWidth = g[4]; c.beginPath(); c.moveTo(g[0], g[1]); c.lineTo(g[2], g[3]); c.stroke(); } }      /* the fences and the fallen crane as flat shapes, where there is no 3D picture */
   const glow = MZ.h2 ? smooth(0, 120, G.t - MZ.bestT - 1500) : 0, n = MZ.suns.length;
-  MZ.suns.forEach(([r, q], i) => { const x = mzX(q), y = mzY(r); if (!see(x - 30, y - 30, 60, 60)) return; const washed = i >= n * .45 && i < n - 2, small = i >= n - 2;      /* the chalk on the ground */
+  MZ.suns.forEach(([r, q], i) => { const x = mzX(q), y = mzY(r); if (!see(x - 30, y - 30, 60, 60)) return; if (q > MZ.W - 1) return; const washed = i >= n * .45 && i < n - 2, small = i >= n - 2;      /* the chalk on the ground */
     csSun(x + (H(r, q) - .5) * 14, y + (H(q, r) - .5) * 14, small ? 11 : 15, (washed ? .3 : small ? .42 : .5) + .25 * glow, { face: !washed, part: washed ? .55 : 0 }); });
+  { const x = (MZ.W + 3.6) * Z, y = (MZ.Ei * MZ.PY + 1) * Z; if (see(x - 90, y - 90, 180, 180)) csSun(x, y, 34, .8, { face: 1, gold: .85 }); }      /* the last sun, big and gold, on the ground before the open gate */
   for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (see(x - 30, y - 30, 60, 60)) csSun(x, y, 16, .46, { rays: 0 }); }
   if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), MZ.ang, MZ.path.length > 0 || MZ.spd > .002);
   const small = MZ.cars.filter(o => !Y3CAR.has(o.n) && see(o.x - 100, o.y - 100, 200, 200)); if (!Y3.bad) for (const o of small) mzCar(c, o.n, o.x, o.y, o.r, o.s);      /* pallets, drums, the reel, tyres */
@@ -2787,8 +2796,9 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
     for (const o of MZ.props) if (o.t === 'crane' && see(o.x - 280, o.y - 200, 560, 400)) for (const sd of [-1, 1]) L.push({ x0: o.x + sd * MZC.X - 7, x1: o.x + sd * MZC.X + 7, y0: o.y - MZC.Y - 27, y1: o.y + MZC.Y + 27, draw: () => mzCraneSide(c, o, sd) });
     for (const t of MZ.towers) if (see(t[0] - 60, t[1] - 60, 120, 120)) L.push({ x0: t[0] - 4, x1: t[0] + 4, y0: t[1] - 4, y1: t[1] + 4, draw: () => mzTower(c, t, t === MZ.towers[0]) });
     for (const o of mzOrder(L)) o.draw(); }
-  if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 9 * Z); g.addColorStop(0, 'rgba(255,200,140,.12)'); g.addColorStop(1, 'rgba(255,200,140,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 9 * Z, ly - 9 * Z, 18 * Z, 18 * Z); c.globalCompositeOperation = 'source-over'; }      /* its light on the tops near it */
+  if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 9 * Z); g.addColorStop(0, 'rgba(190,204,226,.08)'); g.addColorStop(1, 'rgba(190,204,226,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 9 * Z, ly - 9 * Z, 18 * Z, 18 * Z); c.globalCompositeOperation = 'source-over'; }      /* its light on the tops near it */
   for (const o of MZ.props) if (o.t === 'crane' && see(o.x - 300, o.y - 200, 600, 400)) mzCraneTop(c, o);      /* the gantry cranes' tops, over the boxes */
+  for (const [t, warm] of [[MZ.lampIn, false], [MZ.lamp, true]]) if (see(t[0] - 160, t[1] - 160, 320, 320)) { const [hx, hy] = mzProj(...t), R = warm ? 120 : 44; c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(hx, hy, 2, hx, hy, R); g.addColorStop(0, warm ? 'rgba(255,214,150,.8)' : 'rgba(214,220,234,.4)'); g.addColorStop(.18, warm ? 'rgba(255,190,110,.36)' : 'rgba(200,210,230,.14)'); g.addColorStop(1, 'rgba(255,180,100,0)'); c.fillStyle = g; c.fillRect(hx - R, hy - R, 2 * R, 2 * R); c.globalCompositeOperation = 'source-over'; c.fillStyle = warm ? 'rgb(255,232,190)' : 'rgb(196,202,214)'; c.beginPath(); c.arc(hx, hy, 7, 0, 7); c.fill(); }      /* the lamps hung over the two gates */
   c.restore();
   c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${MZ_GREY})`; c.fillRect(0, V.top, V.w, V.h); c.globalCompositeOperation = 'source-over';      /* colour held back (owner: "More rain, less color"): MZ_GREY of the way to grey */
   mzRain(c, V);
