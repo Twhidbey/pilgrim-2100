@@ -2459,7 +2459,7 @@ function csFence() { if (!CS.atPile) return false; clearHint('cs0'); csWalk(CS.F
 // sends him along the lane toward the touch until something stops him. At each crossing on the way out the children have chalked
 // their sun on the ground in the lane to take; at every third, a plain ring with no rays down a wrong lane. 25 s without getting
 // further: the suns show a little more. Out at the right: a dark veil and he is on the road past the fallen boxes.
-const MZ = { Z: 80, NI: 4, NJ: 6, PX: 8, PY: 7, seed: 254, loops: 5, Si: 2, Ei: 1, map: null, W: 0, H: 0, boxes: null, falls: null, route: null, pos: null, path: [], dir: [0, 1], cx: 0, cy: 0, since: 0, best: 0, bestT: 0, h2: false, out: false, walkF: 0, legs: [], told: false };
+const MZ = { Z: 80, NI: 4, NJ: 6, PX: 8, PY: 7, seed: 254, loops: 5, Si: 2, Ei: 1, map: null, W: 0, H: 0, boxes: null, falls: null, route: null, pos: null, path: [], dir: [0, 1], cx: 0, cy: 0, since: 0, best: 0, bestT: 0, h2: false, out: false, walkF: 0, told: false };
 function mzGen() {      /* the lane graph from the seed, then the map: '#' a container, '.' the ground */
   let s = MZ.seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, NI = MZ.NI, NJ = MZ.NJ, id = (i, j) => i * 10 + j, key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
   const open = new Set(), seen = new Set([id(0, 0)]), st = [[0, 0]];
@@ -2480,13 +2480,17 @@ function mzSolve() {      /* the way out over the lane crossings, and where the 
   const R = []; for (let u = E; u; u = prev[id(...u)]) R.unshift(u); MZ.route = R;
   const X = [MZ.Ei * MZ.PY, MZ.W + 5], k = (r, c) => r * 1000 + c, F = MZ.far = { [k(...X)]: 0 }, Q = [X];      /* how far every bit of ground is from the way out, in steps */
   while (Q.length) { const [r, c] = Q.shift(); for (const [a, b] of D) { const v = [r + a, c + b]; if (v[1] > -8 && mzOpen(...v) && !(k(...v) in F)) { F[k(...v)] = F[k(r, c)] + 1; Q.push(v); } } }
-  MZ.legs = R.map((v, n) => ({ r: v[0] * MZ.PY + .5, c: v[1] * MZ.PX + .5, a: n ? Math.atan2(v[0] - R[n - 1][0], v[1] - R[n - 1][1]) : 0, f: F[k(v[0] * MZ.PY, v[1] * MZ.PX)] }));      /* the lanes of the way out, each with the far end its light stands at */
 }
-function mzGlow(c, Z, al) {      /* THE LIGHT THAT GUIDES HIM (owner, Dec 22 2026: "let's remove suns and have him guided by light (the warm glow in distance of path you should take)"): one at a time, a soft warm light at the far end of the lane to take, lying long down the lane toward him; it dies away as he nears it and the next comes up ahead, so it is never over him */
-  if (!MZ.pos) return; const k = Math.round(MZ.pos[0]) * 1000 + Math.round(MZ.pos[1]), f = MZ.far[k] !== undefined ? (MZ.farAt = MZ.far[k]) : MZ.farAt || 1e3; MZ.farS = MZ.farS === undefined ? f : MZ.farS + (f - MZ.farS) * .05;
-  let was = 0; c.globalCompositeOperation = 'lighter';
-  for (const L of MZ.legs) { const a = smooth(1.5, 4.8, MZ.farS - L.f), w = a * (1 - was) * al; was = a; if (w < .01) continue;
-    const x = (L.c + .5) * Z, y = (L.r + .5) * Z, A = 8.2 * Z, B = 1.7 * Z; c.save(); c.translate(x, y); c.rotate(L.a); c.scale(1, B / A); const g = c.createRadialGradient(0, 0, 0, 0, 0, A); g.addColorStop(0, `rgba(255,182,92,${(.72 * w).toFixed(3)})`); g.addColorStop(.26, `rgba(255,164,76,${(.34 * w).toFixed(3)})`); g.addColorStop(.65, `rgba(255,156,70,${(.11 * w).toFixed(3)})`); g.addColorStop(1, 'rgba(255,170,92,0)'); c.fillStyle = g; c.fillRect(-A, -A, A, 2 * A); c.scale(.24, 1); c.fillRect(0, -A, A, 2 * A); c.restore(); }      /* long toward him, short beyond */
+function mzGlow(c, Z, al) {      /* THE LIGHT THAT GUIDES HIM, always a little ahead and never in the picture itself (owner, Dec 22 2026: "the light is always kind of ahead of him on the path that he should choose. And make it super subtle so that there's multiple paths and it's not immediately clear which one to take ... glow at the edge of the frame"): the way out is followed from where he stands to where it leaves the frame, and there, at the frame's edge, in that lane alone, a breath of warm light comes in. When the way turns, the one glow dies and the next comes up; nothing slides about */
+  if (!MZ.pos) return; const V = mzView(), hw = V.w / 2, hh = V.h / 2, D = [[0, 1], [1, 0], [0, -1], [-1, 0]], A = MZ.edges || (MZ.edges = {});
+  if (MZ.edgeT !== G.t) { const dt = Math.min(5, G.t - (MZ.edgeT || G.t)); MZ.edgeT = G.t; let r = Math.round(MZ.pos[0]), q = Math.round(MZ.pos[1]), at = null;
+    for (let n = 0; n < 40 && MZ.far[r * 1000 + q] > 0; n++) { const f = MZ.far[r * 1000 + q], d = D.find(([a, b]) => MZ.far[(r + a) * 1000 + q + b] === f - 1); if (!d) break; r += d[0]; q += d[1];
+      const x = (q + .5) * Z - MZ.cx, y = (r + .5) * Z - MZ.cy; if (Math.abs(x) > hw) { at = { v: 0, s: Math.sign(x), k: Math.floor(r / MZ.PY) }; break; } if (Math.abs(y) > hh) { at = { v: 1, s: Math.sign(y), k: Math.floor(q / MZ.PX) }; break; } }
+    const key = at ? at.v + '|' + at.s + '|' + at.k : ''; if (at && !A[key]) A[key] = { ...at, a: 0 };
+    for (const k in A) { A[k].a += ((k === key ? 1 : 0) - A[k].a) * (1 - Math.pow(k === key ? .975 : .95, dt)); if (k !== key && A[k].a < .01) delete A[k]; } }
+  c.globalCompositeOperation = 'lighter';
+  for (const k in A) { const e = A[k], w = e.a * al, x = e.v ? (e.k * MZ.PX + 1) * Z : MZ.cx + e.s * (hw + .3 * Z), y = e.v ? MZ.cy + e.s * (hh + .3 * Z) : (e.k * MZ.PY + 1) * Z, L = (e.v ? 2.3 : 2.9) * Z, B = 1.35 * Z; if (w < .01) continue;
+    c.save(); c.translate(x, y); c.scale(e.v ? B : L, e.v ? L : B); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(255,180,96,${(.42 * w).toFixed(3)})`); g.addColorStop(.35, `rgba(255,168,84,${(.2 * w).toFixed(3)})`); g.addColorStop(.7, `rgba(255,160,78,${(.05 * w).toFixed(3)})`); g.addColorStop(1, 'rgba(255,156,74,0)'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }
   c.globalCompositeOperation = 'source-over'; }
 function mzBuild() {      /* the yard once: blocks of different kinds, the fallen boxes, machines, more yard beyond the fence (owner, Dec 20 2026: "You can have different designs across yard to make it cool and crane too, forklift") */
   MZ.nFork = 0; const Z = MZ.Z, L = 2.5 * Z, B = [], PR = [], H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), PX = MZ.PX, PY = MZ.PY;
@@ -2540,12 +2544,12 @@ function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: 
     c.strokeStyle = `rgba(190,200,220,${(.08 + .26 * (1 - d.h)).toFixed(3)})`; c.lineWidth = .6 + 1.4 * d.h; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x0, y0); c.stroke(); }
 }
 
-function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -6.4]; MZ.path = [[r + .5, -2.5]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(-6.4); MZ.cy = mzY(r + .5);      /* he comes in by the gate, the road behind him */  MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.farS = undefined; MZ.walkF = 5.3; MZ.told = false; }
+function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -6.4]; MZ.path = [[r + .5, -2.5]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(-6.4); MZ.cy = mzY(r + .5);      /* he comes in by the gate, the road behind him */  MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.edges = null; MZ.walkF = 5.3; MZ.told = false; }
 function mzSay(key, txt) { G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
 function mzView() { const TOPY = -OYD / DPR; return { w: VW, top: TOPY, h: VH - TOPY }; }
 function mzTick() {
   if (!MZ.pos) return;
-  if (!MZ.told && G.t - MZ.since > 50) { MZ.told = true; mzSay('mz', 'Touch where to go. Follow the warm light.'); }
+  if (!MZ.told && G.t - MZ.since > 50) { MZ.told = true; mzSay('mz', 'Touch where to go. Watch for the light.'); }
   MZ.route.forEach((u, n) => { if (n > MZ.best && Math.hypot(MZ.pos[0] - (u[0] * MZ.PY + .5), MZ.pos[1] - (u[1] * MZ.PX + .5)) < 1.6) { MZ.best = n; MZ.bestT = G.t; if (MZ.h2) { MZ.h2 = false; clearHint('mz2'); } } });      /* how far along the way out he has come */
   if (!MZ.h2 && G.t - MZ.bestT > 1500) { MZ.h2 = true; clearHint('mz'); mzSay('mz2', 'The light shows the way.'); }
   if (MZ.path.length) {      /* he walks at a man's pace (owner: "he moves a little unrealistically - too fast and jerky"): easing in and out, along a smoothed way, turning gradually, his steps by the ground covered */
@@ -2767,9 +2771,9 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
     else if (d.t === 'line') { c.fillStyle = `rgba(196,196,186,${d.al.toFixed(3)})`; c.fillRect(d.x, d.y, d.w, d.h); } }
   if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 11 * Z); g.addColorStop(0, 'rgba(190,204,226,.17)'); g.addColorStop(.6, 'rgba(180,196,222,.055)'); g.addColorStop(1, 'rgba(180,196,222,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 11 * Z, ly - 11 * Z, 22 * Z, 22 * Z); c.globalCompositeOperation = 'source-over'; }      /* the one working floodlight's pool */
   { const { gl, gr } = MZ.gate, Hh = (MZ.H + 8) * Z; for (const [x, d] of [[gl, -1], [gr, 1]]) { const a = d > 0 ? x + 14 : x - 14 - 6 * Z, k = d > 0 ? a : a + 6 * Z - 5; if (!see(a, -8 * Z, 6 * Z, Hh + 8 * Z)) continue; c.fillStyle = 'rgba(96,104,120,.13)'; c.fillRect(a, -8 * Z, 6 * Z, Hh + 8 * Z); c.fillStyle = 'rgba(170,176,186,.2)'; { const y = (d < 0 ? MZ.Si : MZ.Ei) * MZ.PY * Z; c.fillRect(k, -8 * Z, 5, 8 * Z + y); c.fillRect(k, y + 2 * Z, 5, Hh - y - 2 * Z); } c.fillStyle = 'rgba(200,200,190,.13)'; c.fillRect(x + d * 6 * Z, -8 * Z, 3, Hh + 8 * Z); } }      /* the two roads outside: smoother, a kerb, a worn edge line */
-  { const [lx, ly] = MZ.lamp, R = 17 * Z, g = c.createRadialGradient(lx, ly, 0, lx, ly, R); g.addColorStop(0, 'rgba(255,186,104,.42)'); g.addColorStop(.2, 'rgba(255,176,96,.25)'); g.addColorStop(.55, 'rgba(255,170,92,.08)'); g.addColorStop(1, 'rgba(255,170,92,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; if (see(lx - R, ly - R, 2 * R, 2 * R)) c.fillRect(lx - R, ly - R, 2 * R, 2 * R);      /* the one warm light: the lamp over the way out, felt from far off, growing as he comes */
+  { const [lx, ly] = MZ.lamp, R = 7 * Z, g = c.createRadialGradient(lx, ly, 0, lx, ly, R); g.addColorStop(0, 'rgba(255,186,104,.42)'); g.addColorStop(.2, 'rgba(255,176,96,.25)'); g.addColorStop(.55, 'rgba(255,170,92,.08)'); g.addColorStop(1, 'rgba(255,170,92,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; if (see(lx - R, ly - R, 2 * R, 2 * R)) c.fillRect(lx - R, ly - R, 2 * R, 2 * R);      /* the one warm light: the lamp over the way out, seen only once he is near it */
     c.globalCompositeOperation = 'source-over'; }
-  { const h = MZ.hs = (MZ.hs || 0) + ((MZ.h2 ? 1 : 0) - (MZ.hs || 0)) * .02; mzGlow(c, Z, .8 + .5 * h); }
+  { const h = MZ.hs = (MZ.hs || 0) + ((MZ.h2 ? 1 : 0) - (MZ.hs || 0)) * .02; mzGlow(c, Z, .8 + .6 * h); }
   mzShadows(c, MZ.shade, see);
   { const t = G.t; for (let i = 0; i < 90; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
     c.strokeStyle = `rgba(180,190,210,${(.22 * (1 - ph)).toFixed(3)})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 1.5 + ph * 9, 0, 7); c.stroke(); } }      /* rain landing on the ground */
@@ -2785,7 +2789,7 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
     for (const o of mzOrder(L)) o.draw(); }
   if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 9 * Z); g.addColorStop(0, 'rgba(190,204,226,.08)'); g.addColorStop(1, 'rgba(190,204,226,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 9 * Z, ly - 9 * Z, 18 * Z, 18 * Z); c.globalCompositeOperation = 'source-over'; }      /* its light on the tops near it */
   for (const o of MZ.props) if (o.t === 'crane' && see(o.x - 300, o.y - 200, 600, 400)) mzCraneTop(c, o);      /* the gantry cranes' tops, over the boxes */
-  mzGlow(c, Z, .3);      /* and a breath of it in the rain over the lane */
+  mzGlow(c, Z, .25);      /* and a breath of it in the rain over the lane */
   { const t = MZ.lamp; if (see(t[0] - 160, t[1] - 160, 320, 320)) { const [hx, hy] = mzProj(...t), R = 90, g = c.createRadialGradient(hx, hy, 1, hx, hy, R); g.addColorStop(0, 'rgba(255,214,150,.6)'); g.addColorStop(.16, 'rgba(255,190,110,.26)'); g.addColorStop(1, 'rgba(255,180,100,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(hx - R, hy - R, 2 * R, 2 * R); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgb(255,226,180)'; c.beginPath(); c.arc(hx, hy, 3.4, 0, 7); c.fill(); } }      /* the warm lamp by the way out */
   c.restore();
   c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${MZ_GREY})`; c.fillRect(0, V.top, V.w, V.h); c.globalCompositeOperation = 'source-over';      /* colour held back (owner: "More rain, less color"): MZ_GREY of the way to grey */
