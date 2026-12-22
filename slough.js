@@ -141,7 +141,7 @@ const SL = (() => {
   // pilgrim chest-deep), REACHN (he stops and lifts his arm to Help's hand), KNEEL (Help standing by the console, then down on one knee in
   // the bow, reaching), HAUL (Help hauls him up over the side; they stand). The videos' zooms are undone in the cut. RW: world units
   // per pixel of that space; the anchor (its x 640, the pilgrim's water line) is drawn at (HX, 0).
-  const SWIM = [], REACHN = [], KNEEL = [], HAUL = [], DROPP = [], UPP = [], RISE = [], BOARD = [];
+  const SWIM = [], REACHN = [], KNEEL = [], HAUL = [], DROPP = [], UPP = [], RISE = [], BOARD = [], WALKP = [];      /* WALKP (build 764, owner: "reanimate boatman's walk from sitting down to kneeling", 56 cents, sources/help-walk/): seated, stands, walks the boat and kneels, one clip, sizes corrected in its cut */
   let tbkAsk = null; const tbkLoad = () => { if (TBK.length || tbkAsk || (ph !== 'plain' && ph !== 'fall')) return; tbkAsk = loadPack('pilgrim-turnback-c', TBK).catch(() => {}).then(() => { tbkAsk = null; if (ph !== 'plain' && ph !== 'fall') { TBK.length = 0; TBK.ready = false; } }); };      // build 691 (owner: "Free the 25 MB on the boat ride"): the bush's turn clip is for the fields only; never fetched, or let go at once, once he is past them      // build 653: asked for once (build 650 asked on every tick until the pack came, hundreds of copies on a jump)
   const TBK = [], TBK_META = { ax: 122, ground: 359 }, TBK_IN = [28, 43], TBK_V = .3;      // build 516: his turn to the burning tree, cut in COLOUR (a colour clip on magenta, for later levels) and drawn here with its colour taken out (FIG_GREY)
   // THE BOARDING (build 339, owner: "let's make a video for how to get him in boat - use green screen and what you learned from climbing mound"):
@@ -151,7 +151,7 @@ const SL = (() => {
   // build 306 (owner: "when boat comes up, we should have boatman sitting in back holding motor handle"): RISE (sources/help-seat/, assets/
   // help-rise.pack, 96 pictures at 12 a second, in game facing): seated at the stern, his hand on the painted tiller's grip, as the boat comes
   // in; it stops, he lets go, stands and walks forward to where the kneel begins (its last picture is KNEEL[0]). Drawn at (HX, the water).
-  const RISE_META = { ax: 737.4, ground: 350.1 }, RISE_FROM = 12; const RISE_K = 1.11, KNEEL_K = 1.11;
+  const RISE_META = { ax: 737.4, ground: 350.1 }, WALK_META = { ax: 736.1, ground: 321.6 }, RISE_FROM = 12; const RISE_K = 1.11, KNEEL_K = 1.11;
   // build 461 (owner: "animation of pilgrim sitting and then standing back up"; "include boatmen whistle give"): one green-screen clip of three
   // figures (sources/boat-sit/: still.png 15 cents, sit.mp4 56 cents, cut-sit.py): he sits down on the boat's middle bench for the crossing,
   // stands up as it glides in, and the seated boatman holds out the whistle as he gives it. 49 pictures each at 12 a second (5 ticks a picture)
@@ -805,11 +805,11 @@ const SL = (() => {
       return createImageBitmap(im, x, y, w, h).then(b => { b.__crop = [x, y, W, H]; if (arr[i] === im) arr[i] = b; }).catch(() => {}); })); }); }
   const lpC = (name, arr) => loadPack(name, arr).then(() => cropPack(name, arr));
   function waterLoad() {
-    if (!loadingW) loadingW = Promise.all([lpC('pilgrim-swim', SWIM), lpC('pilgrim-reach', REACHN), lpC('help-kneel', KNEEL), lpC('haul', HAUL), lpC('help-rise', RISE).catch(() => {}), lpC('pilgrim-sit', SITP).catch(() => {}), lpC('pilgrim-standup', SUPP).catch(() => {}), lpC('help-whistle', WHIS).catch(() => {}), lpC('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
+    if (!loadingW) loadingW = Promise.all([lpC('pilgrim-swim', SWIM), lpC('pilgrim-reach', REACHN), lpC('help-kneel', KNEEL), lpC('haul', HAUL), lpC('help-rise', RISE).catch(() => {}), lpC('help-walk', WALKP).catch(() => {}), lpC('pilgrim-sit', SITP).catch(() => {}), lpC('pilgrim-standup', SUPP).catch(() => {}), lpC('help-whistle', WHIS).catch(() => {}), lpC('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loadingW;
   }
   let fieldGone = false, allGone = true;
-  const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, SITP, SUPP, WHIS, BOARD];
+  const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, WALKP, SITP, SUPP, WHIS, BOARD];
   function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; }
   // once another level runs, all of Level 2's figures and the fields' pictures are let go (from the engine's update); start() fetches them again
   function freeAll() { if (allGone) return; allGone = true; waterFree(); fieldGone = false; fieldFree(true); }
@@ -1965,8 +1965,8 @@ const SL = (() => {
         help.bt = (help.bt || 0) + 1; const u = Math.min(1, help.bt / BOAT_T), o = MIR * BOAT_IN * (1 - .5 * smooth(0, 1, u) - .5 * (1 - Math.pow(1 - u, 2.4)));
         boatV = boatOff - o; boatOff = o; motorSet(1 - smooth(.42, .58, u));
         if (help.bt % 7 === 0 && u < .9) rings.push({ x: HX + boatOff + MIR * BOW + 6 * MIR, y: 0, t: 0, k: .5 + 1.4 * (1 - u) });
-        if (u >= 1) { help.w = HSEQ.length - 1; boatOff = 0; C2.face = MIR; C2.faceA = MIR; if (RISE.ready && NEWR()) help.rise = RISE_FROM; else mv = { t: 0, to: NEWR() ? KNEEL_DOWN : 82 }; } }
-      else if (help && help.rise != null) { help.rise += .2; if (help.rise >= RISE.length - 1) { help.rise = null; mv = { t: 0, to: C2.handGo ? KNEEL_REACH : KNEEL_DOWN }; } }      // build 306: he stands and walks to the bow, at the video's pace
+        if (u >= 1) { help.w = HSEQ.length - 1; boatOff = 0; C2.face = MIR; C2.faceA = MIR; if (RISE.ready && NEWR()) help.rise = WALKP.ready ? 0 : RISE_FROM; else mv = { t: 0, to: NEWR() ? KNEEL_DOWN : 82 }; } }
+      else if (help && help.rise != null) { help.rise += .2; if (help.rise >= (WALKP.ready ? WALKP.length - 1 : RISE.length - 1)) { help.rise = null; if (WALKP.ready) { mv = { t: KNEEL_REACH, to: KNEEL_REACH }; help.xf = 0; } else mv = { t: 0, to: C2.handGo ? KNEEL_REACH : KNEEL_DOWN }; } }      // build 306: he stands and walks to the bow, at the video's pace
       else if (help && !mv && help.rise == null) mv = { t: 40, to: 82 };
       // build 287 (owner: "can christian not extend his hand, until it prompts him to take hand?"): he keeps struggling
       // while they talk and only lifts his head and arm once Help says "Give me your hand" (C2.handGo)
@@ -2064,6 +2064,7 @@ const SL = (() => {
       }
     }
     fogS = ph === 'look' ? 1 - smooth(60, 60 + LAST.length * 55 + 120, goldT) : ph === 'on' ? Math.max(0, fogS - .01) : fogS;
+    if (help && help.xf != null && help.xf < 1) help.xf = Math.min(1, help.xf + .08);
     if (mv) mv.t = Math.min(mv.to ?? 150, mv.t + (NEWR() ? (mv.to === KNEEL_REACH ? .4 : .2) : .4));      // build 700: his arm comes out at twice the kneel's pace      // build 76: the kneel pack is every 2nd frame of its video
     if (G.act === 'hand') { G.actT++; if (handReady() && !G.ring && G.actT > 20) { dMore.textContent = 'take his hand ✦'; const [hx, hy] = handPt(); G.ring = () => [(hx - cam.cx) * cam.z + VW / 2, cam.wl + hy * cam.z]; } }
     // --- BUILD 98: choice 1 waits at the water's edge while the drone's hum comes up behind them; the drone, by his progress ---
@@ -2551,9 +2552,11 @@ const SL = (() => {
     } else {
       TALKM = vt > 0 ? null : talkH || { sh: 0, sy: breath(3) };      // not while he kneels and reaches: his hand must stay where Christian's meets it; standing, he breathes (build 120)
       if (help && NEWR()) {      // build 76: the 2100 Help: standing by the console as his boat comes in, then down on one knee in the bow, reaching
-        if (help.w < HSEQ.length - 1) { if (RISE.ready) { FIG_S = RISE_K; figure(n, 'help', RISE[RISE_FROM], RISE_META, HX + boatOff, SEAT_DY, 1, fig, false, help.a); FIG_S = 1; } else figure(n, 'help', KNEEL[0], META.res, HX + boatOff, 0, MIR, fig, false, help.a); }
+        if (help.w < HSEQ.length - 1) { if (WALKP.ready) { FIG_S = RISE_K; figure(n, 'help', WALKP[0], WALK_META, HX + boatOff, 0, 1, fig, false, help.a); FIG_S = 1; } else if (RISE.ready) { FIG_S = RISE_K; figure(n, 'help', RISE[RISE_FROM], RISE_META, HX + boatOff, SEAT_DY, 1, fig, false, help.a); FIG_S = 1; } else figure(n, 'help', KNEEL[0], META.res, HX + boatOff, 0, MIR, fig, false, help.a); }
+        else if (help.rise != null && WALKP.ready) { const f = Math.min(WALKP.length - 1, Math.floor(help.rise)); FIG_S = RISE_K; figure(n, 'help', WALKP[f], WALK_META, HX, 0, 1, fig, false, help.a); FIG_S = 1; }
         else if (help.rise != null) { const f = Math.min(RISE.length - 1, Math.floor(help.rise)); FIG_S = RISE_K; figure(n, 'help', RISE[f], RISE_META, HX, seatDy(f), 1, fig, false, help.a); FIG_S = 1; }
-        else if (mixIn < 1) { const kf = Math.min(KNEEL.length - 1, Math.floor(vt)); FIG_S = KNEEL_K / gKneel(kf);      /* build 753 (owner: he gets small as he kneels, then grows at the end): the whole kneel is drawn KNEEL_K bigger, like the walk across. build 743 (owner: "when he walks across, that's when he gets small, make that 11% bigger"): the kneel is as it was; the walking-across picture is drawn 11% bigger instead (RISE_K) */ figure(n, 'help', KNEEL[kf], META.res, HX, 0, MIR, fig, false, help.a * (1 - mixIn)); FIG_S = 1; }
+        else if (mixIn < 1) { const kf = Math.min(KNEEL.length - 1, Math.floor(vt)); FIG_S = KNEEL_K / gKneel(kf);      /* build 753 (owner: he gets small as he kneels, then grows at the end): the whole kneel is drawn KNEEL_K bigger, like the walk across. build 743 (owner: "when he walks across, that's when he gets small, make that 11% bigger"): the kneel is as it was; the walking-across picture is drawn 11% bigger instead (RISE_K) */ if (WALKP.ready && help.xf != null && help.xf < 1) { FIG_S = RISE_K; figure(n, 'help', WALKP[WALKP.length - 1], WALK_META, HX, 0, 1, fig, false, help.a * (1 - mixIn) * (1 - help.xf)); FIG_S = KNEEL_K / gKneel(kf); }      /* the clip's last picture melts into the kneel pack's, the same pose */
+          figure(n, 'help', KNEEL[kf], META.res, HX, 0, MIR, fig, false, help.a * (1 - mixIn) * (help.xf != null ? help.xf : 1)); FIG_S = 1; }
       }
       else if (help && help.w < HSEQ.length - 1) figure(n, 'help', HELPF[0], META.help, HX + boatOff, HY(), 1, fig, false, help.a);      // build 65: standing in his boat as it comes in
       else if (help && mixIn < 1) figure(n, 'help', HELPF[at(HELP_SRC, vt)], META.help, HX, HY(), 1, fig, false, help.a * (1 - mixIn));
