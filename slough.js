@@ -165,7 +165,7 @@ const SL = (() => {
   // build 325 (owner: "boatman needs to sit lower in boat and go back to engine before he drives to shore"): seated he sits SEAT_DY lower,
   // easing to his true height as he stands (RISE frames 25 to 45); after the haul, before the boat moves, he walks back to the stern on his
   // own clip's walking frames (40 to 75) mirrored about BACK_W, turns and sits again on its standing-up frames played back (40 to 12)
-  const SEAT_DY = 32, seatDy = f => SEAT_DY * (1 - smooth(25, 45, f)), BACK_W = -60.5 + (196 - 737.4) * CHR_K, BACK_WALK = 175, BACK_SIT = 140;
+  const SEAT_DY = 32, seatDy = f => SEAT_DY * (1 - smooth(25, 45, f)), SEAT_X = 48, SEAT_D2 = 13, seatX = f => SEAT_X * (seatDy(f) / SEAT_DY), seatD2 = f => SEAT_D2 * (seatDy(f) / SEAT_DY),      /* build 771 (owner: shift the seated boatman down so his hand grabs the tiller): right 48 units and 13 lower, easing out as he stands, so the hand falls on the tiller's grip */ BACK_W = -60.5 + (196 - 737.4) * CHR_K, BACK_WALK = 175, BACK_SIT = 140;
   const backFrame = t => t < BACK_WALK ? 40 + 35 * t / BACK_WALK : 40 - 28 * clamp((t - BACK_WALK) / BACK_SIT);
   const KNEE_F = 26, DROP_META = { ax: 306, ground: 317, frames: 21 }, UP_META = { ax: 247, ground: 317, frames: 44 }, UP_DX = 179, UP_END_DX = 84;      // build 276: throwing himself flat and getting up (sources/figures/recipes/pilgrim-drop.json, pilgrim-getup.json); the getting up drawn UP_DX pack px right so its lying picture lies where the drop's ends; standing again he is UP_END_DX further on
   const NEWR = () => SWIM.ready && REACHN.ready && KNEEL.ready && HAUL.ready;
@@ -173,7 +173,7 @@ const SL = (() => {
   // bog"): the videos grew them, measured by their heads against the standing packs: the swimmer and his reach RG too big all through, Help
   // growing to RG as he kneels (kneel frames 20 to 60) and the haul RG until they stand (56 to 70). Each is drawn 1/g about the one anchor
   // they share (HX, the water), so the hands still meet and nothing jumps at the hand-overs
-  const HAUL_BF = .09, RG = 1.22, gKneel = f => 1 + (RG - 1) * smooth(20, 60, f), gHaul = f => 1 + (RG - 1) * (1 - smooth(56, 70, f));
+  const HAUL_BF = .09, RG = 1.22, gKneel = f => 1 + (RG - 1) * smooth(2, 36, f), gHaul = f => 1 + (RG - 1) * (1 - smooth(56, 70, f));
   let FIG_S = 1;
   const RW = 288 / 463 * CHR_K, PIL_DX = (360 - 640) * RW;      // the swimmer's middle, from the anchor
   const HAND = [(585 - 640) * RW, (507 - 679) * RW], HAUL_SPLIT = (622 - 640) * RW;      // where the hands meet; left of SPLIT is the pilgrim
@@ -2552,7 +2552,7 @@ const SL = (() => {
             if (t < BACK_WALK) figure(n, 'help', im, RISE_META, HX + boatOff + BACK_W, seatDy(f), -1, fig, false, hgo);      // walking back, mirrored
             else if (help.give != null && WHIS.length) { const N = WHIS.length, g = help.give / SIT_TPF, wf = g < N ? g : g < N + 30 ? N - 1 : Math.max(0, 2 * N + 30 - g);      /* build 461: he holds out the whistle, holds it there, and his arm comes back */
               TALKM = talkH; figure(n, 'help', WHIS[Math.min(N - 1, Math.floor(wf))], WHIS_META, HX + boatOff, SEAT_DY, 1, fig, false, hgo); }
-            else { TALKM = talkH; figure(n, 'help', im, RISE_META, HX + boatOff, seatDy(f), 1, fig, false, hgo); } }      // sitting at the tiller (and seated from then on)
+            else { TALKM = talkH; figure(n, 'help', im, RISE_META, HX + boatOff + seatX(f), seatDy(f) + seatD2(f), 1, fig, false, hgo); } }      // sitting at the tiller (and seated from then on)
           else { TALKM = talkH; RCLIP = clipHelp(HX + boatOff + MIR * HAUL_SPLIT); figure(n, 'help', HAUL[HAUL_END], META.res, HX + boatOff, 0, MIR, fig, false, d * hgo); RCLIP = null; } }
       } else FIG_WET = liftWet(LIFT.length - 1); if (!NEWR() && d < 1) figure(n, 'lift', LIFT[LIFT.length - 1], META.lift, HX, HY(), 1, fig, true, 1 - d); FIG_WET = null;
       const hx0 = HX + (LIFT_HELP - META.lift.ax) * CHR_K, lv = help && help.lv;
@@ -2563,9 +2563,9 @@ const SL = (() => {
     } else {
       TALKM = vt > 0 ? null : talkH || { sh: 0, sy: breath(3) };      // not while he kneels and reaches: his hand must stay where Christian's meets it; standing, he breathes (build 120)
       if (help && NEWR()) {      // build 76: the 2100 Help: standing by the console as his boat comes in, then down on one knee in the bow, reaching
-        if (help.w < HSEQ.length - 1) { if (WALKP.ready) { FIG_S = RISE_K; figure(n, 'help', WALKP[0], WALK_META, HX + boatOff, WALK_SEAT, 1, fig, false, help.a); FIG_S = 1; } else if (RISE.ready) { FIG_S = RISE_K; figure(n, 'help', RISE[RISE_FROM], RISE_META, HX + boatOff, SEAT_DY, 1, fig, false, help.a); FIG_S = 1; } else figure(n, 'help', KNEEL[0], META.res, HX + boatOff, 0, MIR, fig, false, help.a); }
+        if (help.w < HSEQ.length - 1) { if (WALKP.ready) { FIG_S = RISE_K; figure(n, 'help', WALKP[0], WALK_META, HX + boatOff, WALK_SEAT, 1, fig, false, help.a); FIG_S = 1; } else if (RISE.ready) { FIG_S = RISE_K; figure(n, 'help', RISE[RISE_FROM], RISE_META, HX + boatOff + seatX(RISE_FROM), SEAT_DY + seatD2(RISE_FROM), 1, fig, false, help.a); FIG_S = 1; } else figure(n, 'help', KNEEL[0], META.res, HX + boatOff, 0, MIR, fig, false, help.a); }
         else if (help.rise != null && WALKP.ready) { const f = Math.min(WALKP.length - 1, Math.floor(help.rise)); FIG_S = RISE_K; figure(n, 'help', WALKP[f], WALK_META, HX, WALK_SEAT * (1 - smooth(10, 30, f)), 1, fig, false, help.a); FIG_S = 1; }
-        else if (help.rise != null) { const f = Math.min(RISE.length - 1, Math.floor(help.rise)); FIG_S = RISE_K; figure(n, 'help', RISE[f], RISE_META, HX, seatDy(f), 1, fig, false, help.a); FIG_S = 1; }
+        else if (help.rise != null) { const f = Math.min(RISE.length - 1, Math.floor(help.rise)); FIG_S = RISE_K; figure(n, 'help', RISE[f], RISE_META, HX + seatX(f), seatDy(f) + seatD2(f), 1, fig, false, help.a); FIG_S = 1; }
         else if (mixIn < 1) { const kf = Math.min(KNEEL.length - 1, Math.floor(vt)); FIG_S = KNEEL_K / gKneel(kf);      /* build 753 (owner: he gets small as he kneels, then grows at the end): the whole kneel is drawn KNEEL_K bigger, like the walk across. build 743 (owner: "when he walks across, that's when he gets small, make that 11% bigger"): the kneel is as it was; the walking-across picture is drawn 11% bigger instead (RISE_K) */ if (WALKP.ready && help.xf != null && help.xf < 1) { FIG_S = RISE_K; figure(n, 'help', WALKP[WALKP.length - 1], WALK_META, HX, 0, 1, fig, false, help.a * (1 - mixIn) * (1 - help.xf)); FIG_S = KNEEL_K / gKneel(kf); }      /* the clip's last picture melts into the kneel pack's, the same pose */
           figure(n, 'help', KNEEL[kf], META.res, HX, 0, MIR, fig, false, help.a * (1 - mixIn) * (help.xf != null ? help.xf : 1)); FIG_S = 1; }
       }
@@ -2659,6 +2659,14 @@ const SL = (() => {
         for (const [ang, wd, al] of [[1.8, .16, 1], [2.1, .12, .7]]) for (let j = 0; j < 7; j++) { const w2 = wd * (.3 + .2 * j), L = (wl - gy) * 1.6, ex = gx + Math.cos(ang) * L, ey = gy + Math.sin(ang) * L, nx = -Math.sin(ang) * L * w2, ny = Math.cos(ang) * L * w2, g = ctx.createLinearGradient(gx, gy, ex, ey); g.addColorStop(0, css([255, 240, 210], ga * .07 * al)); g.addColorStop(.75, css([255, 240, 210], ga * .03 * al)); g.addColorStop(1, css([255, 240, 210], 0));
           ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(ex + nx, ey + ny); ctx.lineTo(ex - nx, ey - ny); ctx.closePath(); ctx.fill(); }      /* seven stacked wedges a ray, each wider and fainter, so its edges are soft */
         ctx.restore(); } }
+    if (['fall', 'pli', 'wade', 'stuck'].includes(ph) && typeof window !== 'undefined' && window.__FW) { const v = window.__FW, rr = (() => { let sd = 5; return () => (sd = (sd * 16807) % 2147483647) / 2147483647; })(), y0 = wl + 6, H2 = VH - y0;      /* build 771 (owner: the foreground water when he first enters is still weak: stills of options) */
+      ctx.save(); ctx.beginPath(); ctx.rect(0, y0, VW, H2); ctx.clip();
+      if (v === 1) { for (let r = 0; r < 11; r++) { const q = Math.pow((r + 1) / 11, 1.5), y = y0 + q * H2 * .98, amp = 4 + 16 * q, wl2 = 160 + 380 * q, ph0 = r * 2.1; ctx.beginPath(); for (let x = -20; x <= VW + 20; x += 8) { const yy = y + Math.sin(x / wl2 * 6.283 + ph0) * amp * .5 + Math.sin(x / (wl2 * .43) + ph0 * 1.7) * amp * .2; x < 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); } ctx.lineTo(VW + 20, VH); ctx.lineTo(-20, VH); ctx.closePath(); ctx.fillStyle = css(tone(.3), .16 + .12 * q); ctx.fill(); ctx.strokeStyle = css(tone(.95), .32 + .4 * q); ctx.lineWidth = 1.4 + 3 * q; ctx.beginPath(); for (let x = -20; x <= VW + 20; x += 8) { const yy = y + Math.sin(x / wl2 * 6.283 + ph0) * amp * .5 + Math.sin(x / (wl2 * .43) + ph0 * 1.7) * amp * .2; x < 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); } ctx.stroke(); } }
+      else if (v === 2) { ctx.globalCompositeOperation = 'lighter'; for (let n2 = 0; n2 < 120; n2++) { const q = Math.pow(rr(), 1.5), y = y0 + 6 + q * (H2 - 12), w = (60 + 360 * q) * (.5 + rr()), x = rr() * VW, h = 1.2 + 4.5 * q; const g = ctx.createRadialGradient(x, y, 0, x, y, w); g.addColorStop(0, css([240, 238, 230], .55 * (.5 + .5 * rr()))); g.addColorStop(1, css([236, 234, 226], 0)); ctx.save(); ctx.translate(x, y); ctx.scale(1, h / w); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.fillRect(x - w, y - w, 2 * w, 2 * w); ctx.restore(); } }
+      else if (v === 3) { const g = ctx.createLinearGradient(0, y0, 0, VH); g.addColorStop(0, css(tone(.9), .0)); g.addColorStop(.1, css(tone(.95), .5)); g.addColorStop(.5, css(tone(.6), .3)); g.addColorStop(1, css(tone(.2), .62)); ctx.fillStyle = g; ctx.fillRect(0, y0, VW, H2);
+        const cg = ctx.createRadialGradient(VW * .6, y0, 10, VW * .6, y0, VW * .45); cg.addColorStop(0, css(tone(.99), .65)); cg.addColorStop(1, css(tone(.97), 0)); ctx.save(); ctx.translate(VW * .6, y0); ctx.scale(1, 1.9); ctx.translate(-VW * .6, -y0); ctx.fillStyle = cg; ctx.fillRect(0, y0, VW, VH); ctx.restore(); }
+      else if (v === 4) { for (let n2 = 0; n2 < 26; n2++) { const q = Math.pow(rr(), 1.2), y = y0 + 10 + q * (H2 - 30), x = rr() * VW, rx = (40 + 150 * q) * (.6 + rr() * .8); for (let k = 0; k < 4; k++) { ctx.strokeStyle = css(tone(.97), (.6 - k * .12) * (.55 + .45 * q)); ctx.lineWidth = 1.5 + 2.5 * q; ctx.beginPath(); ctx.ellipse(x, y, rx * (1 + k * .55), rx * (1 + k * .55) * .09, 0, 0, 6.283); ctx.stroke(); } } }
+      ctx.restore(); }
     // LOW MIST ROUND THE TWO IN THE BOG (build 125, owner: "more fog beneath Christian and pliable when they're in [the] bog
     // but not as much near their faces"): a flat lens of mist hugs the surface round each of them, thickest at the mud
     // line and gone by chest height, so heads and shoulders stand clear above it
