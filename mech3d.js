@@ -1,0 +1,33 @@
+// THE BIG HARVESTER AS A REAL MODEL (build 800; owner: "I think a 3d model is better so it can shift more accurately - still want it 4k though - maybe
+// we only need to paint one side"). Every part is a solid of its own (hull, tail, belly, each leg's upper and lower limb, knee and foot, the rams, the
+// hoses, the shovel's arm), each wearing its own piece of the machine's own 4K painting, seen in true perspective from where the camera stands, so its
+// sides and undersides come into view as he walks by. Made by sources/harvester/make-3d.py: assets/mech3d.webp (one grey sheet) and assets/mech3d.bin
+// (triangles in the painting's 1800 x 1000 frame, z away from us, 0 at the outer face of the near feet, which stay planted). The far legs are drawn in
+// a pass of their own, behind him. With no WebGL, M3.draw says false and the game draws the machine as before.
+const M3 = { gl: null, bad: /[?&](flat|deep)\b/.test(location.search), pic: null, bin: null, D: 2300 };
+function m3Load() { if (M3.bad || M3.pic) return; const im = M3.pic = new Image(); im.onload = () => { const done = () => { im.ok = true; }; if (im.decode) im.decode().then(done, done); else done(); }; im.src = 'assets/mech3d.webp?v=1';
+  fetch('assets/mech3d.bin?v=1').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => { M3.bin = b; }).catch(() => { M3.bad = true; }); }
+const m3Ready = () => !M3.bad && !!(M3.gl || (M3.pic && M3.pic.ok && M3.bin));
+function m3Init() { try {
+  const cv = document.createElement('canvas'), o = { alpha: true, premultipliedAlpha: true, antialias: true }, gl2 = cv.getContext('webgl2', o), gl = gl2 || cv.getContext('webgl', o); if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096) throw 0;
+  const sh = (t, q) => { const s = gl.createShader(t); gl.shaderSource(s, q); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }, pr = gl.createProgram();
+  // eye: the camera's middle and its horizon in the painting's units; R: the piece of the scene being drawn, in the same units
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec3 p; attribute vec2 t; attribute float l; uniform highp vec4 R; uniform highp vec3 eye; uniform highp vec2 T; varying vec2 s; varying vec3 m; void main(){ vec3 q = p / 8.; float k = eye.z / (eye.z + q.z); vec2 a = eye.xy + (q.xy - eye.xy) * k; s = t / 4. / T; m = vec3(l / 1000., q.yz); vec2 n = (a - R.xy) / R.zw; gl_Position = vec4(n.x * 2. - 1., 1. - n.y * 2., q.z / 700., 1.); }'));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision highp float; varying vec2 s; varying vec3 m; uniform sampler2D S; uniform vec3 A, B, H; uniform float far; uniform vec2 F; uniform highp vec2 T; void main(){ float g = texture2D(S, s).r, e = g - texture2D(S, s + vec2(2.2, -1.6) / T).r; g = clamp(g + e * .55, 0., 1.); g *= .9 + .55 * g * g * g; vec3 c = mix(A * g, B, .36) * m.x; c = mix(c, H * (.72 + .28 * m.x), far * (.8 + .16 * smoothstep(560., 900., m.y))); float a = 1. - smoothstep(F.x, F.y, m.y); gl_FragColor = vec4(c * a, a); }'));
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw 0; gl.useProgram(pr);
+  const h = new Int32Array(M3.bin, 0, 6), nv = h[0]; M3.near = h[1]; M3.far = h[2];
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Int16Array(M3.bin, 24, nv * 8), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(M3.bin, 24 + nv * 16, h[1] + h[2]), gl.STATIC_DRAW);
+  for (const [n, c, at] of [['p', 3, 0], ['t', 2, 6], ['l', 1, 10]]) { const a = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, c, gl.SHORT, false, 16, at); }
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, M3.pic);      /* one grey byte a pixel: 10 MB for the 4096 wide sheet */
+  if (gl2) { gl.texParameteri(gl.TEXTURE_2D, gl2.TEXTURE_MAX_LEVEL, 2); gl.generateMipmap(gl.TEXTURE_2D); } for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); M3.u = {}; for (const n of ['R', 'eye', 'T', 'A', 'B', 'H', 'far', 'F']) M3.u[n] = gl.getUniformLocation(pr, n); gl.uniform2f(M3.u.T, h[3], h[4]);
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (M3.gl !== gl) return; M3.gl = null; M3.pic = M3.bin = null; if ((M3.lost = (M3.lost || 0) + 1) > 3) M3.bad = true; else m3Load(); });      /* a phone may take it back while the game is put away: fetched again, the older drawing stands in meanwhile */ M3.cv = cv; M3.gl = gl; M3.pic.src = ''; M3.pic = { ok: false }; M3.bin = null; return true; }
+  catch (e) { M3.bad = true; if (e && e.message) console.warn('mech3d', e.message); return false; } }
+function m3Free() { if (M3.gl) { const x = M3.gl.getExtension('WEBGL_lose_context'); M3.gl = null; if (x) x.loseContext(); } if (M3.cv) M3.cv.width = M3.cv.height = 1; M3.cv = null; M3.pic = M3.bin = null; }
+// n: the 2D context; far: the far legs, or the rest; V: { sx, sy (the painting's left top on the canvas, in its own pixels), k (canvas pixels a unit), ex, ey (the eye in the painting's units), A, B, H (colours, 0 to 255) }
+M3.draw = (n, far, V) => { if (M3.bad || (!M3.gl && (!m3Ready() || !m3Init()))) return false; const { gl, cv: c, u } = M3, W = n.canvas.width, H = n.canvas.height;
+  const x0 = Math.max(0, Math.floor(V.sx - 60 * V.k)), x1 = Math.min(W, Math.ceil(V.sx + 1860 * V.k)), y0 = Math.max(0, Math.floor(V.sy - 20 * V.k)), y1 = Math.min(H, Math.ceil(V.sy + 1010 * V.k)), w = x1 - x0, h = y1 - y0; if (w < 2 || h < 2) return true;
+  if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } gl.viewport(0, c.height - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.uniform4f(u.R, (x0 - V.sx) / V.k, (y0 - V.sy) / V.k, w / V.k, h / V.k); gl.uniform3f(u.eye, V.ex, V.ey, M3.D); for (const q of ['A', 'B', 'H']) gl.uniform3f(u[q], V[q][0] / 255, V[q][1] / 255, V[q][2] / 255); gl.uniform1f(u.far, far ? 1 : 0); gl.uniform2f(u.F, ...(V.fade || [2000, 2001]));
+  gl.drawElements(gl.TRIANGLES, far ? M3.far : M3.near, gl.UNSIGNED_SHORT, far ? M3.near * 2 : 0);
+  n.save(); n.setTransform(1, 0, 0, 1, 0, 0); n.drawImage(c, 0, 0, w, h, x0, y0, w, h); n.restore(); return true; };
