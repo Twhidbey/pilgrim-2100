@@ -2497,8 +2497,7 @@ function mzBuild() {      /* the yard once: blocks of different kinds, the falle
   const gone = (bi, bj, k, e) => { const r0 = bi * PY + 2 + (e ? 3 : 0); for (const r of [r0, r0 + 1]) { const row = MZ.map[r].split(''); row[bj * PX + 2 + k] = '.'; MZ.map[r] = row.join(''); } };
   for (let bi = -2; bi < MZ.NI + 1; bi++) for (let bj = -2; bj < MZ.NJ + 1; bj++) {
     const inside = bi >= 0 && bi < MZ.NI - 1 && bj >= 0 && bj < MZ.NJ - 1, x0 = (bj * PX + 2) * Z, y0 = (bi * PY + 2) * Z, kind = inside ? KIND[bi * (MZ.NJ - 1) + bj] : bi === 1 && bj === -1 ? 's' : 'abbcb'[Math.floor(H(bi, bj + 40) * 5)];      /* s: by the way in, a reach stacker parked */
-    if (kind === 'd' || kind === 'f' || kind === 'g' || kind === 'h' || kind === 's') {      /* a fenced pad: trucks with their chassis parked aslant, or one forklift by a few pallets */
-      PR.push({ t: 'pad', x: x0 + 4, y: y0 + 4, w: 6 * Z - 8, h: 5 * Z - 8, out: !inside });
+    if (kind === 'd' || kind === 'f' || kind === 'g' || kind === 'h' || kind === 's') {      /* an open lot, no fence round it (owner, build 754: "don't need fence around vehicles"; do not bring back): trucks with their chassis parked aslant, or one forklift by a few pallets */
       const P2 = (n, dx, dy, r = 0) => PR.push({ t: 'pic', n, x: x0 + dx * Z, y: y0 + dy * Z, r, s: 1 });
       if (kind === 'd') ['tank', 'tr20green'].forEach((n, k) => P2(n, 1.8 + k * 2.4, 2.5, Math.PI / 2 - .2));      /* the bare yard truck with the yellow cab taken out (owner, build 750): do not bring back */
       else if (kind === 'h') { PR.push({ t: 'pic', n: 'tr40blue', x: x0 + 3 * Z, y: y0 + 1.6 * Z, r: .28, s: .84 }); PR.push({ t: 'pic', n: 'tr40orange', x: x0 + 3 * Z, y: y0 + 3.4 * Z, r: .28, s: .84 }); }
@@ -2509,32 +2508,31 @@ function mzBuild() {      /* the yard once: blocks of different kinds, the falle
     const forty = kind === 'b' || kind === 'c';
     for (let k = 0; k < 6; k++) for (let e = 0; e < (forty ? 1 : 2); e++) {
       if (inside && !forty && H(bi * 31 + k, bj * 7 + e) < .05) { gone(bi, bj, k, e); if (H(k, bi + bj) < .6 && (MZ.nFork = (MZ.nFork || 0) + 1) <= 2) PR.push({ t: 'pic', n: 'fork', x: x0 + (k + .5) * Z, y: y0 + (e ? 3.75 : 1.25) * Z, r: e ? -Math.PI / 2 : Math.PI / 2, s: .9 }); continue; }
-      const kk = 1 + Math.floor(H(bi * 13 + k, bj * 3 + e) * 4), reefer = kind === 'c';
+      const kk = [1, 2, 3, 3, 4, 4, 4][Math.floor(H(bi * 13 + k, bj * 3 + e) * 7)], reefer = kind === 'c';
       const sd = k * 7 + e * 3 + bi * 5 + bj * 11;      /* the roof and its tint, never the same as the box beside, above or below (owner: "Adjacent things should not use same image ... you can tint other containers to get different colors") */
       B.push({ x: x0 + k * Z + 3, y: y0 + e * L + 2, w: Z - 6, h: (forty ? 5 * Z : L) - 4, k: kk, reefer, sd, ri: reefer ? 3 + (k % 2) : sd, ti: reefer ? (k % 2 ? 0 : 2) : sd * 3 + 1, col: reefer ? mix([196, 200, 202], [8, 10, 16], .42 - kk * .05) : colr(bi * 6 + k, bj + e, kk) }); }
     if (kind === 'e') PR.push({ t: 'crane', x: x0 + 3 * Z, y: y0 + (2.1 + H(bi, bj) * .8) * Z, tx: (H(bj, bi) - .5) * 260 });      /* a rubber-tyred gantry crane standing over the block */
   }
-  MZ.boxes = B; MZ.props = PR;
+  MZ.boxes = B; MZ.tall = B.filter(b => b.k * MZ_TIER > MZ_HL); MZ.props = PR;
   { const D = [], Zc = Z, R = (n) => H(n, 77);      /* the asphalt's marks, along the lanes */
     for (let i = 0; i < MZ.NI; i++) for (let j = 0; j < MZ.NJ - 1; j++) { const y = (i * PY + 1) * Zc, xa = (j * PX + 3.2) * Zc, xb = ((j + 1) * PX - 1.2) * Zc;
-      for (let x = xa; x < xb - 30; x += 70) D.push({ t: 'dash', x, y: y - 2, w: 34, h: 4 }); D.push({ t: 'track', x: xa - Zc, y: y - 34, w: xb - xa + 2 * Zc, h: 9 }, { t: 'track', x: xa - Zc, y: y + 25, w: xb - xa + 2 * Zc, h: 9 }); }
+      D.push({ t: 'track', x: xa - Zc, y: y - 34, w: xb - xa + 2 * Zc, h: 9 }, { t: 'track', x: xa - Zc, y: y + 25, w: xb - xa + 2 * Zc, h: 9 }); }
     for (let j = 0; j < MZ.NJ; j++) for (let i = 0; i < MZ.NI - 1; i++) { const x = (j * PX + 1) * Zc, ya = (i * PY + 3.2) * Zc, yb = ((i + 1) * PY - 1.2) * Zc;
-      for (let y = ya; y < yb - 30; y += 70) D.push({ t: 'dash', x: x - 2, y, w: 4, h: 34 }); D.push({ t: 'track', x: x - 34, y: ya - Zc, w: 9, h: yb - ya + 2 * Zc }, { t: 'track', x: x + 25, y: ya - Zc, w: 9, h: yb - ya + 2 * Zc }); }
-    for (let n = 0; n < 220; n++) { const x = (R(n) * (MZ.W + 6) - 3) * Zc, y = (H(n, 91) * (MZ.H + 6) - 3) * Zc; if (n % 3) D.push({ t: 'oil', x, y, rr: 10 + H(n, 5) * 26 }); else D.push({ t: 'patch', x, y, w: 60 + H(n, 6) * 160, h: 40 + H(n, 8) * 120, r: (H(n, 9) - .5) * .2, dark: H(n, 10) < .5 }); }
+      D.push({ t: 'track', x: x - 34, y: ya - Zc, w: 9, h: yb - ya + 2 * Zc }, { t: 'track', x: x + 25, y: ya - Zc, w: 9, h: yb - ya + 2 * Zc }); }
+    for (let i = 0; i < MZ.NI - 1; i++) for (let j = 0; j < MZ.NJ - 1; j++) { const x0 = (j * PX + 2) * Zc - 13, y0 = (i * PY + 2) * Zc - 13, w = 6 * Zc + 26, h = 5 * Zc + 26; for (const [a, b, c, d] of [[x0, y0, w, 3], [x0, y0 + h - 3, w, 3], [x0, y0, 3, h], [x0 + w - 3, y0, 3, h]]) for (let u = 0, L = Math.max(c, d); u < L; u += 40) if (H(a + u, b) > .07) D.push({ t: 'line', x: c > d ? a + u : a, y: c > d ? b : b + u, w: c > d ? Math.min(40, L - u) : 3, h: c > d ? 3 : Math.min(40, L - u), al: .045 + H(b + u, a) * .04 }); }      /* a worn painted line round each block, where the stacks may stand; no dashed centre line, that is a road's (owner, build 754: "do container yards have road markings like these?"): do not bring back */
+    for (let n = 0; n < 60; n++) { const x = (R(n) * (MZ.W + 6) - 3) * Zc, y = (H(n, 91) * (MZ.H + 6) - 3) * Zc; if (n % 3) D.push({ t: 'oil', x, y, rr: 9 + H(n, 5) * 18 }); else D.push({ t: 'patch', x, y, w: 60 + H(n, 6) * 160, h: 40 + H(n, 8) * 120, r: (H(n, 9) - .5) * .2, dark: H(n, 10) < .5 }); }
     MZ.decor = D; }
   MZ.towers = [[(2 * PX + 2) * Z - 8, (1 * PY + 2) * Z - 8], [(4 * PX + 2) * Z - 8, (0 * PY + 2) * Z - 8], [(0 * PX + 2) * Z - 8, (2 * PY + 2) * Z - 8], [(4 * PX + 2) * Z - 8, (2 * PY + 2) * Z - 8]]; MZ.light = MZ.towers[0];      /* four towers, the first still lit */
   MZ.shade = B.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER }));
   let nv = 0, nh = 0; for (const f of MZ.falls) { f.kind = f.vert ? ['box2', 'van', 'box2', 'handler', 'box2', 'box2', 'box2'][nv++] || 'box2' : ['box', 'pickup', 'box', 'box', 'pickup2', 'box'][nh++] || 'box';      /* one or two of each vehicle in the whole yard (owner: "don't need quite as many vehicles - maybe one or two of each"); the rest boxes */      /* only things about a lane's width close a lane; the long rigs stand on their own pad */ f.flip = H(f.y, f.x) < .5 ? Math.PI : 0; f.col = colr(f.x, f.y, 2); }      /* what closes a lane (owner: "Don't like tilted container being block"): boxes set square in it, or a machine parked there */
   for (const f of MZ.falls) { f.boxes = f.kind.startsWith('box') ? [-.5, .5].map((d, n) => { const w = (f.vert ? 2.5 : .94) * Z, h = (f.vert ? .94 : 2.5) * Z; return { x: f.x + (f.vert ? 0 : d * Z) - w / 2, y: f.y + (f.vert ? d * Z : 0) - h / 2, w, h, k: 2 - n, col: f.col, ri: Math.floor(f.x / 5) + n * 3, ti: n * 2 + 1 }; }) : [];      /* two boxes side by side, lying along the lane, so they close it from stack to stack and touch neither (build 738) */
     f.ang = (f.kind === 'handler' ? 0 : f.vert ? Math.PI / 2 : 0) + f.flip; f.s = f.kind === 'handler' ? .92 : .86; for (const b of f.boxes) MZ.shade.push({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER }); }
-  for (const o of PR) if (o.t === 'crane') { const { X, Y } = MZC, S = (x, y, w, h, H, H0) => MZ.shade.push({ x, y, w, h, H, H0 }); for (const sx of [-X, X]) { S(o.x + sx - 7, o.y - Y - 26, 14, 2 * Y + 52, 56, 0); for (const sy of [-Y, Y]) S(o.x + sx - 7, o.y + sy - 10, 14, 20, 520, 0); } for (const sy of [-Y, Y]) S(o.x - X - 10, o.y + sy - 11, 2 * X + 20, 22, 558, 520); }      /* the crane's shadow: its legs, its girders */
+  for (const o of PR) if (o.t === 'crane') { const { X, Y } = MZC, S = (x, y, w, h, H, H0) => MZ.shade.push({ x, y, w, h, H, H0 }); for (const sx of [-X, X]) { S(o.x + sx - 7, o.y - Y - 26, 14, 2 * Y + 52, 56, 0); for (const sy of [-Y, Y]) S(o.x + sx - 7, o.y + sy - 10, 14, 20, 470, 0); } for (const sy of [-Y, Y]) S(o.x - X - 10, o.y + sy - 11, 2 * X + 20, 22, 505, 470); }      /* the crane's shadow: its legs, its girders */
   MZ.cars = PR.filter(o => o.t === 'pic').map(o => ({ n: o.n, x: o.x, y: o.y, r: o.r, s: o.s })).concat(MZ.falls.filter(f => !f.boxes.length).map(f => ({ n: f.kind, x: f.x, y: f.y, r: f.ang, s: f.s }))); MZ.carShade = false;
 }
 const MZP = {};      /* the painted machines (sources/yard-maze: one 15-cent sheet, cut by cut-props.py), drawn by mzCar with their height */
 function mzPics() { y3Load(); for (const n of ['stacker', 'pickup', 'fork', 'handler', 'hut', 'pallets', 'reel', 'drums', 'tyres', 'office', 'bowser', 'sweeper', 'tr20green', 'tank', 'van', 'pickup2', 'tr40blue', 'tr40orange', 'tractor', 'roofs', 'roofs40', 'walk']) if (!MZP[n]) { const im = new Image(); im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
 function mzPicsFree() { y3Free(); for (const n in MZP) delete MZP[n]; for (const k of ['leg', 'gir', 'gir2', 'end', 'hou', 'rail']) delete MZC[k]; }
-function mzPad(c, o) {      /* a low fence round an open pad */
-  const Z = MZ.Z; c.strokeStyle = 'rgba(150,160,178,.26)'; c.lineWidth = 1.1; c.strokeRect(o.x, o.y, o.w, o.h); c.fillStyle = 'rgba(150,160,178,.4)'; for (let x = o.x; x <= o.x + o.w; x += Z) for (const y of [o.y, o.y + o.h]) c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); }
 function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: "rain should descend away from viewer cause we are looking down"): each drop runs in toward the middle of the picture and shrinks as it falls, then lands */
   const D = MZ.drops || (MZ.drops = Array.from({ length: 220 }, () => ({ gx: (Math.random() - .5) * V.w * 1.1, gy: (Math.random() - .5) * V.h * 1.1, h: Math.random() }))), cx = V.w / 2, cy = V.top + V.h / 2, dt = Math.min(3, G.t - (MZ.rainT || G.t)); MZ.rainT = G.t;
   c.lineCap = 'round';
@@ -2644,7 +2642,7 @@ function mzRoof(c, x, y, w, h, col, k, ri, ti) {      /* one container seen from
 // drawn between the top and the foot (two touching parallelograms, each box's seam marked); as the view follows him, the stacks lean and shift.
 // One floodlight still works on its tower (the power is patchy, as in the street); every stack casts its shadow away from it, and all the
 // shadows are laid down as ONE shape, so where they meet they merge, darker near the light and fading with distance.
-const MZ_CAM = 2250, MZ_TIER = 85, MZ_HL = 985;
+const MZ_CAM = 1400, MZ_TIER = 95, MZ_HL = 300, MZ_SH = 1900;      /* build 754 (owner: "they should feel much taller and should extend past any light poles if they are stacked four deep"): the camera 43 m up, so heights lean more; a box the tall 2.9 m kind; the lamp poles 9 m, under a stack of four (real yards' masts stand 30 m and more: the owner's choice); MZ_SH the height the shadows are cast from, high, so they stay short */
 let MZ_NOSH = false;
 function mzProj(x, y, h) { const s = MZ_CAM / (MZ_CAM - h); return [MZ.cx + (x - MZ.cx) * s, MZ.cy + (y - MZ.cy) * s]; }
 function mzAvg(im) { const n = im.naturalHeight / 160, cv = document.createElement('canvas'); cv.width = 8; cv.height = n; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, 8, n); const d = g.getImageData(0, 0, 8, n).data, out = [];
@@ -2726,16 +2724,16 @@ function mzCraneSide(c, o, sd) {      /* one side of the crane on the ground: it
   const x = o.x + sd * MZC.X, y = o.y, { yel, drk, Y } = MZC, sk = MZC.leg || (MZC.leg = mzSkin(5, yel, 300, 14));
   for (const v of [-Y, Y]) for (const w of [-15, 15]) mzPrism(c, x - 7, y + v + w - 12, x + 7, y + v + w + 12, 0, 34, drk);
   mzPrism(c, x - 7, y - Y - 14, x + 7, y + Y + 14, 34, 56, yel, sk);
-  for (const v of (MZ.cy < y ? [Y, -Y] : [-Y, Y])) mzPrism(c, x - 7, y + v - 10, x + 7, y + v + 10, 56, 520, yel); }
+  for (const v of (MZ.cy < y ? [Y, -Y] : [-Y, Y])) mzPrism(c, x - 7, y + v - 10, x + 7, y + v + 10, 56, 470, yel); }
 function mzCraneTop(c, o) {      /* above the stacks: the spreader on its cables, the girders, the trolley and its house */
   const { X, Y, yel, blu, drk } = MZC, x = o.x, y = o.y, tx = x + o.tx, ty = y + 18, gs = MZC.gir || (MZC.gir = mzSkin(1, yel, 540, 22)), g2 = MZC.gir2 || (MZC.gir2 = mzSkin(2, yel, 540, 22)), e = MZC.end || (MZC.end = mzSkin(3, yel, 300, 16)), hs = MZC.hou || (MZC.hou = mzSkin(9, blu, 76, 56)), rl = MZC.rail || (MZC.rail = mzSkin(12, [104, 100, 84], 324, 8)), S = mzPrism;
-  for (const v of [-96, 86]) S(c, tx - 36, ty + v, tx + 36, ty + v + 10, 402, 414, yel); for (const u of [-36, 27]) S(c, tx + u, ty - 96, tx + u + 9, ty + 96, 402, 416, yel); S(c, tx - 27, ty - 20, tx + 27, ty + 20, 408, 432, blu);      /* the spreader, hanging empty: a plain frame the size of a box, a winch block across its middle (no middle beam: that read as a cross) */
-  c.strokeStyle = 'rgba(14,15,20,.8)'; c.lineWidth = 1.2; c.beginPath(); for (const a of [-16, 16]) for (const b of [-14, 14]) { c.moveTo(...mzProj(tx + a, ty + b, 434)); c.lineTo(...mzProj(tx + a, ty + b, 540)); } c.stroke();
-  S(c, tx + 30, y + 72, tx + 58, y + 104, 470, 522, drk);      /* the driver's cab under the trolley */
-  for (const sd of (MZ.cx < x ? [1, -1] : [-1, 1])) S(c, x + sd * X - 8, y - Y, x + sd * X + 8, y + Y, 524, 548, yel, e);
-  for (const v of (MZ.cy < y ? [Y, -Y] : [-Y, Y])) S(c, x - X - 10, y + v - 11, x + X + 10, y + v + 11, 520, 558, yel, v < 0 ? gs : g2);
-  for (const a of (MZ.cx < tx ? [36, -44] : [-44, 36])) S(c, tx + a, y - Y - 12, tx + a + 8, y + Y + 12, 558, 570, [104, 100, 84], rl);      /* the trolley's two rails */
-  S(c, tx - 38, y - 104, tx + 38, y - 48, 572, 640, blu, hs); S(c, tx - 22, y - 8, tx + 22, y + 34, 572, 596, drk); }      /* the machinery house, the winch */
+  for (const v of [-96, 86]) S(c, tx - 36, ty + v, tx + 36, ty + v + 10, 392, 404, yel); for (const u of [-36, 27]) S(c, tx + u, ty - 96, tx + u + 9, ty + 96, 392, 406, yel); S(c, tx - 27, ty - 20, tx + 27, ty + 20, 398, 420, blu);      /* the spreader, hanging empty: a plain frame the size of a box, a winch block across its middle (no middle beam: that read as a cross) */
+  c.strokeStyle = 'rgba(14,15,20,.8)'; c.lineWidth = 1.2; c.beginPath(); for (const a of [-16, 16]) for (const b of [-14, 14]) { c.moveTo(...mzProj(tx + a, ty + b, 420)); c.lineTo(...mzProj(tx + a, ty + b, 490)); } c.stroke();
+  S(c, tx + 30, y + 72, tx + 58, y + 104, 425, 470, drk);      /* the driver's cab under the trolley */
+  for (const sd of (MZ.cx < x ? [1, -1] : [-1, 1])) S(c, x + sd * X - 8, y - Y, x + sd * X + 8, y + Y, 474, 496, yel, e);
+  for (const v of (MZ.cy < y ? [Y, -Y] : [-Y, Y])) S(c, x - X - 10, y + v - 11, x + X + 10, y + v + 11, 470, 505, yel, v < 0 ? gs : g2);
+  for (const a of (MZ.cx < tx ? [36, -44] : [-44, 36])) S(c, tx + a, y - Y - 12, tx + a + 8, y + Y + 12, 505, 516, [104, 100, 84], rl);      /* the trolley's two rails */
+  S(c, tx - 38, y - 104, tx + 38, y - 48, 516, 575, blu, hs); S(c, tx - 22, y - 8, tx + 22, y + 34, 516, 538, drk); }      /* the machinery house, the winch */
 function mzHull(P) { P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
   for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
   for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
@@ -2745,13 +2743,14 @@ function mzShadows(c, list, see) {      /* every stack's shadow from the one lig
   if (!MZ.carShade && MZ.cars.every(o => MZP[o.n] && MZP[o.n].naturalWidth)) { MZ.carShade = true; MZ.shade = MZ.shade.filter(b => !b.P);      /* the vehicles' shadows, once their pictures are in: short, close under them, each part its own (owner, build 750: "the shadows from the trucks don't look good (too big)") */
     for (const o of MZ.cars) { const im = MZP[o.n], w = im.naturalWidth / 2 * o.s, h = im.naturalHeight / 2 * o.s, ca = Math.cos(o.r), sa = Math.sin(o.r), dx = o.x - L[0], dy = o.y - L[1], d = Math.hypot(dx, dy) || 1, R = (MZ_CAR[o.n] || [[0, 0, 1, 1, 0, 1]]).slice(); if (!['stacker', 'handler', 'fork'].includes(o.n)) R.push([.02, .14, .98, .86, 0, 1]);
       for (const r of R) { const P = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(([u, v]) => { const a = (u - .5) * w * .98, b = (v - .5) * h * .92; return [o.x + a * ca - b * sa, o.y + a * sa + b * ca]; }), len = 4 + r[5] * 5; MZ.shade.push({ x: o.x - 60, y: o.y - 60, w: 120, h: 120, P, D: [dx / d * len, dy / d * len], H: 100 }); } } list = MZ.shade; }
-  for (const b of list) { { const m = b.H > 400 ? 1600 : 400; if (!see(b.x - m, b.y - m, b.w + 2 * m, b.h + 2 * m)) continue; } const H = b.H, f = MZ_HL / (MZ_HL - H), f0 = MZ_HL / (MZ_HL - (b.H0 || 0)), C = b.P || [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]];
+  for (const b of list) { { const m = b.H > 400 ? 1600 : 400; if (!see(b.x - m, b.y - m, b.w + 2 * m, b.h + 2 * m)) continue; } const H = b.H, f = MZ_SH / (MZ_SH - H), f0 = MZ_SH / (MZ_SH - (b.H0 || 0)), C = b.P || [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]];
     const at = k => C.map(([x, y]) => [L[0] + (x - L[0]) * k, L[1] + (y - L[1]) * k]), hull = mzHull(b.D ? C.concat(C.map(([x, y]) => [x + b.D[0], y + b.D[1]])) : at(f0).concat(at(f))); c.moveTo(...hull[0]); for (const q of hull.slice(1)) c.lineTo(...q); c.closePath(); }
   const g = c.createRadialGradient(L[0], L[1], 0, L[0], L[1], 16 * MZ.Z); g.addColorStop(0, 'rgba(2,3,6,.55)'); g.addColorStop(.5, 'rgba(2,3,6,.34)'); g.addColorStop(1, 'rgba(2,3,6,.2)'); c.fillStyle = g; c.fill('nonzero');
 }
 function mzTower(c, t, lit, head) {      /* a floodlight tower seen from above: its mast runs out from its foot toward the head, which hangs where it truly falls */
   const [hx, hy] = mzProj(t[0], t[1], MZ_HL), dx = hx - t[0], dy = hy - t[1], d = Math.hypot(dx, dy) || 1, px = -dy / d, py = dx / d;
   if (!head) { c.fillStyle = 'rgb(38,40,44)'; c.beginPath(); c.moveTo(t[0] + px * 6, t[1] + py * 6); c.lineTo(hx + px * 4, hy + py * 4); c.lineTo(hx - px * 4, hy - py * 4); c.lineTo(t[0] - px * 6, t[1] - py * 6); c.closePath(); c.fill(); }
+  if (head) for (const b of MZ.tall) { if (Math.abs(b.x - t[0]) > 560 || Math.abs(b.y - t[1]) > 560) continue; for (let z = MZ_HL + 8; z < b.k * MZ_TIER; z += 12) { const q = (MZ_CAM - z) / (MZ_CAM - MZ_HL), x = MZ.cx + (t[0] - MZ.cx) * q, y = MZ.cy + (t[1] - MZ.cy) * q; if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return; } }      /* hidden behind a taller stack */
   c.save(); c.translate(hx, hy); c.fillStyle = 'rgb(46,48,53)'; c.beginPath(); c.arc(0, 0, 19, 0, 7); c.fill(); c.fillStyle = 'rgb(30,31,35)'; c.beginPath(); c.arc(0, 0, 9, 0, 7); c.fill();      /* a high mast's round crown of lamps: it does not turn as the view moves (owner, build 750: "the light post tops rotate in a weird way") */
   for (let i = 0; i < 7; i++) { const a = i * Math.PI * 2 / 7, u = Math.cos(a) * 14, v = Math.sin(a) * 14; c.fillStyle = lit ? 'rgb(246,204,150)' : 'rgb(74,77,84)'; c.beginPath(); c.arc(u, v, 3.6, 0, 7); c.fill(); }
   if (lit) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, 0, 4, 0, 0, 46); g.addColorStop(0, 'rgba(255,200,140,.42)'); g.addColorStop(.4, 'rgba(255,190,120,.2)'); g.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 46, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
@@ -2761,13 +2760,13 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   PK.box.length = 0;
   c.fillStyle = css(mix(portCol(1, VW / 2, .12), [6, 8, 12], .38)); c.fillRect(0, V.top, V.w, V.h);      /* wet concrete */
   c.save(); c.translate(ox, oy);
-  for (let gy = Math.floor(vy0 / 200); gy <= vy1 / 200; gy++) for (let gx = Math.floor(vx0 / 200); gx <= vx1 / 200; gx++) { if (H(gx, gy) > .3) continue; const px = (gx + H(gy, gx)) * 200, py = (gy + H(gx + 1, gy)) * 200, rw = 14 + H(gx, gy + 2) * 26;
+  for (let gy = Math.floor(vy0 / 200); gy <= vy1 / 200; gy++) for (let gx = Math.floor(vx0 / 200); gx <= vx1 / 200; gx++) { if (H(gx, gy) > .13) continue; const px = (gx + H(gy, gx)) * 200, py = (gy + H(gx + 1, gy)) * 200, rw = 14 + H(gx, gy + 2) * 26;
     c.fillStyle = 'rgba(4,6,10,.13)'; c.beginPath(); c.ellipse(px, py, rw, rw * .55, H(gx, gy) * 9, 0, 7); c.fill(); c.fillStyle = 'rgba(150,162,184,.05)'; c.beginPath(); c.ellipse(px - rw * .2, py - rw * .1, rw * .5, rw * .12, H(gx, gy) * 9, 0, 7); c.fill(); }      /* puddles, the sky faint in them */
   for (const d of MZ.decor) { if (!see(d.x - 20, d.y - 20, (d.w || 0) + 40, (d.h || 0) + 40)) continue;      /* the asphalt: patches, oil, tyre tracks, the faded lane lines */
     if (d.t === 'patch') { c.fillStyle = d.dark ? 'rgba(4,5,8,.12)' : 'rgba(150,160,175,.05)'; c.save(); c.translate(d.x + d.w / 2, d.y + d.h / 2); c.rotate(d.r); c.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); c.restore(); }
-    else if (d.t === 'oil') { const g = c.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.rr); g.addColorStop(0, 'rgba(2,3,5,.32)'); g.addColorStop(1, 'rgba(2,3,5,0)'); c.fillStyle = g; c.fillRect(d.x - d.rr, d.y - d.rr, d.rr * 2, d.rr * 2); }
-    else if (d.t === 'track') { c.fillStyle = 'rgba(2,3,5,.09)'; c.fillRect(d.x, d.y, d.w, d.h); }
-    else if (d.t === 'dash') { c.fillStyle = 'rgba(190,180,140,.13)'; c.fillRect(d.x, d.y, d.w, d.h); } }
+    else if (d.t === 'oil') { const g = c.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.rr); g.addColorStop(0, 'rgba(2,3,5,.2)'); g.addColorStop(1, 'rgba(2,3,5,0)'); c.fillStyle = g; c.fillRect(d.x - d.rr, d.y - d.rr, d.rr * 2, d.rr * 2); }
+    else if (d.t === 'track') { c.fillStyle = 'rgba(2,3,5,.05)'; c.fillRect(d.x, d.y, d.w, d.h); }
+    else if (d.t === 'line') { c.fillStyle = `rgba(196,196,186,${d.al.toFixed(3)})`; c.fillRect(d.x, d.y, d.w, d.h); } }
   if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 11 * Z); g.addColorStop(0, 'rgba(255,196,128,.22)'); g.addColorStop(.6, 'rgba(255,180,110,.07)'); g.addColorStop(1, 'rgba(255,180,110,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 11 * Z, ly - 11 * Z, 22 * Z, 22 * Z); c.globalCompositeOperation = 'source-over'; }      /* the one working floodlight's pool */
   mzShadows(c, MZ.shade, see);
   { const t = G.t; for (let i = 0; i < 90; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
@@ -2780,7 +2779,6 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
     csSun(x + (H(r, q) - .5) * 14, y + (H(q, r) - .5) * 14, small ? 11 : 15, (washed ? .3 : small ? .42 : .5) + .25 * glow, { face: !washed, part: washed ? .55 : 0 }); });
   for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (see(x - 30, y - 30, 60, 60)) csSun(x, y, 16, .46, { rays: 0 }); }
   if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), MZ.ang, MZ.path.length > 0 || MZ.spd > .002);
-  if (Y3.bad || !Y3.yard) for (const o of MZ.props) if (o.t === 'pad' && see(o.x, o.y, o.w, o.h)) mzPad(c, o);
   const small = MZ.cars.filter(o => !Y3CAR.has(o.n) && see(o.x - 100, o.y - 100, 200, 200)); if (!Y3.bad) for (const o of small) mzCar(c, o.n, o.x, o.y, o.r, o.s);      /* pallets, drums, the reel, tyres */
   if (Y3.draw(c, MZ.cars.filter(o => see(o.x - 280, o.y - 280, 560, 560)), MZ.cx, MZ.cy)) { for (const t of MZ.towers) if (see(t[0] - 60, t[1] - 60, 120, 120)) mzTower(c, t, t === MZ.towers[0], true); }      /* the stacks and vehicles as one 3D picture (yard3d.js) */
   else { const L = [], box = b => { if (see(b.x - 40, b.y - 40, b.w + 80, b.h + 80)) L.push({ x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h, draw: () => mzBox(c, b) }); };      /* everything that stands, in one order (mzOrder) */
