@@ -151,7 +151,7 @@ const SL = (() => {
   // build 306 (owner: "when boat comes up, we should have boatman sitting in back holding motor handle"): RISE (sources/help-seat/, assets/
   // help-rise.pack, 96 pictures at 12 a second, in game facing): seated at the stern, his hand on the painted tiller's grip, as the boat comes
   // in; it stops, he lets go, stands and walks forward to where the kneel begins (its last picture is KNEEL[0]). Drawn at (HX, the water).
-  const RISE_META = { ax: 737.4, ground: 350.1 }, WALK_META = { ax: 736.1, ground: 321.6 }, WALK_SEAT = 15,      /* build 765 (owner: he has to sit lower in the boat, like before): the old seat picture was drawn 32 lower; the new clip's seated frame is already 17 lower than its standing line, so 15 more */ RISE_FROM = 12; const RISE_K = 1.11, KNEEL_K = 1.11;
+  const RISE_META = { ax: 737.4, ground: 350.1 }, WALK_META = { ax: 736.1, ground: 321.6 }, WALK_SEAT = 15,      /* build 767 (owner: "go back to old boatmen"): the new help-walk clip is NOT loaded (WALKP stays empty, so every WALKP.ready test is false and the old rise and kneel play as in build 763); its source is kept in sources/help-walk/ */      /* build 765 (owner: he has to sit lower in the boat, like before): the old seat picture was drawn 32 lower; the new clip's seated frame is already 17 lower than its standing line, so 15 more */ RISE_FROM = 12; const RISE_K = 1.11, KNEEL_K = 1.11;
   // build 461 (owner: "animation of pilgrim sitting and then standing back up"; "include boatmen whistle give"): one green-screen clip of three
   // figures (sources/boat-sit/: still.png 15 cents, sit.mp4 56 cents, cut-sit.py): he sits down on the boat's middle bench for the crossing,
   // stands up as it glides in, and the seated boatman holds out the whistle as he gives it. 49 pictures each at 12 a second (5 ticks a picture)
@@ -805,11 +805,11 @@ const SL = (() => {
       return createImageBitmap(im, x, y, w, h).then(b => { b.__crop = [x, y, W, H]; if (arr[i] === im) arr[i] = b; }).catch(() => {}); })); }); }
   const lpC = (name, arr) => loadPack(name, arr).then(() => cropPack(name, arr));
   function waterLoad() {
-    if (!loadingW) loadingW = Promise.all([lpC('pilgrim-swim', SWIM), lpC('pilgrim-reach', REACHN), lpC('help-kneel', KNEEL), lpC('haul', HAUL), lpC('help-rise', RISE).catch(() => {}), lpC('help-walk', WALKP).catch(() => {}), lpC('pilgrim-sit', SITP).catch(() => {}), lpC('pilgrim-standup', SUPP).catch(() => {}), lpC('help-whistle', WHIS).catch(() => {}), lpC('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
+    if (!loadingW) loadingW = Promise.all([lpC('pilgrim-swim', SWIM), lpC('pilgrim-reach', REACHN), lpC('help-kneel', KNEEL), lpC('haul', HAUL), lpC('help-rise', RISE).catch(() => {}),  lpC('pilgrim-sit', SITP).catch(() => {}), lpC('pilgrim-standup', SUPP).catch(() => {}), lpC('help-whistle', WHIS).catch(() => {}), lpC('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loadingW;
   }
   let fieldGone = false, allGone = true;
-  const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, WALKP, SITP, SUPP, WHIS, BOARD];
+  const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, SITP, SUPP, WHIS, BOARD];
   function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; }
   // once another level runs, all of Level 2's figures and the fields' pictures are let go (from the engine's update); start() fetches them again
   function freeAll() { if (allGone) return; allGone = true; waterFree(); fieldGone = false; fieldFree(true); }
