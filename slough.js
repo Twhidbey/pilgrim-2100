@@ -2199,7 +2199,7 @@ const SL = (() => {
     else if (ph === 'hist') t = { cx: (HOME0 + HX + FERRY + STERN) / 2 - 90, z: .4, wl: 400 };      // build 98: a little further left, so the trucks at the home bank are seen      // build 86: from the boat at the bank back over the wide water      // build 65: the boat at the far bank and the home bank both in the picture      // its left edge stays right of where the mire begins      // build 417: back far enough to see the home bank, where the labourers come
     else if (ph === 'look') t = { cx: HX - 60 + FERRY, z: .6, wl: 392 };      // build 299: no wide look back over the water (the lights on the posts are out)      // build 368 (C): the camera draws back from bank to bank while the lights find the steps
     else t = { cx: Math.max(-330 + FERRY, C2.x + 120), z: .66, wl: 425 };
-    const e = ph === 'plain' ? .06 : .02;
+    const e = ph === 'plain' ? .06 : ph === 'help' && help ? .009 : .02;      /* build 769 (owner: the mist in the background moved a lot when the boat showed up): the draw-back from the close swim to the boat's picture (zoom .77 to .6, a pan of 100) is slow and soft, not a quick settle */
     cam.cx += (t.cx - cam.cx) * e; cam.z += (t.z - cam.z) * e; cam.wl += (t.wl - cam.wl) * e;
     let L;
     // build 306 (owner: "lets not have scene turn so grey when we see bog"): the mist rises only to about .6 on the plain and .7 in the water,
