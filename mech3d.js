@@ -5,8 +5,8 @@
 // (triangles in the painting's 1800 x 1000 frame, z away from us, 0 at the outer face of the near feet, which stay planted). The far legs are drawn in
 // a pass of their own, behind him. With no WebGL, M3.draw says false and the game draws the machine as before.
 const M3 = { gl: null, bad: /[?&](flat|deep)\b/.test(location.search), pic: null, bin: null, D: 2300 };
-function m3Load() { if (M3.bad || M3.pic) return; const im = M3.pic = new Image(); im.onload = () => { const done = () => { im.ok = true; }; if (im.decode) im.decode().then(done, done); else done(); }; im.src = 'assets/mech3d.webp?v=1';
-  fetch('assets/mech3d.bin?v=1').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => { M3.bin = b; }).catch(() => { M3.bad = true; }); }
+function m3Load() { if (M3.bad || M3.pic) return; const im = M3.pic = new Image(); im.onload = () => { const done = () => { im.ok = true; }; if (im.decode) im.decode().then(done, done); else done(); }; im.src = 'assets/mech3d.webp?v=2';
+  fetch('assets/mech3d.bin?v=2').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => { M3.bin = b; }).catch(() => { M3.bad = true; }); }
 const m3Ready = () => !M3.bad && !!(M3.gl || (M3.pic && M3.pic.ok && M3.bin));
 function m3Init() { try {
   const cv = document.createElement('canvas'), o = { alpha: true, premultipliedAlpha: true, antialias: true }, gl2 = cv.getContext('webgl2', o), gl = gl2 || cv.getContext('webgl', o); if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096) throw 0;
@@ -26,7 +26,7 @@ function m3Init() { try {
 function m3Free() { if (M3.gl) { const x = M3.gl.getExtension('WEBGL_lose_context'); M3.gl = null; if (x) x.loseContext(); } if (M3.cv) M3.cv.width = M3.cv.height = 1; M3.cv = null; M3.pic = M3.bin = null; }
 // n: the 2D context; far: the far legs, or the rest; V: { sx, sy (the painting's left top on the canvas, in its own pixels), k (canvas pixels a unit), ex, ey (the eye in the painting's units), A, B, H (colours, 0 to 255) }
 M3.draw = (n, far, V) => { if (M3.bad || (!M3.gl && (!m3Ready() || !m3Init()))) return false; const { gl, cv: c, u } = M3, W = n.canvas.width, H = n.canvas.height;
-  const x0 = Math.max(0, Math.floor(V.sx - 60 * V.k)), x1 = Math.min(W, Math.ceil(V.sx + 1860 * V.k)), y0 = Math.max(0, Math.floor(V.sy - 20 * V.k)), y1 = Math.min(H, Math.ceil(V.sy + 1010 * V.k)), w = x1 - x0, h = y1 - y0; if (w < 2 || h < 2) return true;
+  const x0 = Math.max(0, Math.floor(V.sx - 60 * V.k)), x1 = Math.min(W, Math.ceil(V.sx + 2000 * V.k)), y0 = Math.max(0, Math.floor(V.sy - 20 * V.k)), y1 = Math.min(H, Math.ceil(V.sy + 1010 * V.k)), w = x1 - x0, h = y1 - y0; if (w < 2 || h < 2) return true;
   if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } gl.viewport(0, c.height - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniform4f(u.R, (x0 - V.sx) / V.k, (y0 - V.sy) / V.k, w / V.k, h / V.k); gl.uniform3f(u.eye, V.ex, V.ey, M3.D); for (const q of ['A', 'B', 'H']) gl.uniform3f(u[q], V[q][0] / 255, V[q][1] / 255, V[q][2] / 255); gl.uniform1f(u.far, far ? 1 : 0); gl.uniform2f(u.F, ...(V.fade || [2000, 2001]));
   gl.drawElements(gl.TRIANGLES, far ? M3.far : M3.near, gl.UNSIGNED_SHORT, far ? M3.near * 2 : 0);
