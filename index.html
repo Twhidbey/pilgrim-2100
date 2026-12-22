@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 752 · Dec 22 2026</div>
+  <div id="build">build 753 · Dec 22 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1467,7 +1467,7 @@ for (const ev of ['touchend', 'pointerdown', 'keydown']) document.addEventListen
 const P = { x: START_X, y: GY, vx: 0, face: TEST_X ? 1 : -1, anim: 1, stand: { t: 120 }, turn: 0 };
 const G = { state: 'title', cam: 0, t: 0, got: 0, extra: 0, motes: [], flyers: [], ripples: [], glints: [], taps: [], litw: [], capQ: [], cap: 0, hint: null,
   pli: null, obst: null, evan: { x: EVAN_X, pt: 0, idle: 0, st: 0 }, flare: 0, gloom: 0, gloomTo: 0, gateOpen: 0, act: null, actT: 0, ring: null, auto: null, finale: null, guard: 0, idle: 0, wins: 0 };
-const keys = { r: false, push: false };
+const keys = { r: false, push: false, l: false }, downX = new Map();      /* build 753: l = the left arrow held; downX = where each finger is, so Level 2 can step back on a hold at the left edge */
 const downs = new Map();                   // fingers held on the picture, and when each came down
 let pushing = false, pushId = null;
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -1487,6 +1487,7 @@ let AUTOW = autoOn();
 const setAuto = on => { AUTOW = !!on; try { localStorage.setItem('pp-auto', on ? '1' : '0'); } catch (e) {} for (const b of document.querySelectorAll('#autoWalk')) b.classList.toggle('on', AUTOW); if (typeof KS !== 'undefined' && KS.autoLabel) KS.autoLabel(); };
 const autoHeld = () => AUTOW && G.t >= (G.calm || 0) + 40;
 const NOHOLD = new Set();      // build 341: a finger that dropped him flat in the drone fields (a tap on the ground) never holds him running
+const heldBack = () => { if (keys.l) return true; for (const [id, t] of downs) { const x = downX.get(id); if (x != null && x < VW * .2 && !NOHOLD.has(id) && t >= (G.calm || 0) && G.t - t >= HOLD) return true; } return false; };
 const held = () => { if (autoHeld()) return true; for (const [id, t] of downs) if (!NOHOLD.has(id) && t >= (G.calm || 0) && G.t - t >= HOLD) return true; return false; };
 // Build 99 (owner: the gate "kinda dominates the ending ... make surrounding more prominent (and sun visible)"): as the
 // camera draws back at the gate, the far light rises to stand above the gateway, in the sky over the gatehouse
@@ -3058,17 +3059,9 @@ function drawMemory(c) { const f = G.crayon; if (!f || f.t < 0) return; if (!CRA
 // build 445: the boatman's whistle PAINTED (sources/whistle/gen-whistle.py, one 2K picture, cut free by cut-whistle.py; assets/whistle.webp,
 // 640 px wide, fetched once Level 2 begins); drawn centred on (x, y), w wide. Until it is in, nothing is drawn (build 406: no stand-ins).
 let WHISTLE_IM = null;
-let WHISTLE_C = null;
-function whistlePic(c, x, y, w, a = 1, rot = 0) { if (!WHISTLE_IM) { WHISTLE_IM = new Image(); WHISTLE_IM.src = 'assets/whistle.webp?v=2';      /* build 450: cropped closer and darkened */ } if (!WHISTLE_IM.complete || !WHISTLE_IM.naturalWidth) return;
-  if (!WHISTLE_C) { const q = document.createElement('canvas'); q.width = WHISTLE_IM.naturalWidth; q.height = WHISTLE_IM.naturalHeight; const k = q.getContext('2d'); k.drawImage(WHISTLE_IM, 0, 0); k.clearRect(0, 100, 108, 320); k.clearRect(30, 320, 330, 100); WHISTLE_C = q; }      /* build 750: the painted short loop of cord is taken off, a long lanyard is drawn in its place */
-  const k = w / WHISTLE_C.width, h = WHISTLE_C.height * k;
-  c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.translate(-w / 2, -h / 2); c.scale(k, k);
-  /* build 750 (owner: "the whistle in real form should have a much longer lanyard to match the game"): a long cord from the ring, hanging in a loop well down past the picture, drawn behind the whistle in the cord's own brown with a lighter twist */
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  for (const [col, wd, dx] of [['rgba(70,56,46,.97)', 9, 0], ['rgba(160,140,118,.5)', 3, -2]]) { c.strokeStyle = col; c.lineWidth = wd;
-    c.beginPath(); c.moveTo(84 + dx, 96); c.bezierCurveTo(10 + dx, 150, -40 + dx, 420, 10 + dx, 760); c.bezierCurveTo(30 + dx, 860, 130 + dx, 880, 190 + dx, 780); c.bezierCurveTo(250 + dx, 600, 180 + dx, 300, 96 + dx, 112); c.stroke(); }
-  c.fillStyle = 'rgba(64,52,44,.95)'; c.beginPath(); c.ellipse(60, 150, 17, 22, -.5, 0, 6.3); c.fill();      /* the knot */
-  c.drawImage(WHISTLE_C, 0, 0); c.restore(); }
+function whistlePic(c, x, y, w, a = 1, rot = 0) { if (!WHISTLE_IM) { WHISTLE_IM = new Image(); WHISTLE_IM.src = 'assets/l2-whistle-long.webp?v=1';      /* build 753 (owner: "do .15 on new lanyard"): the whistle painted again with its own long lanyard (sources/level2/extras/), in place of build 750's code-drawn cord */ } if (!WHISTLE_IM.complete || !WHISTLE_IM.naturalWidth) return;
+  let k = w / WHISTLE_IM.naturalWidth * 1.9, h = WHISTLE_IM.naturalHeight * k; if (h > VH * .78) { k *= VH * .78 / h; h = VH * .78; } const ww = WHISTLE_IM.naturalWidth * k;
+  c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.drawImage(WHISTLE_IM, -ww * .42, -h * .16, ww, h); c.restore(); }
 function flight(c, f, tx, ty, icon) { const u = Math.max(0, Math.min(1, f.t / 90)), e = u * u * (3 - 2 * u), x = lerp(f.x, tx, e), y = lerp(f.y, ty, e) - Math.sin(Math.PI * e) * 46, k = lerp(1.7, 1, e);
   c.save(); c.globalAlpha = .95 * (1 - e * e * .6); c.translate(x, y); c.scale(k, k); icon(c); c.restore(); }
 function drawItems() {
@@ -3199,7 +3192,7 @@ stage.addEventListener('pointerdown', e => {
   if (G.state === 'choice' && G.choiceKind === 'scene') { const NL = newLevelOn(); if (NL) NL.touch(sx, sy); return; }      // build 651: a choice made by touching a thing in the scene (Level 3's bikes)
   if (G.state === 'maze') { if (typeof mzTouch === 'function') mzTouch(sx, sy); return; }      // Dec 20 2026: in the container yard seen from above, a touch sends him along the aisle
   if (G.state !== 'play') return;
-  downs.set(e.pointerId, G.t); const NL = newLevelOn(); if (NL) NL.touch(sx, sy); else if (HL.on) HL.touch(sx, sy); else if (SL.on) SL.touch(sx, sy); else if (CR.on) CR.touch(sx, sy); else touchAt(sx, sy);
+  downs.set(e.pointerId, G.t); downX.set(e.pointerId, sx); const NL = newLevelOn(); if (NL) NL.touch(sx, sy); else if (HL.on) HL.touch(sx, sy); else if (SL.on) SL.touch(sx, sy); else if (CR.on) CR.touch(sx, sy); else touchAt(sx, sy);
 });
 // HOLD ANYWHERE (build 663; owner: "especially on iphone (its hard to hold right side of screen)"): a finger down anywhere
 // outside the picture (the dark bars beside it held sideways, the dark space under it held upright) walks him and holds
@@ -3224,7 +3217,7 @@ document.addEventListener('pointerdown', e => {
     if (g && SL.dropNow() && ok()) { s.done = true; NOHOLD.add(e.pointerId); SL.tapField(); } }, true);
   const up = e => { const s = ST.get(e.pointerId); if (s && !s.done && s.g && performance.now() - s.t < 300 && ok() && SL.inFields && SL.inFields()) SL.tapField(); ST.delete(e.pointerId); NOHOLD.delete(e.pointerId); };
   document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', e => { ST.delete(e.pointerId); NOHOLD.delete(e.pointerId); }, true); }
-const lift = e => { if (e.type === 'blur') { downs.clear(); pushing = false; return; } downs.delete(e.pointerId); if (e.pointerId === pushId) pushing = false; };
+const lift = e => { if (e.type === 'blur') { downs.clear(); downX.clear(); keys.l = false; pushing = false; return; } downs.delete(e.pointerId); downX.delete(e.pointerId); if (e.pointerId === pushId) pushing = false; };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift); addEventListener('blur', lift);
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
@@ -3243,9 +3236,9 @@ addEventListener('keydown', e => {
     else if (!e.repeat) next(e.code === 'Enter');             // Enter skips a line even while it is being spoken
     return;
   }
-  keys.r = true;
+  keys.r = true; if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = true;
 });
-addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowLeft' || e.code === 'KeyA') keys.r = keys.push = false; });
+addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.r = keys.push = false; keys.l = false; } });
 const sndEl = document.getElementById('snd');
 sndEl.onclick = () => { muted = !muted; sndEl.classList.toggle('off', muted); if (AC) MASTER.gain.setTargetAtTime(muted ? 0 : 1, AC.currentTime, .05); };
 
@@ -4141,7 +4134,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 </script>
 <script src="yard3d.js?v=4"></script>
 <script src="level1.js?v=99"></script>
-<script src="slough.js?v=204"></script>
+<script src="slough.js?v=205"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
 <script src="moments.js?v=681"></script>
