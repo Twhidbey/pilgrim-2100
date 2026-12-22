@@ -103,7 +103,7 @@ body.opened .tribbon{opacity:0}
 .slipw.a{top:38.3%}.slipw.b{top:49.4%;left:21%}
 .tscrap{position:absolute;left:2%;top:66%;--H:calc(var(--u,1) * 172px);transform:rotate(-7deg);cursor:pointer;filter:drop-shadow(0 calc(var(--u,1) * 2px) calc(var(--u,1) * 3px) rgba(0,0,0,.35));display:none}
 body.hasslip .tscrap{display:block}
-/* THE INSIDE FRONT COVER (build 796, owner: "Menu in game should be just inside front cover - not text behind just blank 'connector' pages - if one
+/* THE INSIDE FRONT COVER (build 797, owner: "Menu in game should be just inside front cover - not text behind just blank 'connector' pages - if one
    clicks on page stack on right then it flips to Hebrews"): the cover opens on its own inside, a blank end-paper pasted on the leather board (.tboard,
    .tin) with the note on it; on the right the blank first leaf (.tfly) on the stack of pages (.tstack). A touch there turns the pages over in one
    (.tturn; its back is Hebrews 9, Hebrews 10 lies under it); a touch on Hebrews 9 turns them back to the note. The state is the class "turned" on
@@ -129,7 +129,7 @@ body.hasslip .tscrap{display:block}
 body.opened .tcover,body.opened .tpages,body.opened .tribbon,.tbook.turned .tnote,.tbook.turned .tslipin{pointer-events:none}
 .tbook:not(.turned) .tc{pointer-events:none}.tbook:not(.turned) .tscrap{pointer-events:auto}
 .tbook.turned .tp{cursor:pointer}
-/* the family photograph: put away for now (build 796, owner: "remove family photo for now"); SHOW_FAMILY_PHOTO brings it back */
+/* the family photograph: put away for now (build 797, owner: "remove family photo for now"); SHOW_FAMILY_PHOTO brings it back */
 body:not(.famphoto) .tslipin{display:none}
 .tslipin{position:absolute;left:55%;top:36%;width:36%;aspect-ratio:480/563;background:url(assets/family-photo.webp) center/100% 100% no-repeat;box-shadow:0 calc(var(--u,1) * 2px) calc(var(--u,1) * 5px) rgba(0,0,0,.3);transform:rotate(7deg);cursor:pointer;transition:transform .6s cubic-bezier(.3,.1,.2,1),box-shadow .6s}
 .tslipin.out{transform:translate(78%,-6%) rotate(3deg) scale(1.15);box-shadow:0 calc(var(--u,1) * 6px) calc(var(--u,1) * 14px) rgba(0,0,0,.45)}
@@ -312,7 +312,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 796 · Dec 22 2026</div>
+  <div id="build">build 797 · Dec 22 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3876,7 +3876,7 @@ function nightLand(x, X0, Y0, w, h, o) {
 // soft shadow on the table. The canvas reaches past the cover (.tslips: 40 above, 56 right, 24 below, in cover units of 320 x 448);
 // the cover and the page edge lie over their roots, so they come out from between the leaves.
 let PHOTO_IM = null;
-// build 796 (owner: "remove family photo for now"): one switch for the family photograph, on the closed book and inside it (its picture and code are kept)
+// build 797 (owner: "remove family photo for now"): one switch for the family photograph, on the closed book and inside it (its picture and code are kept)
 const SHOW_FAMILY_PHOTO = false;
 document.body.classList.toggle('famphoto', SHOW_FAMILY_PHOTO);
 function tuckedSlips() {
@@ -4036,7 +4036,7 @@ function slipShow(has) { if (has) { try { localStorage.setItem('pp-slip', '1'); 
 // cover opens the book once everything for the first picture has loaded (body.bookready)
 let tpT = 0;
 function tpShow(on) { clearTimeout(tpT); document.body.classList.toggle('tpview', on); }
-// build 796: the block of pages turns over to Hebrews (on) or back to the note inside the front cover; bk: the title's book or the tray's copy
+// build 797: the block of pages turns over to Hebrews (on) or back to the note inside the front cover; bk: the title's book or the tray's copy
 function bookTurn(bk, on) { if (bk.classList.contains('turned') === on) return; bk.classList.toggle('turned', on); KS.rustle(); }
 function bookTouch(bk, t) { if (t.closest('.tfly,.tstack')) bookTurn(bk, true); else if (t.closest('.tp')) bookTurn(bk, false); }
 // upright, once open, the screen shows one page and a strip of its neighbour. Right of the spine (or a swipe to the left) goes on: the note, Hebrews 9,
@@ -4056,7 +4056,7 @@ function bookTouch(bk, t) { if (t.closest('.tfly,.tstack')) bookTurn(bk, true); 
 function openBook() {
   if (!document.body.classList.contains('bookready') || document.body.classList.contains('opened')) return;
   document.body.classList.add('opened');
-  tpShow(true);      // held upright the screen shows one page: the inside of the cover, with the note (build 796)
+  tpShow(true);      // held upright the screen shows one page: the inside of the cover, with the note (build 797)
   if (audio()) { AC.resume(); G.opening = { t: 0, next: 70, n: 0, last: 0 }; fetchVoices(); }
   document.getElementById('levels').style.display = '';
   if (new URLSearchParams(location.search).has('room')) { RM.preload(); setTimeout(goRoom, 1300); }
