@@ -2528,9 +2528,9 @@ const SL = (() => {
     if (SHORE) {
       n.fillStyle = css(land);
       // the trunk flares smoothly into the ground on both sides, as an old oak's foot does
-      { const g0 = bankY(OAK_X) + 4;
+      { const g0 = bankY(OAK_X) + 4, fg = n.createLinearGradient(0, g0 - 60, 0, g0 - 6); for (let i = 0; i <= 6; i++) fg.addColorStop(i / 6, css(tone(lerp(.02, .065, smooth(.1, 1, i / 6))))); n.fillStyle = fg;      /* build 790 (owner: "blur this little sharp transition in final tree trunk"): the flare was all in the bank's tone, a hard edge across the darker trunk; now it runs from the trunk's own dark into the bank's */
         for (const sd of [-1, 1]) { const xa = OAK_X + sd * 30 * OAK_S, xb = OAK_X + sd * 115 * OAK_S, yb = bankY(xb) + 2;
-          n.beginPath(); n.moveTo(OAK_X, g0 - 46); n.lineTo(xa, g0 - 40); n.bezierCurveTo(xa + sd * 10, g0 - 8, lerp(xa, xb, .5), yb - 2, xb, yb); n.lineTo(xb, yb + 3); n.lineTo(OAK_X, g0 + 3); n.closePath(); n.fill(); } }
+          n.beginPath(); n.moveTo(OAK_X, g0 - 46); n.lineTo(xa, g0 - 40); n.bezierCurveTo(xa + sd * 10, g0 - 8, lerp(xa, xb, .5), yb - 2, xb, yb); n.lineTo(xb, yb + 3); n.lineTo(OAK_X, g0 + 3); n.closePath(); n.fill(); } n.fillStyle = css(land); }
       // beyond where people stand the shore is gently contoured: a few long, low swells and dips in one clean line
       // (drawn over the ground, which is unchanged)
       n.beginPath(); n.moveTo(x0, 2); for (let x = x0; x <= x1; x += 3 / z) n.lineTo(x, bankY(x) < -2 ? bankY(x) + 1 - hum(x) : 2); n.lineTo(x1, 2); n.closePath(); n.fill();
