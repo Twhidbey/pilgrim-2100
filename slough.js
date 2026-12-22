@@ -2270,7 +2270,7 @@ const SL = (() => {
     for (const [ri, row] of FARMUD.entries()) { if (row.q < .22 || (row.q < .7 && ri % 2 === 0)) continue;      /* build 700 (owner: "when scene first opens there are many stacked layers of land in the distance - almost too many lines close together"): the faint far rows are dropped and the middle ones thinned to every other; the near ones stay */
       const q = row.q, p = .3 + .7 * q, gy = hor + (wl - hor) * q, hz = (.2 + .8 * q) * z;
       const gw = ['fall', 'pli', 'wade', 'stuck'].includes(ph);      /* build 755 (owner, chose A: "layers beyond also that grey"): the far rows take the near patches' grey while he first wades */
-      ctx.fillStyle = gw ? css(mix(mix(tone(.4), tone(.8), .15), tone(.84), .12 * (1 - q)), .9) : css(mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), .6 + .4 * q); ctx.beginPath();
+      ctx.fillStyle = gw ? css(mix(tone(.4), tone(.8), .05), 1) : css(mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), .6 + .4 * q); ctx.beginPath();
       for (const m of row.ps) { const sx = (m.x - cx * p) * z + VW / 2, w = m.L * z; if (sx > VW + 20 || sx + w < -20) continue; wavy(ctx, sx, gy, w, m.h * hz * .5, m.h * .3 * hz * .5, m.s); }
       ctx.fill();
     }
@@ -2632,6 +2632,7 @@ const SL = (() => {
       }
       if (far) ctx.restore(); };
     if (ph !== 'plain') threadsNow();
+    if (['fall', 'pli', 'wade', 'stuck'].includes(ph)) { const gg = ctx.createLinearGradient(0, hor, 0, wl), gc = mix(tone(.4), tone(.8), .15); gg.addColorStop(0, css(gc, 0)); gg.addColorStop(.25, css(gc, .4)); gg.addColorStop(.8, css(gc, .4)); gg.addColorStop(1, css(gc, 0)); ctx.fillStyle = gg; ctx.fillRect(0, hor, VW, wl - hor); }      /* build 758 (owner: "more grey in far layers"): a grey wash over the far water, drawn after the mist, fading out at the waterline where he swims */
     // LOW MIST ROUND THE TWO IN THE BOG (build 125, owner: "more fog beneath Christian and pliable when they're in [the] bog
     // but not as much near their faces"): a flat lens of mist hugs the surface round each of them, thickest at the mud
     // line and gone by chest height, so heads and shoulders stand clear above it
