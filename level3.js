@@ -573,7 +573,7 @@ const L3 = (() => {
     v.src = 'assets/l3-flow.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=' + PACK_V; FLOWV.vid = v; FLOWV.pic = img('assets/l3-flow-bits.webp'); try { v.load(); } catch (e) {} }
   function flowPlay() { const v = FLOWV.vid; if (!v || !v.paused) return; try { const p = v.play(); if (p && p.then) p.then(() => { if (!LAHM.on) flowStop(); }, () => {}); } catch (e) {} }
   function flowStop() { const v = FLOWV.vid; FLOWV.last = -1; if (v) try { v.pause(); v.currentTime = 0; } catch (e) {} }
-  function flowUnlock() { flowLoad(); flowPlay(); }      // inside the touch: played and stopped at once, so a phone lets it play later
+  function flowUnlock() { if (MUDGL && !MUD.bad) return; flowLoad(); flowPlay(); }      // inside the touch: played and stopped at once, so a phone lets it play later
   function flowFree() { const v = FLOWV.vid; FLOWV.vid = FLOWV.out = FLOWV.mt = FLOWV.pic = null; FLOWV.last = -1; if (v) try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
   function flowFrame(v) {      // one frame of the clip, cut out by its matte, the debris laid on the mud
     const { W, H } = FLOWV, w = W / 4, h = H / 4, mk = (a, b, o) => { const k = document.createElement('canvas'); k.width = a; k.height = b; return k.getContext('2d', o); };
@@ -587,7 +587,129 @@ const L3 = (() => {
         const x0 = 1010 + 260 * hsh(id + 4), y0 = -500 - .436 * (x0 - 1010) + 210 * hsh(id + 3), x = x0 - .917 * far, y = y0 + .4 * far - hop;      // from just under the ridge by the cliff (higher, they showed on the standing trunks), down the slope's own diagonal, faster as it goes
         q.save(); q.globalAlpha = smooth(0, .06, u) * (1 - smooth(.8, 1, u)); q.translate((x - X0) * S, (y - Y0) * S); q.rotate((hsh(id + 5) - .5) * 2 - u * (log ? 1.1 : 5 + 3 * hsh(id + 6))); const s = L * S / b[2]; q.drawImage(pic, b[0], b[1], b[2], b[3], -b[2] * s / 2, -b[3] * s / 2, b[2] * s, b[3] * s); q.restore(); } }
     q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; }
+  // THE RIB ITSELF COMES DOWN (owner, of the clip: "mud just looks fake, isn't flowing large scale lahar in layer like I'm envisioning"): a shader takes the three rib
+  // layers' own paintings: their rock lets go and slides (its pixels dragged downhill), darkens, and becomes a flowing mud in flat washes of the hill's own earth, in
+  // wandering lanes with surges coming down from the top right, small stones and burnt trunks lying WITH the flow (never across), each layer at its own pace and haze.
+  // Only where the layers are (never the cliff, the lodge's slope or the sky); no smoke. The clip stays as the fallback where WebGL fails (and ?mud=clip shows it).
+  const MUDGL = !/[?&]mud=clip\b/.test(location.search);
+  const MUD = { W: 1280, H: 768, cv: null, gl: null, pr: null, tex: {}, bad: false };
+  const MUD_FS = `precision highp float;
+varying vec2 vUv; uniform float uT; uniform vec4 uBox; uniform sampler2D uFar, uMid, uNear; uniform vec4 uRF, uRM, uRN; uniform float uDbg;
+float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec2 h2(vec2 p){ return vec2(h1(p), h1(p + 19.19)); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 11.7; a *= .5; } return s / .9375; }
+const vec2 SRC = vec2(1420., -720.);
+vec3 wash(float h){      // six flat washes in the hillside's own earth, each pooling darker at its edge like watercolour
+  h = clamp(h, 0., .999) * 6.; float i = floor(h), f = h - i;
+  vec3 c = i < 1. ? vec3(34., 29., 30.) : i < 2. ? vec3(55., 46., 43.) : i < 3. ? vec3(79., 66., 58.) : i < 4. ? vec3(104., 88., 76.) : i < 5. ? vec3(130., 113., 98.) : vec3(154., 139., 124.);
+  vec3 n = i < 1. ? vec3(55., 46., 43.) : i < 2. ? vec3(79., 66., 58.) : i < 3. ? vec3(104., 88., 76.) : i < 4. ? vec3(130., 113., 98.) : i < 5. ? vec3(154., 139., 124.) : vec3(170., 164., 162.);
+  c = mix(c, n, smoothstep(.8, 1., f));
+  c *= 1. - .1 * smoothstep(.16, 0., f) * step(.5, i);
+  return c / 255.; }
+// the mud at flow coordinates q (x along the flow, y across), time t, scale sc; returns colour
+vec3 mud(vec2 q, float t, float sc, float S, float seed, float snout, float relief){
+  vec2 w = vec2(fbm(q * .0026 + seed), fbm(q * .0026 + seed + 17.)) - .5;
+  vec2 a = vec2(q.x, q.y + w.y * 190.);      // the lanes wander and braid
+  float x1 = a.x - S * t + w.x * 90.;
+  float f = fbm(vec2(x1 * .0045, a.y * .021) * sc + seed);
+  float f2 = fbm(vec2((a.x - 1.7 * S * t) * .010, a.y * .06) * sc + seed + 31.);
+  float lane = 1. - abs(2. * vn(vec2((a.x - .6 * S * t) * .0013, a.y * .0105) * sc + seed + 3.) - 1.); lane = smoothstep(.72, .97, lane);      // the seams between the lanes, dark
+  float ph = q.x * .0105 * sc - t * .031 * S + 7. * fbm(vec2(a.y * .006, q.x * .0015 + t * .003) + seed);      // surges coming down faster than the surface, their fronts bowed
+  float sw = fract(ph / 6.2832); float crest = smoothstep(.62, .96, sw) * smoothstep(1., .97, sw); float lee = smoothstep(.0, .05, sw) * smoothstep(.34, .05, sw);
+  float h = .08 + .52 * f + .30 * f2 + .26 * crest - .22 * lee - .2 * lane - .26 * snout + .30 * (relief - .5) + .09 * (vn(vec2(x1 * .05, a.y * .16) * sc + seed) - .5) + .05 * (vn(vec2(x1 * .15, a.y * .4) + seed) - .5);
+  vec3 c = wash(h);
+  float ln = smoothstep(.79, .85, vn(vec2((a.x - 1.25 * S * t) * .0032, a.y * .46) * sc + seed));      // thin dark lines drawn along the flow
+  c *= 1. - .34 * ln;
+  c *= 1. - .3 * smoothstep(.985, 1., sw) - .0;
+  float sh = smoothstep(.8, .88, vn(vec2((a.x - 2.1 * S * t) * .004, a.y * .3) * sc + seed + 5.)) * crest;      // a little pale wet light on the crests only
+  c = mix(c, vec3(.62, .61, .66), .42 * sh);
+  return c; }
+// stones riding it: cells that move with the flow; each a dark flat shape, half sunk, with one paler facet toward the last light
+vec4 stones(vec2 q, float t, float cell, float S, float seed, float dens){
+  vec2 a = vec2(q.x - S * t, q.y) / cell; vec2 id = floor(a), f = fract(a); vec4 o = vec4(0.);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), cid = id + g; float r0 = h1(cid + seed);
+    float clump = vn(cid * .23 + seed); if (r0 > dens * (.25 + 1.5 * clump)) continue;
+    vec2 ctr = g + .15 + .7 * h2(cid + seed + 3.); vec2 d = (f - ctr) * cell; float rad = cell * (.07 + .2 * h1(cid + seed + 7.) * h1(cid + seed + 8.) * 2.);
+    float bob = .5 + .5 * sin(t * .045 + 6.28 * h1(cid + 9.));      // rolling under and coming up again
+    float rot = t * .05 * (h1(cid + 2.) - .3); float cr = cos(rot), sr = sin(rot); vec2 e = vec2(cr * d.x + sr * d.y, -sr * d.x + cr * d.y) * vec2(1., 1.2 + .5 * h1(cid + 4.));
+    float an = atan(e.y, e.x); float rr = rad * (.86 + .1 * sin(an * 2. + 6.28 * r0) + .07 * sin(an * 4. + 2. + r0 * 9.));
+    float l = length(e); float m = smoothstep(rr, rr - 1.3, l) * smoothstep(-.3, .2, bob);
+    m *= smoothstep(rad * (.5 + .3 * bob), rad * (.5 + .3 * bob) - 1.5, dot(d, vec2(.5, .86)) + 1.5 * sin(d.x * .8 + t * .1));      // its foot under the mud
+    if (m > o.a) { float fac = smoothstep(-.1, .5, dot(normalize(d + 1e-4), vec2(-.8, -.6))) * smoothstep(rr, rr * .3, l);
+      vec3 c = mix(vec3(.17, .16, .18), vec3(.44, .43, .46), fac * .8); c *= 1. - .4 * smoothstep(rr - 2., rr, l); o = vec4(c, m); } }
+  return o; }
+// burnt trunks carried along, lying WITH the flow (never across one another)
+vec4 trunks(vec2 q, float t, float S, float seed, float sc){
+  vec2 cs = vec2(150., 58.) / sc; vec2 a = vec2(q.x - S * t, q.y) / cs; vec2 id = floor(a), f = fract(a); float r0 = h1(id + seed); if (r0 > .3) return vec4(0.);
+  vec2 d = (f - vec2(.5, .3 + .4 * h1(id + seed + 1.))) * cs; float ang = (h1(id + seed + 2.) - .5) * .34 + .1 * sin(t * .02 + r0 * 40.); float ca = cos(ang), sa = sin(ang);
+  d = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y); float L = (20. + 24. * h1(id + seed + 4.)) / sc, th = (3.4 + 2.4 * h1(id + seed + 5.)) / sc;
+  float k = clamp(d.x / L * .5 + .5, 0., 1.); float w = th * mix(1.2, .6, k) * (1. + .12 * sin(d.x * .7 + r0 * 20.));
+  float m = smoothstep(w, w - 1., abs(d.y)) * smoothstep(L, L - 2. - 3. * h1(id + 6.), abs(d.x));
+  m = max(m, smoothstep(th * 1.7, th * 1.7 - 1.2, length(d - vec2(-L, 0.)) * (1. + .12 * sin(atan(d.y, d.x + L) * 3. + r0 * 9.))));      // the root wad
+  m *= smoothstep(.3, .42, vn(vec2(d.x * .05 + t * .012, r0 * 50.)) + .3);      // partly under the mud
+  vec3 c = mix(vec3(.13, .115, .125), vec3(.29, .26, .26), smoothstep(0., -w, d.y) * .7);
+  return vec4(c, m); }
+float lum(vec3 c){ return dot(c, vec3(.3, .59, .11)); }
+// one layer of the rib: p in units (x right, y down from the ground), R its box (x, y, w, h), k 0 far, 1 middle, 2 near
+vec4 layer(sampler2D tx, vec4 R, vec2 p, float k){
+  vec2 uv = (p - R.xy) / R.zw; if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) return vec4(0.);
+  vec4 base = texture2D(tx, uv); if (base.a < .004) return vec4(0.);
+  float low = smoothstep(-260., 20., p.y);      // steep above, running out flatter toward the foot
+  float bend = (fbm(p * .0021 + k * 3.) - .5) * .9; vec2 dir = normalize(vec2(-1., .78 - .36 * low + bend)); vec2 per = vec2(-dir.y, dir.x);
+  vec2 q = vec2(dot(p - SRC, dir), dot(p - SRC, per));
+  vec2 d0 = normalize(vec2(-1., .6)); vec2 qd = vec2(dot(p - SRC, d0), dot(p - SRC, vec2(-d0.y, d0.x)));      // the stones and trunks keep their shapes: a frame that does not bend
+  float sc = k < .5 ? 1.55 : k < 1.5 ? 1. : .8; float S = k < .5 ? 1.8 : k < 1.5 ? 2.8 : 3.4; float V = k < .5 ? 4.4 : 4.8;
+  // the hill under the mud: its own painting, blurred along the fall, gives the relief; its dark crags stand a while as islands
+  vec3 bl = vec3(0.); float ba = 0.; for (int i = 0; i < 4; i++) { vec4 c = texture2D(tx, (p - dir * (float(i) * 16. - 20.) + per * (float(i) - 1.5) * 9. - R.xy) / R.zw); bl += c.rgb; ba += c.a; }
+  bl = ba > .01 ? bl / ba : vec3(.45); float relief = smoothstep(.22, .78, lum(bl)); float crag = smoothstep(.5, .28, lum(bl)) * smoothstep(.0, .03, bl.b - bl.r + .02);
+  float fing = (fbm(vec2(q.y * .0048, q.x * .0011) + k * 7.) - .5) * 170. + (vn(vec2(q.y * .03, q.x * .004) + k) - .5) * 30.;      // it comes down the gullies first, in tongues
+  float T = (k < .5 ? 10. : k < 1.5 ? 24. : 40.) + q.x / V + fing + crag * 80.; float age = uT - T;
+  float pre = age + 22.; if (pre < 0.) return vec4(0.);
+  // the layer's own rock lets go and slides before the mud is on it: its painted pixels dragged downhill into streaks
+  float D = .007 * pre * pre + .22 * pre; vec3 rock = vec3(0.); float ra = 0.;
+  for (int i = 0; i < 4; i++) { float s = D * (.9 + .06 * float(i)); vec4 c = texture2D(tx, (p - dir * s + per * 1.5 * sin(q.x * .2 + float(i)) - R.xy) / R.zw); rock += c.rgb; ra += c.a; }
+  rock = ra > .01 ? rock / ra : vec3(.3, .27, .25);
+  rock = mix(rock, mix(rock, vec3(.30, .25, .22), .55) * vec3(.74, .70, .68), smoothstep(0., 20., pre)); rock = mix(rock, min(rock, vec3(.34, .30, .28)), smoothstep(0., 9., pre));      // wet and dark as it goes
+  float snout = smoothstep(60., 4., age) * smoothstep(-8., 4., age);
+  vec3 m = mud(q, uT, sc, S, k * 13., snout, relief);
+  vec4 st = stones(qd, uT, 30. / sc, S * .8, k * 5. + 1., .5 + .5 * snout); m = mix(m, st.rgb, st.a);
+  vec4 s2 = stones(qd, uT, 66. / sc, S * .62, k * 5. + 2., .2 + .6 * snout); m = mix(m, s2.rgb, s2.a);
+  vec4 s3 = stones(qd, uT, 128. / sc, S * .5, k * 5. + 3., .13 + .5 * snout); m = mix(m, s3.rgb, s3.a);
+  vec4 tr = trunks(qd, uT, S * 1.05, k * 3. + 4., sc); m = mix(m, tr.rgb, tr.a); tr = trunks(qd + vec2(97., 31.), uT, S * .9, k * 3. + 9., sc * .8); m = mix(m, tr.rgb, tr.a);
+  float topA = texture2D(tx, uv - vec2(0., 7. / R.w)).a; m *= 1. - .3 * smoothstep(.9, .2, topA);      // the lip of each layer in shadow, so the three depths stay apart
+  float hz = k < .5 ? .46 : k < 1.5 ? .12 : 0.; m = mix(m, vec3(.60, .58, .62), hz);
+  float grain = (h1(floor(p * 1.3)) - .5) * .04; m += grain;      // the paper's grain stays still while the mud moves under it
+  float mm = smoothstep(-6., 5., age + (vn(p * .09) - .5) * 8.);
+  vec3 col = mix(rock, m, mm);
+  col *= 1. - .3 * smoothstep(-14., -1., age) * (1. - mm);      // the shadow the front throws on the rock just ahead of it
+  float al = base.a * smoothstep(0., 4., pre);
+  return vec4(col * al, al); }
+void main(){
+  vec2 p = uBox.xy + vUv * uBox.zw;
+  vec4 o = layer(uFar, uRF, p, 0.); vec4 b = layer(uMid, uRM, p, 1.); o = b + o * (1. - b.a); b = layer(uNear, uRN, p, 2.); o = b + o * (1. - b.a);
+  gl_FragColor = o; }`;
+  function mudInit() {
+    if (MUD.gl || MUD.bad) return !!MUD.gl; const ims = ['far', 'mid', 'near'].map(hillPic); if (ims.some(i => !i)) return false;
+    const cv = document.createElement('canvas'); cv.width = MUD.W; cv.height = MUD.H; const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) { MUD.bad = true; return false; }
+    const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error('mud shader', gl.getShaderInfoLog(s)); MUD.bad = true; } return s; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 aP; varying vec2 vUv; void main(){ vUv = vec2(aP.x * .5 + .5, .5 - aP.y * .5); gl_Position = vec4(aP, 0., 1.); }')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, MUD_FS)); gl.linkProgram(pr);
+    if (MUD.bad || !gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.error('mud link', gl.getProgramInfoLog(pr)); MUD.bad = true; return false; }
+    gl.useProgram(pr); const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const lp = gl.getAttribLocation(pr, 'aP'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    ims.forEach((im, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.uniform1i(gl.getUniformLocation(pr, ['uFar', 'uMid', 'uNear'][i]), i); });
+    MUD.cv = cv; MUD.gl = gl; MUD.pr = pr; MUD.u = n => gl.getUniformLocation(pr, n); return true; }
+  function mudFree() { const gl = MUD.gl; if (gl) { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } MUD.gl = MUD.cv = MUD.pr = null; }
+  function mudDraw(c, a) {
+    if (!LAHM.on || !mudInit()) return; const gl = MUD.gl, [X0, Y0, BW, BH] = FLOWV.box, t = G.t - LAHM.t0, xm = hillX('mid');
+    gl.viewport(0, 0, MUD.W, MUD.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(MUD.u('uT'), t); gl.uniform4f(MUD.u('uBox'), X0, Y0, BW, BH);
+    for (const [k, n] of [['far', 'uRF'], ['mid', 'uRM'], ['near', 'uRN']]) { const [bx, by, bw, bh] = HILL.L[k]; gl.uniform4f(MUD.u(n), hillX(k) - xm + bx, by, bw, bh); }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); c.globalAlpha = a; c.drawImage(MUD.cv, xm + X0, GY + 6 + Y0, BW, BH); c.globalAlpha = 1; }
   function drawFlow(c, a) {      // over the rib, behind the cliff and the lodge's slope
+    if (MUDGL && !MUD.bad) { if (P.x > WALL_X - 1000) mudInit(); return mudDraw(c, a); }      /* made ready on the walk up, so the moment starts without a hitch */
     if (P.x > WALL_X - 1000) flowLoad(); if (!LAHM.on) return; const v = FLOWV.vid, t = G.t - LAHM.t0; if (!v || t < FLOWV.at) return;
     if (v.ended || v.currentTime >= FLOWV.end) try { v.currentTime = FLOWV.loop; } catch (e) {}
     flowPlay(); if (v.readyState >= 2 && !v.seeking && v.currentTime !== FLOWV.last) { FLOWV.last = v.currentTime; flowFrame(v); }
@@ -618,7 +740,7 @@ const L3 = (() => {
     c.fillStyle = g; c.fillRect(-10, GY - 125, VW + 20, 125 + VH + UPX - Math.min(0, sy(WALL_X) - GY));      // down to the frame's foot: on the walk up the meadow's frame is high, and a short band ended in a hard line across the hill
     LAMP3 = { x: hillX('lodge') + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .3 * a * door.lamp };      // its small cold lamp still catches a falling flake or two
   }
-  function hillFree() { for (const k in hillIm) delete hillIm[k]; for (const k in HILL_MIST) delete HILL_MIST[k]; FGC = null; ribA = null; flowFree(); }      // on the ride the hillside is behind him: let its pictures go (they load again if he comes back)
+  function hillFree() { for (const k in hillIm) delete hillIm[k]; for (const k in HILL_MIST) delete HILL_MIST[k]; FGC = null; ribA = null; flowFree(); mudFree(); }      // on the ride the hillside is behind him: let its pictures go (they load again if he comes back)
   let FGC = null;
   function fgPic() {      // the strip in colour, darkened once toward a near-silhouette (FG_DARK), so it can be graded again in one place
     if (FGC) return FGC; const im = hillPic('fg'); if (!im) return null;
