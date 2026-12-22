@@ -2865,7 +2865,8 @@ const SL = (() => {
     if (FP > .01) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); const B = darkMist().band, bw = 1300 * z, bh = 120 * z, off = (((-cx * z * .9 - G.t * .25) % bw) + bw) % bw;      // build 381: a low band of dark mist lying flat across the mire behind him (drawn before the figures, so never over him)
       ctx.globalAlpha = Math.min(1, .85 * FP) * DARK_K; for (let x = off - bw; x < VW; x += bw) ctx.drawImage(B, x, wl - 190 * z, bw, bh); ctx.restore(); }
     if (pliIn) { TALKM = talkMove(YM); pliMire(ctx); TALKM = null; }
-    if (haulLate >= 0 && BOARD.ready && lift) { const bf = Math.min(BOARD.length - 1, Math.floor(lift.t / HAUL_END * (BOARD.length - 1))); figure(ctx, 'board', BOARD[bf], BOARD_META, HX, 0, 1, fig, false, clamp(lift.t / 3.2)); }      // build 339: both men, as filmed with the boat
+    if (haulLate >= 0 && BOARD.ready && lift) { const bf = Math.min(BOARD.length - 1, Math.floor(lift.t / HAUL_END * (BOARD.length - 1))); figure(ctx, 'board', BOARD[bf], BOARD_META, HX, 0, 1, fig, false, clamp(lift.t / 3.2));
+      ctx.save(); ctx.beginPath(); ctx.rect(-1e5, 0, 2e5, 1e5); ctx.clip(); ctx.scale(1, -1); figure(ctx, 'boardR', BOARD[bf], BOARD_META, HX, 0, 1, fig, false, clamp(lift.t / 3.2) * REFL_A * .85); ctx.restore(); }      /* build 339: both men, as filmed with the boat. build 776 (owner: "if the boat gets a reflection then they should, when they meet"): the two men are mirrored under the water line like the hull, faint */
     else if (haulLate >= 0) { const f = haulLate, a = clamp(lift ? lift.t / 3.2 : 1), bk = 1 - smooth(31, 36, f); FIG_S = 1 / gHaul(f);
       // build 337 (owner: "when pilgrim climbs into boat he interacts with side in funny way and his feet are clipped off"): he is cut by the near
       // gunwale's own line (gunPath), not a level line rising over him: above it he is in front; below it, in front only while he is still out in
