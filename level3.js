@@ -568,12 +568,12 @@ const L3 = (() => {
   // <video> drawn to a canvas once for each of its frames, never a strip of frames; loaded near the lodge, started inside the touch on a bike
   // (flowUnlock, for iPhones), let go when the ride starts. After FLOWV.end it goes on from FLOWV.loop. Over it, on the mud only (source-atop, so never on the
   // sky, the hill or a person), boulders and burnt logs cut from the same clip keep coming in from beside the cliff.
-  const FLOWV = { box: [0, -790, 1400, 840], W: 1280, H: 768, loop: 4.75, end: 12.16, at: 20, bits: [[0, 0, 128, 70], [132, 0, 114, 59], [250, 0, 152, 103], [406, 0, 87, 66], [497, 0, 270, 182]], vid: null, out: null, last: -1 };
+  const FLOWV = { box: [0, -790, 1400, 840], W: 1280, H: 768, end: 5.5, hand: [4.3, 5.2], lead: 240, at: 20, bits: [[0, 0, 128, 70], [132, 0, 114, 59], [250, 0, 152, 103], [406, 0, 87, 66], [497, 0, 270, 182]], vid: null, out: null, last: -1 };
   function flowLoad() { if (FLOWV.vid) return; const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
-    v.src = 'assets/l3-flow.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=' + PACK_V; FLOWV.vid = v; FLOWV.pic = img('assets/l3-flow-bits.webp'); try { v.load(); } catch (e) {} }
+    v.src = 'assets/l3-flow.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=' + PACK_V; FLOWV.vid = v; try { v.load(); } catch (e) {} }
   function flowPlay() { const v = FLOWV.vid; if (!v || !v.paused) return; try { const p = v.play(); if (p && p.then) p.then(() => { if (!LAHM.on) flowStop(); }, () => {}); } catch (e) {} }
   function flowStop() { const v = FLOWV.vid; FLOWV.last = -1; if (v) try { v.pause(); v.currentTime = 0; } catch (e) {} }
-  function flowUnlock() { if (MUDGL && !MUD.bad) return; flowLoad(); flowPlay(); }      // inside the touch: played and stopped at once, so a phone lets it play later
+  function flowUnlock() { flowLoad(); flowPlay(); }      // inside the touch: played and stopped at once, so a phone lets it play later
   function flowFree() { const v = FLOWV.vid; FLOWV.vid = FLOWV.out = FLOWV.mt = FLOWV.pic = null; FLOWV.last = -1; if (v) try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
   function flowFrame(v) {      // one frame of the clip, cut out by its matte, the debris laid on the mud
     const { W, H } = FLOWV, w = W / 4, h = H / 4, mk = (a, b, o) => { const k = document.createElement('canvas'); k.width = a; k.height = b; return k.getContext('2d', o); };
@@ -581,7 +581,7 @@ const L3 = (() => {
     const q = FLOWV.out, m = FLOWV.mt; m.globalCompositeOperation = 'copy'; m.drawImage(v, 0, H, W / 2, H / 2, 0, 0, w * 2, h * 2);
     const d = m.getImageData(0, 0, w * 2, h * 2), D = d.data; for (let i = 0; i < D.length; i += 4) { const a = (D[i] - 14) * 1.13; D[i + 3] = a < 0 ? 0 : a > 255 ? 255 : a; } m.putImageData(d, 0, 0);
     q.globalCompositeOperation = 'copy'; q.globalAlpha = 1; q.drawImage(v, 0, 0, W, H, 0, 0, W, H); q.globalCompositeOperation = 'destination-in'; q.drawImage(m.canvas, 0, 0, W, H);
-    const pic = FLOWV.pic; if (pic && pic.complete && pic.naturalWidth) { q.globalCompositeOperation = 'source-atop'; const [X0, Y0, BW] = FLOWV.box, S = W / BW, t = G.t - LAHM.t0;
+    const pic = null; if (pic) {      /* the old clip's debris sprites are not laid on the new one */ q.globalCompositeOperation = 'source-atop'; const [X0, Y0, BW] = FLOWV.box, S = W / BW, t = G.t - LAHM.t0;
       for (let n = 0; n < 9; n++) { const per = 190 + 14 * (n % 4), k = Math.floor((t + n * 47) / per), id = k * 31 + n * 7, u = ((t + n * 47) % per) / per;      // nine places, each sending one down every three seconds or so, one after another
         const b = FLOWV.bits[Math.floor(hsh(id) * FLOWV.bits.length)], log = b[2] > 200, L = (log ? 150 : 52 + 42 * hsh(id + 1)), far = 180 + 720 * (.35 * u + .65 * u * u), hop = Math.abs(Math.sin(u * (9 + 4 * hsh(id + 2)))) * 26 * (1 - u);
         const x0 = 1010 + 260 * hsh(id + 4), y0 = -500 - .436 * (x0 - 1010) + 210 * hsh(id + 3), x = x0 - .917 * far, y = y0 + .4 * far - hop;      // from just under the ridge by the cliff (higher, they showed on the standing trunks), down the slope's own diagonal, faster as it goes
@@ -703,17 +703,25 @@ void main(){
       gl.uniform1i(gl.getUniformLocation(pr, ['uFar', 'uMid', 'uNear'][i]), i); });
     MUD.cv = cv; MUD.gl = gl; MUD.pr = pr; MUD.u = n => gl.getUniformLocation(pr, n); return true; }
   function mudFree() { const gl = MUD.gl; if (gl) { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } MUD.gl = MUD.cv = MUD.pr = null; }
-  function mudDraw(c, a) {
-    if (!LAHM.on || !mudInit()) return; const gl = MUD.gl, [X0, Y0, BW, BH] = FLOWV.box, t = G.t - LAHM.t0, xm = hillX('mid');
+  function mudDraw(c, a, lead) {      // lead: how many ticks on the mud already is (after the clip's arrival it is everywhere at once)
+    if (!LAHM.on || !mudInit()) return; const gl = MUD.gl, [X0, Y0, BW, BH] = FLOWV.box, t = G.t - LAHM.t0 + (lead || 0), xm = hillX('mid');
     gl.viewport(0, 0, MUD.W, MUD.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(MUD.u('uT'), t); gl.uniform4f(MUD.u('uBox'), X0, Y0, BW, BH);
     for (const [k, n] of [['far', 'uRF'], ['mid', 'uRM'], ['near', 'uRN']]) { const [bx, by, bw, bh] = HILL.L[k]; gl.uniform4f(MUD.u(n), hillX(k) - xm + bx, by, bw, bh); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); c.globalAlpha = a; c.drawImage(MUD.cv, xm + X0, GY + 6 + Y0, BW, BH); c.globalAlpha = 1; }
   function drawFlow(c, a) {      // over the rib, behind the cliff and the lodge's slope
-    if (MUDGL && !MUD.bad) { if (P.x > WALL_X - 1000) mudInit(); return mudDraw(c, a); }      /* made ready on the walk up, so the moment starts without a hitch */
-    if (P.x > WALL_X - 1000) flowLoad(); if (!LAHM.on) return; const v = FLOWV.vid, t = G.t - LAHM.t0; if (!v || t < FLOWV.at) return;
-    if (v.ended || v.currentTime >= FLOWV.end) try { v.currentTime = FLOWV.loop; } catch (e) {}
-    flowPlay(); if (v.readyState >= 2 && !v.seeking && v.currentTime !== FLOWV.last) { FLOWV.last = v.currentTime; flowFrame(v); }
-    if (FLOWV.last < 0 || !FLOWV.out) return; const [x, y, w, h] = FLOWV.box; c.globalAlpha = a; c.drawImage(FLOWV.out.canvas, hillX('mid') + x, GY + 6 + y, w, h); c.globalAlpha = 1; }
+    // THE CLIP ARRIVES, THE SHADER CARRIES ON (owner: "Yes build in then hand over"): the painted clip (flow7, cut to the rib by stitch-flow7.py) is the mud's arrival; as it
+    // ends (FLOWV.hand, in the clip's own seconds) it melts into the shader's flow, which is by then everywhere (FLOWV.lead ticks on). If the clip is not playing a little
+    // after its start (a phone that will not play it, a slow fetch), the shader does the whole moment as in build 772 (MUD.solo); with no WebGL the clip plays and holds its end.
+    const gl = MUDGL && !MUD.bad; if (P.x > WALL_X - 1000) { flowLoad(); if (gl) mudInit(); } if (!LAHM.on) { MUD.solo = false; return; }
+    if (window.MUDHOLD) LAHM.t0 = G.t - window.MUDHOLD;      /* for stills: holds the moment at that tick (MUDCLIPT: the clip at that second) */
+    const v = FLOWV.vid, t = G.t - LAHM.t0; if (!v || t < FLOWV.at) return;
+    if (gl && !MUD.solo && FLOWV.last < 0 && t > FLOWV.at + 45 && window.MUDCLIPT == null) MUD.solo = true;
+    if (gl && MUD.solo) return mudDraw(c, a, 0);
+    if (window.MUDCLIPT != null) { try { v.pause(); if (v.readyState >= 1 && !v.seeking && Math.abs(v.currentTime - window.MUDCLIPT) > .03) v.currentTime = window.MUDCLIPT; } catch (e) {} } else if (!v.ended) flowPlay();
+    if (v.readyState >= 2 && !v.seeking && v.currentTime !== FLOWV.last) { FLOWV.last = v.currentTime; flowFrame(v); }
+    if (FLOWV.last < 0 || !FLOWV.out) return; const h = gl ? (v.ended ? 1 : smooth(FLOWV.hand[0], FLOWV.hand[1], FLOWV.last)) : 0;
+    if (h > 0) mudDraw(c, a * smooth(0, .6, h), FLOWV.lead);
+    if (h < 1) { const [x, y, w, hh] = FLOWV.box; c.globalAlpha = a * (1 - smooth(.4, 1, h)); c.drawImage(FLOWV.out.canvas, hillX('mid') + x, GY + 6 + y, w, hh); c.globalAlpha = 1; } }
   let ribA = null;
   function ribAnalyse() {      // once: where the burnt snags stand on the middle rib (from its alpha), kept
     if (ribA) return ribA; const im = hillPic('mid'); if (!im) return null;
