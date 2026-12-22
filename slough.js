@@ -173,7 +173,7 @@ const SL = (() => {
   // bog"): the videos grew them, measured by their heads against the standing packs: the swimmer and his reach RG too big all through, Help
   // growing to RG as he kneels (kneel frames 20 to 60) and the haul RG until they stand (56 to 70). Each is drawn 1/g about the one anchor
   // they share (HX, the water), so the hands still meet and nothing jumps at the hand-overs
-  const HAUL_BF = .09, RG = 1.22, gKneel = f => 1 + (RG - 1) * smooth(2, 36, f), gHaul = f => 1 + (RG - 1) * (1 - smooth(56, 70, f));
+  const HAUL_BF = .09, RG = 1.22, gKneel = f => 1 + (RG - 1) * smooth(26, 52, f), gHaul = f => 1 + (RG - 1) * (1 - smooth(56, 70, f));
   let FIG_S = 1;
   const RW = 288 / 463 * CHR_K, PIL_DX = (360 - 640) * RW;      // the swimmer's middle, from the anchor
   const HAND = [(585 - 640) * RW, (507 - 679) * RW], HAUL_SPLIT = (622 - 640) * RW;      // where the hands meet; left of SPLIT is the pilgrim
