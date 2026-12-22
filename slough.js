@@ -2269,15 +2269,16 @@ const SL = (() => {
     // the mire running back behind them (FARMUD): nearer rows slide more with the camera, are taller and darker
     for (const [ri, row] of FARMUD.entries()) { if (row.q < .22 || (row.q < .7 && ri % 2 === 0)) continue;      /* build 700 (owner: "when scene first opens there are many stacked layers of land in the distance - almost too many lines close together"): the faint far rows are dropped and the middle ones thinned to every other; the near ones stay */
       const q = row.q, p = .3 + .7 * q, gy = hor + (wl - hor) * q, hz = (.2 + .8 * q) * z;
-      ctx.fillStyle = css(mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), .6 + .4 * q); ctx.beginPath();
+      const gw = ['fall', 'pli', 'wade', 'stuck'].includes(ph);      /* build 755 (owner, chose A: "layers beyond also that grey"): the far rows take the near patches' grey while he first wades */
+      ctx.fillStyle = gw ? css(mix(mix(tone(.4), tone(.8), .15), tone(.84), .12 * (1 - q)), .9) : css(mix(tone(.4), tone(.84), Math.pow(1 - q, 1.1)), .6 + .4 * q); ctx.beginPath();
       for (const m of row.ps) { const sx = (m.x - cx * p) * z + VW / 2, w = m.L * z; if (sx > VW + 20 || sx + w < -20) continue; wavy(ctx, sx, gy, w, m.h * hz * .5, m.h * .3 * hz * .5, m.s); }
       ctx.fill();
     }
     if (['fall', 'pli', 'wade', 'stuck'].includes(ph)) { const MV = (typeof window !== 'undefined' && window.__MV) || 'A';      /* build 753 (owner: four options for the layers below Christian as he first enters the water): A rows of flat grey patches, B many thin streaks, C a few big pale patches, D the far rows mirrored in the water */
       if (MV === 'A') for (const row of FARMUD2) {
         const q = row.q, p = .3 + .7 * q, gy = hor + (wl - hor) * q, hz = (.2 + .8 * q) * z, aq = smooth(.0, 1, 1 - (q - 1.08) / 1.5) * .5 + .4;
-        ctx.fillStyle = css(mix(tone(.4), tone(.8), .15), .9 * aq + .2); ctx.beginPath();
-        for (const m of row.ps) { const sx = (m.x - cx * p) * z + VW / 2, w = m.L * z; if (sx > VW + 20 || sx + w < -20) continue; wavy(ctx, sx, gy, w, m.h * hz * .55, m.h * .2 * hz, m.s); }
+        ctx.fillStyle = css(mix(tone(.4), tone(.8), .15), (.9 * aq + .2) * .85); ctx.beginPath();      /* build 755: a little less of the front strips: fainter and every third patch left out */
+        let mi = 0; for (const m of row.ps) { if (mi++ % 3 === 2) continue; const sx = (m.x - cx * p) * z + VW / 2, w = m.L * z; if (sx > VW + 20 || sx + w < -20) continue; wavy(ctx, sx, gy, w, m.h * hz * .55, m.h * .2 * hz, m.s); }
         ctx.fill(); }
       else if (MV === 'B') for (let r = 0; r < 14; r++) { const q = 1.04 + r * .1 + .02 * r * r * .15, p = .3 + .7 * q, gy = hor + (wl - hor) * q, hz = (.2 + .8 * q) * z, row = FARMUD2[r % FARMUD2.length], off = r * 173;
         ctx.fillStyle = css(mix(tone(.42), tone(.82), .2), .5 + .25 * Math.min(1, r / 6)); ctx.beginPath();
