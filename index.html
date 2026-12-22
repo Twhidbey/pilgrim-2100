@@ -280,7 +280,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 751 · Dec 22 2026</div>
+  <div id="build">build 752 · Dec 22 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3041,7 +3041,12 @@ function crayonDrawing() {
   return (CRAYON_URL = cv.toDataURL('image/jpeg', .86));
 }
 function hasWhistle() { const n = levelNo(); return n === 2 ? !!(G.whistle && G.whistle.t > 170) : n >= 3 && (() => { try { return localStorage.getItem('pp-whistle') === '1'; } catch (e) { return false; } })(); }
-function whistleTouched() { if (!hasWhistle()) return; G.whBig = 0; G.hint = null; clearHint('whistle'); hint('whistle', 'The boatman\'s whistle. Keep it for the water.'); G.whistleT = 240; }
+function whistleBlow() { if (!audio() || typeof SFXG === 'undefined') return; try { const t = AC.currentTime, o = AC.createOscillator(), o2 = AC.createOscillator(), lf = AC.createOscillator(), lg = AC.createGain(), g = AC.createGain(), mix = AC.createGain();      /* build 750 (owner: "when you click on it, it makes a whistle sound"): a pea whistle, high and bright (well over 2 kHz, so it carries on a phone): two close tones beating, a fast trill from the pea, a breathy hiss, a rise and a fall */
+    o.type = 'sine'; o2.type = 'sine'; o.frequency.setValueAtTime(2580, t); o.frequency.linearRampToValueAtTime(2960, t + .09); o.frequency.linearRampToValueAtTime(2860, t + .8); o2.frequency.setValueAtTime(2635, t); o2.frequency.linearRampToValueAtTime(3030, t + .09); o2.frequency.linearRampToValueAtTime(2925, t + .8);
+    lf.type = 'sine'; lf.frequency.value = 31; lg.gain.value = .42; lf.connect(lg); lg.connect(g.gain); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55, t + .05); g.gain.setValueAtTime(.55, t + .7); g.gain.linearRampToValueAtTime(0, t + .88);
+    mix.gain.value = .11; o.connect(g); o2.connect(g); g.connect(mix); mix.connect(SFXG); [o, o2, lf].forEach(n => { n.start(t); n.stop(t + .95); });
+    if (typeof NOISE !== 'undefined' && NOISE) { const r = AC.createBufferSource(), f = AC.createBiquadFilter(), ng = AC.createGain(); r.buffer = NOISE; f.type = 'bandpass'; f.frequency.value = 3400; f.Q.value = 2.5; ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(.05, t + .04); ng.gain.setValueAtTime(.05, t + .7); ng.gain.linearRampToValueAtTime(0, t + .86); r.connect(f); f.connect(ng); ng.connect(SFXG); r.start(t); r.stop(t + .95); } } catch (e) {} }
+function whistleTouched() { if (!hasWhistle()) return; G.whBig = 0; whistleBlow(); G.hint = null; clearHint('whistle'); hint('whistle', 'The boatman\'s whistle. Keep it for the water.'); G.whistleT = 240; }
 function giveWhistle(x, y) { G.whistle = { t: 0, x, y }; try { localStorage.setItem('pp-whistle', '1'); } catch (e) {} if (audio()) hiss(2400, .5, .008, .25); }
 // build 443 (owner: "shouldn't show up in Bible"): the drawing is a MEMORY, not a thing kept: it comes up softly over the scene while he
 // says "...Like the ones the kids drew.", holds, and fades; nothing is stored. CRAYON_IM: the drawing as a picture, made on first need.
@@ -3053,8 +3058,17 @@ function drawMemory(c) { const f = G.crayon; if (!f || f.t < 0) return; if (!CRA
 // build 445: the boatman's whistle PAINTED (sources/whistle/gen-whistle.py, one 2K picture, cut free by cut-whistle.py; assets/whistle.webp,
 // 640 px wide, fetched once Level 2 begins); drawn centred on (x, y), w wide. Until it is in, nothing is drawn (build 406: no stand-ins).
 let WHISTLE_IM = null;
+let WHISTLE_C = null;
 function whistlePic(c, x, y, w, a = 1, rot = 0) { if (!WHISTLE_IM) { WHISTLE_IM = new Image(); WHISTLE_IM.src = 'assets/whistle.webp?v=2';      /* build 450: cropped closer and darkened */ } if (!WHISTLE_IM.complete || !WHISTLE_IM.naturalWidth) return;
-  const h = w * WHISTLE_IM.naturalHeight / WHISTLE_IM.naturalWidth; c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.drawImage(WHISTLE_IM, -w / 2, -h / 2, w, h); c.restore(); }
+  if (!WHISTLE_C) { const q = document.createElement('canvas'); q.width = WHISTLE_IM.naturalWidth; q.height = WHISTLE_IM.naturalHeight; const k = q.getContext('2d'); k.drawImage(WHISTLE_IM, 0, 0); k.clearRect(0, 100, 108, 320); k.clearRect(30, 320, 330, 100); WHISTLE_C = q; }      /* build 750: the painted short loop of cord is taken off, a long lanyard is drawn in its place */
+  const k = w / WHISTLE_C.width, h = WHISTLE_C.height * k;
+  c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.translate(-w / 2, -h / 2); c.scale(k, k);
+  /* build 750 (owner: "the whistle in real form should have a much longer lanyard to match the game"): a long cord from the ring, hanging in a loop well down past the picture, drawn behind the whistle in the cord's own brown with a lighter twist */
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const [col, wd, dx] of [['rgba(70,56,46,.97)', 9, 0], ['rgba(160,140,118,.5)', 3, -2]]) { c.strokeStyle = col; c.lineWidth = wd;
+    c.beginPath(); c.moveTo(84 + dx, 96); c.bezierCurveTo(10 + dx, 150, -40 + dx, 420, 10 + dx, 760); c.bezierCurveTo(30 + dx, 860, 130 + dx, 880, 190 + dx, 780); c.bezierCurveTo(250 + dx, 600, 180 + dx, 300, 96 + dx, 112); c.stroke(); }
+  c.fillStyle = 'rgba(64,52,44,.95)'; c.beginPath(); c.ellipse(60, 150, 17, 22, -.5, 0, 6.3); c.fill();      /* the knot */
+  c.drawImage(WHISTLE_C, 0, 0); c.restore(); }
 function flight(c, f, tx, ty, icon) { const u = Math.max(0, Math.min(1, f.t / 90)), e = u * u * (3 - 2 * u), x = lerp(f.x, tx, e), y = lerp(f.y, ty, e) - Math.sin(Math.PI * e) * 46, k = lerp(1.7, 1, e);
   c.save(); c.globalAlpha = .95 * (1 - e * e * .6); c.translate(x, y); c.scale(k, k); icon(c); c.restore(); }
 function drawItems() {
@@ -4127,7 +4141,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 </script>
 <script src="yard3d.js?v=4"></script>
 <script src="level1.js?v=99"></script>
-<script src="slough.js?v=203"></script>
+<script src="slough.js?v=204"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
 <script src="moments.js?v=681"></script>
