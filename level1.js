@@ -928,13 +928,14 @@ function drawPort(cam) {
     } }
   }
   if (!(G.tank && G.tank.go && !G.tank.gone && !G.tank.road)) laneFence(cam);      // build 160: while the tank rolls along the lane, after it (drawTank)
-  csDraw(cam, 'pile');      /* Dec 20 2026: the fallen containers across the road */
+  csGate(cam);      /* the open gate's leaf and its light */
 }
 const FENCE_LEFT = 700;      // build 285 (owner: "Can you make start of fence extend to building"): the lane fence begins 700 further left (was at PORT_A), so it runs on to the last brick building
 function laneFence(cam) {      // build 160: the fence along the lane, its own function so the tank can pass behind it
   // the fence along the lane (p .88): posts, a top rail, the mesh as a faint veil
-  const c = ctx; { const p = .88, base = HORIZON + 140 * p, k = p, h = 120 * k, a0 = PORT_A - FENCE_LEFT, a1 = PORT_B - 260;
+  csGateBack(cam); const c = ctx; c.save(); { const p = .88, base = HORIZON + 140 * p, k = p, h = 120 * k, a0 = PORT_A - FENCE_LEFT, a1 = PORT_B - 260;
     const x0 = lineUp(a0, p) - cam * p, x1 = lineUp(a1, p) - cam * p; if (x1 > -10 && x0 < VW + 10) {
+      { const gx = CS.L - cam * p; if (gx < VW + 10 && gx > -170) { c.beginPath(); c.rect(-20, 0, VW + 40, VH); c.rect(gx, base - h - 40, CS.R - CS.L, h + 60); c.clip('evenodd'); } }      /* the open bay (csGateBack) */
       const col = portCol(.82, VW / 2, 0), xs = Math.max(-10, x0), xe = Math.min(VW + 10, x1);
       const g = c.createLinearGradient(x0, 0, x0 + 260, 0); g.addColorStop(0, css(col, 0)); g.addColorStop(1, css(col, .16)); c.fillStyle = g; c.fillRect(xs, base - h, xe - xs, h);      // the mesh
       c.fillStyle = css(col, .9); c.fillRect(xs, base - h, xe - xs, 2);      // the top rail
@@ -957,7 +958,7 @@ function laneFence(cam) {      // build 160: the fence along the lane, its own f
         c.stroke();
       }
       { const px = x0 + CHAIN.post * 150 * k; if (px > -40 && px < VW + 40) drawChain(c, px + 6 * k, base - h + 8 * k, k, col.map(v => v * .55)); else CHAINR = null; }      /* build 399: the loose chain (drawChain) */
-    } }
+    } } c.restore();
 }
 // THE DRONE (build 51; owner: "they pass a quadcopter scout drone humming"): a small quadcopter hanging in the air over the road past the
 // big man's place (road 8950), drawn in code: a dark body, two rotors seen side on (soft blurred discs), a camera under it. It turns
@@ -1602,7 +1603,6 @@ function busStop(cam) {
   c.restore();
 }
 function drawCrowd(cam) {
-  drawPassers(cam, LEVELS.home); drawPassers(cam, LEVELS.mid);      /* Dec 20 2026: the passers-by, behind the onlookers */
   const L = LEVELS.mid, p = L.par, y = L.base + 2 - FEET_SINK, K = CHR_K * L.k;
   for (const w of CROWD) {
     if (!w.pk.ready) continue; const x = lineUp(w.a, p) - cam * p; if (x < -80 || x > VW + 80) continue;
@@ -2398,61 +2398,57 @@ function travIdle() {
 }
 function philIdle() {
   if (G.evan.pt || !PHN()) { G.evan.rx = null; return null; }
-  if (!G.evan.rx) { if (!saying() && Math.floor(G.evan.st) % 48 === 0 && G.t > (G.evan.rxT || 0)) { G.evan.rx = rxStart('phillip-idle', 0); G.evan.rxT = G.t + 560 + Math.random() * 300; } return null; }
+  if (!G.evan.rx) { if (!G.evan.warmed && !saying() && Math.floor(G.evan.st) % 48 === 0 && Math.abs(G.evan.x - G.cam - VW / 2) < VW / 2 - 40) { G.evan.warmed = true; G.evan.rx = rxStart('phillip-idle', 0); } return null; }      /* once only, as he first comes into the picture (owner, Dec 22 2026: "phillip can warm hands when he first appear but not again after that... mostly still") */
   const f = rxFrame(G.evan.rx); if (G.evan.rx.dead) { G.evan.rx = null; G.evan.st = Math.ceil(G.evan.st / 48) * 48; } return f && [f[0], f[1]];
 }
-// PASSERS-BY (Dec 20 2026, owner: "animate a few people rushing past (no kids though) let's maximize the stuff we can get from that
-// animation"): four grown people from one clip (sources/passers/), a knit-cap man with a duffel, a woman in a hooded raincoat, an older
-// man with a suitcase, a bearded man with a pack and a blanket roll, hurrying past in the street now and then, either way (mirrored),
-// on the sidewalk's two depths behind him, never more than two at once; their packs load when the first is wanted and are let go by
-// rxFree a while after the street. A touch: he hurries on a little faster, with a scuff of his steps.
+// THE PASSER-BY (Dec 20 2026, owner: "animate a few people rushing past (no kids though)"; Dec 22 2026, owner: "the one person rushing past at
+// beginning can be in layer in front of him instead of behind... the person should not appear later when he's going back"): the knit-cap man with
+// his duffel hurries by ONCE, near the start, nearer to us than the traveler, and nobody rushes past after that. The other three of the clip
+// (passer-2 to passer-4, sources/passers/) are kept, unused. A touch: he hurries on a little faster, with a scuff of his steps.
 const PS_META = [{ ax: 111, ground: 302, vpx: 5.3 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.5 }];
-const PS = { list: [], next: 600, X0: 700, X1: 6000 };
+const PS = { list: [], did: false, wait: 0 };
 function psTick() {
-  if (levelNo() !== 1 || P.x < PS.X0 || P.x > PS.X1) { PS.list.length = 0; return; }
+  if (levelNo() !== 1) { PS.list.length = 0; return; }
+  if (G.t < 5) { PS.did = false; PS.wait = 0; PS.list.length = 0; }      /* the level begun again */
   for (const w of PS.list) { const pk = rxPack('passer-' + (w.n + 1)); if (!pk) { if (G.t - w.born > 300) w.dead = 1; continue; }
-    w.f += .55 * w.boost; const L = w.L, K = CHR_K * L.k; w.a += w.dir * PS_META[w.n].vpx * K * .55 * w.boost / L.par; w.boost += (1 - w.boost) * .01;
+    w.f += .6 * w.boost; const L = w.L, K = CHR_K * L.k; w.a += w.dir * PS_META[w.n].vpx * K * .6 * w.boost / L.par; w.boost += (1 - w.boost) * .01;
     const x = lineUp(w.a, L.par) - G.cam * L.par; if ((w.dir > 0 && x > VW + 120) || (w.dir < 0 && x < -120)) w.dead = 1; }
   for (let i = PS.list.length - 1; i >= 0; i--) if (PS.list[i].dead) PS.list.splice(i, 1);
-  if (G.t < PS.next || G.state !== 'play') return;
-  PS.next = G.t + 840 + Math.floor(Math.random() * 600); if (PS.list.length >= 2) return;
-  const used = PS.list.map(w => w.n), free = [0, 1, 2, 3].filter(n => used.indexOf(n) < 0), n = free[Math.floor(Math.random() * free.length)];
-  const L = PS.list.length && PS.list[0].L === LEVELS.mid ? LEVELS.home : Math.random() < .55 ? LEVELS.mid : LEVELS.home, dir = Math.random() < .5 ? 1 : -1;
-  const sx = dir > 0 ? -110 : VW + 110, a = 325 + (sx + G.cam * L.par - 325) / L.par;
-  PS.list.push({ n, L, dir, a, f: Math.random() * 30, boost: 1, born: G.t });
+  if (PS.did || G.evanDone || G.state !== 'play' || P.x < 1150 || P.x > 2100) return;
+  rxPack('passer-1'); if (++PS.wait < 130) return;      /* a little after he is left to walk */
+  PS.did = true; const L = LEVELS.f1; PS.list.push({ n: 0, L, dir: 1, a: 325 + (-110 + G.cam * L.par - 325) / L.par, f: 0, boost: 1, born: G.t });
 }
-function drawPassers(cam, L) {
-  for (const w of PS.list) { if (w.L !== L) continue; const pk = rxPack('passer-' + (w.n + 1)); if (!pk) continue;
+function drawPassers(cam) {      /* over the traveler (index.html, after drawClimber) */
+  for (const w of PS.list) { const L = w.L, pk = rxPack('passer-' + (w.n + 1)); if (!pk) continue;
     const x = lineUp(w.a, L.par) - cam * L.par, y = L.base + 2 - FEET_SINK, K = CHR_K * L.k; if (x < -140 || x > VW + 140) continue;
     const fr = pk[Math.floor(w.f) % pk.length]; drawFrame(fr, PS_META[w.n], x, y, w.dir, 1, K);
     { const H = 270 * K; pkBox('pass' + w.born, 'passer', x - H * .18, y - H, x + H * .18, y, { w }); } }
 }
-// THE WAY THROUGH THE YARD (Dec 20 2026, owner: "how can we make this level longer, more engaging and interactive", chose the chalk-sun way
-// through the port; Dec 22 2026: "the ending should be obvious and entering and leaving yard needs to be clear and more thought out ... i don't
-// like container blocking way", and chose a fallen port crane): the arm of a great crane lies across the road (csCrane). Beside it a gate in the
-// lane fence stands open, a cold lamp over it, the children's sun chalked on its post (csGate); past the crane the same gate again, its lamp warm:
-// where he will come out. A touch on the gate walks him in; the yard is then seen from above, from that same gate, the crane on the road behind
-// him. The way out is the yard's one warm light, felt from far off, at the end of a straight lane with a great gold sun on the ground before it;
-// he walks out through the gate onto the road, the crane behind him. While he is held at the crane he walks (the run stops), and runs again after.
-const CS = { stop: 7285, FG: 7110, FG2: 7720, pile: [7300, 7600], after: 7725, done: false, yard: false, st: null, t0: 0, fade: 1 };
+// THE WAY THROUGH THE YARD (Dec 20 2026, owner: "how can we make this level longer, more engaging and interactive", chose the way through the
+// port; Dec 22 2026: "feels pretty disjoint... i wonder if it should just be an option and not a required go thru (remove blocks and just have
+// single gate)"; "Remove the crane"): A CHOICE. Nothing blocks the road. One bay of the lane fence stands open (csGate), a low warm light far
+// down the lane behind it. He slows from his run to a walk as he passes it; a touch on it takes him in, and he comes out on the road further
+// along, the same warm light fading behind the fence; or he walks on by, and runs again.
+const CS = { FG: 7110, after: 7600, seen: 0, yard: false, st: null, t0: 0, fade: 1, ran: false, told0: false, out: -1e9 };
+{ const p = .88, X0 = lineUp(PORT_A - FENCE_LEFT, p), i = Math.round((lineUp(CS.FG, p) - X0) / 132 - .5); CS.L = X0 + i * 132 + 3; CS.R = X0 + (i + 1) * 132; CS.FG = 325 + ((CS.L + CS.R) / 2 - 325) / p; }      /* the open bay, between two of the fence's own posts */
 function csYard() { return levelNo() === 1 && CS.yard; }
-function csLim() { if (levelNo() !== 1 || CS.done) return 1e9; if (CS.yard) return P.x; return P.x > CS.stop + 5 ? 1e9 : CS.stop; }
-function csLo() { if (levelNo() !== 1) return -1e9; if (CS.yard) return P.x; return CS.done && P.x > CS.pile[1] && P.x < CS.after + 400 ? CS.after - 30 : -1e9; }
+function csLim() { return csYard() ? P.x : 1e9; }
+function csLo() { return csYard() ? P.x : -1e9; }
 function csA() { return CS.yard ? 0 : CS.fade; }
 function csTick() {
   if (levelNo() !== 1) return;
-  if (P.x < 5000 && !CS.yard && (CS.done || CS.told0)) { CS.done = false; CS.st = null; CS.fade = 1; CS.told0 = false; }
-  if (!CS.done && !CS.yard && P.x > CS.stop + 5 && !CS.st) CS.done = true;      /* a jump past it (a link, ?x=) */
-  if (CS.done) { if (CS.fade < 1) CS.fade = Math.min(1, CS.fade + 1 / 45); return; }      /* out of the far gate, he comes in softly */
-  if (!CS.yard && P.x > CS.stop - 900) mzPics();      /* the machines' pictures, fetched as he nears the yard (the veil waits for them) */
-  if (!CS.yard && P.x > CS.stop - 500 && G.runZone) { G.runZone = false; CS.ran = true; }      /* he walks up to the fallen boxes */
-  CS.atPile = !CS.yard && G.state === 'play' && !CS.st && P.x > CS.stop - 220;
-  if (CS.atPile && !CS.told0) { CS.told0 = true; hint('cs0', 'Touch the open gate.'); }
+  if (CS.yard) { mzTick(); return; }
+  if (P.x < 5000 && (CS.told0 || CS.ran)) { CS.st = null; CS.fade = 1; CS.told0 = CS.ran = false; CS.seen = 0; }
+  const near = P.x > CS.FG - 620 && P.x < CS.FG + 700; if (near) mzPics(); else if (MZP.roofs && !CS.st) mzPicsFree();      /* the yard's pictures, fetched as he nears it, let go once he has walked by */
+  if (P.x > CS.FG - 330 && P.x < CS.FG + 200) { if (G.runZone) { G.runZone = false; CS.ran = true; } } else if (CS.ran && P.x >= CS.FG + 200 && P.x < RUN_END && G.state === 'play') { CS.ran = false; G.runZone = true; }      /* he walks by the gate, and runs again after */
+  CS.atPile = G.state === 'play' && !CS.st && P.x > CS.FG - 300 && P.x < CS.FG + 330;
+  if (CS.atPile && CS.seen < 150) { if (G.hint === 'cs0') { CS.told0 = true; CS.seen++; } else if (G.hint !== 'walk' || Math.abs(P.vx) > .1 || G.idle > 260) hint('cs0', 'A gate is open. Touch it to go in, or walk on by.'); }      /* told once, over the walking hint if that is still up */
+  if (CS.told0 && P.x > CS.FG + 330) clearHint('cs0');
   if (CS.st === 'enter') { const t = G.t - CS.t0; CS.fade = Math.max(0, 1 - t / 40); if (t === 40) veil(() => { clearHint('cs0'); CS.st = null; CS.yard = true; G.state = 'maze'; mzStart(); }, 420, 600); }
-  if (CS.yard) mzTick();
+  else if (CS.fade < 1) CS.fade = Math.min(1, CS.fade + 1 / 45);      /* back on the road, he comes in softly */
 }
 function csWalk(to, then) { if (Math.abs(P.x - to) < 6) then(); else { G.state = 'auto'; G.auto = { dir: to > P.x ? 1 : -1, to, wait: true, then }; } }
-function csFence() { if (!CS.atPile) return false; csWalk(CS.FG, () => { G.state = 'wait'; P.face = 1; CS.st = 'enter'; CS.t0 = G.t; sfxPlay('step-gravel', 4, .4); }); return true; }
+function csFence() { if (!CS.atPile) return false; clearHint('cs0'); csWalk(CS.FG, () => { G.state = 'wait'; P.face = 1; CS.st = 'enter'; CS.t0 = G.t; sfxPlay('step-gravel', 4, .4); }); return true; }
 // THE YARD FROM ABOVE, A MAZE (owner, Dec 20 2026: "what if we did a top down view of container yard and made it a maze with sun hints on
 // ground"; "you don't see maze all at once just a few containers and then you move thru it (it's large) and discover"; then, with
 // aerial photographs of real yards: "I'd like organization of containers to be more typical but then a few pieces that turn it to
@@ -2463,7 +2459,7 @@ function csFence() { if (!CS.atPile) return false; csWalk(CS.FG, () => { G.state
 // sends him along the lane toward the touch until something stops him. At each crossing on the way out the children have chalked
 // their sun on the ground in the lane to take; at every third, a plain ring with no rays down a wrong lane. 25 s without getting
 // further: the suns show a little more. Out at the right: a dark veil and he is on the road past the fallen boxes.
-const MZ = { Z: 80, NI: 4, NJ: 6, PX: 8, PY: 7, seed: 254, loops: 5, Si: 2, Ei: 1, map: null, W: 0, H: 0, boxes: null, falls: null, route: null, pos: null, path: [], dir: [0, 1], cx: 0, cy: 0, since: 0, best: 0, bestT: 0, h2: false, out: false, walkF: 0, suns: [], rings: [], told: false };
+const MZ = { Z: 80, NI: 4, NJ: 6, PX: 8, PY: 7, seed: 254, loops: 5, Si: 2, Ei: 1, map: null, W: 0, H: 0, boxes: null, falls: null, route: null, pos: null, path: [], dir: [0, 1], cx: 0, cy: 0, since: 0, best: 0, bestT: 0, h2: false, out: false, walkF: 0, legs: [], told: false };
 function mzGen() {      /* the lane graph from the seed, then the map: '#' a container, '.' the ground */
   let s = MZ.seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, NI = MZ.NI, NJ = MZ.NJ, id = (i, j) => i * 10 + j, key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
   const open = new Set(), seen = new Set([id(0, 0)]), st = [[0, 0]];
@@ -2481,13 +2477,17 @@ const mzX = c => (c + .5) * MZ.Z, mzY = r => (r + .5) * MZ.Z;
 function mzSolve() {      /* the way out over the lane crossings, and where the chalk goes */
   const NI = MZ.NI, NJ = MZ.NJ, id = (i, j) => i * 10 + j, S = [MZ.Si, 0], E = [MZ.Ei, NJ - 1], prev = { [id(...S)]: null }, q = [S], D = [[0, 1], [1, 0], [0, -1], [-1, 0]], ok = ([i, j]) => i >= 0 && i < NI && j >= 0 && j < NJ;
   while (q.length) { const u = q.shift(); for (const [a, b] of D) { const v = [u[0] + a, u[1] + b]; if (ok(v) && MZ.open(u, v) && !(id(...v) in prev)) { prev[id(...v)] = u; q.push(v); } } }
-  const R = []; for (let u = E; u; u = prev[id(...u)]) R.unshift(u); MZ.route = R; MZ.suns = []; MZ.rings = [];
-  const at = (u, d, k) => [u[0] * MZ.PY + .5 + d[0] * k, u[1] * MZ.PX + .5 + d[1] * k];      /* a point k cells down the lane from crossing u, in the lane's middle */
-  R.forEach((u, n) => { const nx = R[n + 1] || [u[0], u[1] + 1], d = [nx[0] - u[0], nx[1] - u[1]], prv = R[n - 1] || [u[0], u[1] - 1];
-    const outs = D.filter(([a, b]) => { const v = [u[0] + a, u[1] + b]; return (ok(v) && MZ.open(u, v)) || (n === 0 && a === 0 && b === -1) || (n === R.length - 1 && a === 0 && b === 1); });
-    if (outs.length < 3) return; MZ.suns.push(at(u, d, 3));
-    if (MZ.suns.length % 3 === 2) { const w = outs.find(([a, b]) => !(a === d[0] && b === d[1]) && !(u[0] + a === prv[0] && u[1] + b === prv[1])); if (w) MZ.rings.push(at(u, w, 3.2)); } });
+  const R = []; for (let u = E; u; u = prev[id(...u)]) R.unshift(u); MZ.route = R;
+  const X = [MZ.Ei * MZ.PY, MZ.W + 5], k = (r, c) => r * 1000 + c, F = MZ.far = { [k(...X)]: 0 }, Q = [X];      /* how far every bit of ground is from the way out, in steps */
+  while (Q.length) { const [r, c] = Q.shift(); for (const [a, b] of D) { const v = [r + a, c + b]; if (v[1] > -8 && mzOpen(...v) && !(k(...v) in F)) { F[k(...v)] = F[k(r, c)] + 1; Q.push(v); } } }
+  MZ.legs = R.map((v, n) => ({ r: v[0] * MZ.PY + .5, c: v[1] * MZ.PX + .5, a: n ? Math.atan2(v[0] - R[n - 1][0], v[1] - R[n - 1][1]) : 0, f: F[k(v[0] * MZ.PY, v[1] * MZ.PX)] }));      /* the lanes of the way out, each with the far end its light stands at */
 }
+function mzGlow(c, Z, al) {      /* THE LIGHT THAT GUIDES HIM (owner, Dec 22 2026: "let's remove suns and have him guided by light (the warm glow in distance of path you should take)"): one at a time, a soft warm light at the far end of the lane to take, lying long down the lane toward him; it dies away as he nears it and the next comes up ahead, so it is never over him */
+  if (!MZ.pos) return; const k = Math.round(MZ.pos[0]) * 1000 + Math.round(MZ.pos[1]), f = MZ.far[k] !== undefined ? (MZ.farAt = MZ.far[k]) : MZ.farAt || 1e3; MZ.farS = MZ.farS === undefined ? f : MZ.farS + (f - MZ.farS) * .05;
+  let was = 0; c.globalCompositeOperation = 'lighter';
+  for (const L of MZ.legs) { const a = smooth(1.5, 4.8, MZ.farS - L.f), w = a * (1 - was) * al; was = a; if (w < .01) continue;
+    const x = (L.c + .5) * Z, y = (L.r + .5) * Z, A = 8.2 * Z, B = 1.7 * Z; c.save(); c.translate(x, y); c.rotate(L.a); c.scale(1, B / A); const g = c.createRadialGradient(0, 0, 0, 0, 0, A); g.addColorStop(0, `rgba(255,182,92,${(.72 * w).toFixed(3)})`); g.addColorStop(.26, `rgba(255,164,76,${(.34 * w).toFixed(3)})`); g.addColorStop(.65, `rgba(255,156,70,${(.11 * w).toFixed(3)})`); g.addColorStop(1, 'rgba(255,170,92,0)'); c.fillStyle = g; c.fillRect(-A, -A, A, 2 * A); c.scale(.24, 1); c.fillRect(0, -A, A, 2 * A); c.restore(); }      /* long toward him, short beyond */
+  c.globalCompositeOperation = 'source-over'; }
 function mzBuild() {      /* the yard once: blocks of different kinds, the fallen boxes, machines, more yard beyond the fence (owner, Dec 20 2026: "You can have different designs across yard to make it cool and crane too, forklift") */
   MZ.nFork = 0; const Z = MZ.Z, L = 2.5 * Z, B = [], PR = [], H = (a, b) => portHash(a * 17.1 + b * 5.3 + 7), PX = MZ.PX, PY = MZ.PY;
   const colr = (a, b, k) => mix(mix(portCol(.82, VW / 2, .1), BOXC[Math.floor(H(a, b) * BOXC.length)], .22), [8, 10, 16], .34 - k * .06);
@@ -2520,9 +2520,9 @@ function mzBuild() {      /* the yard once: blocks of different kinds, the falle
     for (let i = 0; i < MZ.NI - 1; i++) for (let j = 0; j < MZ.NJ - 1; j++) { const x0 = (j * PX + 2) * Zc - 13, y0 = (i * PY + 2) * Zc - 13, w = 6 * Zc + 26, h = 5 * Zc + 26; for (const [a, b, c, d] of [[x0, y0, w, 3], [x0, y0 + h - 3, w, 3], [x0, y0, 3, h], [x0 + w - 3, y0, 3, h]]) for (let u = 0, L = Math.max(c, d); u < L; u += 40) if (H(a + u, b) > .07) D.push({ t: 'line', x: c > d ? a + u : a, y: c > d ? b : b + u, w: c > d ? Math.min(40, L - u) : 3, h: c > d ? 3 : Math.min(40, L - u), al: .045 + H(b + u, a) * .04 }); }      /* a worn painted line round each block, where the stacks may stand; no dashed centre line, that is a road's (owner, build 754: "do container yards have road markings like these?"): do not bring back */
     for (let n = 0; n < 60; n++) { const x = (R(n) * (MZ.W + 6) - 3) * Zc, y = (H(n, 91) * (MZ.H + 6) - 3) * Zc; if (n % 3) D.push({ t: 'oil', x, y, rr: 9 + H(n, 5) * 18 }); else D.push({ t: 'patch', x, y, w: 60 + H(n, 6) * 160, h: 40 + H(n, 8) * 120, r: (H(n, 9) - .5) * .2, dark: H(n, 10) < .5 }); }
     MZ.decor = D; }
-  { const W = MZ.W * Z, sr = MZ.Si * PY * Z, er = MZ.Ei * PY * Z; MZ.gate = { gl: -6.6 * Z, gr: W + 6.6 * Z }; MZ.girders = [[-9.9 * Z, sr - 5.4 * Z, -7.4 * Z, sr + 9 * Z, 92, 60, 0], [-7.5 * Z, sr - 5 * Z, -10.4 * Z, sr - 2.6 * Z, 46, 0, 0]]; MZ.lamp = [W + 6.45 * Z, er - 8, 130]; MZ.lampIn = [-6.45 * Z, sr - 8, 130];      /* on the gatepost, not over him */ }      /* the two gates on the two roads, the fallen crane across the first, the warm lamp over the way out */
+  { const W = MZ.W * Z, sr = MZ.Si * PY * Z, er = MZ.Ei * PY * Z; MZ.gate = { gl: -6.6 * Z, gr: W + 6.6 * Z }; MZ.lamp = [W + 6.45 * Z, er - 8, 130];      /* on the gatepost, not over him */ }      /* the two gates on the two roads, the warm lamp by the way out */
   MZ.towers = [[(2 * PX + 2) * Z - 8, (1 * PY + 2) * Z - 8], [(4 * PX + 2) * Z - 8, (0 * PY + 2) * Z - 8], [(0 * PX + 2) * Z - 8, (2 * PY + 2) * Z - 8], [(4 * PX + 2) * Z - 8, (2 * PY + 2) * Z - 8]]; MZ.light = MZ.towers[0];      /* four towers, the first still lit */
-  MZ.shade = MZ.girders.map(([x0, y0, x1, y1, w, za]) => { const L = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / L * w / 2, ny = (x1 - x0) / L * w / 2; return { x: x0 - 100, y: y0 - 100, w: 300, h: 300, G: 1, P: [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]], D: [-18 - za * .3, 10], H: 500 }; }).concat(B.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER })));
+  MZ.shade = B.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER }));
   let nv = 0, nh = 0; for (const f of MZ.falls) { f.kind = f.vert ? ['box2', 'van', 'box2', 'handler', 'box2', 'box2', 'box2'][nv++] || 'box2' : ['box', 'pickup', 'box', 'box', 'pickup2', 'box'][nh++] || 'box';      /* one or two of each vehicle in the whole yard (owner: "don't need quite as many vehicles - maybe one or two of each"); the rest boxes */      /* only things about a lane's width close a lane; the long rigs stand on their own pad */ f.flip = H(f.y, f.x) < .5 ? Math.PI : 0; f.col = colr(f.x, f.y, 2); }      /* what closes a lane (owner: "Don't like tilted container being block"): boxes set square in it, or a machine parked there */
   for (const f of MZ.falls) { f.boxes = f.kind.startsWith('box') ? [-.5, .5].map((d, n) => { const w = (f.vert ? 2.5 : .94) * Z, h = (f.vert ? .94 : 2.5) * Z; return { x: f.x + (f.vert ? 0 : d * Z) - w / 2, y: f.y + (f.vert ? d * Z : 0) - h / 2, w, h, k: 2 - n, col: f.col, ri: Math.floor(f.x / 5) + n * 3, ti: n * 2 + 1 }; }) : [];      /* two boxes side by side, lying along the lane, so they close it from stack to stack and touch neither (build 738) */
     f.ang = (f.kind === 'handler' ? 0 : f.vert ? Math.PI / 2 : 0) + f.flip; f.s = f.kind === 'handler' ? .92 : .86; for (const b of f.boxes) MZ.shade.push({ x: b.x, y: b.y, w: b.w, h: b.h, H: b.k * MZ_TIER }); }
@@ -2540,14 +2540,14 @@ function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: 
     c.strokeStyle = `rgba(190,200,220,${(.08 + .26 * (1 - d.h)).toFixed(3)})`; c.lineWidth = .6 + 1.4 * d.h; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x0, y0); c.stroke(); }
 }
 
-function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -6.4]; MZ.path = [[r + .5, -2.5]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(-6.4); MZ.cy = mzY(r + .5);      /* he comes in by the gate, the road and the fallen crane behind him */  MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.walkF = 5.3; MZ.told = false; }
+function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -6.4]; MZ.path = [[r + .5, -2.5]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(-6.4); MZ.cy = mzY(r + .5);      /* he comes in by the gate, the road behind him */  MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.farS = undefined; MZ.walkF = 5.3; MZ.told = false; }
 function mzSay(key, txt) { G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
 function mzView() { const TOPY = -OYD / DPR; return { w: VW, top: TOPY, h: VH - TOPY }; }
 function mzTick() {
   if (!MZ.pos) return;
-  if (!MZ.told && G.t - MZ.since > 50) { MZ.told = true; mzSay('mz', 'Touch where to go. Follow the chalk suns.'); }
+  if (!MZ.told && G.t - MZ.since > 50) { MZ.told = true; mzSay('mz', 'Touch where to go. Follow the warm light.'); }
   MZ.route.forEach((u, n) => { if (n > MZ.best && Math.hypot(MZ.pos[0] - (u[0] * MZ.PY + .5), MZ.pos[1] - (u[1] * MZ.PX + .5)) < 1.6) { MZ.best = n; MZ.bestT = G.t; if (MZ.h2) { MZ.h2 = false; clearHint('mz2'); } } });      /* how far along the way out he has come */
-  if (!MZ.h2 && G.t - MZ.bestT > 1500) { MZ.h2 = true; clearHint('mz'); mzSay('mz2', 'Look for the chalk suns on the ground.'); }
+  if (!MZ.h2 && G.t - MZ.bestT > 1500) { MZ.h2 = true; clearHint('mz'); mzSay('mz2', 'The light shows the way.'); }
   if (MZ.path.length) {      /* he walks at a man's pace (owner: "he moves a little unrealistically - too fast and jerky"): easing in and out, along a smoothed way, turning gradually, his steps by the ground covered */
     let left = 0, q = MZ.pos; for (const w of MZ.path) { left += Math.hypot(w[0] - q[0], w[1] - q[1]); q = w; }
     const vmax = 1 / 78, want = Math.min(vmax, .004 + left * .02); MZ.spd += (want - MZ.spd) * .08;
@@ -2559,7 +2559,7 @@ function mzTick() {
   else { MZ.spd = 0; const h = (MZ.walkF / 9.6 % 1 + 1) % 1; if (Math.abs(h - .55) > .04) MZ.walkF += .16; }      /* standing: his arms and boots come on to the middle of the step and rest there */
   { const tx = mzX(MZ.pos[1]), ty = mzY(MZ.pos[0]); MZ.cx += (tx - MZ.cx) * .06; MZ.cy += (ty - MZ.cy) * .06; }      /* the view follows him, softly */
   if (!MZ.out && MZ.pos[1] >= MZ.W + 6.1) { MZ.out = true; clearHint('mz'); clearHint('mz2');
-    veil(() => { CS.yard = false; CS.done = true; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: 0 }; CS.fade = 0;      /* he comes out of the far gate (csTick brings him in) */  G.state = 'play'; G.idle = 0; if (CS.ran && P.x < RUN_END) G.runZone = true; }, 420, 600); }
+    veil(() => { CS.yard = false; CS.out = G.t; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: 0 }; CS.fade = 0;      /* back on the road, further along (csTick brings him in, and he runs again) */  G.state = 'play'; G.idle = 0; }, 420, 600); }
 }
 function mzW(sx, sy) { const V = mzView(); return [sx - V.w / 2 + MZ.cx, sy - (V.top + V.h / 2) + MZ.cy]; }      /* a point on the screen, in the yard */
 function mzCells(from, to) {      /* the shortest way over the cells, from one to another (the way in counts) */
@@ -2580,51 +2580,42 @@ function mzTouch(sx, sy) {      /* a touch on the ground: he walks to that spot,
   if (!t || !mzGoTo(t)) pkSnd('knock');
   touched(); return true;
 }
-function mzTest() { if (csYard() && MZ.pos && !MZ.out && !MZ.path.length) mzGoTo([MZ.Ei * MZ.PY, MZ.W + 7]); }      /* the playtests: out by the shortest way */
-function csSun(cx, cy, r, al, o) {      /* the children's sun, as on the tank (tankChalk): a wobbly ring, nine rays, a face; in pale chalk */
-  const c = ctx, gold = o.gold, col = gold ? [lerp(214, 252, gold), lerp(214, 226, gold), lerp(206, 170, gold)] : [214, 214, 206];
-  if (gold) { const g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6); g.addColorStop(0, `rgba(255,214,150,${(.2 * gold).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r * 2.6, 0, 7); c.fill(); }
-  c.save(); c.strokeStyle = `rgba(${col.map(Math.round).join(',')},${al.toFixed(3)})`; c.lineCap = 'round'; c.lineWidth = Math.max(.8, r * .13);
-  const arc = o.part || 1; c.beginPath(); for (let i = 0; i <= 26 * arc; i++) { const t = i / 26 * 6.5 + (o.part ? 2.2 : 0), rr = r * (1 + .07 * Math.sin(t * 3 + 1) + .04 * Math.sin(t * 7)); i ? c.lineTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t) * .96) : c.moveTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t) * .96); } c.stroke();
-  if (o.rays !== 0) { c.beginPath(); for (let i = 0; i < 9; i++) { if (o.part && (i % 2)) continue; const t = i / 9 * 6.283 + .2 + .12 * Math.sin(i * 2.3), l0 = r * 1.3, l1 = r * (1.75 + .3 * Math.sin(i * 1.7)); c.moveTo(cx + l0 * Math.cos(t), cy + l0 * Math.sin(t)); c.lineTo(cx + l1 * Math.cos(t + .05), cy + l1 * Math.sin(t + .05)); } c.stroke(); }
-  if (o.face) { c.globalAlpha = .6; c.beginPath(); c.arc(cx - r * .32, cy - r * .18, r * .08, 0, 7); c.arc(cx + r * .32, cy - r * .18, r * .08, 0, 7); c.stroke(); c.beginPath(); c.arc(cx, cy + r * .05, r * .42, .5, 2.64); c.stroke(); }
-  c.restore();
-}
+function mzTest() { if (!CS.skip && CS.atPile && !CS.st && !CS.tried) { CS.tried = true; csFence(); } if (csYard() && MZ.pos && !MZ.out && !MZ.path.length) mzGoTo([MZ.Ei * MZ.PY, MZ.W + 7]); }      /* the playtests: in at the gate once (CS.skip: walk by), then out by the shortest way */
 // one container seen end on: its doors, the four locking bars, the rails and corner castings
-const CSB = { nose: 7575, ang: .62, d: 175, L: 1500 };      /* the fallen crane's arm on the road: where its broken end lies, its slope, its depth, its length */
-function csCrane(cam) {      /* THE FALLEN PORT CRANE (owner, Dec 22 2026, for the container that blocked the road: "Yes port crane fallen"): the arm of one of the great cranes, down across the road, slanting out of the sky to its broken end on the wet road; he walks in under it till there is no room to go on.  One slanting line, its braces all one way: nothing crosses */
-  const c = ctx, y = GY + 6, x = CSB.nose - cam;
-  if (x < -40 || x > VW + 1300) return;
-  const base = mix(portCol(.97, Math.min(VW, Math.max(0, x - 200)), 0), [140, 96, 74], .13), col = mix(base, [8, 10, 14], .5), dk = mix(col, [0, 0, 0], .42), lt = mix(col, [190, 196, 206], .16), { d, L } = CSB;
-  c.save(); c.fillStyle = 'rgba(4,6,10,.4)'; c.beginPath(); c.ellipse(x - 150, y + 3, 250, 11, 0, 0, 7); c.fill();      /* its shadow on the wet road */
-  c.translate(x, y + 16); c.rotate(CSB.ang);      /* the arm runs back and up from here, to the left */
-  c.fillStyle = css(col); c.beginPath(); c.moveTo(-L, -d); c.lineTo(-54, -d); c.lineTo(-30, -d * .8); c.lineTo(-46, -d * .62); c.lineTo(-8, -d * .44); c.lineTo(-26, -d * .25); c.lineTo(2, -d * .08); c.lineTo(-20, 0); c.lineTo(-L, 0); c.closePath(); c.fill();      /* a deep box of riveted plate, torn at the end */
-  c.fillStyle = css(lt, .5); c.fillRect(-L, -d, L - 56, 7); c.fillStyle = css(dk, .85); c.fillRect(-L, -d + 7, L - 58, 5); c.fillRect(-L, -13, L - 22, 13);      /* its flanges */
-  c.fillStyle = css(dk, .55); for (let u = -120; u > -L; u -= 118) { c.fillRect(u, -d + 12, 5, d - 25); c.fillStyle = css(lt, .16); c.fillRect(u + 5, -d + 12, 2, d - 25); c.fillStyle = css(dk, .55); }      /* the stiffeners */
-  for (let i = 0; i < 13; i++) { const u = -60 - portHash(i * 3.1) * 900, w = 26 + portHash(i * 7.7) * 70, h = 20 + portHash(i * 5.3) * 70, g = c.createLinearGradient(0, -d + 12, 0, -d + 12 + h); g.addColorStop(0, 'rgba(108,64,44,.17)'); g.addColorStop(1, 'rgba(108,64,44,0)'); c.fillStyle = g; c.fillRect(u, -d + 12, w, h); }      /* rust running down from the top flange */
-  c.strokeStyle = css(dk, .95); c.lineWidth = 3; c.beginPath(); c.moveTo(-L, -d - 26); c.lineTo(-90, -d - 26); for (let u = -100; u > -L; u -= 84) { c.moveTo(u, -d); c.lineTo(u, -d - 26); } c.stroke();      /* the walkway's rail along its top */
-  c.restore();
-  c.strokeStyle = 'rgba(12,14,20,.85)'; c.lineWidth = 2.2; for (const [u, len, bend] of [[420, 118, 14], [500, 210, -10], [610, 170, 18]]) { const X = x - u * Math.cos(CSB.ang), Y = y + 16 - u * Math.sin(CSB.ang); c.beginPath(); c.moveTo(X, Y - 4); c.quadraticCurveTo(X + bend * .3, Y + len * .6, X + bend, Y + len); c.stroke(); }      /* its cables, hanging loose */
-  c.fillStyle = css(dk); c.beginPath(); c.moveTo(x - 96, y + 4); c.lineTo(x - 70, y - 22); c.lineTo(x - 38, y - 12); c.lineTo(x - 6, y - 30); c.lineTo(x + 22, y - 9); c.lineTo(x + 40, y + 4); c.closePath(); c.fill();      /* the road heaved up where it struck */
-  pkBox('cspile', 'boom', x - 330, y - 260, x + 20, y, { par: 1, floor: y });
+const CG = {};
+function csGateBack(cam) {      /* THE OPEN GATE (owner, Dec 22 2026: "the gate can be done better too, more subtle more artistic"; do not bring back the concrete posts, the lamp on its arm, the sun on the post): one bay of the lane fence standing open between two of its own posts. Behind it a short lane between the stacks to another stack standing across it, its face lit from the right by a warm light round the corner, which shines on the wet ground too (owner: "the path and containers stack do not need to go all the way to the horizon, just to another container stack with a glow reflecting the light from the right"). The lamp itself is never seen. Every line of it, the ground's edges and the stacks' tops alike, runs to one point on the HORIZON, at his eye's height (owner: "The vanishing point is horizon not the floor"). A picture painted once, its edges melting into the port behind (drawn before the fence, which leaves this bay out) */
+  const p = .88, x = CS.L - cam * p, W = CS.R - CS.L, base = HORIZON + 140 * p; if (levelNo() !== 1 || CS.yard || x < -260 || x > VW + 160) return;
+  if (!CG.im) { const w = 460, h = 270, cv = CG.im = document.createElement('canvas'); cv.width = w * 3; cv.height = h * 3; const g = cv.getContext('2d'); g.scale(3, 3); CG.w = w; CG.h = h;
+    const mist = mix(portCol(.35, VW / 2, .1), [150, 158, 172], .12), m = w / 2, b = h - 26, vp = b - 140 * p, K0 = .6, K1 = .41, KE = .34, F = k => vp + 140 * k, X = (k, s) => m + s * 74 * k, T = 50;      /* m: the middle of the lane; vp: the horizon, where all of it meets; K0: how far back the stacks begin, just this side of the rails; T: a box's height, the train's (50 at full size) */
+    { const dk = portCol(.8, VW / 2, 0), q = g.createLinearGradient(0, vp, 0, b); q.addColorStop(0, css(mist)); q.addColorStop(.4, css(mix(mist, dk, .4))); q.addColorStop(1, css(mix(dk, [10, 13, 20], .3))); g.fillStyle = q; g.beginPath(); g.moveTo(m, vp); g.lineTo(X(p, 1), b); g.lineTo(X(p, -1), b); g.closePath(); g.fill(); }      /* the wet ground of the lane, narrowing to the horizon */
+    { g.globalCompositeOperation = 'destination-in'; const q = g.createLinearGradient(m - 76, 0, m + 76, 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.24, 'rgba(0,0,0,1)'); q.addColorStop(.76, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); const v = g.createLinearGradient(0, F(K0), 0, b); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = v; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
+    { const L = 240 * KE, n = 5; g.fillStyle = 'rgb(34,38,48)'; g.fillRect(m - L * .56, F(KE) - n * T * KE, L - 1, n * T * KE); for (let j = 0; j < n; j++) cbox(g, m - L * .56, F(KE) - (j + 1) * T * KE, L - 1, T * KE - 1, mix(mix(boxCol(.62, VW / 2, [3.1, 40, 7.7, 21, 9.2][j], .2), [12, 16, 26], .34), mist, .08), 1, 0); }      /* the stack across the end of the lane */
+    for (const s of [-1, 1]) { const i = 0, k0 = K0, k1 = K1, n = s < 0 ? 5 : 4, hz = 0;      /* the stack each side of it: the port's own boxes, in its own faded colours (owner, Dec 22 2026: "it needs to be cohesive with surroundings") */
+      for (let j = 0; j < n; j++) { const nn = i * 11 + j * 3.7 + s * 5 + 61, col = mix(boxCol(.62, VW / 2, nn, .17), mist, hz * .8), sd = mix(mix(col, [8, 10, 16], .26), mist, hz * .5), x0 = X(k0, s), x1 = X(k1, s), y = (k, q) => F(k) - q * T * k;
+        g.fillStyle = css(sd); g.beginPath(); g.moveTo(x0, y(k0, j)); g.lineTo(x1, y(k1, j)); g.lineTo(x1, y(k1, j + 1)); g.lineTo(x0, y(k0, j + 1)); g.closePath(); g.fill();
+        g.fillStyle = css(mix(sd, [0, 0, 0], .3), .5); for (let r = 1; r < 9; r++) { const u = r / 9, k = 1 / lerp(1 / k0, 1 / k1, u), xx = X(k, s); g.fillRect(xx, y(k, j + 1) + 1, .7, T * k - 2); } g.strokeStyle = css(mix(sd, [0, 0, 0], .45), .7); g.lineWidth = .9; g.beginPath(); g.moveTo(x0, y(k0, j)); g.lineTo(x1, y(k1, j)); g.stroke();
+        const L = 240 * k0, short = portHash(nn * 3) < .35, X0 = s > 0 ? x0 : x0 - L; if (short) for (const u of [0, .5]) cbox(g, X0 + u * L, y(k0, j + 1), L / 2 - 1.5, T * k0 - 1.5, mix(boxCol(.62, VW / 2, nn + u * 5, .17), mist, hz * .8), 1, 0); else cbox(g, X0, y(k0, j + 1), L - 1.5, T * k0 - 1.5, col, 1, 0); }
+      if (!i) { const q = g.createLinearGradient(0, F(k0) - 26, 0, F(k0) + 5); q.addColorStop(0, css(mist, 0)); q.addColorStop(.8, css(mist, .34)); q.addColorStop(1, css(mist, 0)); g.fillStyle = q; const L = 240 * k0; g.fillRect(s > 0 ? X(k0, 1) : X(k0, -1) - L, F(k0) - 26, L, 31); } }      /* a little mist at their feet, as along the rails */
+    const lt = CG.lt = document.createElement('canvas'); lt.width = cv.width; lt.height = cv.height; const q = lt.getContext('2d'); q.scale(3, 3);      /* the light, by itself, laid over by adding */
+    const poly = P => { q.beginPath(); P.forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); q.closePath(); }, glow = (x, y, rx, ry, a) => { q.save(); q.translate(x, y); q.scale(rx, ry); const o = q.createRadialGradient(0, 0, 0, 0, 0, 1); o.addColorStop(0, `rgba(255,178,96,${a})`); o.addColorStop(.35, `rgba(255,168,88,${a * .5})`); o.addColorStop(1, 'rgba(255,160,80,0)'); q.fillStyle = o; q.fillRect(-1, -1, 2, 2); q.restore(); }, xr = X(K1, 1), xl = X(K1, -1), yE = F(KE);
+    q.save(); poly([[xl, yE - 5 * T * KE], [xr, yE - 5 * T * KE], [xr, yE], [xl, yE]]); q.clip(); glow(xr + 8, yE - 26, 78, 74, 1); glow(xr + 2, yE - 20, 34, 44, .6); q.restore();      /* on the far stack's face, strongest at the right */
+    q.save(); poly([[xl, F(K1)], [xl, F(K1) - 5 * T * K1], [X(K0, -1), F(K0) - 5 * T * K0], [X(K0, -1), F(K0)]]); q.clip(); glow(xl, F(K1) - 24, 34, 64, .5); q.restore();      /* caught on the near stack's inner side, across from it */
+    q.save(); poly([[xl, yE], [xr, yE], [X(p, 1), b], [X(p, -1), b]]); q.clip(); glow(xr, yE + 4, 80, 24, .85); glow(m + 10, yE + 6, 22, 84, .5); q.restore();      /* on the wet ground */
+    glow(xr - 8, yE - 22, 64, 58, .16);      /* and a breath of it in the rain */
+    CG.m = m; CG.b = b; CG.vp = vp; CG.ye = yE; }
+  const c = ctx, ox = x + W / 2 - CG.w / 2, oy = base - CG.b, on = CS.st === 'enter' ? 1 - CS.fade : 0; c.drawImage(CG.im, ox, oy, CG.w, CG.h);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .82 + .18 * on; c.drawImage(CG.lt, ox, oy, CG.w, CG.h); c.restore(); CG.lx = ox + CG.m + 8; CG.ly = oy + CG.ye; CG.on = 1 + .5 * on; }
+function csGate(cam) {      /* over the fence: the leaf ajar, swung in, a faint veil of mesh; the thread of light out over the threshold; the same warm light behind the fence for a moment where he comes back to the road */
+  if (levelNo() !== 1 || CS.yard) return; const c = ctx, p = .88, x = CS.L - cam * p, xr = CS.R - cam * p, base = HORIZON + 140 * p, h = 120 * p;
+  { const t = G.t - CS.out; if (t >= 0 && t < 260) { const X = CS.after - cam - 40, a = .3 * (1 - smooth(60, 260, t)), g = c.createRadialGradient(X, base - 40, 0, X, base - 40, 170); g.addColorStop(0, `rgba(255,184,106,${a.toFixed(3)})`); g.addColorStop(1, 'rgba(255,170,92,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(X - 170, base - 210, 340, 215); c.globalCompositeOperation = 'source-over'; } }
+  if (x < -260 || x > VW + 160) return; const col = portCol(.82, VW / 2, 0), k = .84, e = xr - 42, eb = HORIZON + (base - HORIZON) * k, et = HORIZON + (base - h + 2 - HORIZON) * k;      /* its free end is farther off: its lines run to the horizon too */
+  c.fillStyle = css(col, .2); c.beginPath(); c.moveTo(xr, base - h + 2); c.lineTo(e, et); c.lineTo(e, eb); c.lineTo(xr, base - 2); c.closePath(); c.fill(); c.strokeStyle = css(col, .85); c.lineWidth = 1.7; c.stroke();
+  pkBox('csfence', 'csfence', x - 8, base - h - 24, xr + 8, base + 16, { par: p, pri: CS.atPile });
 }
-function csGate(cam, at, warm, key) {      /* a gate in the lane fence, standing open: two concrete posts, the leaf swung back, a lamp on the post, the children's sun chalked on it; through it, the lane between the stacks. The same gate where he goes in and where he comes out, its lamp cold at the first, warm at the second */
-  const c = ctx, p = .88, base = HORIZON + 140 * p, x = lineUp(at, p) - cam * p, hw = 58, h = 128; if (x < -160 || x > VW + 160) return;
-  const col = portCol(.82, VW / 2, 0), dk = col.map(v => v * .55), mist = portCol(.35, VW / 2, .05), st = portCol(.62, VW / 2, 0), post = mix(portCol(.9, VW / 2, 0), [150, 150, 146], .16);
-  c.save(); { const g = c.createLinearGradient(0, base - h, 0, base); g.addColorStop(0, css(mist)); g.addColorStop(1, css(mix(mist, st, .5))); c.fillStyle = g; c.fillRect(x - hw, base - h, hw * 2, h); }
-  for (const s of [-1, 1]) for (const [k, u, w, hh] of [[.34, .2, .24, 78], [.66, .42, .6, 112]]) { const a = x + s * hw * u, q = s * hw * w; c.fillStyle = css(mix(mist, st, k)); c.fillRect(Math.min(a, a + q), base - 6 - hh, Math.min(Math.abs(q), hw - hw * u), hh); c.fillStyle = css(mix(mist, dk, k), .5); for (let j = 1; j < 4; j++) c.fillRect(Math.min(a, a + q), base - 6 - hh * j / 4, Math.min(Math.abs(q), hw - hw * u), 1.3); }      /* the stacks either side of the lane, going back into the mist */
-  c.fillStyle = css(mix(st, dk, .4)); c.beginPath(); c.moveTo(x - hw, base); c.lineTo(x - hw * .2, base - 9); c.lineTo(x + hw * .2, base - 9); c.lineTo(x + hw, base); c.closePath(); c.fill();
-  if (warm) { const g = c.createRadialGradient(x, base - 30, 4, x, base - 30, 95); g.addColorStop(0, 'rgba(255,190,112,.42)'); g.addColorStop(1, 'rgba(255,180,100,0)'); c.fillStyle = g; c.fillRect(x - hw, base - h, hw * 2, h); }
-  c.fillStyle = css(col, .22); c.strokeStyle = css(dk, .95); c.lineWidth = 2; c.beginPath(); c.moveTo(x + hw + 7, base - h + 12); c.lineTo(x + hw + 74, base - h + 24); c.lineTo(x + hw + 74, base + 5); c.lineTo(x + hw + 7, base); c.closePath(); c.fill(); c.stroke(); c.lineWidth = .7; c.strokeStyle = css(dk, .5); c.beginPath(); for (let u = 8; u < 67; u += 7) { c.moveTo(x + hw + 7 + u, base - h + 12 + u * .18); c.lineTo(x + hw + 7 + u, base + u * .07); } c.stroke();      /* the leaf, swung back toward us */
-  for (const s of [-1, 1]) { const X = x + s * hw - 9; c.fillStyle = css(post); c.fillRect(X, base - h - 8, 18, h + 11); c.fillStyle = css(mix(post, [0, 0, 0], .35), .6); c.fillRect(X + (s < 0 ? 12 : 0), base - h - 8, 6, h + 11); c.fillStyle = css(mix(post, [255, 255, 255], .1)); c.fillRect(X - 2, base - h - 12, 22, 5); }      /* the posts */
-  const lx = x - hw + 24, ly = base - h - 34; c.strokeStyle = css(dk); c.lineWidth = 2.6; c.beginPath(); c.moveTo(x - hw, base - h - 10); c.lineTo(x - hw, ly - 4); c.quadraticCurveTo(x - hw, ly - 14, x - hw + 12, ly - 12); c.lineTo(lx, ly - 6); c.stroke(); c.fillStyle = css(dk); c.beginPath(); c.moveTo(lx - 10, ly + 2); c.lineTo(lx - 4, ly - 8); c.lineTo(lx + 4, ly - 8); c.lineTo(lx + 10, ly + 2); c.closePath(); c.fill();      /* the lamp on its bent arm */
-  c.globalCompositeOperation = 'lighter'; { const R = warm ? 190 : 120, k = warm ? '255,196,122' : '196,210,236', g = c.createRadialGradient(lx, ly + 3, 1, lx, ly + 3, R); g.addColorStop(0, `rgba(${k},${warm ? .75 : .5})`); g.addColorStop(.12, `rgba(${k},${warm ? .3 : .17})`); g.addColorStop(1, `rgba(${k},0)`); c.fillStyle = g; c.fillRect(lx - R, ly - R, 2 * R, 2 * R); } c.globalCompositeOperation = 'source-over'; c.fillStyle = warm ? 'rgb(255,234,196)' : 'rgb(222,230,242)'; c.fillRect(lx - 7, ly + 1, 14, 3); c.restore();
-  csSun(x + hw, base - h * .56, 6.5, .85, { face: 1 });      /* the children's sun on the post */
-  if (key) pkBox('csfence', 'csfence', x - hw - 14, base - h - 40, x + hw + 80, base + 4, { par: p, pri: CS.atPile });
+function csThread(cam) {      /* the thread of light over the threshold and out on the wet road, under his feet (index.html, before drawClimber) */
+  const c = ctx, x = CS.L - cam * .88; if (levelNo() !== 1 || CS.yard || !CG.im || x < -260 || x > VW + 160) return;
+  c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 20; i++) { const v = i / 19, y = lerp(CG.ly + 34, GY + 24, v), w = 10 + v * 10 + 4 * Math.sin(i * 2.1), a = .1 * Math.sin(Math.PI * (.12 + v * .88)) * CG.on * (.93 + .07 * Math.sin(G.t / 34 + i * 1.7)), dx = Math.sin(i * 1.7) * 2.2, g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(255,186,108,${a.toFixed(3)})`); g.addColorStop(1, 'rgba(255,176,98,0)'); c.save(); c.translate(CG.lx + dx, y); c.scale(w, 9 + v * 4); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); } c.globalCompositeOperation = 'source-over';
 }
-function csDraw(cam, part) {      /* on the road: the two gates in the lane fence, the fallen crane between them */
-  if (levelNo() !== 1 || CS.yard || cam + VW < 6500 || cam > 8100 || part !== 'pile') return;
-  csGate(cam, CS.FG, false, !CS.done); csGate(cam, CS.FG2, true, false); csCrane(cam); }
 const MZ_TINT = [null, [240, 222, 214], [216, 224, 242], [222, 236, 218], [240, 234, 214], [230, 222, 240]];      /* tints laid over a painted roof to give it a new colour */
 const MZ_GREY = .2;      /* on top of the colour already held back in the paintings (cut-*.py) */
 function mzRoof(c, x, y, w, h, col, k, ri, ti) {      /* one container seen from straight above: its shadow by the stack's height, the roof, ribs across, rails */
@@ -2776,17 +2767,13 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
     else if (d.t === 'line') { c.fillStyle = `rgba(196,196,186,${d.al.toFixed(3)})`; c.fillRect(d.x, d.y, d.w, d.h); } }
   if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 11 * Z); g.addColorStop(0, 'rgba(190,204,226,.17)'); g.addColorStop(.6, 'rgba(180,196,222,.055)'); g.addColorStop(1, 'rgba(180,196,222,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 11 * Z, ly - 11 * Z, 22 * Z, 22 * Z); c.globalCompositeOperation = 'source-over'; }      /* the one working floodlight's pool */
   { const { gl, gr } = MZ.gate, Hh = (MZ.H + 8) * Z; for (const [x, d] of [[gl, -1], [gr, 1]]) { const a = d > 0 ? x + 14 : x - 14 - 6 * Z, k = d > 0 ? a : a + 6 * Z - 5; if (!see(a, -8 * Z, 6 * Z, Hh + 8 * Z)) continue; c.fillStyle = 'rgba(96,104,120,.13)'; c.fillRect(a, -8 * Z, 6 * Z, Hh + 8 * Z); c.fillStyle = 'rgba(170,176,186,.2)'; { const y = (d < 0 ? MZ.Si : MZ.Ei) * MZ.PY * Z; c.fillRect(k, -8 * Z, 5, 8 * Z + y); c.fillRect(k, y + 2 * Z, 5, Hh - y - 2 * Z); } c.fillStyle = 'rgba(200,200,190,.13)'; c.fillRect(x + d * 6 * Z, -8 * Z, 3, Hh + 8 * Z); } }      /* the two roads outside: smoother, a kerb, a worn edge line */
-  { const [lx, ly] = MZ.lamp, R = 17 * Z, g = c.createRadialGradient(lx, ly, 0, lx, ly, R); g.addColorStop(0, 'rgba(255,186,104,.5)'); g.addColorStop(.2, 'rgba(255,176,96,.25)'); g.addColorStop(.55, 'rgba(255,170,92,.08)'); g.addColorStop(1, 'rgba(255,170,92,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; if (see(lx - R, ly - R, 2 * R, 2 * R)) c.fillRect(lx - R, ly - R, 2 * R, 2 * R);      /* the one warm light: the lamp over the way out, felt from far off, growing as he comes */
-    const [ix, iy] = MZ.lampIn, q = c.createRadialGradient(ix, iy, 0, ix, iy, 3 * Z); q.addColorStop(0, 'rgba(210,214,226,.16)'); q.addColorStop(1, 'rgba(210,214,226,0)'); c.fillStyle = q; if (see(ix - 3 * Z, iy - 3 * Z, 6 * Z, 6 * Z)) c.fillRect(ix - 3 * Z, iy - 3 * Z, 6 * Z, 6 * Z); c.globalCompositeOperation = 'source-over'; }
+  { const [lx, ly] = MZ.lamp, R = 17 * Z, g = c.createRadialGradient(lx, ly, 0, lx, ly, R); g.addColorStop(0, 'rgba(255,186,104,.42)'); g.addColorStop(.2, 'rgba(255,176,96,.25)'); g.addColorStop(.55, 'rgba(255,170,92,.08)'); g.addColorStop(1, 'rgba(255,170,92,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; if (see(lx - R, ly - R, 2 * R, 2 * R)) c.fillRect(lx - R, ly - R, 2 * R, 2 * R);      /* the one warm light: the lamp over the way out, felt from far off, growing as he comes */
+    c.globalCompositeOperation = 'source-over'; }
+  { const h = MZ.hs = (MZ.hs || 0) + ((MZ.h2 ? 1 : 0) - (MZ.hs || 0)) * .02; mzGlow(c, Z, .8 + .5 * h); }
   mzShadows(c, MZ.shade, see);
   { const t = G.t; for (let i = 0; i < 90; i++) { const T = t * .012 + H(i, 7), ph = T % 1, k = Math.floor(T), x = vx0 + H(i, k) * (vx1 - vx0), y = vy0 + H(k, i) * (vy1 - vy0); if (!mzOpen(Math.floor(y / Z), Math.floor(x / Z))) continue;
     c.strokeStyle = `rgba(180,190,210,${(.22 * (1 - ph)).toFixed(3)})`; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 1.5 + ph * 9, 0, 7); c.stroke(); } }      /* rain landing on the ground */
-  if (Y3.bad || !Y3.yard) { const { gl, gr } = MZ.gate, Hh = (MZ.H + 6) * Z, sr = MZ.Si * MZ.PY * Z, er = MZ.Ei * MZ.PY * Z; c.strokeStyle = 'rgba(150,160,178,.4)'; c.lineWidth = 2; c.beginPath(); for (const [x, y] of [[gl, sr], [gr, er]]) { c.moveTo(x, -6 * Z); c.lineTo(x, y); c.moveTo(x, y + 2 * Z); c.lineTo(x, Hh); } c.stroke(); for (const g of MZ.girders) { c.strokeStyle = 'rgb(112,104,80)'; c.lineWidth = g[4]; c.beginPath(); c.moveTo(g[0], g[1]); c.lineTo(g[2], g[3]); c.stroke(); } }      /* the fences and the fallen crane as flat shapes, where there is no 3D picture */
-  const glow = MZ.h2 ? smooth(0, 120, G.t - MZ.bestT - 1500) : 0, n = MZ.suns.length;
-  MZ.suns.forEach(([r, q], i) => { const x = mzX(q), y = mzY(r); if (!see(x - 30, y - 30, 60, 60)) return; if (q > MZ.W - 1) return; const washed = i >= n * .45 && i < n - 2, small = i >= n - 2;      /* the chalk on the ground */
-    csSun(x + (H(r, q) - .5) * 14, y + (H(q, r) - .5) * 14, small ? 11 : 15, (washed ? .3 : small ? .42 : .5) + .25 * glow, { face: !washed, part: washed ? .55 : 0 }); });
-  { const x = (MZ.W + 3.6) * Z, y = (MZ.Ei * MZ.PY + 1) * Z; if (see(x - 90, y - 90, 180, 180)) csSun(x, y, 34, .8, { face: 1, gold: .85 }); }      /* the last sun, big and gold, on the ground before the open gate */
-  for (const [r, q] of MZ.rings) { const x = mzX(q), y = mzY(r); if (see(x - 30, y - 30, 60, 60)) csSun(x, y, 16, .46, { rays: 0 }); }
+  if (Y3.bad || !Y3.yard) { const { gl, gr } = MZ.gate, Hh = (MZ.H + 6) * Z, sr = MZ.Si * MZ.PY * Z, er = MZ.Ei * MZ.PY * Z; c.strokeStyle = 'rgba(150,160,178,.4)'; c.lineWidth = 2; c.beginPath(); for (const [x, y] of [[gl, sr], [gr, er]]) { c.moveTo(x, -6 * Z); c.lineTo(x, y); c.moveTo(x, y + 2 * Z); c.lineTo(x, Hh); } c.stroke(); }      /* the fences as flat shapes, where there is no 3D picture */
   if (MZ.pos) mzMan(c, mzX(MZ.pos[1]), mzY(MZ.pos[0]), MZ.ang, MZ.path.length > 0 || MZ.spd > .002);
   const small = MZ.cars.filter(o => !Y3CAR.has(o.n) && see(o.x - 100, o.y - 100, 200, 200)); if (!Y3.bad) for (const o of small) mzCar(c, o.n, o.x, o.y, o.r, o.s);      /* pallets, drums, the reel, tyres */
   if (Y3.draw(c, MZ.cars.filter(o => see(o.x - 280, o.y - 280, 560, 560)), MZ.cx, MZ.cy)) { for (const t of MZ.towers) if (see(t[0] - 60, t[1] - 60, 120, 120)) mzTower(c, t, t === MZ.towers[0], true); }      /* the stacks and vehicles as one 3D picture (yard3d.js) */
@@ -2798,7 +2785,8 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
     for (const o of mzOrder(L)) o.draw(); }
   if (MZ.light) { const [lx, ly] = MZ.light, g = c.createRadialGradient(lx, ly, 0, lx, ly, 9 * Z); g.addColorStop(0, 'rgba(190,204,226,.08)'); g.addColorStop(1, 'rgba(190,204,226,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - 9 * Z, ly - 9 * Z, 18 * Z, 18 * Z); c.globalCompositeOperation = 'source-over'; }      /* its light on the tops near it */
   for (const o of MZ.props) if (o.t === 'crane' && see(o.x - 300, o.y - 200, 600, 400)) mzCraneTop(c, o);      /* the gantry cranes' tops, over the boxes */
-  for (const [t, warm] of [[MZ.lampIn, false], [MZ.lamp, true]]) if (see(t[0] - 160, t[1] - 160, 320, 320)) { const [hx, hy] = mzProj(...t), R = warm ? 120 : 44; c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(hx, hy, 2, hx, hy, R); g.addColorStop(0, warm ? 'rgba(255,214,150,.8)' : 'rgba(214,220,234,.4)'); g.addColorStop(.18, warm ? 'rgba(255,190,110,.36)' : 'rgba(200,210,230,.14)'); g.addColorStop(1, 'rgba(255,180,100,0)'); c.fillStyle = g; c.fillRect(hx - R, hy - R, 2 * R, 2 * R); c.globalCompositeOperation = 'source-over'; c.fillStyle = warm ? 'rgb(255,232,190)' : 'rgb(196,202,214)'; c.beginPath(); c.arc(hx, hy, 7, 0, 7); c.fill(); }      /* the lamps hung over the two gates */
+  mzGlow(c, Z, .3);      /* and a breath of it in the rain over the lane */
+  { const t = MZ.lamp; if (see(t[0] - 160, t[1] - 160, 320, 320)) { const [hx, hy] = mzProj(...t), R = 90, g = c.createRadialGradient(hx, hy, 1, hx, hy, R); g.addColorStop(0, 'rgba(255,214,150,.6)'); g.addColorStop(.16, 'rgba(255,190,110,.26)'); g.addColorStop(1, 'rgba(255,180,100,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(hx - R, hy - R, 2 * R, 2 * R); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgb(255,226,180)'; c.beginPath(); c.arc(hx, hy, 3.4, 0, 7); c.fill(); } }      /* the warm lamp by the way out */
   c.restore();
   c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${MZ_GREY})`; c.fillRect(0, V.top, V.w, V.h); c.globalCompositeOperation = 'source-over';      /* colour held back (owner: "More rain, less color"): MZ_GREY of the way to grey */
   mzRain(c, V);
