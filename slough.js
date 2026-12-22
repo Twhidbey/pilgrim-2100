@@ -89,7 +89,7 @@ const SL = (() => {
   // (was 1200) and the rescue SW 700 further out; the mire's mud and pools keep their old extent (BANK_MUD, the old far bank, so the baked
   // mud pictures still fit), and beyond them lies open water the boat runs across
   const DIP_AT = .8, DIP_DY = 115, tireK = () => ph === 'wade' ? lerp(1, .82, smooth(.5, 1, clamp((C2.x - WADE0) / (STUCK_X - WADE0)))) : 1,      /* build 784 (owner: "should he bob down when things get tough and not slow down quite so much"; "the game kinda drags here"): he tires to .82, not to .47 */
-    BOBS = [[.4, .2], [.62, .33], [.82, .7]];      /* and goes under three times on the way, each deeper: [how far across, how deep] */
+    BOBS = [[.4, .08], [.62, .13], [.82, .2]];      /* and goes under three times on the way, each deeper: [how far across, how deep] */
   const SWIM_V0 = .98, SWIM_V1 = .84, SWIM_Z0 = 1.02, SWIM_Z1 = .95, WIDEN = 5334, BANK0 = -160 + WIDEN, HOME0 = -1010, BANK_MUD = 1040, SW = 100;      /* build 447 (owner: "The swim can be shorter but the ride in the boat much longer"): the rescue 600 nearer the near bank (SW 100, was 700) and the far bank 2000 further (WIDEN 5334, was 3334): the swim about half, the ride about twice */      // build 86 (owner: "The space between shores should be much longer"): 1200, was 520
                         // where each bank meets the water
   const WU = u => HOME0 + u * (BANK_MUD - HOME0);      // a place a fraction u of the way across (the pools were laid out in fractions of the old width)
@@ -566,6 +566,8 @@ const SL = (() => {
     c.restore();
   }
   let MISTB = null, MISTDK = null, VEIL = null;      // VEIL: build 454's soft-edged mist bank on the water
+  // build 785 (owner: a faint vertical line near the far harvester): a mist drawn in tiles met at a part of a pixel and left a hairline; every tile's edge now falls on a whole pixel of the screen
+  function tiles(c, im, off, w, y, h) { const S = cv.width / VW; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); const W = Math.round(w * S), y0 = Math.round(y * S), H = Math.round(h * S); for (let x = Math.round(off * S); x < VW * S; x += W) c.drawImage(im, x, y0, W, H); c.restore(); }
   function farMist() { if (FARMIST) return FARMIST; const c = mk(512, 96), k = c.getContext('2d'); let sd = 41; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 46; i++) { const x = rnd() * 512, y = 30 + rnd() * 44, r = 34 + rnd() * 54, a = .1 + rnd() * .13;
       for (const dx of [-512, 0, 512]) { const g = k.createRadialGradient(x + dx, y, 0, x + dx, y, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.save(); k.translate(x + dx, y); k.scale(2.6, .5); k.translate(-x - dx, -y); k.fillRect(x + dx - r, y - r, 2 * r, 2 * r); k.restore(); } }
@@ -1019,7 +1021,7 @@ const SL = (() => {
       return;
     }
     if (kind === 'who') {      // "Who are you?" / "Thank you." / say nothing: the boatman answers or nods, then "Go on your way"
-      if (home === true) talk(WHO, onWay); else { G.state = 'auto'; whoT = home === false ? 70 : 110; }
+      /* build 785 (owner: "are pilgrims selected lines recorded?"): he now says the answer picked, in the recordings Level 1 already has */ if (home === true) talk([[PG, 'And who are you?'], ...WHO], onWay); else if (home === false) talk([[PG, 'Thank you.']], () => { G.state = 'auto'; whoT = 40; }); else { G.state = 'auto'; whoT = 110; }
       return;
     }
   }
@@ -1247,7 +1249,7 @@ const SL = (() => {
     { x: -1500, w: 150, kind: 'tree', seed: 41, s: .58 }];
   const HIDES = c => c.kind === 'barn' || c.kind === 'mech';
   const SHORE_L = () => ph === 'ferry' ? smooth(.6, .94, ferryF / FERRY_T) : 0;
-  let HGT = 0, FWA = 0, HWA = 0, PMA = 1, SWP = 0, HOL = 1, HCE = 0, ONEW = 0, EGD = 0, BEARX = null; let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FSUN = null, FZ = 1, SHADE = null;      // SHADE: build 441's small canvas for the covers' soft shadows
+  let HGT = 0, FWA = 0, HWA = 0, PMA = 1, SWP = 0, HOL = 1, HCE = 0, ONEW = 0, EGD = 0, BEARX = null; let FLD = null, SNAG = null, CTREES = {}, NMECH = null, FMECH = null, FSUN = null, FZ = 1, SHADE = null;      // SHADE: build 441's small canvas for the covers' soft shadows
   const GFOG = () => mix(tone(.16), tone(.4), .35);      // build 305: the ground haze's tone, between the near ground and the nearest rows
   // build 337 (owner: "need to make it harder to survive drones - maybe give just two lives. maybe the automatic falls makes it to easy"):
   // two lights (were three), and lying flat only saves him if he goes down as the drone DIVES (from PRE ticks before): flat in the open
@@ -1258,6 +1260,7 @@ const SL = (() => {
   // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
   // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
   { const im = new Image(); im.onload = () => {      // build 299: the harvester painting (sources/harvester/, assets/mech-near.webp); build 305: dark and soft (darkPic); build 306: full size, loaded with the level's script so it is ready long before it is seen
+        { const w = 760, h = Math.round(im.height * 760 / im.width), f = mk(w, h), q = f.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, w, h); q.globalCompositeOperation = 'source-in'; q.fillStyle = css(FARK()); q.fillRect(0, 0, w, h); FMECH = { c: f, k: h / 560, x0: -w / (h / 560) / 2, y0: -556 }; }      /* build 785 (owner: the far harvester's shovel is not there, then appears; a leg goes): it was drawn from the near harvester's own picture, which is taken apart as it loads (the arm cut out, the legs changed for close-ups); now a small flat shape of its own, whole from the start */
         const c = darkPic(im, .36), kk = c.height / 560; NMECH = { c, k: kk, x0: -c.width / kk / 2, y0: -556, fibCapL: 760 }; { const mc = COVERS.find(q => q.kind === 'mech'), pyOf = t => ((-10 - t) / MECH_S + 556) * kk; coverMask('mech', c, mc.x + NMECH.x0 * MECH_S, c.width / kk * MECH_S, pyOf(120), pyOf(60)); }
         { const sx = c.width / 3600, poly = (k, P) => { k.beginPath(); P.forEach(([x, y], i) => (i ? k.lineTo : k.moveTo).call(k, x * 3 * sx, y * 3 * sx)); k.closePath(); }, PC = [[815, 372], [890, 372], [1010, 470], [1205, 600], [1205, 670], [1010, 670], [930, 570], [875, 500], [815, 420]], PA = [[790, 350], [900, 350], [1010, 462], [1205, 595], [1205, 670], [1010, 670], [925, 575], [870, 505], [790, 430]], A = mk(c.width, c.height), ak = A.getContext('2d');
           poly(ak, PA); ak.save(); ak.clip(); ak.drawImage(c, 0, 0); ak.restore(); const kc = c.getContext('2d'); kc.save(); kc.globalCompositeOperation = 'destination-out'; poly(kc, PC); kc.fill(); kc.restore(); NMECH.arm = A; } }; l2Later(() => { dropAfter(im); im.src = 'assets/mech-near.webp?v=4'; }, 1); }      // build 313 (owner: "need higher resolutions parts of mech"): painted again sharp (sources/harvester/harvester-sharp.png, gen-sharp.py), its flat dark lighter (.36) so the detail reads
@@ -1276,7 +1279,7 @@ const SL = (() => {
   // build 337 (owner: "pilgrim should go in front of further two legs but behind close two legs ... further two legs can't protect from drone"):
   // once the machine and its close-ups are in, they are laid into one picture and split by the far legs' mask (sources/harvester/far-mask.py):
   // the far legs (NMECH.back) are drawn on the land's layer before him, the rest in front; the cover is read again from the front alone
-  const FAR_BOOM1 = -6560, FAR_BOOM2 = -6700, FAR_BOOM_END = -6150, FAR_MECH_X = -6500, FAR_MECH_Y = -98;      /* where the far, faint harvester stands (build 749) */
+  const FARK = () => tone(.2), FAR_A = .15, FAR_BOOM1 = -6100, FAR_BOOM2 = -6700, FAR_BOOM_END = -6150, FAR_MECH_X = -6500, FAR_MECH_Y = -98;      /* where the far, faint harvester stands (build 749) */
   const FAR_LEG_T = .42, FAR_LEG_A = .45, FAR_LEGS = true, MECH_SHADE = false, MISS_D = 200;      // build 582: the far legs (flat dark shapes painted like shadows) not drawn; FAR_LEGS true brings them back hazed
   let MFAR = null; { const im = new Image(); im.onload = () => { MFAR = im; }; l2Later(() => { im.src = 'assets/mech-far-mask.png?v=4'; }, 1); }
   function mechSplit() { if (NMECH.split || !MFAR || Object.keys(LEG_AT).some(nm => !MLEGS[nm])) return false;
@@ -1294,7 +1297,7 @@ const SL = (() => {
         foot(2030, 2325, 1207); foot(2548, 2594, 1290);
         kd.save(); kd.globalCompositeOperation = 'source-atop'; kd.fillStyle = css(tone(.065), .5); kd.fillRect(2030 * sx, 1207 * sx, 295 * sx, 140 * sx); kd.restore();      // the drawn-down foot a shade darker than the wall above, so its stretched boards do not streak
         kd.save(); kd.globalCompositeOperation = 'source-atop'; const g = kd.createLinearGradient(0, 1215 * sx, 0, 1351 * sx); g.addColorStop(0, css(tone(.065), 0)); g.addColorStop(1, css(tone(.065), .8)); kd.fillStyle = g; kd.fillRect(0, 1215 * sx, d.width, d.height - 1215 * sx); kd.restore(); }
-      k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css(tone(.2), .95);
+      k.drawImage(d, 0, 0); k.globalCompositeOperation = 'destination-out'; ki.fillStyle = css([9, 10, 14], 1);      /* build 785 (owner: the inside of the shed "much darker (not grey but more black)") */
       for (const [x, y, w, h] of SHED_HOLES) { const sx = d.width / 2752, r = [x * sx, y * sx, w * sx, h * sx]; k.fillRect(...r); ki.fillRect(...r); }
       NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(shedLoader = () => { dropAfter(im); im.src = 'assets/shed.webp?v=2'; }, 1); }
   // build 306 (owner: "can we make shed 25% smaller (now too big) ... he can 'go thru' shed and appear in door and window"): its door and
@@ -1394,8 +1397,8 @@ const SL = (() => {
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
       if (!F.pose || F.pose.k === 'down' && F.duckTo) F.quiet++;      /* build 575: the gap before the next drone counts only while he is up (or lying low by choice), not while he is knocked down, coming to or getting up */ if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 260, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep', cloudy: true }; F.quiet = 0; F.hinted = 1; F.noRun = false; F.autoRun = HG_RUN; caption(GETDOWN); F.hintDue = 1; }      /* build 691 (owner: "maybe he starts running again when next drone is heard ... a line like 'i should get down' and a note to get the player to get him to ground"): he walked on after the holy ground; the drone's whine and he runs and says it, then the note */      // the first: as he comes under the first tree
       else if (F.started && F.quiet > 300) { F.pass = { x: cam.cx + VW / 2 / cam.z + 700, y: -515, vx: -6, vy: 0, t: 0, ph: 'sweep', cloudy: (F.passN = (F.passN || 0) + 1) % 2 === 1 };      /* build 706 (owner: "i like the smaller drone hiding in clouds ... include this variety with other drones"): the next, the third and so on alternate: one in and out of the clouds and a little smaller while it sweeps, the other plain */ F.quiet = 0; } }
-    if (!F.farBoom && F.hg && !C2.hg && ph === 'plain' && !F.lock && !F.pass && !F.pose && C2.x > -7080 && C2.x < -6700 && (G.state === 'play' || F.autoWalk)) { F.farBoom = 1; burstLoad(); FLD.blasts.push({ x: FAR_BOOM1, t: 0, miss: 0, d: -64, k: .3, fy: 1.14, q: 2, far: 1 }); F.farBoom2 = G.t + 150;      /* build 753 (owner: the far strikes only between the bush and the shed): both stand at fixed places in that gap, and the second only goes off if he is still in it */ if (typeof SFXB !== 'undefined' && SFXB['field-blast'] && typeof audio === 'function' && audio()) fxPlay(SFXB['field-blast'], .35, .34, .6); else blastSynth(.3);      /* build 749 (owner: "a drone explosion off in the distance when he's walking between the burning bush and the first harvester ... a really scaled down version of the explosion"): the strike, a fifth the size, far off on the horizon, and its thump a good deal later and lower, answered by the valley */ }
-    if (F.farBoom2 && G.t >= F.farBoom2 && ph === 'plain') { F.farBoom2 = 0; if (C2.x < FAR_BOOM_END) { burstLoad(); FLD.blasts.push({ x: FAR_MECH_X - 420, t: 0, miss: 0, d: -84, k: .3, q: 1, far: 1, lay: 1 }      /* build 781 (owner: "several yards to the left" of the distant harvester, in its layer) */); if (typeof SFXB !== 'undefined' && SFXB['field-blast'] && typeof audio === 'function' && audio()) fxPlay(SFXB['field-blast'], .6, .16, .8); else blastSynth(.15); } }      /* build 752 (owner: "one more even more in distance a couple beats later, almost like warfare"): a second, smaller and higher on the horizon, a couple of seconds on, quieter */
+    if (!F.farBoom && F.hg && !C2.hg && ph === 'plain' && !F.lock && !F.pass && !F.pose && C2.x > -7080 && C2.x < -6700 && (G.state === 'play' || F.autoWalk)) { F.farBoom = 1; burstLoad(); FLD.blasts.push({ x: FAR_BOOM1, t: 0, miss: 0, d: -80, k: .3, fy: 1.14, q: 2, far: 1, lay: .61 }); F.farBoom2 = G.t + 150;      /* build 753 (owner: the far strikes only between the bush and the shed): both stand at fixed places in that gap, and the second only goes off if he is still in it */ if (typeof SFXB !== 'undefined' && SFXB['field-blast'] && typeof audio === 'function' && audio()) fxPlay(SFXB['field-blast'], .35, .34, .6); else blastSynth(.3);      /* build 749 (owner: "a drone explosion off in the distance when he's walking between the burning bush and the first harvester ... a really scaled down version of the explosion"): the strike, a fifth the size, far off on the horizon, and its thump a good deal later and lower, answered by the valley */ }
+    if (F.farBoom2 && G.t >= F.farBoom2 && ph === 'plain') { F.farBoom2 = 0; if (C2.x < FAR_BOOM_END) { burstLoad(); FLD.blasts.push({ x: FAR_MECH_X - 420, t: 0, miss: 0, d: -84, k: .3, q: 1, far: 1, lay: .64 }      /* build 781 (owner: "several yards to the left" of the distant harvester, in its layer) */); if (typeof SFXB !== 'undefined' && SFXB['field-blast'] && typeof audio === 'function' && audio()) fxPlay(SFXB['field-blast'], .6, .16, .8); else blastSynth(.15); } }      /* build 752 (owner: "one more even more in distance a couple beats later, almost like warfare"): a second, smaller and higher on the horizon, a couple of seconds on, quieter */
     if (F.hintDue && F.pass && G.state === 'play' && G.cap <= 0 && !G.capQ.length && ph === 'plain') { F.hintDue = 0; hint('cover', 'A drone is coming. Tap the ground just as it dives to get down, or hide behind the shed.'); }
     { const bn = COVERS.find(c => c.kind === 'barn'), inS = bn && ph === 'plain' && Math.abs(C2.x - bn.x) < bn.w / 2 - 40;      /* build 719: the shed's door and floor, heard (the first time he goes in, the door; then a creak on a few of his steps) */
       if (inS && !F.shedIn) { F.shedIn = 1; F.shedX = C2.x; F.shedD = 0; boatFx('door', 1); }
@@ -1672,6 +1675,10 @@ const SL = (() => {
         if (!NMECH.split) for (const nm in LEG_AT) { if (!MLEGS[nm]) continue; if (!MLEGS[nm].gone) { legErase(nm); MLEGS[nm].gone = 1; } const [lx, ly, lw, lh] = LEG_AT[nm], K = MECH_S / NMECH.k; n.drawImage(MLEGS[nm], NMECH.x0 * MECH_S + lx * K, NMECH.y0 * MECH_S + ly * K, lw * K, lh * K); }
         if (FSUN) drapeLines(n, NMECH, 71, 0, 0, MECH_S, .3, FSUN.x - c.x, FSUN.col, FSUN.disc, 0, null, 1.3); n.restore(); } } }      // build 299 (owner: "fiber optic cable drapped over it")
   // the near things of the fields: the bare tree that caught the first drone, the covers, the downed drone and its line
+  // build 785: the far harvester and the far strikes are laid before the covers, so their mist never lies in the shed's dark doorway
+  function drawFarMech(n, x0, x1) { if (!FLD) return;
+    if (FMECH) { const xw = FAR_MECH_X, dxm = cam.cx - xw, xx = xw + dxm * .64; if (xx > x0 - 1500 && xx < x1 + 1500) { n.save(); n.globalAlpha = FAR_A * smooth(-7450, -6850, cam.cx);      /* build 752 (owner: not to be seen in the bush scene, fog over it; it comes up as he walks on) */ n.translate(xx, FAR_MECH_Y); putTree(n, FMECH, 0, 0, MECH_S * .085); { const fw = FMECH.c.width / FMECH.k * MECH_S * .085, fh = FMECH.c.height / FMECH.k * MECH_S * .085; n.globalAlpha = 1; feetFog(n, 0, 2, fw * .78, fh * .2); }      /* build 753 (owner: more fog at the far harvesters' feet to blend them in) */ n.restore(); } }
+  }
   function drawFieldsNear(n, x0, x1) {
     if (!FLD) return; const land = tone(.065);
     // build 332: the snag tree is no longer drawn (the first drone bursts ahead of him since build 312; two bare trees stood together at the start)
@@ -1683,7 +1690,6 @@ const SL = (() => {
             n.save(); n.beginPath(); n.rect(X0, Y0, hw * u, hh * u); n.clip(); n.globalAlpha = ca * .92; n.drawImage(propToned('cat', mix(tone(.66), tone(.9), .5)), X0 + (hw * u - cw) / 2 + 1.5 * Math.sin(age * .02), Y0 + hh * u - ch + rise + 3, cw, ch); n.restore(); } } } }
     // build 749 (owner: "between the burning bush and the shed, one very, very faint harvester in the distance"): the harvester's own picture, small and very pale, standing far off
     // on the horizon (it slides at about a third of the near pace, so it reads as far); NMECH is already dark and soft, so a low alpha is a ghost in the mist
-    if (NMECH && NMECH.c) { const xw = FAR_MECH_X, dxm = cam.cx - xw, xx = xw + dxm * .64; if (xx > x0 - 1500 && xx < x1 + 1500) { n.save(); n.globalAlpha = .13 * smooth(-7450, -6850, cam.cx);      /* build 752 (owner: not to be seen in the bush scene, fog over it; it comes up as he walks on) */ n.translate(xx, FAR_MECH_Y); putTree(n, NMECH, 0, 0, MECH_S * .085); { const fw = NMECH.c.width / NMECH.k * MECH_S * .085, fh = NMECH.c.height / NMECH.k * MECH_S * .085; n.globalAlpha = 1; feetFog(n, 0, 2, fw * .78, fh * .2); }      /* build 753 (owner: more fog at the far harvesters' feet to blend them in) */ n.restore(); } }
     // build 753 (owner: the 3D shadow left a floating grey piece): not a copy hanging behind the legs but a CAST shadow, the machine's own shape thrown flat along the ground to the left (the light is
     // on the right): every point lands on the ground, so it joins the feet; the throw lengthens and shortens a little as he walks under, which is what gives the legs their depth
     { const c = COVERS.find(q => q.kind === 'mech'); if (NMECH && NMECH.c && c.x + 3000 > x0 && c.x - 3000 < x1) { if (!NMECH.sil) { const w = Math.ceil(NMECH.c.width / 4), h = Math.ceil(NMECH.c.height / 4), sc = mk(w, h), sk = sc.getContext('2d'); sk.imageSmoothingEnabled = true; sk.drawImage(NMECH.c, 0, 0, w, h); sk.globalCompositeOperation = 'source-in'; sk.fillStyle = 'rgb(8,8,12)'; sk.fillRect(0, 0, w, h); NMECH.sil = sc; }
@@ -1718,7 +1724,7 @@ const SL = (() => {
   // three are a thin streak and two dark pictures, about a quarter second before the fireball filled out after the bang), and a hot flash sits on
   // the ground point itself for the first sixth of a second (pass 1), so the eye sees the hit on the same frame as the crack
   const blastTc = t => t < 6 ? 25 + t * 2.5 : t < 136 ? 40 + (t - 6) * 1.1 : 183 + (t - 136) * .55;      /* build 735 (owner: the dirt kicked up falls too slowly): the throw and fall play at 1.1 (was .85), the slow smoke after as before; the big filmed clods are painted out of the sheets (sources/drone-burst/despeck-boom.py) */      /* build 535 (owner: "Smoke clears too fast"): once the fire is past (T 150) the smoke plays at .55 */      /* build 498 (owner: "there seems to be a lag ... it should seem like boom"): the clip's fire is a third of its peak at T 15 and full only at T 30 to 40 (measured), so it now starts at T 25 and races to T 40 in the 6 ticks before the touch (PRE_T): at the touch the fire is at its height; then .85 for the smoke */      /* build 489 (owner: "the explosion itself can slow down a little bit once it has that initial bang"): the bang at 1.6 times, then the fire and smoke at .85 */
-  const blastX = b => b.lay ? b.x + (cam.cx - b.x) * .64 : b.x;      /* build 780 (owner: the second far explosion should act like it is in the far harvester's layer): a strike with .lay slides across the screen at the far harvester's own pace (it moves at .36 of the near pace, like FAR_MECH_X's picture), not at the near pace */
+  const blastX = b => b.lay ? b.x + (cam.cx - b.x) * b.lay : b.x;      /* build 780 (owner: the second far explosion should act like it is in the far harvester's layer): a strike with .lay slides across the screen at the far harvester's own pace (it moves at .36 of the near pace, like FAR_MECH_X's picture), not at the near pace */
   function blastAt(b, X, Y, z) { const M = BOOM, T = M.t, N = T.length, t = blastTc(b.t); let f0 = 0; while (f0 < N - 1 && T[f0 + 1] <= t) f0++;
     const fr = f0 < N - 1 ? clamp((t - T[f0]) / (T[f0 + 1] - T[f0])) : 0, wind = -.22 * Math.max(0, t - 60), lift = .1 * Math.max(0, t - 150), grow = 1 + Math.max(0, t - 200) / 900;
     const bk = b.k || 1, fx = b.fx || 1, fy = b.fy || 1, bx = X(blastX(b) + wind * bk), by = Y(bgy(b)) - lift * z * bk * fy, w = M.tw * M.k * z * grow * bk * fx, h = M.th * M.k * z * grow * bk * fy;      /* build 752: fx and fy squash a far strike wider and flatter */
@@ -1732,8 +1738,8 @@ const SL = (() => {
     for (const b of FLD.blasts) { if (farPass ? !b.far : (pass === 0 && b.far)) continue; const t = blastTc(b.t);
       if (farPass) soft(X(blastX(b)), Y(bgy(b)) + 14 * z, (150 + 150 * smooth(0, 40, t)) * z * (b.k || 1) * 3.2, 26 * z * (b.k || 1) * 3.2, mix(tone(.86), [214, 210, 198], .35), .55 * (1 - smooth(300, 700, t)));      /* a flat bank of the far haze along the ground under the cloud, so its base is in the ground, not above it */
       if (pass === 0 && !b.far) soft(X(blastX(b)), Y(bgy(b)) + 2 * z, (90 + 50 * smooth(0, 20, t)) * z, (16 + 6 * smooth(0, 20, t)) * z, tone(.04), .5 * (1 - smooth(200, 320, t)));      /* the fresh scorch, flattened */
-      if (pass === 1 && b.t < 14) { const fl = 1 - smooth(0, 14, b.t), r = VW * .8, gy = Y(bgy(b) - 4) - 120 * z, g = ctx.createRadialGradient(X(blastX(b)), gy, 0, X(blastX(b)), gy, r); g.addColorStop(0, css([255, 236, 210], .3 * fl)); g.addColorStop(.35, css([240, 228, 210], .14 * fl)); g.addColorStop(1, css([240, 228, 210], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }      /* the flash from its point, on the sky's underside and the mist, not a flat sheet */
-      if (pass === 1 && b.t < 12) { const k = 1 - b.t / 12, px = X(blastX(b)), py = Y(bgy(b)) - 14 * z * (b.k || 1), r = (60 + 90 * (b.t / 12)) * z, g = ctx.createRadialGradient(px, py, 0, px, py, r);      /* build 483: the hit itself, a hot flash on the ground */
+      if (pass === 1 && b.t < 14 && !b.far) { const fl = 1 - smooth(0, 14, b.t), r = VW * .8, gy = Y(bgy(b) - 4) - 120 * z, g = ctx.createRadialGradient(X(blastX(b)), gy, 0, X(blastX(b)), gy, r); g.addColorStop(0, css([255, 236, 210], .3 * fl)); g.addColorStop(.35, css([240, 228, 210], .14 * fl)); g.addColorStop(1, css([240, 228, 210], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }      /* the flash from its point, on the sky's underside and the mist, not a flat sheet */
+      if (pass === 1 && b.t < 12) { const k = (1 - b.t / 12) * (b.far ? .4 : 1), px = X(blastX(b)), py = Y(bgy(b)) - 14 * z * (b.k || 1), r = (60 + 90 * (b.t / 12)) * z * (b.far ? .5 : 1), g = ctx.createRadialGradient(px, py, 0, px, py, r);      /* build 483: the hit itself, a hot flash on the ground */
         g.addColorStop(0, css([255, 250, 230], .95 * k)); g.addColorStop(.35, css([255, 214, 140], .6 * k)); g.addColorStop(1, css([255, 170, 90], 0)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(px - r, py - r, 2 * r, 2 * r); ctx.restore(); }
       if (!BI) continue; const A = blastAt(b, X, Y, z), { M, N, f0, fr, bx, by, w, h, x0, y0, out, fire, age, flick } = A;
       if (pass === 0) {
@@ -1747,22 +1753,23 @@ const SL = (() => {
             g.addColorStop(0, css(DARK, Math.min(.9, dA + .25))); g.addColorStop(.5, css(DARK, dA * .75)); g.addColorStop(.8, css([196, 190, 172], .05)); g.addColorStop(1, css([214, 207, 186], .24 * (1 - 3 * cv))); k.fillStyle = g; k.fillRect(0, 0, W, H); }
           { const g = k.createLinearGradient(0, 0, 0, H), hz = [178, 175, 166];      /* air between: toward the horizon's silver, most low down */
             g.addColorStop(0, css(hz, .07)); g.addColorStop(.65, css(hz, .12)); g.addColorStop(1, css(hz, .26)); k.fillStyle = g; k.fillRect(0, 0, W, H); }
-          if (b.far) { k.fillStyle = css(mix(tone(.86), [214, 210, 198], .35), b.q === 1 ? .78 : .58); k.fillRect(0, 0, W, H); }      /* build 753 (owner: the far strikes' smoke should match the lightness of the far layer it lands in): hazed toward the horizon's own pale */
-          if (fire > .01) { const cx = M.ox / M.tw * W, cy = H * .97, r = W * .42, g = k.createRadialGradient(cx, cy, 0, cx, cy, r);      /* the fire lighting the smoke's belly */
+          if (b.far) { k.fillStyle = css(FARK(), .93); k.fillRect(0, 0, W, H); }      /* build 785 (owner: "more flat like the harvester (match greys there)"): the far harvester's own flat dark, laid on at its own faintness (FAR_A) */      /* build 753 (owner: the far strikes' smoke should match the lightness of the far layer it lands in): hazed toward the horizon's own pale */
+          if (fire > .01 && !b.far) { const cx = M.ox / M.tw * W, cy = H * .97, r = W * .42, g = k.createRadialGradient(cx, cy, 0, cx, cy, r);      /* the fire lighting the smoke's belly */
             g.addColorStop(0, css([255, 176, 104], .55 * fire * flick)); g.addColorStop(.5, css([230, 150, 96], .18 * fire * flick)); g.addColorStop(1, css([220, 140, 90], 0)); k.fillStyle = g; k.fillRect(0, 0, W, H); }
           k.globalCompositeOperation = 'destination-out';
           if (age > .01) { const g = k.createLinearGradient(0, 0, 0, H * .6); g.addColorStop(0, css([0, 0, 0], .28 * age)); g.addColorStop(1, css([0, 0, 0], 0)); k.fillStyle = g; k.fillRect(0, 0, W, H * .6); }      /* its top thinning into the dusk */
           { const g = k.createLinearGradient(0, H * .84, 0, H); g.addColorStop(0, css([0, 0, 0], 0)); g.addColorStop(1, css([0, 0, 0], .95)); k.fillStyle = g; k.fillRect(0, H * .84, W, H * .16 + 1); }      /* the clip's flat floor dissolved */
           k.globalCompositeOperation = 'source-over';
-          ctx.globalAlpha = out; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); { const th = .55 * smooth(40, 160, t) * out; if (th > .01) { ctx.globalAlpha = th; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); } } ctx.globalAlpha = 1; }      /* build 541 (owner: "Smoke shouldn't be as transparent"): once it is smoke it is laid a second time, so it reads thick and solid */
-        { const sp = smooth(5, 320, t), q = 1 - smooth(480, 820, t), ear = mix(tone(.12), [92, 78, 62], .3);      /* the dust skirt rolling out along the ground, more to the left with the wind */
+          ctx.globalAlpha = out * (b.far ? FAR_A * 1.05 : 1); ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); if (!b.far) { const th = .55 * smooth(40, 160, t) * out; if (th > .01) { ctx.globalAlpha = th; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); } } ctx.globalAlpha = 1; }      /* build 541 (owner: "Smoke shouldn't be as transparent"): once it is smoke it is laid a second time, so it reads thick and solid */
+        if (b.far) { const m = 1 - smooth(480, 760, t), c = [226, 222, 210], gy = Y(bgy(b)); soft(X(blastX(b)), gy + 4 * z, w * .85, 46 * z, c, .85 * m); soft(X(blastX(b)) - w * .2, gy - h * .28, w * .9, h * .34, c, .3 * m); }      /* build 785 (owner: slightly more mist around them): the far harvester's own ground mist over their feet, and a thinner veil across them */
+        else { const sp = smooth(5, 320, t), q = 1 - smooth(480, 820, t), ear = mix(tone(.12), [92, 78, 62], .3);      /* the dust skirt rolling out along the ground, more to the left with the wind */
           soft(bx - 30 * sp * z, A.by0 - 8 * z, w * (.28 + .36 * sp), (26 + 14 * sp) * z, ear, .55 * q);
           soft(bx - 60 * sp * z, A.by0 - (40 + 16 * sp) * z, w * (.42 + .5 * sp), (32 + 22 * sp) * z, mix(tone(.4), [196, 190, 172], .3), .24 * q * (1 - .5 * age)); }
-        if (t > 220) for (let i = 0; i < 3; i++) { const u = clamp((t - 220 - 40 * i) / 560); if (u <= 0) continue;      /* the code smoke carrying on: three soft puffs rising and leaning left, growing and thinning */
+        if (t > 220 && !b.far) for (let i = 0; i < 3; i++) { const u = clamp((t - 220 - 40 * i) / 560); if (u <= 0) continue;      /* the code smoke carrying on: three soft puffs rising and leaning left, growing and thinning */
           const px = bx + (-40 + 40 * i - 160 * u) * z, py = A.by0 - (220 + 60 * i + 260 * u) * z, r = (150 + 60 * i + 220 * u) * z, al = .42 * Math.sin(Math.PI * u) * (1 - .25 * i);
           soft(px, py, r, r * .7, mix(DARK, tone(.35), .45), al); }
       } else {
-        if (t >= 480) continue; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        if (b.far || t >= 480) continue; ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const put = (f, al) => { if (f < 0 || f >= N || al <= .01) return; ctx.globalAlpha = al; const [im, sx, sy, sw, sh] = boomPic(f, 1); ctx.drawImage(im, sx, sy, sw, sh, x0, y0, w, h); };
         put(f0, (1 - fr) * out); put(f0 + 1, fr * out);      /* the fire and the flash: light, ADDED */
         if (fire > .01) { const W = w / 2, H = h / 2, bw = Math.ceil(W / 6), bh = Math.ceil(H / 6); if (!BOOM.bl) BOOM.bl = mk(bw + 4, bh + 4); if (BOOM.bl.width < bw || BOOM.bl.height < bh) { BOOM.bl.width = bw + 4; BOOM.bl.height = bh + 4; } const bk = BOOM.bl.getContext('2d');      /* the fire's bloom, scattered by the smoke and air */
@@ -1954,9 +1961,9 @@ const SL = (() => {
       // build 634 (owner chose "he tires in the swim"): near the far side he slips under once, the water closing over his head, and comes up
       // again with a splash, then swims on more slowly (tireK); the strokes have been slowing since half way
       { const bn = C2.bobs || 0; if (!C2.dip && bn < BOBS.length && p > BOBS[bn][0] && want) { C2.bobs = bn + 1; C2.dip = { t: 0, k: BOBS[bn][1] }; rings.push({ x: C2.x, y: 0, t: 0, k: 1.1 }); if (audio()) sfxS.wade(); } }
-      if (C2.dip) { const t = ++C2.dip.t, k = C2.dip.k, hold = 26 + 22 * k, d = k * smooth(0, 26, t) * (1 - smooth(hold, hold + 40, t)); C2.y += DIP_DY * CHR_K * d; C2.bob = 95 * d;      /* build 784: C2.bob lowers the swimmer himself (since the newer figure he was drawn at the surface whatever C2.y said, so the old single dip was only a two-second stop) */
-        if (t === Math.round(hold + 12)) { rings.push({ x: C2.x, y: 0, t: 0, k: 1.3 }); if (audio() && !(typeof sfxPlay === 'function' && sfxPlay('bog-heave', 2, .35))) sfxS.wade(); }
-        if (t >= hold + 42) { C2.dip = null; C2.bob = 0; if (C2.bobs >= BOBS.length) C2.dipDone = true; } }
+      if (C2.dip) { const t = ++C2.dip.t, k = C2.dip.k, hold = 64, d = k * smooth(0, 60, t) * (1 - smooth(hold, hold + 76, t));      /* build 785 (owner: "not so deep and not so sudden and more subtle"): to the shoulders, the chin, the mouth, a second down and more than a second up */ C2.y += DIP_DY * CHR_K * d; C2.bob = 95 * d;      /* build 784: C2.bob lowers the swimmer himself (since the newer figure he was drawn at the surface whatever C2.y said, so the old single dip was only a two-second stop) */
+        if (t === Math.round(hold + 20)) rings.push({ x: C2.x, y: 0, t: 0, k: .9 });
+        if (t >= hold + 78) { C2.dip = null; C2.bob = 0; if (C2.bobs >= BOBS.length) C2.dipDone = true; } }
       if (p > .1 && !struggleSaid && quiet(90)) { struggleSaid = true; caption(STRUGGLE); }      // build 411
       if (p > .38 && struggleSaid && !fearsSaid && quiet(110)) { fearsSaid = true; caption(FEARS); fearT2 = 0; }      // build 380: only after a quiet breath since the last line
       if (p > .78 && fearsSaid && !stillSaid && fearT2 > 300 && quiet(110)) { stillSaid = true; caption(STILL); }      // build 411: as the dark grows
@@ -2055,7 +2062,7 @@ const SL = (() => {
       // the lights leave him one by one and settle on the steps, each a note of the last phrase
       if (!NO_POST_LIGHTS) motes.forEach((mo, i) => { if (!mo.to && goldT > 60 + i * 55) { mo.to = steps[i]; } });
       
-      if (goldT > (NO_POST_LIGHTS ? 90 : 60 + LAST.length * 55 + 160) && !saying() && G.state === 'play' && !C2.whoAsked) { C2.whoAsked = true; turnC(1, 1.5); offer('who', 'Who are you?', 'Thank you.', '(say nothing)'); }      // build 98: choice 3
+      if (goldT > (NO_POST_LIGHTS ? 90 : 60 + LAST.length * 55 + 160) && !saying() && G.state === 'play' && !C2.whoAsked) { C2.whoAsked = true; turnC(1, 1.5); offer('who', 'And who are you?', 'Thank you.', '(say nothing)'); }      // build 98: choice 3
       if (whoT > 0 && --whoT === 0) onWay();
     }
     if (ph === 'on' && want) clearHint('walk2');
@@ -2408,7 +2415,7 @@ const SL = (() => {
     } }
     // build 9: the diffuse mist over the far things' feet: two layers drifting against each other
     { const M = farMist(), w = VW * 1.5, h = 120 * z, y = hor - 62 * z; ctx.globalAlpha = .55 + .3 * look.mist;
-      for (const [sp, pp, dy] of [[.012, .16, 0], [-.008, .3, 22]]) { let x0 = (((G.t * sp - cx * pp * z) % w) + w) % w - w; for (let x = x0; x < VW; x += w) ctx.drawImage(M, x, y + dy * z, w, h); }
+      for (const [sp, pp, dy] of [[.012, .16, 0], [-.008, .3, 22]]) { let x0 = (((G.t * sp - cx * pp * z) % w) + w) % w - w; tiles(ctx, M, x0, w, y + dy * z, h); }
       ctx.globalAlpha = 1; }
     // mist lying on the far water, hiding the horizon
     { const g = ctx.createLinearGradient(0, hor - 90, 0, wl + 20); g.addColorStop(0, css(LIGHT, 0)); g.addColorStop(.5, css(LIGHT, .3 + .45 * look.mist)); g.addColorStop(.75, css(LIGHT, .22 + .38 * look.mist)); g.addColorStop(1, css(LIGHT, 0));
@@ -2522,8 +2529,9 @@ const SL = (() => {
     // build 98: the marker posts of the drowned road, in the land's dark tone (the water mirrors them)
     n.fillStyle = css(mix(land, tone(.35), .12));
     for (const q of POSTS) { if (q.bx < x0 - 20 || q.bx > x1 + 20) continue; n.save(); n.translate(q.bx, q.g); n.rotate(q.lean); n.fillRect(-2.6, -q.h, 5.2, q.h); n.fillRect(-3.4, -q.h, 6.8, 3); n.restore(); }
-    if (ph === 'plain') drawFieldsNear(n, x0, x1);      // build 276: the drone fields
+    if (ph === 'plain') drawFarMech(n, x0, x1);
     if (ph === 'plain') { n.save(); n.setTransform(S, 0, 0, S, 0, 0); drawBlasts(n, X, Y, z, 'far0'); n.restore(); }      /* build 781 (owner: the explosion should be IN FRONT of the distant harvester, and behind the pilgrim): the far strikes' smoke goes on the near layer right after the fields (the far harvester is drawn there) and before him */
+    if (ph === 'plain') drawFieldsNear(n, x0, x1);      // build 276: the drone fields
     // Pliable. In the mire he is drawn later, straight onto the screen (pliMire): never mirrored, and after the mud
     // surface so its collar and strings lie on him (build 143)
     const pliIn = pli && PLIC.length && pli.mode === 'climb' && !pli.out;
@@ -2673,13 +2681,7 @@ const SL = (() => {
       if (far) ctx.restore(); };
     if (ph !== 'plain') threadsNow();
     if (FWA > .01) { ctx.save(); ctx.globalAlpha = FWA; const gg = ctx.createLinearGradient(0, hor, 0, wl), gc = mix(tone(.4), tone(.8), .15); gg.addColorStop(0, css(gc, 0)); gg.addColorStop(.25, css(gc, .4)); gg.addColorStop(.8, css(gc, .4)); gg.addColorStop(1, css(gc, 0)); ctx.fillStyle = gg; ctx.fillRect(0, hor, VW, wl - hor); const gn = ctx.createLinearGradient(0, wl, 0, VH), nc = tone(.78); gn.addColorStop(0, css(nc, .0)); gn.addColorStop(.25, css(nc, .38)); gn.addColorStop(1, css(nc, .5)); ctx.fillStyle = gn; ctx.fillRect(0, wl, VW, VH - wl); ctx.restore(); }      /* build 760 (owner: "the water in front still doesn't look grey enough"): the near water lifted toward the same grey */      /* build 758 (owner: "more grey in far layers"): a grey wash over the far water, drawn after the mist, fading out at the waterline where he swims */
-    { const lk = ph === 'drawn' ? (C2.done || 0) * .12 : ph === 'ferry' ? .12 + .88 * SHORE_L() : ['look', 'hist', 'onway', 'on'].includes(ph) ? 1 : 0;      /* build 761 (owner: "a hint of light breaking thru after he gets picked up"): a gap opens in the cloud and a few soft rays fall through the mist, faint, growing as the boat crosses; added light, never a tint */
-      if (lk > .01) { const gx = VW * .7, gy = hor - (hor - VH * .12) * .55, ga = .2 * lk;
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.rect(0, 0, VW, wl); ctx.clip();
-        { const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, VW * .34); g.addColorStop(0, css([255, 244, 220], ga)); g.addColorStop(.4, css([255, 236, 205], ga * .4)); g.addColorStop(1, css([255, 236, 205], 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, wl); }
-        for (const [ang, wd, al] of [[1.8, .16, 1], [2.1, .12, .7]]) for (let j = 0; j < 7; j++) { const w2 = wd * (.3 + .2 * j), L = (wl - gy) * 1.6, ex = gx + Math.cos(ang) * L, ey = gy + Math.sin(ang) * L, nx = -Math.sin(ang) * L * w2, ny = Math.cos(ang) * L * w2, g = ctx.createLinearGradient(gx, gy, ex, ey); g.addColorStop(0, css([255, 240, 210], ga * .07 * al)); g.addColorStop(.75, css([255, 240, 210], ga * .03 * al)); g.addColorStop(1, css([255, 240, 210], 0));
-          ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(ex + nx, ey + ny); ctx.lineTo(ex - nx, ey - ny); ctx.closePath(); ctx.fill(); }      /* seven stacked wedges a ray, each wider and fainter, so its edges are soft */
-        ctx.restore(); } }
+    // (build 785, owner: "there are like two suns at the same time at end ... keep the old one and remove the 'light' i added": build 761's break in the cloud and its rays are out: do not bring back)
     if (FWA > .01) for (const v of ((typeof window !== 'undefined' && window.__FW) ? [window.__FW] : [1, 2])) { const rr = (() => { let sd = 5; return () => (sd = (sd * 16807) % 2147483647) / 2147483647; })(), y0 = wl + 6, H2 = VH - y0, off = cam.cx * z;      /* build 773 (owner: "I like options 1 and 2" for the foreground water as he first enters): the long soft swells (1) and the pale glints (2), both on by default, sliding with the camera like the water; window.__FW picks one for a test */
       ctx.save(); ctx.globalAlpha = FWA; ctx.beginPath(); ctx.rect(0, y0, VW, H2); ctx.clip();
       if (v === 1) { /* build 783 (owner: the just-in water too busy, more cohesive): five swells, not eleven, nearly in step so their crests do not cross, their light lines a third as strong */ for (let r = 0; r < 5; r++) { const q = Math.pow((r + 1) / 5, 1.5), y = y0 + q * H2 * .9, amp = 3 + 9 * q, wl2 = 420 + 520 * q, ph0 = r * .7, ox = off * (.7 + .3 * q); ctx.beginPath(); for (let x = -20; x <= VW + 20; x += 8) { const yy = y + Math.sin((x + ox) / wl2 * 6.283 + ph0) * amp * .5 + Math.sin((x + ox) / (wl2 * .43) + ph0 * 1.7) * amp * .2; x < 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); } ctx.lineTo(VW + 20, VH); ctx.lineTo(-20, VH); ctx.closePath(); ctx.fillStyle = css(tone(.3), .06 + .06 * q); ctx.fill(); ctx.strokeStyle = css(tone(.95), .08 + .12 * q); ctx.lineWidth = 1.2 + 2 * q; ctx.beginPath(); for (let x = -20; x <= VW + 20; x += 8) { const yy = y + Math.sin((x + ox) / wl2 * 6.283 + ph0) * amp * .5 + Math.sin((x + ox) / (wl2 * .43) + ph0 * 1.7) * amp * .2; x < 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); } ctx.stroke(); } }
@@ -2722,7 +2724,7 @@ const SL = (() => {
         const y0 = Y(-70), y1 = Y(14), col = tone(.1), g = ctx.createLinearGradient(0, y0, 0, y1);
         g.addColorStop(0, css(col, 0)); g.addColorStop(.45, css(col, .3 * fa)); g.addColorStop(.75, css(col, .62 * fa)); g.addColorStop(1, css(col, .8 * fa)); ctx.fillStyle = g; ctx.fillRect(0, y0, VW, y1 - y0);
         const w = VW * 1.6, h = 120 * z;
-        for (const [sp, pp, dy, al] of [[.025, .95, -8, .9], [-.018, 1, 8, .7]]) { ctx.globalAlpha = fa * al; let x0 = (((G.t * sp - cx * pp * z) % w) + w) % w - w; for (let x = x0; x < VW; x += w) ctx.drawImage(MISTDK, x, Y(-34) + dy * z - h / 2, w, h); }
+        for (const [sp, pp, dy, al] of [[.025, .95, -8, .9], [-.018, 1, 8, .7]]) { ctx.globalAlpha = fa * al; let x0 = (((G.t * sp - cx * pp * z) % w) + w) % w - w; tiles(ctx, MISTDK, x0, w, Y(-34) + dy * z - h / 2, h); }
         ctx.globalAlpha = 1; } }
     // DUSK AND COVER IN THE DRONE FIELDS (build 441, owner: "would be nice for level to feel more 'atmospheric' dark and light elements so it really
     // emphasises the hiding from the drones aspect"): the fields sink toward late dusk, darkest at the top and on the left, behind him, away from
@@ -2893,7 +2895,7 @@ const SL = (() => {
     // (3) THE FEARS (build 381): the dark mist (see darkMist)
     FP = fearDark();
     if (FP > .01) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); const B = darkMist().band, bw = 1300 * z, bh = 120 * z, off = (((-cx * z * .9 - G.t * .25) % bw) + bw) % bw;      // build 381: a low band of dark mist lying flat across the mire behind him (drawn before the figures, so never over him)
-      ctx.globalAlpha = Math.min(1, .85 * FP) * DARK_K; for (let x = off - bw; x < VW; x += bw) ctx.drawImage(B, x, wl - 190 * z, bw, bh); ctx.restore(); }
+      ctx.globalAlpha = Math.min(1, .85 * FP) * DARK_K; tiles(ctx, B, off - bw, bw, wl - 190 * z, bh); ctx.restore(); }
     if (pliIn) { TALKM = talkMove(YM); pliMire(ctx); TALKM = null; }
     if (haulLate >= 0 && BOARD.ready && lift) { const bf = Math.min(BOARD.length - 1, Math.floor(lift.t / HAUL_END * (BOARD.length - 1))); figure(ctx, 'board', BOARD[bf], BOARD_META, HX, 0, 1, fig, false, clamp(lift.t / 3.2));
       ctx.save(); ctx.beginPath(); ctx.rect(-1e5, 0, 2e5, 1e5); ctx.clip(); ctx.scale(1, -1); figure(ctx, 'boardR', BOARD[bf], BOARD_META, HX, 0, 1, fig, false, clamp(lift.t / 3.2) * REFL_A * .85); ctx.restore(); }      /* build 339: both men, as filmed with the boat. build 776 (owner: "if the boat gets a reflection then they should, when they meet"): the two men are mirrored under the water line like the hull, faint */
