@@ -2444,15 +2444,19 @@ function csTick() {
   CS.atPile = G.state === 'play' && !CS.st && P.x > CS.FG - 300 && P.x < CS.FG + 330;
   if (CS.atPile && CS.seen < 150) { if (G.hint === 'cs0') { CS.told0 = true; CS.seen++; } else if (G.hint !== 'walk' || Math.abs(P.vx) > .1 || G.idle > 260) hint('cs0', 'A gate is open. Touch it to go in, or walk on by.'); }      /* told once, over the walking hint if that is still up */
   if (CS.told0 && P.x > CS.FG + 330) clearHint('cs0');
+  if (CS.aim && G.state === 'auto') { const A = CS.aim, mv = Math.abs(P.x - A.x) / PW_STEP, left = Math.max(0, (A.at - P.x) * A.d) / PW_STEP; A.x = P.x;      /* he can only stop on one picture of his stride, so his stride is fitted, a little longer or shorter, to end on the spot */
+    if (P.sp != null) { if (left < 13 - P.sp + 16) P.sp = Math.min(PST_END - .2, P.sp + mv * (Math.max(.2, PST_END - .4 - P.sp) / Math.max(1, left) - 1)); }
+    else if (left > .5) { let r = ((PST_JOIN + .3 - P.anim) % PW.length + PW.length) % PW.length; while (r + PW.length / 2 < left) r += PW.length; P.anim += mv * (clamp(r / left, .5, 1.7) - 1); } }
   if (CS.st === 'enter') { const go = () => veil(() => { clearHint('cs0'); CS.st = null; CS.in = null; CS.yard = true; CS.fade = 0; G.state = 'maze'; mzStart(); }, 420, 600), t = G.t - CS.t0;
     if (!CS.in && !CS.old) { if (!rxPack('pilgrim-in')) CS.old = t > 30; else if (P.stand && !(P.stand.st > 0) || t > 50) CS.in = { t: 0, f: P.face < 0 ? -1 : 1 }; }      /* he comes to a stand first */
-    if (CS.in) { const I = CS.in, w = ++I.t - CSI.turn; if (w > 0 && w % 30 === 12) sfxPlay('step-gravel', 4, .34 - w * .0014); CS.fade = 1 - clamp(w / 110); if (w === 96) go(); }
+    if (CS.in) { const I = CS.in, w = ++I.t - CSI.turn; if (w > 0 && w % 30 === 12) sfxPlay('step-gravel', 4, .34 - w * .0014); CS.fade = 1 - clamp(w / 90); if (w === 74) go(); }
     else if (CS.old) { CS.fade = Math.max(0, 1 - (t - 30) / 40); if (t === 71) { CS.old = false; go(); } } }
   else if (CS.fade < 1) CS.fade = Math.min(1, CS.fade + 1 / 45);      /* back on the road, he comes in softly */
 }
 function csWalk(to, then) { if (Math.abs(P.x - to) < 6) then(); else { G.state = 'auto'; G.auto = { dir: to > P.x ? 1 : -1, to, wait: true, then }; } }
-function csFence() { if (!CS.atPile) return false; clearHint('cs0'); const D = CS.FG - 12 - P.x, at = CS.FG - 12 - (Math.abs(D) < 50 ? P.face : Math.sign(D)) * 10, d = Math.abs(D) < 50 ? 0 : Math.sign(D);      /* he needs about 45 to come to a stand; the rest he makes good as he goes in */
-  csWalk(d ? at - d * 45 : P.x, () => { G.state = 'wait'; CS.st = 'enter'; CS.t0 = G.t; CS.in = null; CS.old = false; }); return true; }
+function csFence() { if (!CS.atPile) return false; clearHint('cs0'); const aim = f => ((CS.L + CS.R) / 2 - 12 - CSI.off * f - .12 * (f > 0 ? 325 : 404)) / .88, d = [P.face, -P.face].find(f => (aim(f) - P.x) * f > 5) || P.face, at = aim(d);      /* the very spot from which his back lines up with the opening, wherever the camera rests (he stands 325 from the left of the picture facing right, 404 facing left) */
+  CS.aim = (at - P.x) * d <= 5 ? null : { at, d, x: P.x };
+  csWalk(CS.aim ? at - d * 3 : P.x, () => { G.state = 'wait'; CS.st = 'enter'; CS.t0 = G.t; CS.aim = null; CS.in = null; CS.old = false; }); return true; }
 // THE YARD FROM ABOVE, A MAZE (owner, Dec 20 2026: "what if we did a top down view of container yard and made it a maze with sun hints on
 // ground"; "you don't see maze all at once just a few containers and then you move thru it (it's large) and discover"; then, with
 // aerial photographs of real yards: "I'd like organization of containers to be more typical but then a few pieces that turn it to
@@ -2636,11 +2640,11 @@ function csGate(cam) {      /* over the fence: the leaf ajar, swung in, a faint 
 }
 // HIM GOING IN (owner, Dec 22 2026: "Can have a generated animation of him turning and walking in"): assets/pilgrim-in.pack (sources/walk-in): he turns his back
 // to us (29 pictures, half a picture a tick, a second), then walks away, a step of each boot by turns. How small he grows is worked out, not guessed: from
-// about 8 m off he walks at 1.4 m a second, his feet on the ground that runs up to the horizon, his way running to the lane's own point.
+// about 8 m off he walks at a metre a second, his feet on the ground that runs up to the horizon, his way running to the lane's own point.
 const CSI = { turn: 58, off: 10, meta: { ax: 120, ground: 300 } };
 function csIn(cam) {      /* drawn where he is drawn (index.html) */
-  const I = CS.in, pk = I && rxPack('pilgrim-in'); if (!pk || CS.yard) return; const w = Math.max(0, I.t - CSI.turn), n = w ? 29 + Math.floor(w * .5) % 30 : Math.min(28, Math.floor(I.t * .5)), k = 1 / (1 + .00287 * w), m = (CS.L + CS.R) / 2 - cam * .88;
-  const x0 = P.x - cam, x1 = m + (-12 - CSI.off * I.f) * k, u = smooth(0, 52, w), x = lerp(x0, x1, u), y = HORIZON + 140 * k, a = 1 - smooth(112, 140, w), c = ctx; if (a <= 0) return;
+  const I = CS.in, pk = I && rxPack('pilgrim-in'); if (!pk || CS.yard) return; const w = Math.max(0, I.t - CSI.turn), n = w ? 29 + Math.floor(w * .5) % 30 : Math.min(28, Math.floor(I.t * .5)), k = 1 / (1 + .0021 * w), m = (CS.L + CS.R) / 2 - cam * .88;
+  const x0 = P.x - cam, x1 = m + (-12 - CSI.off * I.f) * k, u = smooth(0, 60, w), x = lerp(x0, x1, u), y = HORIZON + 140 * k, a = 1, c = ctx; if (a <= 0) return;
   { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(6,8,14,${(.6 * a).toFixed(3)})`); g.addColorStop(.55, `rgba(6,8,14,${(.32 * a).toFixed(3)})`); g.addColorStop(1, 'rgba(6,8,14,0)'); c.save(); c.translate(x + CSI.off * I.f * (.4 + .6 * smooth(0, 16, I.t)) * k, y + 8 * k); c.scale(36 * k, 6 * k); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }
   const np = NO_PATCH; NO_PATCH = true; drawFrame(pk[n], CSI.meta, x, y + 1 - 9 * (1 - k), I.f, a, CHR_K * k); NO_PATCH = np; }      /* (his own shadow, above, under his boots) */
 function csThread(cam) {      /* the thread of light over the threshold and out on the wet road, under his feet (index.html, before drawClimber) */
