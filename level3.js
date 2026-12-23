@@ -624,14 +624,42 @@ const L3 = (() => {
     if (!LAHR.rk && !lahrMake()) return; lahrStep(Math.floor(t));
     for (const r of LAHR.rk) { if (t < r.t0) continue; const px = x + r.x0 - r.s * .83 - r.h * .3, py = y + r.y0 + r.s * .55 - r.h * .95, d = r.r * 2.3;
       c.save(); c.translate(px, py); c.rotate(r.an); c.globalAlpha = a * smooth(0, 10, t - r.t0); c.drawImage(LAHR.sp[r.sp], -d / 2, -d / 2, d, d); c.restore(); } c.globalAlpha = 1; }
+  // THE CLIP IS THE ARRIVAL (owner, of sources/level3/lahar-key/clip/lahar8.mp4: "Great clip- just needs to keep flowing"): the paid clip's first 4.7 s
+  // (assets/l3-lahar.mp4/.webm: a rock slide, then the dark tongue pushing rocks ahead, the whole face mud by 4 s) plays over the rib, cut to the rib's own outline
+  // (LAHC.mk: the middle rib's alpha, so nothing of it is ever on the sky; its right end, behind the lodge and the cliff, feathered into the paintings beneath), and
+  // melts as it ends into painting 4, which it ends on. A <video> drawn to a canvas, loaded near the lodge, started inside the touch on a bike (lahcUnlock, for
+  // iPhones), let go on the ride. Under it the paintings advance in step with it; if the clip gives no frame a little after its start (a phone that will not play
+  // it, a slow fetch) the code version plays alone, with its own rocks (LAHC.solo). For stills window.MUDHOLD = tick sets the clip's second too.
+  const LAHC = { vid: null, cv: null, mk: null, last: -1, solo: false, at: 20, end: 4.5, W: 1280, H: 720, w: 1321 };
+  function lahcLoad() { if (LAHC.vid) return; const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
+    v.src = 'assets/l3-lahar.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=' + PACK_V; LAHC.vid = v; try { v.load(); } catch (e) {} }
+  function lahcPlay() { const v = LAHC.vid; if (!v || !v.paused) return; try { const p = v.play(); if (p && p.then) p.then(() => { if (!LAHM.on) lahcStop(); }, () => {}); } catch (e) {} }
+  function lahcStop() { const v = LAHC.vid; LAHC.last = -1; LAHC.solo = false; if (v) try { v.pause(); v.currentTime = 0; } catch (e) {} }
+  function lahcUnlock() { lahcLoad(); lahcPlay(); }      // inside the touch: played and stopped at once, so a phone lets it play later
+  function lahcFree() { const v = LAHC.vid; LAHC.vid = LAHC.cv = LAHC.mk = null; LAHC.last = -1; if (v) try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
+  function lahcFrame(v) {      // one frame of the clip, cut to the rib
+    const im = hillPic('mid'); if (!im) return false;
+    if (!LAHC.mk) { const m = document.createElement('canvas'); m.width = LAHC.W; m.height = LAHC.H; const q = m.getContext('2d'); q.drawImage(im, 0, 0, im.naturalWidth * LAHC.w / HILL.L.mid[2], im.naturalHeight, 0, 0, LAHC.W, LAHC.H);
+      q.globalCompositeOperation = 'destination-out'; const g = q.createLinearGradient(LAHC.W - 110, 0, LAHC.W - 6, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = g; q.fillRect(LAHC.W - 110, 0, 110, LAHC.H); LAHC.mk = m;
+      const o = document.createElement('canvas'); o.width = LAHC.W; o.height = LAHC.H; LAHC.cv = o.getContext('2d'); }
+    const q = LAHC.cv; q.globalCompositeOperation = 'copy'; q.drawImage(v, 0, 0, LAHC.W, LAHC.H); q.globalCompositeOperation = 'destination-in'; q.drawImage(LAHC.mk, 0, 0); return true; }
   function drawFlow(c, a) {      // over the rib, behind the cliff and the lodge's slope
-    if (P.x > WALL_X - 1000) lahpLoad(); if (!LAHM.on) return;
+    if (P.x > WALL_X - 1000) { lahpLoad(); lahcLoad(); } if (!LAHM.on) return;
     if (window.MUDHOLD) LAHM.t0 = G.t - window.MUDHOLD;      /* for stills: holds the moment at that tick */
     const t = G.t - LAHM.t0, [bx, by, bw, bh] = HILL.L.mid, x = hillX('mid') + bx, y = GY + 6 + by + hillSink(); if (!lahpReady()) return;      // nothing stands in while they load
-    lahrDraw(c, a, t, x, y); if (t < LAHP.at[0][0]) return;
-    if (lahpInit()) { const gl = LAHP.gl; gl.viewport(0, 0, LAHP.W, LAHP.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(LAHP.uT, t);
-      gl.uniform4f(LAHP.uP, lahpP(t, 0), lahpP(t, 1), lahpP(t, 2), lahpP(t, 3)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); c.globalAlpha = a; c.drawImage(LAHP.cv, x, y, bw, bh); c.globalAlpha = 1; return; }
-    for (let i = 0; i < LAHP.n; i++) { const k = smooth(LAHP.at[i][0], LAHP.at[i][1], t); if (k > 0) { c.globalAlpha = a * k; c.drawImage(LAHP.im[i], x, y, bw, bh); } } c.globalAlpha = 1; }
+    const v = LAHC.vid; let tc = -1;      // the clip's second, once it gives frames
+    if (v && !LAHC.solo && t >= LAHC.at) {
+      if (window.MUDHOLD) { const w = Math.min((t - LAHC.at) / 60, LAHC.end + .15); try { v.pause(); if (v.readyState >= 1 && !v.seeking && Math.abs(v.currentTime - w) > .03) v.currentTime = w; } catch (e) {} } else if (!v.ended) lahcPlay();
+      if (v.readyState >= 2 && !v.seeking && v.currentTime !== LAHC.last && lahcFrame(v)) LAHC.last = v.currentTime;
+      if (LAHC.last < 0 && t > LAHC.at + 50 && !window.MUDHOLD) LAHC.solo = true; tc = LAHC.last; }
+    const clip = tc >= 0, tp = clip ? (v.ended ? 640 : tc / 3.7 * 600) : t;      // the paintings beneath: in step with the clip, or on their own clock
+    if (!clip && (LAHC.solo || !v)) lahrDraw(c, a, t, x, y); else if (!clip) return;      // (waiting for the clip's first frame: the hill as it is)
+    if (tp >= LAHP.at[0][0]) {
+      if (lahpInit()) { const gl = LAHP.gl; gl.viewport(0, 0, LAHP.W, LAHP.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(LAHP.uT, t);
+        gl.uniform4f(LAHP.uP, lahpP(tp, 0), lahpP(tp, 1), lahpP(tp, 2), lahpP(tp, 3)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); c.globalAlpha = a; c.drawImage(LAHP.cv, x, y, bw, bh); }
+      else for (let i = 0; i < LAHP.n; i++) { const k = smooth(LAHP.at[i][0], LAHP.at[i][1], tp); if (k > 0) { c.globalAlpha = a * k; c.drawImage(LAHP.im[i], x, y, bw, bh); } } }
+    if (clip && LAHC.cv) { const k = v.ended ? 0 : 1 - smooth(LAHC.end - .5, LAHC.end, tc); if (k > 0) { c.globalAlpha = a * k; c.drawImage(LAHC.cv.canvas, x, y, LAHC.w, bh); } }
+    c.globalAlpha = 1; }
   let ribA = null;
   function ribAnalyse() {      // once: where the burnt snags stand on the middle rib (from its alpha), kept
     if (ribA) return ribA; const im = hillPic('mid'); if (!im) return null;
@@ -658,7 +686,7 @@ const L3 = (() => {
     c.fillStyle = g; c.fillRect(-10, GY - 125, VW + 20, 125 + VH + UPX - Math.min(0, sy(WALL_X) - GY));      // down to the frame's foot: on the walk up the meadow's frame is high, and a short band ended in a hard line across the hill
     LAMP3 = { x: hillX('lodge') + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .3 * a * door.lamp };      // its small cold lamp still catches a falling flake or two
   }
-  function hillFree() { for (const k in hillIm) delete hillIm[k]; for (const k in HILL_MIST) delete HILL_MIST[k]; FGC = null; ribA = null; lahpFree(); }      // on the ride the hillside is behind him: let its pictures go (they load again if he comes back)
+  function hillFree() { for (const k in hillIm) delete hillIm[k]; for (const k in HILL_MIST) delete HILL_MIST[k]; FGC = null; ribA = null; lahpFree(); lahcFree(); }      // on the ride the hillside is behind him: let its pictures go (they load again if he comes back)
   let FGC = null;
   function fgPic() {      // the strip in colour, darkened once toward a near-silhouette (FG_DARK), so it can be graded again in one place
     if (FGC) return FGC; const im = hillPic('fg'); if (!im) return null;
@@ -1587,7 +1615,7 @@ const L3 = (() => {
     if (k === 'ask4') { const then = () => talk(L3_WORDS.door, bikeAsk); i === 1 ? (G.state = 'wait', wait(110, () => talk(L3_WORDS.ask4[1], then))) : talk(L3_WORDS.ask4[i === 0 ? 0 : 2], then); return; }
     if (k === 'ask5') {      // the ride down is still to come (steps 2 and 3): under a veil he is back on the road east
       remember('bike', i === 0 ? 'dirt' : 'bicycle');      // (two ways only: a third answer cannot come)
-      MOTO = true; HT = i === 1; loadBikes();      /* build 586: the bicycle answer rides the hardtail clip */      // the dirt bike: the motocross (build 515); the bicycle: the old grey ride until the mountain bike's clip is made
+      lahcUnlock(); MOTO = true; HT = i === 1; loadBikes();      /* build 586: the bicycle answer rides the hardtail clip */      // the dirt bike: the motocross (build 515); the bicycle: the old grey ride until the mountain bike's clip is made
       { talk(L3_WORDS.ask5[i], () => lahmStart(() => { ph = 'veil'; G.state = 'wait'; veil(() => { phl.a = phl.to = 0; car.on = false; stg.a = stg.to = 0; enterRide(); }, 700, 600); })); return; }      // build 292: the bicycle, the ride down
 
     }
@@ -1963,7 +1991,7 @@ const L3 = (() => {
     c.restore();
   }
   function lahmStart(then) { Object.assign(LAHM, { on: true, t0: G.t, z0: monZoom0(), z: monZoom0(), then, done: false }); LH.t = 0; ph = 'lahar'; G.state = 'wait'; }
-  function lahmEnd() { LAHM.on = false; lahSilence(); }
+  function lahmEnd() { LAHM.on = false; lahcStop(); lahSilence(); }
   const LAHV = { dim: .26 };      // how far the light goes out
   function lahmDraw(c) {      // the clock, the zoom, the rumble and the mud on the meadow (the hillside's flow is a clip: drawFlow)
     if (!LAHM.on || place !== 'south') return;
