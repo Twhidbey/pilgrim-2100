@@ -663,7 +663,7 @@ const L3 = (() => {
         gl.uniform4f(LAHP.uP, lahpP(tp, 0), lahpP(tp, 1), lahpP(tp, 2), lahpP(tp, 3)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); c.globalAlpha = a; c.drawImage(LAHP.cv, x, y, bw, bh); }
       else for (let i = 0; i < LAHP.n; i++) { const k = smooth(LAHP.at[i][0], LAHP.at[i][1], tp); if (k > 0) { c.globalAlpha = a * k; c.drawImage(LAHP.im[i], x, y, bw, bh); } } }
     const lp = LAHC.lp; if (clip && lp && (v.ended || tc >= LAHC.lat)) {      // the loop, under the arrival's end and on after it
-      if (window.MUDHOLD) { const w = Math.max(0, (t - LAHC.at) / 60 - LAHC.lat) % (lp.duration || 2.5); try { lp.pause(); if (lp.readyState >= 1 && !lp.seeking && Math.abs(lp.currentTime - w) > .03) lp.currentTime = w; } catch (e) {} } else lahcPlay(lp);
+      if (window.MUDHOLD) { const w = Math.max(0, (t - LAHC.at) / 60 - LAHC.lat) % (lp.duration || 5.75); try { lp.pause(); if (lp.readyState >= 1 && !lp.seeking && Math.abs(lp.currentTime - w) > .03) lp.currentTime = w; } catch (e) {} } else lahcPlay(lp);
       if (lp.readyState >= 2 && !lp.seeking && lp.currentTime !== LAHC.llast && lahcFrame(lp, 'lcv')) LAHC.llast = lp.currentTime;
       if (LAHC.llast >= 0) { c.globalAlpha = a; c.drawImage(LAHC.lcv.canvas, x, y, LAHC.w, bh); } }
     if (clip && LAHC.cv) { const k = v.ended ? 0 : 1 - smooth(LAHC.end - .5, LAHC.end, tc); if (k > 0) { c.globalAlpha = a * k; c.drawImage(LAHC.cv.canvas, x, y, LAHC.w, bh); } }
