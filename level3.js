@@ -779,7 +779,7 @@ void main(){
         c.restore(); }
   }
   // ---------- the traveler's walk: the runner's walking core, slower as the pack grows heavier ----------
-  function walk(dir, limit) {
+  function walk(dir, limit, lo = 30) {
     if (P.blend && ++P.blend.t >= P.blend.n) P.blend = null;
     const V = MAXV * heavyK;
     if (dir) { if (P.stand) { if (pstOn() && P.stand.pf == null) P.sp = P.stand.st || 0; else P.anim = 1; P.stand = null; } P.face = dir; P.vx = dir * V; }
@@ -787,11 +787,12 @@ void main(){
       if (P.sp != null || f === PST_JOIN) { P.stand = { t: 0, st: P.sp != null ? P.sp : PST_END }; P.sp = null; P.vx = 0; } else P.vx = P.face * V; }
     else { P.vx = 0; if (P.stand.st > 0) P.stand.st = Math.max(0, P.stand.st - .4); P.stand.t += .4; }
     if (!P.vx) return;
-    const nx = clamp(P.x + P.vx, 30, limit), moved = Math.abs(nx - P.x), f0 = pwFrame(); P.x = nx;
+    const nx = clamp(P.x + P.vx, lo, limit), moved = Math.abs(nx - P.x), f0 = pwFrame(); P.x = nx;
     if (P.sp != null) { P.sp += Math.max(moved, .25) / PW_STEP; if (P.sp >= PST_END) { P.anim = PST_JOIN + (P.sp - PST_END); P.sp = null; } }
     else { P.anim += Math.max(moved, .25) / PW_STEP; const f1 = pwFrame(); if (f1 !== f0 && PW_META.rest.includes(f1)) stepOn('dirt', L1_STEP, place === 'south' ? 1 - heavyK + .2 : 0); }
     if (moved < .01 && nx >= limit) P.vx = 0;
   }
+  const PT3_SP = .7;      // build 811: the turn, about a second (35 pictures)
   function standStill() { P.vx = 0; if (!P.stand) P.stand = { t: 0, st: 0 }; P.sp = null; }
   // ---------- the far booms of the mountain (natural; no shake: only sound, steam and ash) ----------
   function phComes() { phl.x = PH_SOUTH; phl.face = 1; phl.to = 1; wait(40, () => talk(sentAway() ? L3_WORDS.phil2 : L3_WORDS.phil, () => asked('ask4', ['A man told me there was an easier way.', '(say nothing)', 'Will they still let me in?']))); }
@@ -1596,7 +1597,7 @@ void main(){
   }
   function setPlace(p, x, face = 1) {
     place = p; bakePlace(p);
-    Object.assign(P, { x, face, vx: 0, anim: 1, sp: null, stand: { t: QUIET[0], st: 0 }, blend: null, run: false, climb: null, crouch: null, turnV: null, weep: null });
+    Object.assign(P, { x, face, vx: 0, anim: 1, sp: null, stand: { t: QUIET[0], st: 0 }, blend: null, run: false, climb: null, crouch: null, turnV: null, weep: null, ptn: null });
     cam = camFor(x); ash.flakes.length = 0; R.camY = gAt(x);
     FIG_TINT = hex(p === 'road' ? '#6b6966' : RIDE_TINT);      // off the road east, in the ash, he is toned grey (owner: "tint him grey")
   }
@@ -1733,9 +1734,17 @@ void main(){
         if (P.x >= DOOR_STOP - .5 && G.state === 'play' && !G.capQ.length && G.cap <= 0) { ph = 'door'; standStill(); G.state = 'wait'; boom(.9); wait(150, () => { boom(.6); P.face = -1; wait(60, phComes); }); } }      // build 696 (owner: "flee, no knock"; in the book he never reaches the house): the mountain rumbles as he nears the door, he turns away, and Phillip comes
       if (ph !== 'drive' && ph !== 'arrive' && G.t % 540 === 270 && P.x > 3000) boom(.6);
     }
-    const dir = want ? (P.face < 0 && ph === 'door' ? 0 : 1) : 0;
+    let dir = want ? (P.face < 0 && ph === 'door' ? 0 : 1) : 0, wlo = 30;
+    {      /* build 811 (owner: "should he be able to walk backwards in entire game"): in the calm stretches (the road before the professor, the walk up to the lodge, the road on past Phillip) a hold on the left fifth or the left arrow turns him by his own filmed turn (PTN, mirrored) and walks him back, no further than where the stretch began; forward again turns him round the same way; never in a story moment, the flight or the ride */
+      const bkLo = RIDING() || G.state !== 'play' ? null : place === 'south' && ph === 'track' ? DROP_X - 50 : place === 'road' && ph === 'walk' ? 40 : place === 'road' && ph === 'on' ? PH_STOP + 20 : null, canTurn = !!(SWAP && PTN3.ready);
+      if (P.ptn) { dir = 0; P.ptn.t += PT3_SP; if (P.ptn.t >= PTN.length - 1 || !canTurn) { P.face = P.ptn.d; P.ptn = null; } }
+      else if (bkLo != null && canTurn) {
+        const hb = heldBack(), wf = want && !hb;
+        if (hb) { if (P.face > 0) { dir = 0; if (P.stand) P.ptn = { t: 0, d: -1 }; } else if (P.x > bkLo + .5) { dir = -1; wlo = bkLo; } else dir = 0; }
+        else if (wf && P.face < 0) { dir = 0; if (P.stand) P.ptn = { t: 0, d: 1 }; }
+        else dir = wf ? 1 : 0; if (dir < 0) clearHint('l3'); } }
     if (place === 'south' && (ph === 'drive' || ph === 'arrive')) { /* he is in the car */ }
-    else walk(dir, limit);
+    else walk(dir, limit, wlo);
     // the camera: follows him, or the car while he rides in it
     let target = place === 'south' && (ph === 'drive' || ph === 'arrive') ? clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW) : camFor(P.x);
     if (place === 'road' && car.leave) target = Math.max(target, Math.min(P.x - 70, car.x + TRUCK.len * .5 - VW * .62));      // build 336: the camera watches the car go, keeping him in the picture

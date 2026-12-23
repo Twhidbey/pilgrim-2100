@@ -328,7 +328,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 813 · Dec 23 2026</div>
+  <div id="build">build 814 · Dec 23 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1973,6 +1973,7 @@ function drawClimber(cam, hide) {      // build 134: him, with no dark patch und
 }
 function drawChristian(x, y, face, alpha) {
   const [im, meta] = chrPose(), b = P.blend, bk = BACK && !pwOn() ? P.bk || 0 : 0;
+  if (P.ptn && PTN.length) { drawFrame(PTN[Math.min(PTN.length - 1, Math.floor(P.ptn.t))], PTN_META, x, y, P.ptn.d > 0 ? -1 : 1, alpha); return; }      // build 811 (Level 3): his filmed turn to walk back or forward again, mirrored for a turn to the right
   if (P.turnV) face = Math.abs(face);      // the turn's frames face their own way
   if (bk > 0) {                              // turned to look back at his door: the back view comes in on top, then the side view goes
     if (bk < 1) drawFrame(im, meta, x, y, face, alpha * (bk < .5 ? 1 : 2 * (1 - bk)));
@@ -4207,7 +4208,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="editor.js?v=666"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
-<script src="level3.js?v=138"></script>
+<script src="level3.js?v=139"></script>
 <script src="level4.js?v=42"></script>
 <script src="arrange.js?v=1"></script>
 </body>
