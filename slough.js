@@ -287,10 +287,8 @@ const SL = (() => {
   function drawWake(ctx, X, z, wl) { if (!help || (!WAKE.length && !(BM.v > .1))) return; const st = HX + boatOff + MIR * STERN, foam = css(tone(.92)), dk = css(DARK);
     WAKE = WAKE.filter(w => G.t - w.t < 420); const pts = WAKE.map(w => { const age = G.t - w.t, sp = Math.min(260, age * w.v * .354); return { x: X(w.x), y: wl + (3 + sp * .26) * z, a: (1 - age / 420) * smooth(0, 30, age) * Math.min(1, w.v / 1.6) }; });
     if (pts.length > 1) { ctx.lineCap = 'round';      /* the arm: short separate crests in echelon, each a dark trough and its lit edge, batched by age into four paths */
-      for (const [col, dy, lw, ak] of [[dk, 0, 1.4 * z + .4, .24], [foam, 1.5 * z, 1 * z + .3, .32]]) { ctx.strokeStyle = col; ctx.lineWidth = lw;
-        for (let bkt = 0; bkt < 4; bkt++) { ctx.beginPath(); let any = 0, am = 0; for (let i = bkt; i < pts.length; i += 4) { const p = pts[i]; if (p.a < .02) continue; any = 1; am += p.a; if (i % 2 && Math.sin(i * 7.1) > .2) continue; const L = (15 + 9 * Math.sin(i * 2.3)) * z;
-            ctx.moveTo(p.x - MIR * L * .5, p.y + dy - .8 * z); ctx.quadraticCurveTo(p.x, p.y + dy - 1.3 * z, p.x + MIR * L * .5, p.y + dy + .9 * z); }
-          if (any) { ctx.globalAlpha = ak * Math.min(1, am / Math.max(1, Math.ceil(pts.length / 4))) * 1.4; ctx.stroke(); } } } }
+      /* build 813 (review): its dark troughs, tilted dash after dash, read as a stitched black line behind the boat; now one soft pale fold, wide and faint, thinning with age */
+      ctx.strokeStyle = foam; for (const [lw, ak] of [[7, .07], [3.4, .1]]) for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], a = Math.min(p.a, q.a); if (a < .02) continue; ctx.globalAlpha = ak * a; ctx.lineWidth = lw * z; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); } }
     const F = foamPics(); for (let i = 0; i < WAKE.length; i += 2) { const w = WAKE[i], age = G.t - w.t, a = (1 - smooth(0, 300, age)) * Math.min(1, w.v / 2) * .22; if (a < .01) continue; const r = (16 + age * .08) * z; ctx.globalAlpha = a; ctx.drawImage(F[i % 3], 0, 0, 256, 40, X(w.x) - r, wl - r * .1, 2 * r, r * .5); }      /* foam lingering on the track */
     const W = clamp(BM.v / 2.2) * Math.max(.25, BM.thr); if (W > .02) { const L = 420 * W * z, sx = X(st), f = G.t / 7;      /* the prop's wash, churning behind the transom */
       for (let k = 0; k < 2; k++) { ctx.globalAlpha = W * (.42 + .18 * Math.sin(f + k * 2)); ctx.save(); ctx.translate(sx, wl); ctx.scale(-MIR, 1); ctx.drawImage(F[(Math.floor(f / 3) + k) % 3], 0, 0, 256, 40, -L, -8 * z, L + 12 * z, 18 * z); ctx.restore(); } }      /* strongest at the transom, thinning behind */
@@ -1831,6 +1829,8 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
           k.globalCompositeOperation = 'destination-out';
           if (age > .01) { const g = k.createLinearGradient(0, 0, 0, H * .6); g.addColorStop(0, css([0, 0, 0], .28 * age)); g.addColorStop(1, css([0, 0, 0], 0)); k.fillStyle = g; k.fillRect(0, 0, W, H * .6); }      /* its top thinning into the dusk */
           { const g = k.createLinearGradient(0, H * .84, 0, H); g.addColorStop(0, css([0, 0, 0], 0)); g.addColorStop(1, css([0, 0, 0], .95)); k.fillStyle = g; k.fillRect(0, H * .84, W, H * .16 + 1); }      /* the clip's flat floor dissolved */
+          { const sk = smooth(200, 400, t); if (sk > .01) { for (const e of [0, 1]) { k.save(); k.translate(e * W, H); k.scale(W * .46, H * .56); const g = k.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, css([0, 0, 0], sk)); g.addColorStop(.6, css([0, 0, 0], sk * .92)); g.addColorStop(1, css([0, 0, 0], 0)); k.fillStyle = g; k.fillRect(-1, -1, 2, 2); k.restore(); }
+            for (const e of [0, 1]) { const g = k.createLinearGradient(e * W, 0, e ? W * .88 : W * .12, 0); g.addColorStop(0, css([0, 0, 0], sk)); g.addColorStop(1, css([0, 0, 0], 0)); k.fillStyle = g; k.fillRect(e ? W * .88 : 0, 0, W * .12 + 1, H); } } }      /* build 813 (review): the filmed dust far out along the ground lingered as a row of round bushes, cut straight at the film's edge; it settles as the smoke lifts */
           k.globalCompositeOperation = 'source-over';
           ctx.globalAlpha = out * (b.far ? FAR_A * 1.05 : 1); ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); if (!b.far) { const th = .55 * smooth(40, 160, t) * out; if (th > .01) { ctx.globalAlpha = th; ctx.drawImage(BOOMC, 0, 0, W, H, x0, y0, w, h); } } ctx.globalAlpha = 1; }      /* build 541 (owner: "Smoke shouldn't be as transparent"): once it is smoke it is laid a second time, so it reads thick and solid */
         if (b.far) { const m = 1 - smooth(480, 760, t), c = [226, 222, 210], gy = Y(bgy(b)); soft(X(blastX(b)), gy + 4 * z, w * .85, 46 * z, c, .85 * m); soft(X(blastX(b)) - w * .2, gy - h * .28, w * .9, h * .34, c, .3 * m); }      /* build 785 (owner: slightly more mist around them): the far harvester's own ground mist over their feet, and a thinner veil across them */
@@ -1894,7 +1894,7 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
     ONEW += (NW - ONEW) * .03;      /* build 784: the two waters, beyond him and before him, made one (see ONE WATER) */
     { if (GLX == null) GLX = cam.cx * cam.z; else if (!['help', 'drawn', 'ferry', 'look', 'hist', 'onway', 'on'].includes(ph)) GLX += (cam.cx - GLC) * cam.z; GLC = cam.cx; }      /* build 793 (owner: "that white ripple should be tied to boat and not move when camera moves"): the small lights on the water are the sky's light toward us, so from the boat on they keep their place in the picture; in the swim they slide by as before. The dark streaks still pass */
     PMA += ((['stuck', 'help', 'drawn'].includes(ph) || (ph === 'ferry' && ferryT < 160) ? 0 : 1) - PMA) * .02;      /* build 808: nor while he stands and sits in the boat before it sets off (one crossed there and paled him, the hull and his reflection) */      /* build 782 (owner: the fog behind seems to move when the boat shows up, on the direct link into the water): the two passing banks of mist (build 306) run on the game's own clock, and that link always lands at the same tick, so one always crossed as the boat came; none crosses during the rescue */
-    { const b = ['help', 'drawn', 'ferry', 'look', 'hist'].includes(ph) && help ? 1 : ['plain', 'on', 'onway'].includes(ph) ? 0 : .85 * SWP; HWA += (b - HWA) * .02; }      /* the boat scene's light and far mist: nearly all there by the time he sticks, the last of it with the boat */
+    { const b = ['help', 'drawn', 'ferry', 'look', 'hist'].includes(ph) && help ? 1 : ['plain', 'on', 'onway'].includes(ph) ? 0 : .85 * SWP; HWA += (b - HWA) * (['onway', 'on'].includes(ph) ? .006 : .02); }      /* the boat scene's light and far mist: nearly all there by the time he sticks, the last of it with the boat */
     { const f = ph === 'plain' ? NW : ['fall', 'pli', 'wade', 'stuck'].includes(ph) || (ph === 'help' && !help) ? 1 - .9 * SWP : 0; FWA += (f - FWA) * (f > FWA ? .018 : .015); }      /* build 781: one eased share (0 to 1) for the swim's extra water (grey far rows, front patches, wash, swells, glints), so it fades out about a second after the boat comes instead of switching off with the phase */
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
     const want = (G.state === 'play' && (keys.r || held())) || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg);      // build 556: he walks to the burning tree by himself
@@ -2465,8 +2465,7 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
         for (let i = 0; i < N; i++) { const xa = x0 + i * d, xb = xa + d, inL = i < N / 2; if (inL) { c.moveTo(xa, top(xa)); c.lineTo(xb, -150); } else { c.moveTo(xb, top(xb)); c.lineTo(xa, -150); } }
         c.stroke(); c.fillRect(x0 - 40, -150, 80, 150); c.fillRect(x0 + L - 40, -150, 80, 150); }, .7, inV(.1, .45));
       // build 305: the road sign is drawn in the flood among the flotsam now, in front of the rows at its depth (OILD kind 's')
-      put(110, .62, c => { c.scale(.55, .55); c.beginPath(); c.moveTo(-230, 0); c.quadraticCurveTo(-200, -60, -110, -78); c.quadraticCurveTo(0, -100, 120, -72); c.quadraticCurveTo(210, -50, 240, 0); c.closePath(); c.fill();
-        c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (const [x0, y0, x1, y1] of [[-250, -20, -60, -120], [-120, -70, 90, -150], [40, -60, 260, -110], [-180, -90, 20, -40], [60, -140, 200, -30], [-40, -130, -200, -170]]) { c.moveTo(x0, y0); c.lineTo(x1, y1); } c.stroke(); }, .62, inV(.7, 1));      // drift: branches and brush, matted
+      /* build 813 (review): the drift of brush at 110 is out: with its bush gone it read as a sunken roof under the barn */ // drift: branches and brush, matted
       // the power line: poles leaning more and more toward the water's flow, the wire from top to top, the last span down into the flood
       const POLES = [[240, .26, -.02], [460, .26, .05], [680, .26, .11], [885, .26, .2]];      // build 306 (owner: "light polls can be later on, not right next to barn"): out over the water, seen as he swims
       const aP = inV(.5, .9); for (const [wx, p, lean] of POLES) put(wx, p, c => { c.rotate(lean); c.fillRect(-13, -720, 26, 720); c.fillRect(13, -650, 60, 10); c.beginPath(); c.arc(70, -656, 11, 0, 7); c.fill(); }, .72, aP);
@@ -2916,7 +2915,8 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
     // build 279: as the valley comes in it greys toward the flood's own tone and melts into it over a long soft edge (it was near
     // black, faded over 140, and stood as a dark block against the pale water)
     if (wx0 > 0) { const fg = mix(land, tone(lerp(.4, .5, look.mist)), .6 * VALE), e = lerp(140, 420, VALE) * z, g = ctx.createLinearGradient(wx0 - 10, 0, wx0 + e, 0);
-      g.addColorStop(0, css(fg)); g.addColorStop(.5, css(fg, .45)); g.addColorStop(1, css(fg, 0)); ctx.fillStyle = g; ctx.fillRect(0, wl - 1, Math.min(VW, wx0 + e), VH - wl + 1); }
+      g.addColorStop(0, css(fg)); g.addColorStop(.5, css(fg, .45)); g.addColorStop(1, css(fg, 0)); ctx.fillStyle = g; ctx.fillRect(0, wl - 1, Math.min(VW, wx0 + e), VH - wl + 1);
+      if (VALE > .02) { const g2 = ctx.createLinearGradient(wx0 - 200 * z, 0, wx0 + 20 * z, 0); g2.addColorStop(0, css(land)); g2.addColorStop(1, css(land, 0)); ctx.fillStyle = g2; for (let i = 0; i < 16; i++) { const u = 1 - i / 16; ctx.globalAlpha = VALE * u * u; ctx.fillRect(0, wl - 1 + i * 5 * z, Math.min(VW, wx0 + 20 * z), 5 * z + .5); } ctx.globalAlpha = 1; } }      /* build 813 (review): the field's dark goes down into the grey softly; it ended in a hard straight line */
     // WET SHADOWS AND SHORE MIST (build 257, owner: "all grey underneath them - maybe we should put in some shadows ... the
     // dark shore on two sides is too thin and high contrast - maybe make it reflect or shadow down and maybe some mist to
     // blend in"). Under everyone standing in the mud, and under the home bank (which stands on mud, so has no mirror), wet
@@ -2957,7 +2957,7 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
       m.fillStyle = M; m.fillRect(0, wl - 30 * z, VW, MH);
       m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'destination-in';
       { const hx = X(HOME0 + 50), bx = X(BANK0 - 4), g = m.createLinearGradient(0, 0, VW, 0), st = (sx, a) => { const u = sx / VW; if (u > 0 && u < 1) g.addColorStop(u, 'rgba(0,0,0,' + a + ')'); };
-        const f = sx => Math.max(smooth(hx - 420 * z, hx - 160 * z, sx) * (1 - smooth(hx - 90 * z, hx + 30 * z, sx)), smooth(bx - 30 * z, bx + 120 * z, sx));      // build 324 (owner: "white mist as bottom needs to go"): on the home side only along the shore itself, not all over the fields
+        const f = sx => Math.max(.3 * smooth(hx - 420 * z, hx - 160 * z, sx) * (1 - smooth(hx - 90 * z, hx + 30 * z, sx)), smooth(bx - 30 * z, bx + 120 * z, sx) * .6);      // build 813 (review): .3 there, at full strength the bright middle made the bank look like a metal tube      // build 324 (owner: "white mist as bottom needs to go"): on the home side only along the shore itself, not all over the fields
         g.addColorStop(0, 'rgba(0,0,0,' + f(0) + ')'); for (let k = 1; k < 24; k++) st(k * VW / 24, f(k * VW / 24)); g.addColorStop(1, 'rgba(0,0,0,' + f(VW) + ')');
         m.fillStyle = g; m.fillRect(0, 0, VW, MH); }
       m.globalCompositeOperation = 'source-over';
@@ -3108,9 +3108,9 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
       if (ahead > .02) {
         ctx.save(); ctx.globalCompositeOperation = 'screen';
         glow(ctx, discX, discY, 380, mix(LIGHT, GLD, .18), .45 * ahead); glow(ctx, discX, discY, 120, LIGHT, .5 * ahead);
-        for (let i = 0; i < 9; i += 2) {
-          const a0 = (i < 7 ? 1.75 + i * .2 : .95 - (i - 7) * .3) + .05 * Math.sin(G.t * .004 + i * 1.7), hw = .028 + .022 * ((i * 7) % 3), len = 1000;
-          const k = .14 * ahead * (.55 + .45 * Math.sin(G.t * .007 + i * 2.3)), g = ctx.createRadialGradient(discX, discY, 30, discX, discY, len);
+        for (let i = 0; i < 5; i += 2) for (const wd of [1, .66, .33]) {      /* build 813 (review): soft at the edges (three widths, one in another), and none laid across the oak */
+          const a0 = 1.75 + i * .2 + .05 * Math.sin(G.t * .004 + i * 1.7), hw = (.034 + .022 * ((i * 7) % 3)) * wd, len = 1000;
+          const k = .05 * ahead * (.55 + .45 * Math.sin(G.t * .007 + i * 2.3)), g = ctx.createRadialGradient(discX, discY, 30, discX, discY, len);
           g.addColorStop(0, css(mix(LIGHT, GLD, .15), k)); g.addColorStop(.5, css(mix(LIGHT, GLD, .15), k * .45)); g.addColorStop(1, css(GLD, 0));
           ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(discX, discY); ctx.lineTo(discX + Math.cos(a0 - hw) * len, discY + Math.sin(a0 - hw) * len); ctx.lineTo(discX + Math.cos(a0 + hw) * len, discY + Math.sin(a0 + hw) * len); ctx.fill();
         }
@@ -3160,7 +3160,7 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
         // the light's path on the water: a pale lane under the break at the horizon, broken by the ripples, and a thin mist lying along the far water so the far poles and shrubs go into it
         { const lx = VW * .55, lg = ctx.createLinearGradient(0, wl - 40 * z, 0, VH); lg.addColorStop(0, css(LIGHT, 0)); lg.addColorStop(.18, css(LIGHT, .2 * vk)); lg.addColorStop(1, css(LIGHT, .04 * vk));
           ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = lg;
-          ctx.fillStyle = css(LIGHT, 1); for (let n = 0; n < 34; n++) { const d = Math.pow(n / 34, 1.7), y = wl + 4 * z + d * (VH - wl - 10), hw = (30 + 230 * d) * (.55 + .45 * Math.sin(n * 12.9 + G.t * .004)), cx0 = lx + 50 * Math.sin(n * 3.7 + G.t * .005) * (.3 + d); ctx.globalAlpha = (.16 - .09 * d) * vk; ctx.beginPath(); ctx.ellipse(cx0, y, Math.max(2, hw), 1.2 + 3.5 * d, 0, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = css(LIGHT, 1); for (let n = 0; n < 34; n++) { const d = Math.pow(n / 34, 1.7), y = wl + 4 * z + d * (VH - wl - 10), hw = (60 + 230 * d) * (.72 + .28 * Math.sin(n * 12.9 + G.t * .004)), cx0 = lx + 50 * Math.sin(n * 3.7 + G.t * .005) * (.3 + d); ctx.globalAlpha = (.16 - .09 * d) * vk; ctx.beginPath(); ctx.ellipse(cx0, y, Math.max(2, hw), 1 + 1.1 * d, 0, 0, Math.PI * 2); ctx.fill(); }
           ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
         }      /* build 753: the thin mist along the far water is laid before the people and the boat now (see drawImage(nearC)), not over them */
         ctx.restore(); } }
@@ -3186,9 +3186,10 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
         if (!VEIL) { VEIL = mk(64, 32); const q = VEIL.getContext('2d'), d = q.createImageData(64, 32), c = tone(.9);
           for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) { const i = (y * 64 + x) * 4, u = x / 63, v = y / 31, a = smooth(0, .3, u) * (1 - smooth(.7, 1, u)) * smooth(0, .4, v) * (1 - smooth(.8, 1, v)); d.data[i] = c[0]; d.data[i + 1] = c[1]; d.data[i + 2] = c[2]; d.data[i + 3] = 255 * a; }
           q.putImageData(d, 0, 0); }
-        const e = 300 * z, top = hor - 200 * z, bot = wl + 90 * z, w = x1 - x0 + 2 * e; ctx.imageSmoothingEnabled = true; ctx.globalAlpha = .42; ctx.drawImage(VEIL, x0 - e, top, w, bot - top);      /* build 634 (owner, the water review: both men nearly vanished in it): thinner, .42 (was .55), folds .7 as strong */
+        for (const mir of [0, 1]) { const mk1 = mir ? .8 : 1; if (mir) { ctx.save(); ctx.beginPath(); ctx.rect(0, wl, VW, VH - wl); ctx.clip(); ctx.translate(0, 2 * wl); ctx.scale(1, -1); }      /* build 813 (review): the mist lies on the water, so the water gives it back: the men and the boat went pale in it while their reflection stayed dark */
+        const e = 300 * z, top = hor - 200 * z, bot = wl + 90 * z, w = x1 - x0 + 2 * e; ctx.imageSmoothingEnabled = true; ctx.globalAlpha = .42 * mk1; ctx.drawImage(VEIL, x0 - e, top, w, bot - top);      /* build 634 (owner, the water review: both men nearly vanished in it): thinner, .42 (was .55), folds .7 as strong */
         for (const [dy, hk, sp, al] of [[-.3, .8, .02, .32], [.1, .6, -.014, .28], [.45, .5, .03, .25]]) { const h = (bot - top) * hk, yy = top + (bot - top) * (.5 + dy * .5) - h / 2, tw = w * .5, off = ((G.t * sp * 60 * z) % tw + tw) % tw;      /* drifting folds inside it */
-          for (let x = x0 - e - tw + off; x < x1 + e; x += tw * .75) { const m = x + tw / 2, fa = smooth(x0 - e, x0 + e, m) * (1 - smooth(x1 - e, x1 + e, m)); if (fa < .01) continue; ctx.globalAlpha = al * fa; ctx.drawImage(MISTB, x, yy, tw, h); } }      /* each fold fades out toward the bank's ends */
+          for (let x = x0 - e - tw + off; x < x1 + e; x += tw * .75) { const m = x + tw / 2, fa = smooth(x0 - e, x0 + e, m) * (1 - smooth(x1 - e, x1 + e, m)); if (fa < .01) continue; ctx.globalAlpha = al * fa * mk1; ctx.drawImage(MISTB, x, yy, tw, h); } } if (mir) ctx.restore(); }      /* each fold fades out toward the bank's ends */
         ctx.globalAlpha = 1; } }
     ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .13; ctx.fillStyle = ctx.createPattern(paper, 'repeat'); ctx.fillRect(0, 0, VW, VH);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -3328,7 +3329,7 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
     // darkening over about ten seconds, slowly at first and then faster, so things only get worse until Help comes
     const u = fearT2 < 0 ? 0 : fearT2, up = Math.max(preDk, fearT2 < 0 ? 0 : Math.pow(smooth(0, 1300, u), 1.5)), down = 1, helpK = fearHelpT ? lerp(HELP_KEEP, 1, 1 - smooth(0, 480, G.t - fearHelpT)) * (mv && C2.handGo ? 1 - smooth(82, 340, mv.t) : 1) : 1;      // build 421 (owner: "lighten darkness a tad when help arrives but keep some darkness till he reaches out"): to HELP_KEEP as he comes, the rest as his hand goes out
     // build 783: no swell of the dark at each drum beat (the drums went in build 299, so it read as a flicker), the lift as the boat comes over eight seconds, not two, and the whole a little less deep (.85), as the boat's own dark now grows under it
-    return clamp(.85 * up * down * helpK);
+    return clamp(.85 * up * down * helpK * (ph === 'ferry' ? 1 - smooth(1150, 1950, ferryT) : ['look', 'onway', 'on'].includes(ph) ? 0 : 1));      /* build 813 (review): what was left of it (HELP_KEEP) stayed over the whole crossing and the golden end, and put out the light he walks to; it goes as the far bank comes */
   }
 
   // fibre-optic strands (see build()): a faint base line each, then glints in three strengths where the light catches
