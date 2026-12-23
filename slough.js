@@ -3193,6 +3193,8 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
         ctx.globalAlpha = 1; } }
     ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .13; ctx.fillStyle = ctx.createPattern(paper, 'repeat'); ctx.fillRect(0, 0, VW, VH);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    // build 817 (owner: "Got a orange yellow mix at end- should pick one"): the end's gold is ONE hue, amber (36 degrees), across the blue-grey it stands against; the glows laid one on another ran from orange to yellow. Only its light and strength change, never its hue
+    { const hA = EGD * smooth(.25, .7, warmth); if (hA > .01) { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalCompositeOperation = 'hue'; const g = ctx.createRadialGradient(discX, discY, 0, discX, discY, VW * .85), c = [222, 160, 67]; g.addColorStop(0, css(c, hA)); g.addColorStop(.6, css(c, hA)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'screen'; const g2 = ctx.createRadialGradient(discX, discY, 0, discX, discY, VW * .85); g2.addColorStop(0, css([11, 2, 3], hA)); g2.addColorStop(.6, css([11, 2, 3], hA)); g2.addColorStop(1, css([11, 2, 3], 0)); ctx.fillStyle = g2; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over';      /* a breath of red, felt only in the darks: at this hue the dark land read olive */ } }
     // touches, the ring that shows where to touch, the things he carries
     for (const tp of G.taps) { tp.t++; ctx.strokeStyle = css(LIGHT, .5 * (1 - tp.t / 40)); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(tp.x, tp.y, 6 + tp.t * .8, 0, 7); ctx.stroke(); }
     G.taps = G.taps.filter(tp => tp.t < 40);
