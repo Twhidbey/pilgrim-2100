@@ -152,12 +152,17 @@ body:not(.famphoto) .tslipin{display:none}
 /* build 807: the note lies on the cover where it sticks out of the closed book (as high, tilted the other way since we now see it from behind), its torn end past the cover's edge */
 .nin{position:absolute;inset:0 calc(var(--u,1) * 14px) calc(var(--u,1) * 10px) calc(var(--u,1) * 34px);font-family:var(--hand),cursive;color:var(--ink);text-transform:uppercase;letter-spacing:0}
 /* every line of the note sits ON a ruled line (the rules are 21.8 apart, at the foot of each band) */
-.nh{font-size:calc(var(--u,1) * 20px);line-height:1;height:calc(var(--u,1) * 65.4px);text-align:center;box-sizing:border-box;padding-top:calc(var(--u,1) * 21px)}
-.tnote #levels .lv.dim{opacity:.78}
-.tnote #levels .lv{font-family:var(--hand),cursive;text-transform:uppercase;letter-spacing:0;font-size:max(15px,calc(var(--u,1) * 26.6px));line-height:1;height:calc(var(--u,1) * 43.6px);padding:0 .1em calc(var(--u,1) * 4px);align-items:flex-end;box-sizing:border-box;border:none;color:rgba(60,58,56,.55)}
+.nh{font-size:calc(var(--u,1) * 24.2px);line-height:1;height:calc(var(--u,1) * 43.6px);box-sizing:border-box;padding-bottom:calc(var(--u,1) * 3px);display:flex;align-items:flex-end;justify-content:center}
+/* his real handwriting, not a font (owner: "It needs to be handwritten not font", "Smaller scrawl like written fast", "Smaller less space between lines"): pictures of ink cut from
+   assets/hand.webp (ink(), INK_AT); 1em = 210 of its pixels, capitals about .4em; set twice over, so the small writing is dark enough */
+.ink{display:inline-block;flex:0 0 auto;background-repeat:no-repeat;background-image:url(assets/hand.webp),url(assets/hand.webp)}
+.hn .inkl{line-height:0;display:flex;justify-content:center;align-items:flex-end;height:.56em;font-size:1.32em}
+.tnote #levels .lv.dim{opacity:.74}
+.tnote #levels .lv{font-family:var(--hand),cursive;text-transform:uppercase;letter-spacing:0;font-size:calc(var(--u,1) * 24.2px);line-height:1;height:calc(var(--u,1) * 21.8px);padding:0 0 calc(var(--u,1) * 3px) calc(var(--u,1) * 1px);align-items:flex-end;box-sizing:border-box;border:none;color:rgba(60,58,56,.55)}
 .tnote #levels .lv i{flex:0 0 1.5em;color:inherit}
-.tnote #levels .lv.dim{color:rgba(30,46,104,.75)}.tnote #levels .lv:not(.dim){color:var(--ink)}.tnote #levels .lv:not(.dim)::after{content:'\2190';color:var(--ink)}
-.tnote #levels .lv:active{color:#7a2a1e}
+.tnote .lv .arrow{margin-left:.24em}.tnote .lv.dim .arrow{display:none}
+.tnote #levels .lv.dim{color:rgba(30,46,104,.75)}.tnote #levels .lv:not(.dim){color:var(--ink)}.tnote #levels .lv::after{content:none}
+.tnote #levels .lv:active{color:#7a2a1e;opacity:.45}
 .tslips{position:absolute;top:calc(var(--u,1) * -40px);right:calc(var(--u,1) * -56px);bottom:calc(var(--u,1) * -24px);left:0;background:center/100% 100% no-repeat;transition:opacity .4s;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}
 body.opened .tslips{opacity:0}
 .tfoot{display:flex;align-items:center;justify-content:center;height:calc(var(--u,1) * 70px);margin-top:calc(var(--u,1) * 12px)}
@@ -265,7 +270,7 @@ body.dreaming #rot,body.dreaming #ribbon,body.dreaming #autoWalk{display:none!im
   <div id="title" class="card">
     <!-- THE BOOK (build 187): the title page as first printed in 1678, alone on a dark ground; "Open the book" swings the
          contents page open beside it. Nothing of the world shows until a level is chosen. -->
-    <div class="tzoom"><div class="tbook">
+    <img src="assets/hand.webp" alt="" style="display:none"><div class="tzoom"><div class="tbook">
       <div class="tback"></div>
       <div class="tleaf"><div class="tslips"></div><div class="tpages"></div><div class="tribbon"></div><div class="tcover"></div><div class="tboard"></div><div class="tpage tin"></div><div class="tinw">
       <div class="tslipin"></div>
@@ -291,11 +296,11 @@ body.dreaming #rot,body.dreaming #ribbon,body.dreaming #autoWalk{display:none!im
           <p data-v="27"><sup>27</sup><u>And as it is appointed unto men once to die, but after this the judgment</u>:</p>
           <p data-v="28"><sup>28</sup>So Christ was once offered to bear the sins of many; and unto them that look for him shall he appear the second time without sin <u>unto salvation</u>.</p>
         </div>
-        <div class="hn foot" style="--r:-3deg">dreamed it again.
+        <div class="hn foot" data-ink="dreamed whole" style="--r:-3deg">dreamed it again.
 the whole city.</div>
-        <div class="hn" data-at="22" style="--r:-2deg">no remission</div>
-        <div class="hn" data-at="27" style="--r:-4deg">I fear it.</div><div class="hbar" data-at="27"></div>
-        <div class="hn" data-at="28" style="--r:3deg">unto salvation &mdash; how??</div>
+        <div class="hn" data-at="22" data-ink="remission" style="--r:-2deg">no remission</div>
+        <div class="hn" data-at="27" data-ink="fear" style="--r:-4deg">I fear it.</div><div class="hbar" data-at="27"></div>
+        <div class="hn" data-at="28" data-ink="unto how" style="--r:3deg">unto salvation &mdash; how??</div>
       </div></div></div>
       <div class="tstack"></div>
       <div class="tpage tc"><div class="bpg">
@@ -306,7 +311,7 @@ the whole city.</div>
           <p><sup>2</sup>For then would they not have ceased to be offered? because that the worshippers once purged should have had no more conscience of sins.</p>
           <p data-v="3"><sup>3</sup>But in those sacrifices there is a remembrance again made of sins every year.</p>
         </div>
-        <div class="hn" data-at="3" style="--r:5deg">every year.
+        <div class="hn" data-at="3" data-ink="year1 year2" style="--r:5deg">every year.
 every year.</div>
       </div>
       <div class="tscrap slipsc" aria-label="The slip"><img alt=""><div class="slipw a">Flee from the</div><div class="slipw b">wrath to come.</div></div>
@@ -323,7 +328,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 811 · Dec 22 2026</div>
+  <div id="build">build 812 · Dec 23 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3813,6 +3818,12 @@ function nightLand(x, X0, Y0, w, h, o) {
 // a few spots of foxing, darker toward the edges. Made once, small, and stretched over both pages.
 // 2100 build 30 (owner: "handwriting should be pretty varied and more scratchy not cursive"): every hand-written letter
 // is set a little off on its own (tilt, lift, size), and each margin note is placed beside the verse it answers
+// HIS HANDWRITING AS INK: x, y, width, height and how far down the letters' feet are, of each line on assets/hand.webp (sources/hand-font/: gen-scrawl.py, fast-ink.py, pack-ink.py prints this table)
+const INK_W = 1400, INK_H = 1121, INK_AT = {walks: [4, 4, 1110, 115, 103], way: [4, 125, 424, 113, 108], dreamed: [434, 125, 833, 111, 101], year2: [4, 244, 542, 109, 102], n2: [552, 244, 552, 102, 96], words: [4, 359, 987, 101, 81], fear: [4, 466, 450, 100, 93], how: [460, 466, 353, 98, 94], year1: [819, 466, 562, 97, 87], n3: [4, 572, 747, 96, 86], whole: [4, 674, 762, 94, 87], n1: [772, 674, 488, 91, 89], remission: [4, 774, 649, 88, 79], unto: [4, 868, 749, 87, 79], more: [759, 868, 268, 86, 85], off1: [1033, 868, 228, 85, 81], off2: [4, 961, 226, 85, 81], sound: [236, 961, 247, 85, 80], on3: [489, 961, 220, 76, 72], on1: [715, 961, 193, 75, 71], on2: [914, 961, 203, 72, 68], off3: [1123, 961, 238, 71, 67], arrow: [4, 1052, 128, 65, 76]};
+function ink(k) { const [x, y, w, h, b] = INK_AT[k], e = v => (v / 210).toFixed(4) + 'em'; return `<span class="ink ${k}" style="width:${e(w)};height:${e(h)};margin-bottom:${e(b - h)};background-size:${e(INK_W)} ${e(INK_H)};background-position:${e(-x)} ${e(-y)}"></span>`; }
+// the lines of the note lie close together: a touch anywhere on it counts for the nearest one
+document.addEventListener('click', e => { const n = e.target.closest && e.target.closest('.tnote'); if (!n || e.target.closest('button') || !e.isTrusted) return; let best = null, d = 1e9;
+  for (const b of n.querySelectorAll('button')) { const r = b.getBoundingClientRect(), q = Math.abs(e.clientY - (r.top + r.bottom) / 2); if (r.height && q < d) { d = q; best = b; } } if (best) { e.stopPropagation(); best.click(); } }, true);
 (function scrawl() {
   { const h = new URLSearchParams(location.search).get('hand'); if (h) document.querySelector('.tbook').style.setProperty('--hand', "'" + h + "'"); }
   // 2100 build 32 (owner: "need more variation"): no two letters alike. Each letter its own width and height (a stretch),
@@ -3831,10 +3842,10 @@ function nightLand(x, X0, Y0, w, h, o) {
       i++;
       out.push('<span style="font-size:' + fs.toFixed(2) + 'em;margin-right:' + m + 'em;transform-origin:50% 88%;transform:translateY(' + y + 'px) rotate(' + t + 'deg) skewX(' + sk + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')' + ink + '">' + ch.replace('&', '&amp;').replace('<', '&lt;') + '</span>'); }
     el.innerHTML = '<span class="w">' + out.join('') + '</span>'; };
-  window.SCRAWL = jit;
-  for (const n of document.querySelectorAll('.hn')) jit(n, 1);
-  for (const n of document.querySelectorAll('.tnote .nh')) jit(n, .8);
-  for (const b of document.querySelectorAll('.tnote #levels .lv')) { const i = b.querySelector('i'), sp = document.createElement('span'); sp.textContent = b.lastChild.textContent; b.lastChild.remove(); b.appendChild(sp); jit(sp, .9); sp.style.display = 'inline'; }
+  window.SCRAWL = jit;      // (what he has not written by hand yet, the editor's list of moments and the hidden lines, stays in the old lettering)
+  for (const n of document.querySelectorAll('.hn')) n.innerHTML = n.dataset.ink.split(' ').map(k => '<span class="inkl">' + ink(k) + '</span>').join('');
+  document.querySelector('.tnote .nh').innerHTML = ink('way');
+  for (const b of document.querySelectorAll('.tnote #levels .lv')) { if (+b.dataset.lv <= 3) { b.innerHTML = ink('n' + b.dataset.lv) + ink('arrow'); continue; } const i = b.querySelector('i'), sp = document.createElement('span'); sp.textContent = b.lastChild.textContent; b.lastChild.remove(); b.appendChild(sp); jit(sp, .9); sp.style.display = 'inline'; }
   const place = () => { for (const n of document.querySelectorAll('.bpg [data-at]')) { const pg = n.closest('.bpg'), at = n.dataset.at;
       if (at === 'top') { n.style.top = 'calc(var(--u,1) * 2px)'; continue; }
       const v = pg.querySelector('[data-v="' + at + '"]'); if (!v) continue; const tx = v.closest('.btxt');
@@ -4192,7 +4203,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
 <script src="moments.js?v=681"></script>
-<script src="keepsakes.js?v=48"></script>
+<script src="keepsakes.js?v=49"></script>
 <script src="editor.js?v=666"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>

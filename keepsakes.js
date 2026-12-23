@@ -46,33 +46,34 @@ body.playing #ribbon{display:block}
 #ksbible .kbfit{--u:1;width:652px;height:462px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;perspective:1800px}
 #ksbible .tbook{transform:none!important;opacity:1!important;margin:0;transition:none}
 #ksbible .tleaf{transition:none}
-.tnote .kblevels .lv{font-family:var(--hand),cursive;text-transform:uppercase;letter-spacing:0;font-size:19px;line-height:1;height:21.8px;padding:0 .1em;display:flex;align-items:flex-end;width:100%;background:none;border:none;cursor:pointer;color:var(--ink);text-align:left}
+.tnote .kblevels .lv{font-family:var(--hand),cursive;text-transform:uppercase;letter-spacing:0;font-size:24.2px;line-height:1;height:21.8px;padding:0 0 3px 1px;display:flex;align-items:flex-end;width:100%;background:none;border:none;cursor:pointer;color:var(--ink);text-align:left}
 .tnote .kblevels .lv i{flex:0 0 1.5em;font-style:normal;color:inherit}
-.tnote .kblevels .lv.dim{color:rgba(30,46,104,.75)}.tnote .kblevels .lv:not(.dim):not(.kbmore)::after{content:'\\2190';color:var(--ink)}
-.tnote .kblevels .lv:active{color:#7a2a1e}
-#ksmenu .kspage{--L:1.5em;--hand:'Nanum Pen Script';--ink:rgba(30,46,104,.9);position:relative;width:min(64vw,max(290px,100vh));max-height:min(86vh,620px);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+.tnote .kblevels .lv.dim{opacity:.74}.tnote .kblevels .kbmore{padding-left:1em}
+.tnote .kblevels .lv:active{color:#7a2a1e;opacity:.45}
+#ksmenu .kspage{--L:1.32em;--hand:'Nanum Pen Script';--ink:rgba(30,46,104,.9);position:relative;width:min(64vw,max(290px,100vh));max-height:min(86vh,620px);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
   background:linear-gradient(90deg,transparent 2.1em,rgba(190,70,70,.35) 2.1em,rgba(190,70,70,.35) calc(2.1em + 1px),transparent calc(2.1em + 1px)),
     repeating-linear-gradient(180deg,transparent 0,transparent calc(var(--L) - 1px),rgba(88,128,170,.34) calc(var(--L) - 1px),rgba(88,128,170,.34) var(--L)),#efe9da;
   background-attachment:local;box-shadow:0 10px 50px rgba(0,0,0,.7);transform:rotate(-1.2deg);color:var(--ink);font-family:var(--hand),cursive;text-transform:uppercase;font-size:clamp(17px,5.4vh,25px);line-height:1;box-sizing:border-box;padding:0 1em calc(var(--L) * .5) 2.6em;
   clip-path:polygon(0 1.2%,6% .4%,13% 1.4%,21% .2%,30% 1.1%,39% .3%,47% 1.3%,56% .1%,65% 1%,73% .3%,82% 1.2%,90% .2%,100% 1%,100% 100%,0 100%)}
 body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.6vw,24px)}
 #ksmenu .kspin{display:flex;flex-direction:column}
-#ksmenu .kh{height:calc(var(--L) * 2);box-sizing:border-box;padding-top:calc(var(--L) - 1.05em);text-align:center;font-size:1.25em;line-height:1}
+#ksmenu .kh{height:calc(var(--L) * 2);box-sizing:border-box;padding-bottom:.16em;display:flex;align-items:flex-end;justify-content:center}
+#ksmenu .ink{font-size:1.36em}#ksmenu .kl .arrow{display:none;margin-left:.24em}#ksmenu .kl.here .arrow{display:block}
 #ksmenu .krule{display:none}
 #ksmenu button{font:inherit;background:none;border:none;color:inherit;cursor:pointer;padding:0;text-align:left;-webkit-tap-highlight-color:transparent;text-transform:inherit}
-#ksmenu .kl,#ksmenu .km button,#ksmenu .kfoot button{display:flex;align-items:flex-end;width:100%;height:var(--L);box-sizing:border-box;padding:0 .1em .06em;white-space:nowrap}
-#ksmenu .kl{opacity:.72}
+#ksmenu .kl,#ksmenu .km button,#ksmenu .kfoot button{display:flex;align-items:flex-end;width:100%;height:var(--L);box-sizing:border-box;padding:0 .1em .16em;white-space:nowrap}
+#ksmenu .kl{opacity:.74}
 #ksmenu .kl i{flex:0 0 1.8em;font-style:normal}
 #ksmenu .kl.here{opacity:1;cursor:default}
-#ksmenu .kl:not(.here):active,#ksmenu .km button:active,#ksmenu .kfoot button:active{color:#7a2a1e}
+#ksmenu .kl:not(.here):active,#ksmenu .km button:active,#ksmenu .kfoot button:active{color:#7a2a1e;opacity:.45}
 #ksmenu .km{display:flex;flex-direction:row;flex-wrap:wrap;padding-left:1.8em;font-size:.82em;--L:calc(1.5em / .82)}
 /* build 105 (owner: "make sub chapters in page menu side by side instead of stacked so they stay compact"): the moments flow along the line,
    wrapping onto the next rule, a small dot between them */
 #ksmenu .km button{width:auto;padding-right:.2em}#ksmenu .km button:not(:last-child)::after{content:'\\00b7';margin:0 .45em 0 .5em;opacity:.7}#ksmenu .km button.now:not(:last-child)::after{content:'\\2190\\2003\\00b7'}
 #ksmenu .km button{opacity:.8}
 #ksmenu .km button.now{opacity:1}#ksmenu .km button.now::after{content:'\\2190';margin-left:.6em}
-#ksmenu .kfoot{display:flex;flex-direction:column;margin-top:var(--L);font-size:.82em;--L:calc(1.5em / .82)}
-#ksmenu .kfoot b{font-weight:400;margin-left:.6em}
+#ksmenu .kfoot{display:flex;flex-direction:column;margin-top:var(--L)}
+#ksmenu .kfoot b{font-weight:400;margin-left:.45em;display:flex;align-items:flex-end}
 #ksmenu .khint{margin-top:.9em;font:italic clamp(12px,3.2vh,15px) 'IM Fell English',Georgia,serif;color:rgba(244,236,220,.55)}
 /* the Bible: brown calf, blind-tooled, red-sprinkled edges, laid paper */
 #ksbook .bible{position:relative;--W:min(93vw,calc(86vh * 1.5));width:var(--W);height:calc(var(--W) / 1.5);padding:calc(var(--W) * .026);box-sizing:border-box;border-radius:calc(var(--W) * .014);
@@ -411,9 +412,9 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
   const mkEl = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
   const pauseBtn = mkEl(`<button id="ribbon" aria-label="Menu"><i></i><i></i><i></i></button>`);
   document.getElementById('stage').appendChild(pauseBtn);
-  const NAMES = ['The city', 'The fields', 'The mountain', 'The house', 'The steeple'], ROMAN = ['1.', '2.', '3.', '', '4.'];
-  const menu = mkEl(`<div id="ksmenu" class="kscover"><div class="kspage"><div class="kspin"><div class="kh">The way</div><div class="krule"></div><div class="klv"></div><div class="krule d"></div>
-    <div class="kfoot"><button data-snd="1"><span>Sound</span><b></b></button><button data-auto="1"><span>He walks on by himself</span><b></b></button><button data-words="1"><span>Words on the screen</span><b></b></button></div></div></div><div class="khint">Touch outside the page to go on</div></div>`);
+  const NAMES = ['The city', 'The fields', 'The mountain', 'The house', 'The steeple'];
+  const menu = mkEl(`<div id="ksmenu" class="kscover"><div class="kspage"><div class="kspin"><div class="kh">${ink('way')}</div><div class="krule"></div><div class="klv"></div><div class="krule d"></div>
+    <div class="kfoot"><button data-snd="1">${ink('sound')}<b></b></button><button data-auto="1">${ink('walks')}<b></b></button><button data-words="1">${ink('words')}<b></b></button></div></div></div><div class="khint">Touch outside the page to go on</div></div>`);
   const book = mkEl(`<div id="ksbook" class="kscover"><div class="bible"><div class="spread"><div class="edges"></div><div class="page L"></div><div class="page R"></div>
     <div class="leaf"><div class="face front"></div><div class="face back"></div></div><div class="spine"></div><div class="ribbon"></div><div class="page scratch"></div></div></div>
     <button class="ksarrow l" aria-label="Turn back">‹</button><button class="ksarrow r" aria-label="Turn on">›</button><button class="ksx" aria-label="Close">×</button></div>`);
@@ -471,7 +472,7 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
 
   // the menu
   // (build 309) the auto-walk switch, shared with the contents page's line (setAuto in index.html)
-  const autoLabel = () => { const b = menu.querySelector('[data-auto] b'); if (b) b.textContent = AUTOW ? '- on' : '- off'; const s = menu.querySelector('[data-snd] b'); if (s) s.textContent = muted ? '- off' : '- on'; const w = menu.querySelector('[data-words] b'); if (w) w.textContent = document.body.classList.contains('nowords') ? '- off' : '- on'; };
+  const autoLabel = () => { const set = (q, on, j) => { const b = menu.querySelector(`[data-${q}] b`); if (b) b.innerHTML = ink((on ? 'on' : 'off') + j); }; set('snd', !muted, 1); set('auto', AUTOW, 2); set('words', !document.body.classList.contains('nowords'), 3); };
   const curLv = () => levelNo();      // build 229: the engine works it out in one place (levelNo in index.html)
   const darkOn = () => { try { return localStorage.getItem('pp-dark') === '1'; } catch (e) { return false; } };
   // the page: every level a line; build 500 (owner: "remove links on book with written moments"): the moments are no longer
@@ -480,11 +481,11 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
     const lv = curLv(), ps = (MO.POINTS[lv - 1] || [0, 0, [['', () => false]]])[2], all = typeof ED !== 'undefined' && ED.on, far = all ? ps.length - 2 : Math.max(MO.reached(lv), MO.here()), now = MO.here();
     let h = '';
     NAMES.forEach((n, i) => { if (i >= 3) return;      // build 85: the levels not yet redone are not offered; build 326: Level 3 (the 2100 telling) is
-      h += `<button class="kl${i + 1 === lv ? ' here' : ''}" ${i + 1 === lv ? '' : `data-go="${i + 1}"`}><i>${ROMAN[i]}</i><span>${n}</span></button>`;
+      h += `<button class="kl${i + 1 === lv ? ' here' : ''}" ${i + 1 === lv ? '' : `data-go="${i + 1}"`}>${ink('n' + (i + 1))}${ink('arrow')}</button>`;
       if (i + 1 === lv && all) h += '<div class="km">' + ps.map((p, j) => j > far || j === ps.length - 1 || (/^[67] /.test(p[0]) && !darkOn()) ? '' : `<button data-m="${j}"${j === now ? ' class="now"' : ''}><span>${p[2] || p[0]}</span></button>`).join('') + '</div>'; });
     menu.querySelector('.klv').innerHTML = h;
     // in his hand: every piece of writing on the note shaken letter by letter, as on the title's note (SCRAWL, index.html)
-    if (window.SCRAWL) for (const el of menu.querySelectorAll('.kh, .kl > span, .km button > span, .kfoot span')) window.SCRAWL(el, .8);
+    if (window.SCRAWL) for (const el of menu.querySelectorAll('.km button > span')) window.SCRAWL(el, .8);
     menu.querySelector('.kspage').scrollTop = 0;
   }
   function openMenu() {
@@ -524,7 +525,7 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
     if (!bib) {
       bib = mkEl(`<div id="ksbible" class="kscover"><div class="kbfit"></div><button class="ksx" aria-label="Close">×</button></div>`);
       const cl = src.cloneNode(true); cl.classList.remove('turned', 'hint'); cl.querySelectorAll('[id]').forEach(e => { if (e.id === 'levels') e.classList.add('kblevels'); e.removeAttribute('id'); });
-      const lvs = cl.querySelector('.kblevels'); if (lvs) { lvs.style.display = ''; lvs.insertAdjacentHTML('beforeend', '<button class="lv kbmore"><i></i><span>more &rsaquo;</span></button>'); }
+      const lvs = cl.querySelector('.kblevels'); if (lvs) { lvs.style.display = ''; lvs.insertAdjacentHTML('beforeend', '<button class="lv kbmore">' + ink('more') + '</button>'); }
       bib.querySelector('.kbfit').appendChild(cl); document.body.appendChild(bib);
       bib.addEventListener('click', e => {
         if (e.target === bib || e.target.classList.contains('kbfit') || e.target.closest('.ksx')) { hide(); return; }
