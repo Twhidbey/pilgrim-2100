@@ -2545,7 +2545,7 @@ MZ.towers = [[1, 1], [2, 0], [0, 0], [3, 1]].map(([j, i]) => [(j * PX + 2) * Z -
   MZ.cars = PR.filter(o => o.t === 'pic').map(o => ({ n: o.n, x: o.x, y: o.y, r: o.r, s: o.s })).concat(MZ.falls.filter(f => !f.boxes.length).flatMap(f => f.kind === 'handler' ? [{ n: f.kind, x: f.x, y: f.y, r: f.ang, s: f.s }] : [[f.kind, -1], ['pickup2', 1]].map(([n, q]) => { const a = .51 * q * Z, l = 15 * q; return { n, x: f.x + (f.vert ? l : a), y: f.y + (f.vert ? a : l), r: (f.vert ? 0 : Math.PI / 2) + (q > 0 ? Math.PI : 0) + .02 * q, s: MZ_REAL[n] || 1 }; })));      /* at its true size a van or a pickup is longer than a lane is wide: two stand side by side along it and close it */ MZ.carShade = false;
 }
 const MZP = {};      /* the painted machines (sources/yard-maze: one 15-cent sheet, cut by cut-props.py), drawn by mzCar with their height */
-function mzPics() { y3Load(); for (const n of ['stacker', 'pickup', 'fork', 'handler', 'hut', 'pallets', 'reel', 'drums', 'tyres', 'office', 'bowser', 'sweeper', 'tr20green', 'tank', 'van', 'pickup2', 'tr40blue', 'tr40orange', 'tractor', 'roofs', 'roofs40', 'walk', 'steel']) if (!MZP[n]) { const im = new Image(); im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
+function mzPics() { y3Load(); for (const n of ['stacker', 'pickup', 'fork', 'handler', 'hut', 'pallets', 'reel', 'drums', 'tyres', 'office', 'bowser', 'sweeper', 'tr20green', 'tank', 'van', 'pickup2', 'tr40blue', 'tr40orange', 'tractor', 'roofs', 'roofs40', 'walk', 'steel', 'camp']) if (!MZP[n]) { const im = new Image(); im.src = 'assets/yard-' + n + '.webp?v=' + PACK_V; MZP[n] = im; } }
 function mzPicsFree() { y3Free(); for (const n in MZP) delete MZP[n]; for (const k of ['leg', 'gir', 'gir2', 'end', 'hou', 'rail']) delete MZC[k]; }
 function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: "rain should descend away from viewer cause we are looking down"): each drop runs in toward the middle of the picture and shrinks as it falls, then lands */
   const D = MZ.drops || (MZ.drops = Array.from({ length: 220 }, () => ({ gx: (Math.random() - .5) * V.w * 1.1, gy: (Math.random() - .5) * V.h * 1.1, h: Math.random() }))), cx = V.w / 2, cy = V.top + V.h / 2, dt = Math.min(3, G.t - (MZ.rainT || G.t)); MZ.rainT = G.t;
@@ -2555,7 +2555,7 @@ function mzRain(c, V) {      /* rain seen from above falls AWAY from us (owner: 
     c.strokeStyle = `rgba(190,200,220,${(.08 + .26 * (1 - d.h)).toFixed(3)})`; c.lineWidth = .6 + 1.4 * d.h; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x0, y0); c.stroke(); }
 }
 
-function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -6.4]; MZ.path = [[r + .5, -2.5]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(-6.4); MZ.cy = mzY(r + .5);      /* he comes in by the gate, the road behind him */  MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.edges = null; MZ.lampT = null; MZ.walkF = 5.3; MZ.told = false; }
+function mzStart() { if (!MZ.map) { mzGen(); mzBuild(); mzSolve(); } const r = MZ.Si * MZ.PY; MZ.pos = [r + .5, -6.4]; MZ.path = [[r + .5, -2.5]]; MZ.ang = 0; MZ.spd = 0; MZ.cx = mzX(-6.4); MZ.cy = mzY(r + .5);      /* he comes in by the gate, the road behind him */  MZ.since = MZ.bestT = G.t; MZ.best = 0; MZ.h2 = false; MZ.out = false; MZ.edges = null; MZ.lampT = null; if (MZ.camp) MZ.camp.seen = MZ.camp.open = MZ.camp.shut = 0; MZ.walkF = 5.3; MZ.told = false; }
 function mzSay(key, txt) { G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
 function mzView() { const TOPY = -OYD / DPR; return { w: VW, top: TOPY, h: VH - TOPY }; }
 function mzTick() {
@@ -2590,6 +2590,8 @@ function mzGoTo(cell) {      /* walk there by the shortest way, smoothed: straig
   MZ.path = out; return true; }
 function mzTouch(sx, sy) {      /* a touch on the ground: he walks to that spot, however far, by the way the lanes allow (owner: "I like being able to click on a spot on ground and he walks to that spot no matter how far") */
   if (!csYard() || !MZ.pos || MZ.out || G.state !== 'maze') return false;
+  { const K = MZ.camp; if (K && K.open) { if (!K.shut && G.t - K.open > 40) K.shut = G.t; touched(); return true; }
+    if (K && K.seen && Math.hypot(MZ.pos[0] - K.r, MZ.pos[1] - K.c) < 1.6) { const [wx, wy] = mzW(sx, sy); if (Math.abs(wx - K.x - 10) < 60 && Math.abs(wy - K.y) < 50) { K.open = G.t; K.shut = 0; touched(); return true; } } }
   const [wx, wy] = mzW(sx, sy); let t = [Math.round(wy / MZ.Z - .5), Math.round(wx / MZ.Z - .5)];
   if (!mzOpen(...t)) { let best = null, bd = 1e9; for (let dr = -3; dr <= 3; dr++) for (let dc = -3; dc <= 3; dc++) { const v = [t[0] + dr, t[1] + dc], dd = dr * dr + dc * dc; if (mzOpen(...v) && dd < bd) { bd = dd; best = v; } } t = best; }      /* a touch on a stack: the open ground nearest it */
   if (!t || !mzGoTo(t)) pkSnd('knock');
@@ -2833,6 +2835,7 @@ function csYardDraw(cam) {      /* the yard from above, close over him, followin
   mzRain(c, V);
   { const cx = V.w / 2, cy = V.top + V.h / 2, g = c.createRadialGradient(cx, cy, V.h * .25, cx, cy, V.w * .62); g.addColorStop(0, 'rgba(120,130,150,0)'); g.addColorStop(.7, 'rgba(120,130,150,.12)'); g.addColorStop(1, 'rgba(110,120,140,.26)'); c.fillStyle = g; c.fillRect(0, V.top, V.w, V.h);      /* rain haze, thicker toward the edges */
     const g2 = c.createRadialGradient(cx, cy, V.h * .45, cx, cy, V.w * .7); g2.addColorStop(0, 'rgba(4,5,9,0)'); g2.addColorStop(1, 'rgba(4,5,9,.35)'); c.fillStyle = g2; c.fillRect(0, V.top, V.w, V.h); }      /* and the night beyond it */
+  mzCampLook(c, V);
 }
 function mzCamp(c) {      /* what they left, seen from above: the open doors, a blanket and a pillow, a tin cup, a child's small shoes, a lantern that is out. Nobody there, no light (owner, Dec 23 2026: "include moments") */
   const K = MZ.camp; if (!K) return; const { x, y } = K;
@@ -2842,10 +2845,15 @@ function mzCamp(c) {      /* what they left, seen from above: the open doors, a 
     g.fillStyle = 'rgba(10,8,10,.4)'; g.beginPath(); g.ellipse(35, -1, 27, 17, .1, 0, 7); g.fill();
     cloth([[14, -22], [30, -26], [52, -21], [58, -6], [54, 13], [36, 15], [22, 10], [15, -2]], 11, [102, 70, 58], 3.4, 60);      /* the blanket, thrown back */
     for (const [a, b, e, f, m, n2, w] of [[20, -18, 30, -6, 27, 12, 2.6], [33, -24, 36, -8, 50, 2, 2.2], [46, -20, 44, -6, 34, 13, 2], [54, -8, 44, 0, 40, 13, 1.8], [18, -4, 28, -2, 34, 9, 1.8]]) { g.strokeStyle = 'rgba(38,22,20,.42)'; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(e, f, m, n2); g.stroke(); g.strokeStyle = 'rgba(190,146,122,.26)'; g.lineWidth = w * .5; g.beginPath(); g.moveTo(a + 1.6, b - .8); g.quadraticCurveTo(e + 1.8, f - 1, m + 1.6, n2 - .8); g.stroke(); }      /* its folds, light on one side */
-    cloth([[5, -26], [16, -28], [19, -12], [8, -9]], 29, [132, 126, 112], 1.8, 16); g.fillStyle = 'rgba(60,54,48,.3)'; g.beginPath(); g.ellipse(12, -18, 4.4, 3, .4, 0, 7); g.fill();      /* the pillow, a head's hollow in it */
+    cloth([[4, 3], [15, 1], [18, 17], [7, 20]], 29, [132, 126, 112], 1.8, 16); g.fillStyle = 'rgba(60,54,48,.3)'; g.beginPath(); g.ellipse(11, 11, 4.4, 3, .4, 0, 7); g.fill();      /* the pillow, a head's hollow in it */
     for (const [a, b, r] of [[54, 26, .3], [61, 27.5, .12]]) { g.save(); g.translate(a, b); g.rotate(r); g.fillStyle = 'rgba(4,4,8,.4)'; g.beginPath(); g.ellipse(1, 1, 3, 5.6, 0, 0, 7); g.fill(); g.fillStyle = 'rgb(118,52,48)'; g.beginPath(); g.ellipse(0, 0, 2.6, 5.2, 0, 0, 7); g.fill(); g.fillStyle = 'rgb(44,22,24)'; g.beginPath(); g.ellipse(0, 1.9, 1.6, 2.6, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(214,150,136,.3)'; g.beginPath(); g.ellipse(-.7, -2.8, .8, 1.5, 0, 0, 7); g.fill(); g.restore(); }      /* a child's red shoes, side by side */
     for (const [a, b, r, q] of [[41.5, 28.5, 4.4, 'rgba(4,4,8,.4)'], [40.5, 27.5, 3.9, 'rgb(118,124,132)'], [40.5, 27.5, 3, 'rgb(40,44,52)'], [24.5, 28.5, 7, 'rgba(4,4,8,.42)'], [23, 27, 6, 'rgb(82,86,80)'], [23, 27, 4.1, 'rgb(58,62,60)'], [23, 27, 1.7, 'rgb(112,116,108)']]) { g.fillStyle = q; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); } g.strokeStyle = 'rgb(118,124,132)'; g.lineWidth = 1; g.beginPath(); g.arc(44.8, 27.5, 1.9, -1.4, 1.4); g.stroke(); g.strokeStyle = 'rgba(120,124,116,.8)'; g.beginPath(); g.arc(23, 27, 7.4, 2.6, 5.4); g.stroke(); }      /* the tin cup, the lantern and its wire */
-  c.fillStyle = 'rgba(2,3,6,.34)'; c.fillRect(x - 2, y - 36, 24, 72); c.drawImage(K.im, x - 4 + 4, y - 44, 110, 88); }
+  c.fillStyle = 'rgba(2,3,6,.34)'; c.fillRect(x - 2, y - 36, 24, 72); c.drawImage(K.im, x - 27, y - 44, 110, 88); }      /* most of it in under the roof, as in the close look: the blanket's edge, the cup and the shoes show */
+function mzCampLook(c, V) {      /* THE CLOSE LOOK (assets/yard-camp.webp, sources/yard-camp; owner, Dec 23 2026: "spend the 15 cents on camp close-up"): as he comes to the camp, what he sees from his own height; it goes by itself, or at a touch; a touch on the camp brings it back */
+  const K = MZ.camp, im = MZP.camp; if (!K || !MZ.pos) return; const near = Math.hypot(MZ.pos[0] - K.r, MZ.pos[1] - K.c) < 1.3;
+  if (!K.open && !K.seen && near && im && im.naturalWidth) { K.open = G.t; K.seen = 1; MZ.path = []; clearHint('mz'); }
+  if (!K.open) return; const t = G.t - K.open; if (!K.shut && t > 480) K.shut = G.t; const a = smooth(0, 46, t) * (K.shut ? 1 - smooth(0, 40, G.t - K.shut) : 1); if (K.shut && G.t - K.shut >= 40) { K.open = K.shut = 0; return; }
+  c.fillStyle = `rgba(7,9,14,${(.9 * a).toFixed(3)})`; c.fillRect(0, V.top, V.w, V.h); if (!im || !im.naturalWidth) return; const k = 1 + .035 * Math.min(1, t / 520), h = V.h * 1.02 * k, w = h * 1400 / 1045; c.save(); c.globalAlpha = a; c.drawImage(im, V.w / 2 - w / 2, V.top + V.h * .5 - h / 2, w, h); c.restore(); }
 function mzCampDoors(c) { const K = MZ.camp; if (!K) return; for (const d of [-1, 1]) mzPrism(c, K.x, K.y + d * 37 - 2.5, K.x + 37, K.y + d * 37 + 2.5, 2, MZ_TIER - 4, [74, 86, 98]); }      /* its doors, swung wide */
 function mzTarp(c) {      /* a tarpaulin half tied over a stack's top, its loose end lifting in the wind */
   const b = MZ.tarp; if (!b) return; const z = b.k * MZ_TIER + 1, n = 15, x0 = b.x - 4, x1 = b.x + b.w + 4, ya = b.y + b.h * .46, yb = b.y - 9, gust = .55 + .45 * Math.sin(G.t / 130) * Math.sin(G.t / 47), P = [];
