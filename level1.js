@@ -2434,11 +2434,11 @@ const CS = { FG: 7110, after: 7600, yard: false, st: null, t0: 0, fade: 1, ran: 
 function csYard() { return levelNo() === 1 && CS.yard; }
 function csLim() { return csYard() ? P.x : 1e9; }
 function csLo() { return csYard() ? P.x : -1e9; }
-function csA() { return CS.yard || CS.in ? 0 : CS.fade; }
+function csA() { return CS.yard || CS.in || CS.walk ? 0 : CS.fade; }
 function csTick() {
   if (levelNo() !== 1) return;
-  if (CS.yard) { mzTick(); return; }
-  if (P.x < 5000 && (CS.push || CS.ran)) { CS.st = null; CS.in = null; CS.fade = 1; CS.ran = false; CS.push = 0; CS.gates[0].open = 0; }
+  if (CS.yard) { rxPack('pilgrim-out'); mzTick(); return; }
+  if (P.x < 5000 && (CS.push || CS.ran)) { CS.st = null; CS.in = null; CS.walk = false; CS.fade = 1; CS.ran = false; CS.push = 0; CS.gates[0].open = 0; }
   if (CS.push && CS.gates[0].open < 1) { CS.gates[0].open = smooth(6, 92, G.t - CS.push); if (G.t - CS.push > 92) CS.gates[0].open = 1; }
   const near = P.x > CS.FG - 620 && P.x < CS.FG + 700; if (near) { mzPics(); rxPack('pilgrim-in'); } else if (MZP.roofs && !CS.st) mzPicsFree();      /* the yard's pictures, fetched as he nears it, let go once he has walked by */
   if (P.x > CS.FG - 330 && P.x < CS.FG + 200) { if (G.runZone) { G.runZone = false; CS.ran = true; } } else if (CS.ran && P.x >= CS.FG + 200 && P.x < RUN_END && G.state === 'play') { CS.ran = false; G.runZone = true; }      /* he walks by the gate, and runs again after */
@@ -2447,10 +2447,11 @@ function csTick() {
   if (CS.aim && G.state === 'auto') { const A = CS.aim, mv = Math.abs(P.x - A.x) / PW_STEP, left = Math.max(0, (A.at - P.x) * A.d) / PW_STEP; A.x = P.x;      /* he can only stop on one picture of his stride, so his stride is fitted, a little longer or shorter, to end on the spot */
     if (P.sp != null) { if (left < 13 - P.sp + 16) P.sp = Math.min(PST_END - .2, P.sp + mv * (Math.max(.2, PST_END - .4 - P.sp) / Math.max(1, left) - 1)); }
     else if (left > .5) { let r = ((PST_JOIN + .3 - P.anim) % PW.length + PW.length) % PW.length; while (r + PW.length / 2 < left) r += PW.length; P.anim += mv * (clamp(r / left, .5, 1.7) - 1); } }
-  if (CS.st === 'out') { const t = G.t - CS.t0; if (P.turnV && t < 42) P.turnV.t = CSO; if (t > 42 && !P.turnV) { CS.st = null; G.state = 'play'; G.idle = 0; } }      /* out on the road: he stands a moment before the gate, facing us, then turns to the way on */
-  if (CS.st === 'enter') { const go = () => veil(() => { CS.st = null; CS.in = null; CS.yard = true; CS.fade = 0; G.state = 'maze'; mzStart(); }, 420, 600), t = G.t - CS.t0;
+  if (CS.st === 'out') { const t = G.t - CS.t0, pk = CS.walk && rxPack('pilgrim-out'), T = pk ? 2 * pk.length : 0; if (CS.walk) { if (pk && t % 36 === 20 && t < T - 16) sfxPlay('step-gravel', 4, .16 + t * .0014); if (pk ? t >= T + 10 : t > 90) { CS.walk = false; CS.t1 = G.t; if (PTN.ready) { P.turnV = { t: CSO, n: 1 }; poseChange(6, true); } } }
+    else { if (P.turnV && G.t - CS.t1 < 8) P.turnV.t = CSO; if (!P.turnV) { CS.st = null; G.state = 'play'; G.idle = 0; } } }      /* he walks out to the road, stands, and turns to the way on */
+  if (CS.st === 'enter') { const go = () => veil(() => { CS.st = null; CS.in = null; CS.walk = false; CS.yard = true; CS.fade = 0; G.state = 'maze'; mzStart(); }, 420, 600), t = G.t - CS.t0;
     if (!CS.in && !CS.old) { if (!rxPack('pilgrim-in')) CS.old = t > 30; else if (P.stand && !(P.stand.st > 0) || t > 50) CS.in = { t: 0, f: P.face < 0 ? -1 : 1 }; }      /* he comes to a stand first */
-    if (CS.in) { const I = CS.in, w = ++I.t - CSI.turn; if (w > 0 && w % 30 === 12) sfxPlay('step-gravel', 4, .34 - w * .0014); CS.fade = 1 - clamp(w / 90); if (w === 74) go(); }
+    if (CS.in) { const I = CS.in, w = ++I.t - CSI.turn; if (w > 0 && w % 36 === 14) sfxPlay('step-gravel', 4, .34 - w * .0014); CS.fade = 1 - clamp(w / 90); if (w === 74) go(); }
     else if (CS.old) { CS.fade = Math.max(0, 1 - (t - 30) / 40); if (t === 71) { CS.old = false; go(); } } }
   else if (CS.fade < 1) CS.fade = Math.min(1, CS.fade + 1 / 45);      /* back on the road, he comes in softly */
 }
@@ -2573,7 +2574,7 @@ function mzTick() {
   { const tx = mzX(MZ.pos[1]), ty = mzY(MZ.pos[0]); MZ.cx += (tx - MZ.cx) * .06; MZ.cy += (ty - MZ.cy) * .06; }      /* the view follows him, softly */
   if (MZ.pos[1] > -3.6) MZ.inn = true;
   if (!MZ.out && MZ.inn && MZ.pos[1] <= -5.2) {      /* out by the gate he came in at */ MZ.out = true; clearHint('mz');
-    veil(() => { CS.yard = false; CS.out = G.t; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: QUIET[0] }; CS.fade = 1; G.state = 'wait'; CS.st = 'out'; CS.t0 = G.t; if (PTN.ready) P.turnV = { t: CSO, n: 1 };      /* back on the road, further along (csTick brings him in, and he runs again) */  G.idle = 0; }, 420, 600); }
+    veil(() => { CS.yard = false; CS.out = G.t; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: QUIET[0] }; CS.fade = 1; G.state = 'wait'; CS.st = 'out'; CS.t0 = CS.t1 = G.t; CS.walk = true;      /* back on the road, further along (csTick brings him in, and he runs again) */  G.idle = 0; }, 420, 600); }
 }
 function mzW(sx, sy) { const V = mzView(); return [sx - V.w / 2 + MZ.cx, sy - (V.top + V.h / 2) + MZ.cy]; }      /* a point on the screen, in the yard */
 function mzCells(from, to) {      /* the shortest way over the cells, from one to another (the way in counts) */
@@ -2648,10 +2649,16 @@ function csGate1(cam, GT) {      /* over the fence: the leaf ajar, swung in, a f
 const CSO = 15;      /* where in his turn (PTN, played last to first) he faces us */
 const CSI = { turn: 58, off: 10, meta: { ax: 120, ground: 300 } };
 function csIn(cam) {      /* drawn where he is drawn (index.html) */
-  const I = CS.in, pk = I && rxPack('pilgrim-in'); if (!pk || CS.yard) return; const w = Math.max(0, I.t - CSI.turn), n = w ? 29 + Math.floor(w * .5) % 30 : Math.min(28, Math.floor(I.t * .5)), k = 1 / (1 + .0021 * w), m = (CS.L + CS.R) / 2 - cam * .88;
+  const I = CS.in, pk = I && rxPack('pilgrim-in'); if (!pk || CS.yard) return; const w = Math.max(0, I.t - CSI.turn), n = w ? Math.min(pk.length - 1, 29 + Math.floor(w * .5)) : Math.min(28, Math.floor(I.t * .5)), k = 1 / (1 + .0023 * w), m = (CS.L + CS.R) / 2 - cam * .88;
   const x0 = P.x - cam, x1 = m + (-12 - CSI.off * I.f) * k, u = smooth(0, 60, w), x = lerp(x0, x1, u), y = HORIZON + 140 * k, a = 1, c = ctx; if (a <= 0) return;
-  { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(6,8,14,${(.6 * a).toFixed(3)})`); g.addColorStop(.55, `rgba(6,8,14,${(.32 * a).toFixed(3)})`); g.addColorStop(1, 'rgba(6,8,14,0)'); c.save(); c.translate(x + CSI.off * I.f * (.4 + .6 * smooth(0, 16, I.t)) * k, y + 8 * k); c.scale(36 * k, 6 * k); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }
+  csFoot(x + CSI.off * I.f * (.4 + .6 * smooth(0, 16, I.t)) * k, y + 8 * k, k);
   const np = NO_PATCH; NO_PATCH = true; drawFrame(pk[n], CSI.meta, x, y + 1 - 9 * (1 - k), I.f, a, CHR_K * k); NO_PATCH = np; }      /* (his own shadow, above, under his boots) */
+function csFoot(x, y, k) { const c = ctx, g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(6,8,14,.6)'); g.addColorStop(.55, 'rgba(6,8,14,.32)'); g.addColorStop(1, 'rgba(6,8,14,0)'); c.save(); c.translate(x, y); c.scale(36 * k, 6 * k); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }      /* his soft shadow, under his boots */
+function csSink() { return CS.st === 'out' && P.turnV ? 3.5 * (1 - smooth(CSO, CSO + 7, P.turnV.t)) : 0; }      /* the turn's front-facing pictures stand 3 px higher than the walk's last one: he must not hop */
+function csOut(cam) {      /* AND COMING OUT (owner, Dec 23 2026: "Now animate him walking out of the yard"): assets/pilgrim-out.pack, from the same clip, seen from the front: out through the gate toward us, growing as he comes, to a stand on the road; then he turns to the way on (CSO) */
+  if (CS.st === 'out' && !CS.walk) csFoot(P.x - cam - 2, P.y + 8, 1);
+  const pk = CS.st === 'out' && CS.walk ? rxPack('pilgrim-out') : null; if (!pk) return; const t = G.t - CS.t0, n = Math.min(pk.length - 1, Math.floor(t * .5)), end = 2 * pk.length - 14, u = Math.min(1, t / end), W = end * (1 - u - .06 * Math.sin(Math.PI * u) * u), k = 1 / (1 + .0021 * Math.max(0, W)), m = (CS.L + CS.R) / 2 - cam * .88, x = m + (P.x - cam - 3 - m) * k, y = HORIZON + 140 * k;
+  csFoot(x, y + 8 * k, k); const np = NO_PATCH; NO_PATCH = true; drawFrame(pk[n], CSI.meta, x, y + 1 - 9 * (1 - k), 1, 1, CHR_K * k); NO_PATCH = np; }
 function csThread(cam) { if (levelNo() !== 1 || CS.yard) return; for (const q of CS.gates) csThread1(cam, q); }
 function csThread1(cam, GT) {      /* the thread of light over the threshold and out on the wet road, under his feet (index.html, before drawClimber) */
   const c = ctx, x = GT.L - cam * .88; if (levelNo() !== 1 || CS.yard || !GT.im || x < -260 || x > VW + 160) return;
