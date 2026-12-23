@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 834 · Dec 23 2026</div>
+  <div id="build">build 835 · Dec 23 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1914,13 +1914,33 @@ const zoneNeed = at => { if (typeof P === 'undefined' || levelNo() !== 1) return
 function waitDot(v, on) { let d = v.querySelector('.waitdot'); if (!on) { if (d) d.remove(); return; } if (d) return; if (!document.getElementById('waitdotcss')) { const st = document.createElement('style'); st.id = 'waitdotcss'; st.textContent = '@keyframes waitdot{0%,100%{opacity:.12}50%{opacity:.5}}.waitdot{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#cfd6e2;animation:waitdot 2.4s ease-in-out infinite}'; document.head.appendChild(st); } d = document.createElement('div'); d.className = 'waitdot'; v.appendChild(d); }
 function whenIdle(cap = 45000) { return new Promise(res => { const t0 = Date.now(); let calm = 0; const iv = setInterval(() => { calm = PEND === 0 && zonesIdle() ? calm + 1 : 0; if (calm >= 7 || Date.now() - t0 > cap) { clearInterval(iv); res(); } }, 30); }); }
 async function loadPack(name, into) { const z = LZ; pendUp(z); try { return await loadPack0(name, into); } finally { pendDown(z); } }
+// BUILD 819 (memory, the Studio chat; owner: "reduce memory to half"): most of a pack picture is empty frame (the figure fills 20 to 60%).
+// As a pack loads, each picture is cut to the box its figure fills (assets/pack-box.json, made by tools/pack-crops.py and checked against the
+// pack's byte size, so a re-cut pack is simply kept whole) and wrapped in a PackCrop that still says the WHOLE picture's width and height;
+// drawImage is patched so a PackCrop is drawn back at exactly its old place, so nothing on the screen changes. The Level 2 water packs keep
+// their own crop (slough.js cropPack) and are not in this table. Packs' pictures: about 2140 MB if all were held -> 810.
+class PackCrop { constructor(bm, x, y, W, H) { this.bm = bm; this.x = x; this.y = y; this.width = W; this.height = H; } close() { if (this.bm.close) this.bm.close(); } }
+for (const P of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D]) { if (!P) continue; const DI = P.prototype.drawImage;
+  P.prototype.drawImage = function (im, a, b, c, d, e, f, g, h) { if (!(im instanceof PackCrop)) return DI.apply(this, arguments);
+    const n = arguments.length, bm = im.bm, x = im.x, y = im.y, w = bm.width, hh = bm.height;
+    if (n < 5) return DI.call(this, bm, a + x, b + y);
+    if (n < 9) { if (c < 0) { a += c; c = -c; } if (d < 0) { b += d; d = -d; } const kx = c / im.width, ky = d / im.height; return DI.call(this, bm, a + x * kx, b + y * ky, w * kx, hh * ky); }
+    if (c < 0) { a += c; c = -c; } if (d < 0) { b += d; d = -d; } if (g < 0) { e += g; g = -g; } if (h < 0) { f += h; h = -h; }
+    const kx = g / c, ky = h / d, s0 = Math.max(a, x), s1 = Math.min(a + c, x + w), t0 = Math.max(b, y), t1 = Math.min(b + d, y + hh); if (s1 <= s0 || t1 <= t0) return;
+    return DI.call(this, bm, s0 - x, t0 - y, s1 - s0, t1 - t0, e + (s0 - a) * kx, f + (t0 - b) * ky, (s1 - s0) * kx, (t1 - t0) * ky); }; }
+let PACK_BOX = null;
+const packBox = () => PACK_BOX || (PACK_BOX = fetch('assets/pack-box.json?v=' + PACK_V).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+function boxed(im, t, i) { if (!t || !window.createImageBitmap || !im || typeof im.close !== 'function') return im;
+  const [x, y, w, h, W, H] = t.slice(1 + 6 * i, 7 + 6 * i); if (im.width !== W || im.height !== H || w * h > .9 * W * H) return im;
+  return createImageBitmap(im, x, y, w, h).then(b => { im.close(); return new PackCrop(b, x, y, W, H); }).catch(() => im); }
 async function loadPack0(name, into) {
   const res = await fetch('assets/' + name + '.pack?v=' + PACK_V); if (!res.ok) throw new Error('no ' + name);      // a missing pack is left out
   const buf = await res.arrayBuffer(), dv = new DataView(buf), n = dv.getUint32(0, true); into.bytes = buf.byteLength;      // build 614: its size, so a crop table made for it can tell it is the same pack (slough.js cropPack)
+  const T = (await packBox())[name], t = T && T[0] === buf.byteLength && T.length === 1 + 6 * n ? T : null;
   const jobs = []; let off = 4 + 4 * n;
   for (let i = 0; i < n; i++) {
     const len = dv.getUint32(4 + 4 * i, true), blob = new Blob([buf.slice(off, off + len)], { type: 'image/webp' }); off += len;
-    jobs.push(toImage(blob).then(im => { into[i] = im; }));
+    jobs.push(toImage(blob).then(im => boxed(im, t, i)).then(im => { into[i] = im; }));
   }
   await Promise.all(jobs); into.ready = true;
 }
