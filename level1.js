@@ -2553,9 +2553,9 @@ function mzSay(key, txt) { G.hint = key; words('', txt, 'cap hint'); document.bo
 function mzView() { const TOPY = -OYD / DPR; return { w: VW, top: TOPY, h: VH - TOPY }; }
 function mzTick() {
   if (!MZ.pos) return;
-  if (!MZ.told && G.t - MZ.since > 50) { MZ.told = true; mzSay('mz', 'Touch where to go. Watch for the light.'); }
-  MZ.route.forEach((u, n) => { if (n > MZ.best && Math.hypot(MZ.pos[0] - (u[0] * MZ.PY + .5), MZ.pos[1] - (u[1] * MZ.PX + .5)) < 1.6) { MZ.best = n; MZ.bestT = G.t; if (MZ.h2) { MZ.h2 = false; clearHint('mz2'); } } });      /* how far along the way out he has come */
-  if (!MZ.h2 && G.t - MZ.bestT > 1500) { MZ.h2 = true; clearHint('mz'); mzSay('mz2', 'The light shows the way.'); }
+  if (!MZ.told && G.t - MZ.since > 50) { MZ.told = true; mzSay('mz', 'Touch where to go.'); }
+  MZ.route.forEach((u, n) => { if (n > MZ.best && Math.hypot(MZ.pos[0] - (u[0] * MZ.PY + .5), MZ.pos[1] - (u[1] * MZ.PX + .5)) < 1.6) { MZ.best = n; MZ.bestT = G.t; MZ.h2 = false; clearHint('mz'); } });      /* how far along the way out he has come */
+  if (!MZ.h2 && G.t - MZ.bestT > 1500) { MZ.h2 = true; }
   if (MZ.path.length) {      /* he walks at a man's pace (owner: "he moves a little unrealistically - too fast and jerky"): easing in and out, along a smoothed way, turning gradually, his steps by the ground covered */
     let left = 0, q = MZ.pos; for (const w of MZ.path) { left += Math.hypot(w[0] - q[0], w[1] - q[1]); q = w; }
     const vmax = 1 / 78, want = Math.min(vmax, .004 + left * .02); MZ.spd += (want - MZ.spd) * .08;
@@ -2566,7 +2566,7 @@ function mzTick() {
     const was = MZ.walkF; MZ.walkF += v * MZ.Z * (19.2 / 58); if (Math.floor(MZ.walkF / 9.6) !== Math.floor(was / 9.6)) sfxPlay('step-gravel', 4, .2); }
   else { MZ.spd = 0; const h = (MZ.walkF / 9.6 % 1 + 1) % 1; if (Math.abs(h - .55) > .04) MZ.walkF += .16; }      /* standing: his arms and boots come on to the middle of the step and rest there */
   { const tx = mzX(MZ.pos[1]), ty = mzY(MZ.pos[0]); MZ.cx += (tx - MZ.cx) * .06; MZ.cy += (ty - MZ.cy) * .06; }      /* the view follows him, softly */
-  if (!MZ.out && MZ.pos[1] >= MZ.W + 6.1) { MZ.out = true; clearHint('mz'); clearHint('mz2');
+  if (!MZ.out && MZ.pos[1] >= MZ.W + 6.1) { MZ.out = true; clearHint('mz');
     veil(() => { CS.yard = false; CS.out = G.t; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: 0 }; CS.fade = 0;      /* back on the road, further along (csTick brings him in, and he runs again) */  G.state = 'play'; G.idle = 0; }, 420, 600); }
 }
 function mzW(sx, sy) { const V = mzView(); return [sx - V.w / 2 + MZ.cx, sy - (V.top + V.h / 2) + MZ.cy]; }      /* a point on the screen, in the yard */
