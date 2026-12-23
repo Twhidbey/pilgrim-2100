@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 835 · Dec 23 2026</div>
+  <div id="build">build 836 · Dec 23 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1558,7 +1558,7 @@ const lightPos = () => lightOff();
 function reset() {
   seed = 99; buildLevel(); for (const it of ROW) if (it.who) { it.on = false; it.open = 0; }      // build 51: no door opens
   for (const Lr of SCN) for (const w of Lr.wins) w[5] = false;
-  Object.assign(P, { x: START_X, y: GY, vx: 0, face: TEST_X ? 1 : -1, anim: 1, stand: { t: QUIET[0] }, turn: 0, run: false, ranim: 0, blend: null, weep: null, turnTo: 0, turnV: null, lookUp: 0, lookA: 0, wantBack: false, bk: 0, crouch: null, mount: null, climb: null, overFence: false, climbWait: false });
+  Object.assign(P, { x: START_X, y: GY, vx: 0, face: TEST_X ? 1 : -1, anim: 1, stand: { t: QUIET[0] }, turn: 0, run: false, ranim: 0, blend: null, weep: null, ptn: null, turnTo: 0, turnV: null, lookUp: 0, lookA: 0, wantBack: false, bk: 0, crouch: null, mount: null, climb: null, overFence: false, climbWait: false });
   Object.assign(G, { cam: Math.max(0, Math.min(OLD_W - VW, TEST_X ? START_X - VW * .38 + 40 : START_X - VW * .62 - 40)), t: 0, got: 0, extra: 0, motes: [], flyers: [], ripples: [], glints: [], taps: [], litw: [], capQ: [], cap: 0, hint: null,
     pli: null, obst: null, flare: 0, gloom: 0, gloomTo: 0, gateOpen: 0, act: null, actT: 0, ring: null, auto: null, finale: null, guard: 0, idle: 0, wins: 0,
     evanDone: !!TEST_X, evanGone: TEST_X ? 1 : 0, neigh: TEST_X > NEIGH_X + 300, gateSeen: false, walked: false, touched: false, leaving: false, fam: TEST_X > HOME_X ? 2 : 0, door: 0,      // build 13 (owner: "as far as we know pilgrim has no family, for now"): his door stays shut
@@ -2077,7 +2077,7 @@ function walkTick(dir, max) {
   // the run: from Evangelist he runs, past his own door with his fingers in his ears, until the burden tires him (G.runZone)
   // (build 107 dropped him to a walk near the next place while words were still being said; build 110 gave the street
   // room instead, owner: "maybe we should put more space between things so timing works out")
-  const run = !!(((G.runZone && dir > 0) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0)) && (pwOn() ? PR.ready : RUN.ready));      // build 248: the 2100 run needs only its own pictures (the old run is no longer fetched for Level 1)      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
+  const run = !!(((G.runZone && dir > 0) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0) || (G.runZone && dir < 0 && G.blo != null)) && (pwOn() ? PR.ready : RUN.ready));      // build 248: the 2100 run needs only its own pictures (the old run is no longer fetched for Level 1)      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
   if (run !== P.run) {
     poseChange(6, true); P.run = run;
     if (run) P.ranim = runNow()[1].start || 0;      // he sets off from the run's narrowest stride, the frame nearest a standing figure
@@ -2102,7 +2102,7 @@ function walkTick(dir, max) {
   // the way is shut until the gate opens; and wait for Evangelist's pictures if the phone is still fetching them
   const lim = G.gateOpen >= 1 ? (G.through ? outX() : OLD_W - 30) : !P.overFence ? GATE_STOP : DOOR0 - 44,      /* build 145: he stops at the fence (GATE_STOP); build 174: and is held there until he is over (his stopping steps carried him 86 on, and the climb walked him back) */ lo = !(EVA.ready || PHN()) && !G.evanDone ? EVAN_X + 205 : 30;
   const ns = narrStop(), lo2 = ns && ns.lo != null ? Math.max(lo, Math.min(P.x, ns.lo)) : lo, lim2 = ns && ns.hi != null ? Math.min(lim, Math.max(P.x, ns.hi)) : lim;
-  const nx = clamp(P.x + P.vx, Math.max(lo2, typeof csLo === "function" ? csLo() : -1e9), Math.min(lim2, typeof csLim === "function" ? csLim() : 1e9)), moved = Math.abs(nx - P.x), f0 = pwOn() ? pwFrame() : chrFrame();
+  const nx = clamp(P.x + P.vx, Math.max(lo2, G.blo != null ? G.blo : -1e9, typeof csLo === "function" ? csLo() : -1e9), Math.min(lim2, typeof csLim === "function" ? csLim() : 1e9)), moved = Math.abs(nx - P.x), f0 = pwOn() ? pwFrame() : chrFrame();
   P.x = nx; let down = false;
   if (P.run) { const m = runNow()[1], r0 = Math.floor(P.ranim) % m.frames; P.ranim += moved / (m.vpx * CHR_K); const r1 = Math.floor(P.ranim) % m.frames; down = r1 !== r0 && m.steps.includes(r1); }
   else if (P.sp != null && pstOn()) { P.sp += Math.max(moved, .25) / PW_STEP; if (P.sp >= PST_END) { P.anim = PST_JOIN + (P.sp - PST_END); P.sp = null; } }      // build 50: setting off from standing
@@ -2324,6 +2324,15 @@ function update() {
   // it's talking about. maybe put in stop point to keep things synced (thinking about the running scene - one can run past
   // everything before it starts being talked about)"). While the storyteller is still speaking, he cannot reach the next
   // place where new words begin: he comes to a stop there and goes on (if still held) as soon as the words are done.
+  G.blo = null; G.bkz = false;
+  {      /* build 815 (owner: "Do the same back-walking in Level 1"): on the run street, from Evangelist's place to short of the yard (the yard's pictures load at CS.FG - 620, and what is left behind past the neighbours is let go), a hold on the left fifth or the left arrow stops him, turns him by his filmed turn (PTN, mirrored) and runs him back as far as Evangelist; forward again turns him round the same way. Never in a story moment, the yard, the two men or after. */
+    const hi = (typeof CS !== 'undefined' ? CS.FG : 7110) - 660, bkz = levelNo() === 1 && G.state === 'play' && G.evanDone && G.evanGone && !G.homeTo && !G.neigh && !G.through && !G.autoRun && !P.turnV && !P.turnTo && !P.turn && !P.weep && !P.climb && !P.crouch && pwOn() && PTN.ready && P.x < hi && !(G.tank && G.tank.go);
+    G.bkz = bkz;
+    if (P.ptn) { dir = 0; P.ptn.t += .6; if (P.ptn.t >= PTN.length - 1) { P.face = P.ptn.d; P.ptn = null; } }
+    else if (bkz) {
+      const hb = heldBack(), wf = !hb && (keys.r || held());
+      if (hb) { if (P.face > 0) { dir = 0; if (P.stand) P.ptn = { t: 0, d: -1 }; } else { G.blo = Math.min(P.x, EVAN_X + 205); dir = P.x > G.blo + .5 ? -1 : 0; } }
+      else if (wf && P.face < 0) { dir = 0; if (P.stand) P.ptn = { t: 0, d: 1 }; } } }
   const ns = narrStop();
   if (ns && ((dir > 0 && ns.hi != null && P.x >= ns.hi - 2) || (dir < 0 && ns.lo != null && P.x <= ns.lo + 2))) dir = 0;
   walkTick(dir, MAXV);
@@ -3312,7 +3321,7 @@ const lift = e => { if (e.type === 'blur') { downs.clear(); downX.clear(); keys.
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift); addEventListener('blur', lift);
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  const out = (e.code === 'ArrowLeft' || e.code === 'KeyA') && G.state === 'play' && !G.evanDone && !SL.on && !HL.on;      // at the start he walks out to the left, so the left arrow walks him too
+  const out = (e.code === 'ArrowLeft' || e.code === 'KeyA') && G.state === 'play' && (!G.evanDone || G.bkz) && !SL.on && !HL.on;      // at the start he walks out to the left, so the left arrow walks him too
   const go = e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight' || e.code === 'KeyD' || out;
   if (G.state === 'choice') { if (e.code === 'ArrowLeft') pick(true); if (e.code === 'ArrowRight') pick(false); return; }
   if (!go) return; e.preventDefault();
