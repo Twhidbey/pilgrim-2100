@@ -523,7 +523,7 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
     const src = document.querySelector('#title .tbook'); if (!src) { openBook(); return; }
     if (!bib) {
       bib = mkEl(`<div id="ksbible" class="kscover"><div class="kbfit"></div><button class="ksx" aria-label="Close">×</button></div>`);
-      const cl = src.cloneNode(true); cl.classList.remove('turned'); cl.querySelectorAll('[id]').forEach(e => { if (e.id === 'levels') e.classList.add('kblevels'); e.removeAttribute('id'); });
+      const cl = src.cloneNode(true); cl.classList.remove('turned', 'hint'); cl.querySelectorAll('[id]').forEach(e => { if (e.id === 'levels') e.classList.add('kblevels'); e.removeAttribute('id'); });
       const lvs = cl.querySelector('.kblevels'); if (lvs) { lvs.style.display = ''; lvs.insertAdjacentHTML('beforeend', '<button class="lv kbmore"><i></i><span>more &rsaquo;</span></button>'); }
       bib.querySelector('.kbfit').appendChild(cl); document.body.appendChild(bib);
       bib.addEventListener('click', e => {

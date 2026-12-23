@@ -112,6 +112,8 @@ body.hasslip .tscrap{display:block}
 .tback{left:50%;right:calc(var(--u,1) * -6px);top:calc(var(--u,1) * -5px);bottom:calc(var(--u,1) * -6px);border-radius:0 7px 7px 0;transform:translateZ(-1px)}
 .tboard{inset:calc(var(--u,1) * -5px) calc(var(--u,1) * -6px) calc(var(--u,1) * -6px) 0;border-radius:7px 0 0 7px;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .tpage.tin{left:0;top:calc(var(--u,1) * 3px);width:calc(100% - var(--u,1) * 3px);height:calc(100% - var(--u,1) * 6px);background-color:#dccdac;box-shadow:0 0 calc(var(--u,1) * 1.5px) rgba(0,0,0,.45);transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.tinw{position:absolute;color:#2a2018;text-shadow:none;left:0;top:0;bottom:0;right:calc(var(--u,1) * -30px);transform:translateZ(-.5px) rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}      /* what lies on the cover, on its own layer, 30 wider than the cover's paper so what sticks out is not cut off as the cover swings */
+.tinw>*{pointer-events:auto}
 .tin::before,.tp::after,.tin::after{pointer-events:none}
 .tin::before{content:'';position:absolute;inset:0;background:rgba(120,92,56,.13)}
 .tin::after{content:'';position:absolute;inset:0 0 0 auto;width:10%;background:linear-gradient(270deg,rgba(60,40,20,.34),rgba(60,40,20,0))}
@@ -124,21 +126,30 @@ body.hasslip .tscrap{display:block}
 .tfly:active::after{opacity:1}
 /* the edges of the pages under it, seen past the first leaf; once turned, only the few that are left, and the turned ones on the other side */
 .tstack{position:absolute;left:50%;top:calc(var(--u,1) * 1px);right:calc(var(--u,1) * -4px);bottom:calc(var(--u,1) * 1px);border-radius:0 2px 2px 0;cursor:pointer;transform:translateZ(.5px);transition:opacity .3s;box-shadow:calc(var(--u,1) * 1px) calc(var(--u,1) * 1px) calc(var(--u,1) * 2px) rgba(0,0,0,.5);
-  background:repeating-linear-gradient(90deg,rgba(96,70,38,.42) 0 calc(var(--u,1) * .5px),rgba(255,246,222,.28) calc(var(--u,1) * .5px) calc(var(--u,1) * 1.5px)) #cdbb93}
+  background:repeating-linear-gradient(90deg,rgba(96,70,38,.42) 0 calc(var(--u,1) * .5px),rgba(255,246,222,.28) calc(var(--u,1) * .5px) calc(var(--u,1) * 1.5px)) right/calc(var(--u,1) * 10px) 100% no-repeat #d9caa6}
+/* build 807: once, a moment after the book opens, the blank leaf's lower corner lifts and settles, to say that it turns (sideways only: upright the corner is off the screen).
+   The leaf is cut along the fold (clip-path) as the turned-back corner (.tcurl) grows by the same measure; under it lies the next blank page */
+.tcurl{position:absolute;right:0;bottom:0;width:calc(var(--u,1) * 46px);height:calc(var(--u,1) * 46px);transform:scale(0);transform-origin:100% 100%;pointer-events:none;filter:drop-shadow(calc(var(--u,1) * -1.5px) calc(var(--u,1) * -1px) calc(var(--u,1) * 2.5px) rgba(50,32,14,.45))}
+.tcurl::before{content:'';position:absolute;inset:0;clip-path:polygon(0 0,100% 0,0 100%);border-radius:calc(var(--u,1) * 5px) 0 0 0;background:linear-gradient(135deg,#d3c29b,#e9ddbf 30%,#f1e8cf 41%,#b7a47c 50%)}
+body:not(.portrait) .tbook.hint .tfly{animation:tcornerp 1.9s 2s both}
+body:not(.portrait) .tbook.hint .tcurl{animation:tcurl 1.9s 2s both}
+@keyframes tcornerp{0%,100%{clip-path:polygon(0 calc(var(--u,1) * -4px),calc(100% + var(--u,1) * 4px) calc(var(--u,1) * -4px),calc(100% + var(--u,1) * 4px) calc(100% - var(--u,1) * 4px),calc(100% - var(--u,1) * 4px) calc(100% + var(--u,1) * 4px),0 calc(100% + var(--u,1) * 4px));animation-timing-function:cubic-bezier(.3,0,.3,1)}38%,52%{clip-path:polygon(0 calc(var(--u,1) * -4px),calc(100% + var(--u,1) * 4px) calc(var(--u,1) * -4px),calc(100% + var(--u,1) * 4px) calc(100% - var(--u,1) * 50px),calc(100% - var(--u,1) * 50px) calc(100% + var(--u,1) * 4px),0 calc(100% + var(--u,1) * 4px));animation-timing-function:cubic-bezier(.45,0,.4,1)}}
+@keyframes tcurl{0%,100%{transform:scale(0);animation-timing-function:cubic-bezier(.3,0,.3,1)}38%,52%{transform:scale(1);animation-timing-function:cubic-bezier(.45,0,.4,1)}}
 .tbook.turned .tstack{opacity:0;pointer-events:none}
 body.opened .tcover,body.opened .tpages,body.opened .tribbon,.tbook.turned .tnote,.tbook.turned .tslipin{pointer-events:none}
 .tbook:not(.turned) .tc{pointer-events:none}.tbook:not(.turned) .tscrap{pointer-events:auto}
 .tbook.turned .tp{cursor:pointer}
 /* the family photograph: put away for now (build 799, owner: "remove family photo for now"); SHOW_FAMILY_PHOTO brings it back */
 body:not(.famphoto) .tslipin{display:none}
-.tslipin{position:absolute;left:55%;top:36%;width:36%;aspect-ratio:480/563;background:url(assets/family-photo.webp) center/100% 100% no-repeat;box-shadow:0 calc(var(--u,1) * 2px) calc(var(--u,1) * 5px) rgba(0,0,0,.3);transform:rotate(7deg);cursor:pointer;transition:transform .6s cubic-bezier(.3,.1,.2,1),box-shadow .6s}
+.tslipin{position:absolute;left:calc(var(--u,1) * 134px);top:calc(var(--u,1) * 197px);width:calc(var(--u,1) * 114px);aspect-ratio:480/563;background:url(assets/family-photo.webp) center/100% 100% no-repeat;box-shadow:0 calc(var(--u,1) * 2px) calc(var(--u,1) * 5px) rgba(0,0,0,.3);transform:rotate(7deg);cursor:pointer;transition:transform .6s cubic-bezier(.3,.1,.2,1),box-shadow .6s}
 .tslipin.out{transform:translate(78%,-6%) rotate(3deg) scale(1.15);box-shadow:0 calc(var(--u,1) * 6px) calc(var(--u,1) * 14px) rgba(0,0,0,.45)}
 /* build 308 (owner: "make photo hide behind menu so you only see edge but it slides out when you click it"): the photograph lies tucked under the note with only its right edge showing; a touch slides it out past the page, again slides it back */
-.tnote{position:absolute;left:17%;top:22%;width:66%;height:50%;transform:rotate(-3deg);background:
+.tnote{position:absolute;left:calc(var(--u,1) * 14px);top:calc(var(--u,1) * 136px);width:calc(var(--u,1) * 209px);height:calc(var(--u,1) * 221px);transform:rotate(3deg);background:
   linear-gradient(180deg,rgba(0,0,0,0) 49.4%,rgba(90,80,60,.13) 50%,rgba(255,255,255,.25) 50.6%,rgba(0,0,0,0) 52%),
   repeating-linear-gradient(180deg,transparent 0 calc(var(--u,1) * 21px),rgba(88,128,170,.32) calc(var(--u,1) * 21px) calc(var(--u,1) * 21.8px)),
   linear-gradient(90deg,transparent calc(var(--u,1) * 26px),rgba(190,70,70,.35) calc(var(--u,1) * 26px) calc(var(--u,1) * 26.8px),transparent calc(var(--u,1) * 26.8px)),
-  #efe9da;box-shadow:0 calc(var(--u,1) * 3px) calc(var(--u,1) * 10px) rgba(0,0,0,.35);clip-path:polygon(0 3%,7% 1.5%,14% 3.2%,22% .8%,31% 2.6%,40% 1.2%,48% 3%,57% .6%,66% 2.4%,74% 1%,83% 2.8%,91% .9%,100% 2.5%,100% 100%,0 100%)}
+  #efe9da;box-shadow:0 calc(var(--u,1) * 3px) calc(var(--u,1) * 10px) rgba(0,0,0,.35);clip-path:polygon(0 3%,7% 1.5%,14% 3.2%,22% .8%,31% 2.6%,40% 1.2%,48% 3%,57% .6%,66% 2.4%,74% 1%,83% 2.8%,91% .9%,100% 2.5%,100% 100%,1.2% 100%,.3% 93%,1.6% 86%,.9% 78%,2.1% 70%,1.3% 61%,.2% 52%,1.1% 44%,2% 35%,.8% 27%,1.7% 18%,.4% 10%)}
+/* build 807: the note lies on the cover where it sticks out of the closed book (as high, tilted the other way since we now see it from behind), its torn end past the cover's edge */
 .nin{position:absolute;inset:0 calc(var(--u,1) * 14px) calc(var(--u,1) * 10px) calc(var(--u,1) * 34px);font-family:var(--hand),cursive;color:var(--ink);text-transform:uppercase;letter-spacing:0}
 /* every line of the note sits ON a ruled line (the rules are 21.8 apart, at the foot of each band) */
 .nh{font-size:calc(var(--u,1) * 20px);line-height:1;height:calc(var(--u,1) * 65.4px);text-align:center;box-sizing:border-box;padding-top:calc(var(--u,1) * 21px)}
@@ -256,7 +267,7 @@ body.dreaming #rot,body.dreaming #ribbon,body.dreaming #autoWalk{display:none!im
          contents page open beside it. Nothing of the world shows until a level is chosen. -->
     <div class="tzoom"><div class="tbook">
       <div class="tback"></div>
-      <div class="tleaf"><div class="tslips"></div><div class="tpages"></div><div class="tribbon"></div><div class="tcover"></div><div class="tboard"></div><div class="tpage tin">
+      <div class="tleaf"><div class="tslips"></div><div class="tpages"></div><div class="tribbon"></div><div class="tcover"></div><div class="tboard"></div><div class="tpage tin"></div><div class="tinw">
       <div class="tslipin"></div>
       <div class="tnote"><div class="nin">
         <div class="nh">the way</div>
@@ -270,7 +281,7 @@ body.dreaming #rot,body.dreaming #ribbon,body.dreaming #autoWalk{display:none!im
       </div></div>
       </div></div>
       <!-- the block of pages: blank end-paper in front, Hebrews 9 on its back; it turns over at a touch (bookTurn) -->
-      <div class="tturn"><div class="tpage tfly"></div><div class="tpage tp"><div class="bpg">
+      <div class="tturn"><div class="tpage tfly"><i class="tcurl"></i></div><div class="tpage tp"><div class="bpg">
         <div class="bhead"><span>HEBREWS 9</span><span>1203</span></div>
         <div class="btxt">
           <p data-v="22"><sup>22</sup>And almost all things are by the law purged with blood; and <u>without shedding of blood is no remission</u>.</p>
@@ -312,7 +323,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 806 · Dec 22 2026</div>
+  <div id="build">build 807 · Dec 22 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4039,7 +4050,7 @@ function slipShow(has) { if (has) { try { localStorage.setItem('pp-slip', '1'); 
 let tpT = 0;
 function tpShow(on) { clearTimeout(tpT); document.body.classList.toggle('tpview', on); }
 // build 799: the block of pages turns over to Hebrews (on) or back to the note inside the front cover; bk: the title's book or the tray's copy
-function bookTurn(bk, on) { if (bk.classList.contains('turned') === on) return; bk.classList.toggle('turned', on); KS.rustle(); }
+function bookTurn(bk, on) { if (bk.classList.contains('turned') === on) return; bk.classList.remove('hint'); bk.classList.toggle('turned', on); KS.rustle(); }
 function bookTouch(bk, t) { if (t.closest('.tfly,.tstack')) bookTurn(bk, true); else if (t.closest('.tp')) bookTurn(bk, false); }
 // upright, once open, the screen shows one page and a strip of its neighbour. Right of the spine (or a swipe to the left) goes on: the note, Hebrews 9,
 // Hebrews 10; left of it (or a swipe to the right) goes back. Sideways both pages show: a touch on the right page turns, on Hebrews 9 turns back
@@ -4058,6 +4069,7 @@ function bookTouch(bk, t) { if (t.closest('.tfly,.tstack')) bookTurn(bk, true); 
 function openBook() {
   if (!document.body.classList.contains('bookready') || document.body.classList.contains('opened')) return;
   document.body.classList.add('opened');
+  document.querySelector('#title .tbook').classList.add('hint');      // build 807: the blank leaf's corner lifts once
   tpShow(true);      // held upright the screen shows one page: the inside of the cover, with the note (build 799)
   if (audio()) { AC.resume(); G.opening = { t: 0, next: 70, n: 0, last: 0 }; fetchVoices(); }
   document.getElementById('levels').style.display = '';
@@ -4180,7 +4192,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
 <script src="moments.js?v=681"></script>
-<script src="keepsakes.js?v=47"></script>
+<script src="keepsakes.js?v=48"></script>
 <script src="editor.js?v=666"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
