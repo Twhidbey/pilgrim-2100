@@ -465,7 +465,7 @@ const SL = (() => {
   // depth's tone, keeping the painted detail (PROPT). Until a picture has come the code-drawn shape stands in.
   const PROPS = {}, PROPT = new Map();
   ['bale', 'gate'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/prop-' + n + '.webp?v=1'; }); });
-  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'heron-climb', 'heron-climb2', 'heron-climb3', 'heron-m1', 'heron-m2', 'heron-m3', 'heron-m4', 'heron-m5', 'heron-m6', 'cat', 'tractor', 'pallet', 'tyre', 'rowboat', 'pole', 'pole-can'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 743 (owner: a smoother heron): six more wingbeat pictures (sources/level2/heron/, 15 cents), the beat at 5 ticks a picture, eleven pictures; build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
+  ['heron-stand', 'heron-crouch', 'heron-up', 'heron-down', 'heron-down2', 'heron-up2', 'heron-climb', 'heron-climb2', 'heron-climb3', 'heron-m1', 'heron-m2', 'heron-m3', 'heron-m4', 'heron-m5', 'heron-m6', 'cat', 'tractor', 'pallet', 'tyre', 'pole', 'pole-can'].forEach(n => { const im = new Image(); im.onload = () => { PROPS[n] = im; }; l2Later(() => { im.src = 'assets/l2-' + n + '.webp?v=1'; }); });      /* build 743 (owner: a smoother heron): six more wingbeat pictures (sources/level2/heron/, 15 cents), the beat at 5 ticks a picture, eleven pictures; build 638: the heron and the flood's farm things (sources/flood-items, one 2K sheet, about 15 cents) */
   const PROP_W = { bale: 147, gate: 343, tyre: 84 };
   // THE POWER POLES OF THE RIDE (build 646): painted weathered wooden poles (sources/level2/poles, one 2K sheet, about 15 cents; their crossarms
   // trimmed to one bracket each, never a cross). poleAt(k): where the far or near pole stands on the screen; its base, scale and lean.
@@ -510,7 +510,7 @@ const SL = (() => {
   // ['bear-v0'..], ['ducks-v0'..]; .ou turns its pixels back into the old sprites' units, WLF is where the waterline lies in a picture (share of its height)
   const VSPR = { 'heron-v': { n: 18, w: 324, h: 308, ou: 1 / (1.5 * .55), wlf: 1 }, 'bear-v': { n: 24, w: 319, h: 99, ou: 1 / (1.2 * .55), wlf: 150 / 180 } }      /* the ducks sheet is no longer loaded (owner: remove ducks): its pictures were memory for nothing */, VANIM = {};
   for (const nm in VSPR) l2Later(() => { const im = new Image(), d = VSPR[nm]; im.onload = () => { let f = 0; const step = () => { for (let q = 0; q < 3 && f < d.n; q++, f++) { const c = mk(d.w, d.h); c.getContext('2d').drawImage(im, (f % 6) * d.w, Math.floor(f / 6) * d.h, d.w, d.h, 0, 0, d.w, d.h); c.ou = d.ou; c.wlf = d.wlf; PROPS[nm + f] = c; } if (f < d.n) setTimeout(step, 16); else VANIM[nm] = true; }; setTimeout(step, 0); }; im.src = 'assets/l2-' + nm + '.webp?v=3'; });
-  const FTHINGS = [['tractor', 1250, .7, 4.71, .48, .04], ['pallet', 3250, .86, 1.2, .6, .03], ['rowboat', 4450, .74, 3, .5, -.03]];      // its width in the flotsam's own units (about 98 to the metre)
+  const FTHINGS = [['tractor', 1250, .7, 4.71, .48, .04], ['pallet', 3250, .86, 1.2, .6, .03]];      /* build 826 (owner: "Remove last floating item"): the upturned rowboat before the far bank is out: do not bring back */      // its width in the flotsam's own units (about 98 to the metre)
   function propToned(n, col) { const key = n + col.join(','); let c = PROPT.get(key); if (c) return c; let im = PROPS[n]; const im0 = im; c = mk(im.width, im.height); const k = c.getContext('2d');
     if (n === 'pole' || n === 'pole-can') { const w = im.width, h = im.height, sm = mk(Math.ceil(w / 2), Math.ceil(h / 2)), sk = sm.getContext('2d'), e = mk(w, h), ek = e.getContext('2d'); sk.imageSmoothingEnabled = true; sk.drawImage(im, 0, 0, sm.width, sm.height);
       ek.imageSmoothingEnabled = true; ek.drawImage(sm, 0, 0, w, h); ek.globalAlpha = .5; ek.drawImage(im, 0, 0); ek.globalAlpha = 1;      /* build 741 (owner: the poles are slightly too detailed, and the far one's canister is white at the top): half the pole's own detail, its bolts, hooks and glints softened ... */
@@ -2449,7 +2449,7 @@ const SL = (() => {
       }); }
     // BUILD 635 (owner: "for the heron, we can do a generated heron ... a bunch of interesting items that would be kind of in that landscape"):
     // a few farm things in the flood, one of each, spread out (the calm rule), from one painted sheet: a mailbox on its post in the swim, a
-    // tyre and a pallet floating, a tractor sunk to its bonnet with a GREY HERON standing on it, an upturned rowboat near the far bank. The
+    // tyre and a pallet floating, a tractor sunk to its bonnet with a GREY HERON standing on it. The
     // heron lifts off as the boat comes: it crouches, then flies off ahead and up into the mist, wings beating slowly (four painted
     // poses). The one bird in the game, at the owner's word (the old rule: no birds). [name, x where he passes it, depth, metres wide, share under water, tilt]
     { const aT = inV(.7, 1); if (aT > .01) for (const [nm, meet, p, mw, sk, tl] of FTHINGS) { const im = PROPS[nm]; if (!im) continue;
