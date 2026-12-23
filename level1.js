@@ -2429,7 +2429,7 @@ function drawPassers(cam) {      /* over the traveler (index.html, after drawCli
 // single gate)"; "Remove the crane"): A CHOICE. Nothing blocks the road. One bay of the lane fence stands open (csGate), a low warm light far
 // down the lane behind it. He slows from his run to a walk as he passes it; a touch on it takes him in, and he comes out on the road further
 // along, the same warm light fading behind the fence; or he walks on by, and runs again.
-const CS = { FG: 7110, after: 7600, seen: 0, yard: false, st: null, t0: 0, fade: 1, ran: false, told0: false, out: -1e9 };
+const CS = { FG: 7110, after: 7600, yard: false, st: null, t0: 0, fade: 1, ran: false, out: -1e9 };
 { const p = .88, X0 = lineUp(PORT_A - FENCE_LEFT, p), i = Math.round((lineUp(CS.FG, p) - X0) / 132 - .5); CS.L = X0 + i * 132 + 3; CS.R = X0 + (i + 1) * 132; CS.FG = 325 + ((CS.L + CS.R) / 2 - 325) / p; CS.gates = [{ L: CS.L, R: CS.R, sd: 0, open: 0 }]; CS.after = ((CS.L + CS.R) / 2 - 12 - .12 * 325) / p; }      /* one gate, in and out (owner, Dec 23 2026: "Can he come out same gate? How do we make this believable?"; the second gate, build 824: do not bring back) */      /* the open bay, between two of the fence's own posts */
 function csYard() { return levelNo() === 1 && CS.yard; }
 function csLim() { return csYard() ? P.x : 1e9; }
@@ -2438,27 +2438,24 @@ function csA() { return CS.yard || CS.in ? 0 : CS.fade; }
 function csTick() {
   if (levelNo() !== 1) return;
   if (CS.yard) { mzTick(); return; }
-  if (P.x < 5000 && (CS.told0 || CS.ran)) { CS.st = null; CS.in = null; CS.fade = 1; CS.told0 = CS.ran = false; CS.seen = 0; CS.push = 0; CS.told1 = false; CS.gates[0].open = 0; }
+  if (P.x < 5000 && (CS.push || CS.ran)) { CS.st = null; CS.in = null; CS.fade = 1; CS.ran = false; CS.push = 0; CS.gates[0].open = 0; }
   if (CS.push && CS.gates[0].open < 1) { CS.gates[0].open = smooth(6, 92, G.t - CS.push); if (G.t - CS.push > 92) CS.gates[0].open = 1; }
-  if (CS.push && CS.gates[0].open >= 1 && CS.atPile && !CS.told1 && !G.lantern) { CS.told1 = true; hint('cs1', 'Touch the gate to go in, or walk on by.'); }
-  if (CS.told1 && P.x > CS.FG + 330) clearHint('cs1');
   const near = P.x > CS.FG - 620 && P.x < CS.FG + 700; if (near) { mzPics(); rxPack('pilgrim-in'); } else if (MZP.roofs && !CS.st) mzPicsFree();      /* the yard's pictures, fetched as he nears it, let go once he has walked by */
   if (P.x > CS.FG - 330 && P.x < CS.FG + 200) { if (G.runZone) { G.runZone = false; CS.ran = true; } } else if (CS.ran && P.x >= CS.FG + 200 && P.x < RUN_END && G.state === 'play') { CS.ran = false; G.runZone = true; }      /* he walks by the gate, and runs again after */
   CS.atPile = G.state === 'play' && !CS.st && P.x > CS.FG - 300 && P.x < CS.FG + 330;
-  if (CS.atPile && CS.seen < 150 && !G.lantern && !CS.push) { if (G.hint === 'cs0') { CS.told0 = true; CS.seen++; } else if (G.hint !== 'walk' || Math.abs(P.vx) > .1 || G.idle > 260) hint('cs0', 'A gate. Touch it, or walk on by.'); }      /* told once, over the walking hint if that is still up */
-  if (CS.told0 && P.x > CS.FG + 330) clearHint('cs0');
+      /* no words about the gate: he slows as he passes it, and the player finds out (owner, Dec 23 2026: "remove any suggestions about clicking gate - let player discover"; do not bring back) */
   if (CS.aim && G.state === 'auto') { const A = CS.aim, mv = Math.abs(P.x - A.x) / PW_STEP, left = Math.max(0, (A.at - P.x) * A.d) / PW_STEP; A.x = P.x;      /* he can only stop on one picture of his stride, so his stride is fitted, a little longer or shorter, to end on the spot */
     if (P.sp != null) { if (left < 13 - P.sp + 16) P.sp = Math.min(PST_END - .2, P.sp + mv * (Math.max(.2, PST_END - .4 - P.sp) / Math.max(1, left) - 1)); }
     else if (left > .5) { let r = ((PST_JOIN + .3 - P.anim) % PW.length + PW.length) % PW.length; while (r + PW.length / 2 < left) r += PW.length; P.anim += mv * (clamp(r / left, .5, 1.7) - 1); } }
   if (CS.st === 'out') { const t = G.t - CS.t0; if (P.turnV && t < 42) P.turnV.t = CSO; if (t > 42 && !P.turnV) { CS.st = null; G.state = 'play'; G.idle = 0; } }      /* out on the road: he stands a moment before the gate, facing us, then turns to the way on */
-  if (CS.st === 'enter') { const go = () => veil(() => { clearHint('cs0'); CS.st = null; CS.in = null; CS.yard = true; CS.fade = 0; G.state = 'maze'; mzStart(); }, 420, 600), t = G.t - CS.t0;
+  if (CS.st === 'enter') { const go = () => veil(() => { CS.st = null; CS.in = null; CS.yard = true; CS.fade = 0; G.state = 'maze'; mzStart(); }, 420, 600), t = G.t - CS.t0;
     if (!CS.in && !CS.old) { if (!rxPack('pilgrim-in')) CS.old = t > 30; else if (P.stand && !(P.stand.st > 0) || t > 50) CS.in = { t: 0, f: P.face < 0 ? -1 : 1 }; }      /* he comes to a stand first */
     if (CS.in) { const I = CS.in, w = ++I.t - CSI.turn; if (w > 0 && w % 30 === 12) sfxPlay('step-gravel', 4, .34 - w * .0014); CS.fade = 1 - clamp(w / 90); if (w === 74) go(); }
     else if (CS.old) { CS.fade = Math.max(0, 1 - (t - 30) / 40); if (t === 71) { CS.old = false; go(); } } }
   else if (CS.fade < 1) CS.fade = Math.min(1, CS.fade + 1 / 45);      /* back on the road, he comes in softly */
 }
 function csWalk(to, then) { if (Math.abs(P.x - to) < 6) then(); else { G.state = 'auto'; G.auto = { dir: to > P.x ? 1 : -1, to, wait: true, then }; } }
-function csFence() { if (!CS.atPile) return false; clearHint('cs0'); clearHint('cs1'); const Q = CS.gates[0], shut = Q.open < 1; if (shut && CS.push) return true;      /* SHUT at first (owner, Dec 23 2026: "make gate closed and you click on it then you see light and can follow it"): the first touch, he goes up beside it and it swings in, and there is the light; the next, he goes in to it */ const aim = f => ((CS.L + CS.R) / 2 - 12 - CSI.off * f - .12 * (f > 0 ? 325 : 404)) / .88, d = [P.face, -P.face].find(f => (aim(f) - (shut ? f * 66 : 0) - P.x) * f > 5) || P.face, at = aim(d) - (shut ? d * 66 : 0);      /* the very spot from which his back lines up with the opening, wherever the camera rests (he stands 325 from the left of the picture facing right, 404 facing left) */
+function csFence() { if (!CS.atPile) return false; const Q = CS.gates[0], shut = Q.open < 1; if (shut && CS.push) return true;      /* SHUT at first (owner, Dec 23 2026: "make gate closed and you click on it then you see light and can follow it"): the first touch, he goes up beside it and it swings in, and there is the light; the next, he goes in to it */ const aim = f => ((CS.L + CS.R) / 2 - 12 - CSI.off * f - .12 * (f > 0 ? 325 : 404)) / .88, d = [P.face, -P.face].find(f => (aim(f) - (shut ? f * 66 : 0) - P.x) * f > 5) || P.face, at = aim(d) - (shut ? d * 66 : 0);      /* the very spot from which his back lines up with the opening, wherever the camera rests (he stands 325 from the left of the picture facing right, 404 facing left) */
   CS.aim = (at - P.x) * d <= 5 ? null : { at, d, x: P.x };
   csWalk(CS.aim ? at - d * 3 : P.x, () => { if (shut) { CS.aim = null; CS.push = G.t; pkSnd('creak'); return; } G.state = 'wait'; CS.st = 'enter'; CS.t0 = G.t; CS.aim = null; CS.in = null; CS.old = false; }); return true; }
 // THE YARD FROM ABOVE, A MAZE (owner, Dec 20 2026: "what if we did a top down view of container yard and made it a maze with sun hints on
