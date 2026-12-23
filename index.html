@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 843 · Dec 23 2026</div>
+  <div id="build">build 844 · Dec 23 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1861,7 +1861,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 150;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 151;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -1986,7 +1986,7 @@ const CLB = [], CLB_META = {"frames":231,"join":96,"down":217,"behind":189,"x0":
 const CRH = [], CRH_META = {"ax": 225, "ground": 345, "frames": 97}, MNT = [], MNT_META = {"ax": 531, "ground": 417, "frames": 99};
 const MNT_OX = (648.5 - 820) * 288 / 347.25, MNT_DECK = (646 - 370) * 288 / 347.25, MNT_IN = 190, MNT_LIE = { lx: 149, by: 253 }, MNT_GROW = .8, MNT_CORNER = [673, 188];      // MNT_CORNER: the block's near top corner in pack units (820 in the video, 229 above the ground)      // MNT_LIE (build 124): the lying frames' boots (x) and underside (y), their width, and the length he should lie (1.3 times his 288 standing)      // MNT_IN: he grabs the hull a little in from its rear end, so he lies along it, not off its back
 const pstOn = () => pwOn() && PST.ready;
-const chrPose = () => P.climb && CLB.ready ? [CLB[Math.floor(P.climb.i)], climbMeta(Math.floor(P.climb.i))] : P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? ((typeof travIdle === 'function' && travIdle()) || (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META])) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META];
+const chrPose = () => P.trick && trickPose() || (P.climb && CLB.ready ? [CLB[Math.floor(P.climb.i)], climbMeta(Math.floor(P.climb.i))] : P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? ((typeof travIdle === 'function' && travIdle()) || (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META])) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META]);
 // Walking and standing join frame to frame. Running does not, so going into or out of the run the old picture dissolves
 // into the new one over a fifth of a second (the new one comes in on top, then the old one goes: nothing shows through).
 // n = ticks; quick = the new picture is there at once and the old one fades off it (used into and out of the run:
@@ -2000,6 +2000,7 @@ function drawClimber(cam, hide) {      // build 134: him, with no dark patch und
 function drawChristian(x, y, face, alpha) {
   const [im, meta] = chrPose(), b = P.blend, bk = BACK && !pwOn() ? P.bk || 0 : 0;
   if (P.ptn && PTN.length) { drawFrame(PTN[Math.min(PTN.length - 1, Math.floor(P.ptn.t))], PTN_META, x, y, P.ptn.d > 0 ? -1 : 1, alpha); return; }      // build 811 (Level 3): his filmed turn to walk back or forward again, mirrored for a turn to the right
+  if (alpha > .5) P.seen = G.t; if (P.trick && trickPose()) { drawFrame(im, meta, x, y, face, alpha); trickLight(x, y, face, alpha); return; }
   if (P.turnV) face = Math.abs(face);      // the turn's frames face their own way
   if (bk > 0) {                              // turned to look back at his door: the back view comes in on top, then the side view goes
     if (bk < 1) drawFrame(im, meta, x, y, face, alpha * (bk < .5 ? 1 : 2 * (1 - bk)));
@@ -2272,6 +2273,7 @@ function addLevel(m) { PLUGS.push(m); return m; }
 const newLevelOn = () => PLUGS.find(m => m.on) || null;
 function levelNo() { const m = newLevelOn(); return m ? m.n : CR.on ? 5 : RM.on ? 4 : HL.on ? 3 : SL.on ? 2 : 1; }      // the one place the level's number is worked out (keepsakes, moments and the editor ask it)
 function update() {
+  trickTick();
   G.t++;
   if (typeof L3 !== 'undefined' && !L3.on && L3.colourOff) L3.colourOff();
   if (loadLate.p && levelNo() !== 1) freeLate();
@@ -3059,7 +3061,7 @@ const ITEM_X = 20, ITEM_Y = 18;
 const TRAY = (() => { const t = document.createElement('div'); t.id = 'tray';
   t.innerHTML = '<button id="trBook" aria-label="His Bible"><svg viewBox="0 0 44 44"><rect x="14.5" y="12.5" width="15" height="19"/><path d="M18 12.5v19M21.5 18.5h5"/></svg></button>'
     + '<button id="trWhistle" aria-label="The whistle"><svg viewBox="0 0 44 44"><path d="M20.5 17.4H31.5V21.4H24.6L24.37 21.4A5.6 5.6 0 1 1 20.39 17.57Z M20.4 23a1.4 1.4 0 1 0 -2.8 0a1.4 1.4 0 1 0 2.8 0 M14.1 18.4a1.7 1.7 0 1 0 -3.4 0a1.7 1.7 0 1 0 3.4 0"/></svg></button>'
-    + '<button id="trLantern" aria-label="The lantern"><svg viewBox="0 0 44 44"><path d="M17 20.5C15.6 9.5 28.4 9.5 27 20.5M18.6 17.6h6.8l1.4 2.9h-9.6zM17.8 20.5v7.4M26.2 20.5v7.4M16.6 27.9h10.8M17.6 27.9l-1.2 5h11.2l-1.2-5M22 22.4v3.2"/></svg></button>'
+    + '<button id="trLantern" aria-label="The lantern"><svg viewBox="0 0 44 44"><path transform="translate(22 22)" d="M-4.4-2.6C-4.4-11.6 4.4-11.6 4.4-2.6M-2-4.8H2L2.6-2.6H-2.6ZM-2.6-2.6H-4.6L-5.2 5.4Q-5.2 6.8-3.6 6.8M2.6-2.6H4.6L5.2 5.4Q5.2 6.8 3.6 6.8M-1.8-2.6C-3.7 0-3.3 3-1.6 5H1.6C3.3 3 3.7 0 1.8-2.6M-1.6 5V6.8M1.6 5V6.8M-3.6 6.8H3.6L4.5 9.6H-4.5Z"/></svg></button>'
     + '<button id="trRoll" aria-label="The slip"><svg viewBox="0 0 44 44"><path d="M15.5 14l2-1 2 1.2 2-1 2 .9 2-1.1 2 1 1.5-.6V30.5l-1.6.9-2-1-2 1.1-2-1-2 1-2-.9-1.9.8zM18 19h8.5M18 22.5h7M18 26h8"/></svg></button>';
   stage.appendChild(t);
   t.querySelector('#trBook').onclick = e => { e.stopPropagation(); KS.book(); };
@@ -3136,14 +3138,35 @@ function whistleBlow() { if (!audio() || typeof SFXG === 'undefined') return; tr
     lf.type = 'sine'; lf.frequency.value = 31; lg.gain.value = .42; lf.connect(lg); lg.connect(g.gain); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55, t + .05); g.gain.setValueAtTime(.55, t + .7); g.gain.linearRampToValueAtTime(0, t + .88);
     mix.gain.value = .11; o.connect(g); o2.connect(g); g.connect(mix); mix.connect(SFXG); [o, o2, lf].forEach(n => { n.start(t); n.stop(t + .95); });
     if (typeof NOISE !== 'undefined' && NOISE) { const r = AC.createBufferSource(), f = AC.createBiquadFilter(), ng = AC.createGain(); r.buffer = NOISE; f.type = 'bandpass'; f.frequency.value = 3400; f.Q.value = 2.5; ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(.05, t + .04); ng.gain.setValueAtTime(.05, t + .7); ng.gain.linearRampToValueAtTime(0, t + .86); r.connect(f); f.connect(ng); ng.connect(SFXG); r.start(t); r.stop(t + .95); } } catch (e) {} }
-function whistleTouched() { if (!hasWhistle()) return; G.whBig = 0; whistleBlow(); G.hint = null; clearHint('whistle'); hint('whistle', 'The boatman\'s whistle. Keep it for the water.'); G.whistleT = 240; }
+// HE USES WHAT HE HAS (owner, Dec 23 2026: "When we click on whistle let's have him pull out whistle and blow it (instead of showing zoomed in one). With
+// lantern he can pull on out and hold it up for a couple seconds then put it away"): sources/whistle-lantern, one clip, two packs. Asked for by a touch on the
+// tray; he does it as soon as he stands still and is himself in the picture (drawChristian marks P.seen); a hold to walk, a crouch, a scene ends it at once.
+const LAN_AT = [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[150,207,0.0],[155,206,0.0],[161,204,0.0],[166,203,0.0],[172,202,0.18],[177,201,0.43],[182,200,0.68],[189,198,1.0],[196,195,1.0],[201,192,1.0],[204,189,1.0],[206,186,1.0],[207,184,1.0],[206,182,1.0],[204,181,1.0],[203,180,1.0],[202,180,1.0],[201,179,1.0],[202,176,1.0],[203,171,1.0],[206,165,1.0],[209,158,1.0],[213,151,1.0],[218,142,1.0],[223,134,1.0],[228,125,1.0],[232,117,1.0],[236,109,1.0],[238,103,1.0],[240,99,1.0],[240,97,1.0],[238,95,1.0],[235,95,1.0],[232,96,1.0],[229,96,1.0],[226,96,1.0],[224,95,1.0],[224,95,1.0],[224,94,1.0],[225,94,1.0],[227,94,1.0],[229,94,1.0],[231,94,1.0],[233,95,1.0],[234,95,1.0],[235,96,1.0],[234,96,1.0],[233,97,1.0],[232,97,1.0],[231,98,1.0],[230,98,1.0],[229,98,1.0],[229,98,1.0],[229,98,1.0],[229,100,1.0],[230,102,1.0],[231,104,1.0],[231,108,1.0],[232,114,1.0],[232,121,1.0],[231,129,1.0],[229,138,1.0],[227,148,1.0],[223,158,1.0],[217,168,1.0],[211,177,1.0],[203,185,1.0],[194,192,1.0],[184,197,0.76],[175,198,0.36],[167,198,0.0],[158,199,0.0],[149,199,0.0],[0,0,0],[0,0,0],[0,0,0]],      /* where the lantern's glass is in each picture of pilgrim-lantern.pack, and how much of it shows (cut-two-moves.py) */
+  TRICK_META = { ax: 132, ground: 300 };
+const trickPack = k => rxPack('pilgrim-' + k + (PST_META.ground === 359 ? '-c' : ''));      /* Level 3's traveler is in colour (colour-packs.py) */
+const trickStill = () => SL.on ? SL.still() : !!P.stand && !P.crouch && !P.climb && !P.turnV && !P.ptn && !P.weep && !P.turn && !P.turnTo;
+function trickAsk(k) { P.trick = null; P.trickQ = { k, t: G.t }; trickPack(k); }
+function trickPose() { const q = P.trick && trickPack(P.trick.k); return q ? [q[Math.min(q.length - 1, Math.floor(P.trick.i))], TRICK_META] : null; }
+function trickTick() {      /* once a tick, in every level */
+  if (G.t % 120 === 7) rxFree(); const still = G.state === 'play' && trickStill() && PST.ready && G.t - (P.seen || -99) < 6;
+  if (P.trickQ) { const Q = P.trickQ; if (still && trickPack(Q.k)) { P.trickQ = null; P.trick = { k: Q.k, i: 0 }; } else if (G.t - Q.t > (still ? 600 : 90)) { P.trickQ = null; if (Q.k === 'whistle') whistleBlow(); else G.lanBig = 0; } }      /* he cannot now (in the boat, on the climb): only its sound, or its picture */
+  const T = P.trick; if (!T) return; if (!still) { P.trick = null; return; }
+  const a = T.i; T.i += T.k === 'whistle' ? (a > 15 && a < 36 ? .5 : .25) : a > 42 && a < 60 ? .16 : .27; if (T.k === 'whistle' && a < 42 && T.i >= 42) whistleBlow(); const q = trickPack(T.k); if (q && T.i >= q.length - 1) { P.trick = null; if (P.stand) P.stand = { t: QUIET[0] }; } }
+function trickLight(x, y, face, alpha, c = ctx) {      /* the lantern's own light while it is up: it wakes as he lifts it and dies as he puts it away */
+  const T = P.trick; if (!T || T.k !== 'lantern' || !LAN_AT.length) return; const i = Math.min(LAN_AT.length - 1, Math.floor(T.i)), L = LAN_AT[i], on = L[2] * Math.min(1, Math.max(0, (T.i - 15) / 13)) * Math.min(1, Math.max(0, (77 - T.i) / 8)) * alpha; if (on < .01) return;
+  const fl = 1 - .07 * (.5 + .5 * Math.sin(G.t / 5.3) * Math.sin(G.t / 13.7)), gx = x + (L[0] - TRICK_META.ax) * CHR_K * face, gy = y + FEET_SINK + (L[1] - TRICK_META.ground) * CHR_K; c.save(); c.globalCompositeOperation = 'lighter';
+  for (const [R, a, col, sy] of [[128, .19, '255,158,76', 1], [46, .34, '255,176,92', 1], [8.5, .95, '255,206,130', 1.15]]) { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${(a * on * fl).toFixed(3)})`); g.addColorStop(.45, `rgba(${col},${(a * on * fl * .42).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.save(); c.translate(gx, gy); c.scale(R, R * sy); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }
+  { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1), k = .20 * on * fl; g.addColorStop(0, `rgba(255,170,90,${k.toFixed(3)})`); g.addColorStop(1, 'rgba(255,170,90,0)'); c.translate(gx, y + 6); c.scale(110, 13); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); }      /* and a soft pool of it on the ground */
+  c.restore(); }
+function whistleTouched() { if (!hasWhistle()) return; trickAsk('whistle'); G.hint = null; clearHint('whistle'); hint('whistle', 'The boatman\'s whistle. Keep it for the water.'); G.whistleT = 240; }
 // THE LANTERN (Dec 23 2026, owner: "Yes take Lantern - goes as icon with pic"): the family's own, taken from their camp in the port yard (level1.js,
 // mzCampLook); it goes up to the tray as a line icon like his other things; a touch on it shows it PAINTED (assets/lantern.webp, cut from the camp's
 // painting). Kept on the device (pp-lantern) for the later levels, to be used in a dark place.
 function hasLantern() { const n = levelNo(); return n === 1 ? !!(G.lantern && G.lantern.t > 120) : n >= 2 && (() => { try { return localStorage.getItem('pp-lantern') === '1'; } catch (e) { return false; } })(); }
 function giveLantern(x, y) { G.lantern = { t: 0, x, y }; try { localStorage.setItem('pp-lantern', '1'); } catch (e) {} if (audio()) hiss(1500, .35, .008, .2); }
-function lanternTouched() { if (!hasLantern()) return; G.lanBig = 0; const T = 'The lantern they left. Keep it for the dark.'; if (G.state === 'play') hint('lantern', T); else if (G.state === 'maze' && typeof mzSay === 'function') mzSay('lantern', T); G.lanternT = 240; }
-function lanternIcon(c) { c.beginPath(); c.moveTo(-4.6, -1.4); c.bezierCurveTo(-5.8, -11, 5.8, -11, 4.6, -1.4); c.moveTo(-3.2, -4.2); c.lineTo(3.2, -4.2); c.lineTo(4.6, -1.4); c.lineTo(-4.6, -1.4); c.closePath(); c.moveTo(-3.9, -1.4); c.lineTo(-3.9, 5); c.moveTo(3.9, -1.4); c.lineTo(3.9, 5); c.moveTo(-5, 5); c.lineTo(5, 5); c.moveTo(-4, 5); c.lineTo(-5.2, 9.6); c.lineTo(5.2, 9.6); c.lineTo(4, 5); c.moveTo(0, .4); c.lineTo(0, 3); c.stroke(); }
+function lanternTouched() { if (!hasLantern()) return; if (G.state === 'play') trickAsk('lantern'); else G.lanBig = 0; const T = 'The lantern they left. Keep it for the dark.'; if (G.state === 'play') hint('lantern', T); else if (G.state === 'maze' && typeof mzSay === 'function') mzSay('lantern', T); G.lanternT = 240; }
+const LANTERN_D = 'M-4.4-2.6C-4.4-11.6 4.4-11.6 4.4-2.6M-2-4.8H2L2.6-2.6H-2.6ZM-2.6-2.6H-4.6L-5.2 5.4Q-5.2 6.8-3.6 6.8M2.6-2.6H4.6L5.2 5.4Q5.2 6.8 3.6 6.8M-1.8-2.6C-3.7 0-3.3 3-1.6 5H1.6C3.3 3 3.7 0 1.8-2.6M-1.6 5V6.8M1.6 5V6.8M-3.6 6.8H3.6L4.5 9.6H-4.5Z';      /* the hurricane lantern he holds up, in lines */
+function lanternIcon(c) { c.stroke(new Path2D(LANTERN_D)); }
 let LANTERN_IM = null;
 function lanternPic(c, x, y, h, a) { if (!LANTERN_IM) { LANTERN_IM = new Image(); LANTERN_IM.src = 'assets/lantern.webp?v=' + PACK_V; } if (!LANTERN_IM.complete || !LANTERN_IM.naturalWidth) return; const w = h * LANTERN_IM.naturalWidth / LANTERN_IM.naturalHeight; c.save(); c.globalAlpha = a; c.drawImage(LANTERN_IM, x - w / 2, y - h / 2, w, h); c.restore(); }
 const whistleX = () => ITEM_X + 66 + (hasLantern() ? 30 : 0);      /* the whistle stands after the lantern, if he has it */
@@ -4250,9 +4273,9 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 })();
 </script>
 <script src="yard3d.js?v=11"></script>
-<script src="level1.js?v=120"></script>
+<script src="level1.js?v=121"></script>
 <script src="mech3d.js?v=3"></script>
-<script src="slough.js?v=251"></script>
+<script src="slough.js?v=252"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
 <script src="moments.js?v=681"></script>
