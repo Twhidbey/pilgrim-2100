@@ -181,7 +181,7 @@ const SL = (() => {
   let FIG_S = 1;
   const RW = 288 / 463 * CHR_K, PIL_DX = (360 - 640) * RW;      // the swimmer's middle, from the anchor
   const HAND = [(585 - 640) * RW, (507 - 679) * RW], HAUL_SPLIT = (622 - 640) * RW;      // where the hands meet; left of SPLIT is the pilgrim
-  const SWIM_REST = [0, 28], HAUL_END = 84, KNEEL_DOWN = 48, KNEEL_REACH = 119, SWIM_LEAVE = 28, PIL_STAND_DX = -54.1;      // pack frames; where he stands after the haul (sources/haul/stand-match.py)
+  const SWIM_REST = [0, 28], HAUL_END = 84, KNEEL_DOWN = 48, KNEEL_REACH = 119, KNEEL_OUT = 52, KNEEL_SAY = 30, SWIM_LEAVE = 28, PIL_STAND_DX = -54.1;      // pack frames; where he stands after the haul (sources/haul/stand-match.py)
   // ---------- build 65: THE MOTORBOAT (drawn in code, one dark silhouette like the banks) ----------
   // In its own units from where Help kneels (HX): the bow at -62 (he reaches over it), the stern and motor at STERN.
   // It comes in from the right out of the mist (BOAT_IN), the motor cut part way so it glides to a stop beside him; after the
@@ -1188,7 +1188,8 @@ const SL = (() => {
   // (his recording over); only then does Christian reach, the stuck video playing on at its own pace, and the lift
   // follows the moment his hand is up: no held still pose with the arm out
   const helpSaid = () => !(SPK && SPK.who === H && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2) && G.t - (C2.handT || 0) > 12;
-  const handReady = () => !!(mv && mv.t >= (NEWR() ? KNEEL_REACH - 6 : 150) && C2.handGo && helpSaid() && !C2.reachGo && !lift);
+  // build 806 (owner: "there's a long pause after boatman kneels to when light circle appears ... should be more instantaneous"): his hand is out by picture 52 of the kneel (52 to 119 hardly move), so it can be taken from there, not 113; he says his line on the way down (from 30), not once he is down, and stands a little less before it (from 8)
+  const handReady = () => !!(mv && mv.t >= (NEWR() ? KNEEL_OUT : 150) && C2.handGo && helpSaid() && !C2.reachGo && !lift);
   function touch(sx, sy) {
     for (const f of FLOT_HIT) if (Math.hypot(sx - f.x, sy - f.y) < f.r) { SUNK[f.i] = G.t; if (audio() && !(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .3))) sfxS.wade(); return; }      // build 284: the easter egg (see SUNK)
     const wx = (sx - VW / 2) / cam.z + cam.cx, wy = (sy - cam.wl) / cam.z;
@@ -2072,7 +2073,7 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
         boatV = boatOff - o; boatOff = o; motorSet(1 - smooth(.42, .58, u));
         if (help.bt % 7 === 0 && u < .9) rings.push({ x: HX + boatOff + MIR * BOW + 6 * MIR, y: 0, t: 0, k: .5 + 1.4 * (1 - u) });
         if (u >= 1) { help.w = HSEQ.length - 1; boatOff = 0; C2.face = MIR; C2.faceA = MIR; if (RISE.ready && NEWR()) help.rise = WALKP.ready ? 0 : RISE_FROM; else mv = { t: 0, to: NEWR() ? KNEEL_DOWN : 82 }; } }
-      else if (help && help.rise != null) { help.rise += .2; if (help.rise >= (WALKP.ready ? WALKP.length - 1 : RISE.length - 1)) { help.rise = null; if (WALKP.ready) { mv = { t: KNEEL_REACH, to: KNEEL_REACH }; help.xf = 0; } else mv = { t: 0, to: C2.handGo ? KNEEL_REACH : KNEEL_DOWN }; } }      // build 306: he stands and walks to the bow, at the video's pace
+      else if (help && help.rise != null) { help.rise += .2; if (help.rise >= (WALKP.ready ? WALKP.length - 1 : RISE.length - 1)) { help.rise = null; if (WALKP.ready) { mv = { t: KNEEL_REACH, to: KNEEL_REACH }; help.xf = 0; } else mv = { t: 8, to: C2.handGo ? KNEEL_REACH : KNEEL_DOWN }; } }      // build 306: he stands and walks to the bow, at the video's pace
       else if (help && !mv && help.rise == null) mv = { t: 40, to: 82 };
       // build 287 (owner: "can christian not extend his hand, until it prompts him to take hand?"): he keeps struggling
       // while they talk and only lifts his head and arm once Help says "Give me your hand" (C2.handGo)
@@ -2101,7 +2102,7 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
       }
       if (helpSayT && G.t >= helpSayT) { helpSayT = 0; talk(HELP.slice(0, 1), () => {}); }      // build 380: a breath between "could not get out" and "Then a man came"
       if (help && help.w >= HSEQ.length - 1 && !help.said && !helpSayT && G.state === 'play') { help.said = true; talk(HELP.slice(1), () => offer('why', ...WHY.map(w => w[1]))); }      /* build 700 (owner: "there's a gap between 'give me your hand' and christian taking it"): he said it while still sitting at the stern and the hand could not be taken until he had walked the boat and knelt; now he says it kneeling at the bow, his arm coming out with it */
-      if (help && help.askHand && help.rise == null && mv && mv.t >= KNEEL_DOWN - 1 && G.state === 'play' && !saying()) { help.askHand = false; talk(GIVE_HAND, () => {}); }
+      if (help && help.askHand && help.rise == null && mv && mv.t >= KNEEL_SAY && G.state === 'play' && !saying()) { help.askHand = false; talk(GIVE_HAND, () => {}); }
       if (lift && NEWR()) { lift.t = Math.min(HAUL_END, lift.t + (BOARD.ready ? BOARD_STEP : .2)); if (lift.t >= HAUL_END) { ph = 'drawn'; C2.done = 0; C2.x = HX + MIR * PIL_STAND_DX; C2.y = DECK; C2.D = 95; C2.face = MIR; C2.faceA = MIR; C2.stand = 1; C2.sd = 0; C2.rf = null; } }      // build 76: the haul, at its video's pace
       else if (lift) { lift.t = Math.min(236, lift.t + .4); if (lift.t >= 236) { ph = 'drawn'; C2.done = 0; C2.x = HX + (LIFT_CHR - META.lift.ax) * CHR_K; C2.y = DECK + 4; C2.D = (META.lift.ground - liftWet(LIFT.length - 1).r) * CHR_K; C2.face = 1; C2.faceA = 1; C2.stand = 1; C2.sd = QUIET[0]; } }
     } else if (ph === 'drawn') {
