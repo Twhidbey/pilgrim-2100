@@ -820,7 +820,12 @@ const SL = (() => {
   // (the boatman rising and sitting, the boarding, his sitting and standing up in the boat, the whistle: about 62 MB) are fetched once he falls into the
   // water (or a jump puts him past the fields), not at the shed, so the fields no longer hold them; the boatman does not come in until they are in
   // (W2), so they are always there before they are drawn, as before
-  let loadingW2 = null, W2 = false;
+  let loadingW2 = null, W2 = false, haulSlim = false;
+  // build 842 (memory, the Studio chat; the Level 2 chat's finding): once the boarding clip is in (BOARD.ready), the haul is drawn only at its
+  // last picture (HAUL[HAUL_END], the boatman after; the haul itself is the boarding clip since build 339), so the other 119 pictures (about 50 MB)
+  // are let go; if the boarding clip never comes, the haul is kept whole and plays as before
+  function haulTrim() { if (haulSlim || !W2 || !BOARD.ready || !HAUL.ready || !HAUL[HAUL_END]) return; haulSlim = true;
+    for (let i = 0; i < HAUL.length; i++) if (i !== HAUL_END && HAUL[i]) { if (HAUL[i].close) HAUL[i].close(); HAUL[i] = null; } }
   function waterLoad2() {
     if (!loadingW2) loadingW2 = Promise.all([lpC('help-rise', RISE).catch(() => {}), lpC('pilgrim-sit', SITP).catch(() => {}), lpC('pilgrim-standup', SUPP).catch(() => {}), lpC('help-whistle', WHIS).catch(() => {}), lpC('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {}).then(() => { W2 = true; });
     return loadingW2;
@@ -836,7 +841,7 @@ const SL = (() => {
     if (NSHED && F.lastCover != null && F.lastCover >= mech && C2.x > mech) { NSHED = NSHED_IN = null; shedGone = true; }
     if (C2.x >= FD_END && G.state === 'auto' && !F.pose) fieldFree(); }
   const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, SITP, SUPP, WHIS, BOARD];
-  function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; loadingW2 = null; W2 = false; }
+  function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; loadingW2 = null; W2 = false; haulSlim = false; }
   // once another level runs, all of Level 2's figures and the fields' pictures are let go (from the engine's update); start() fetches them again
   function freeAll() { if (allGone) return; allGone = true; waterFree(); fieldGone = false; fieldFree(true); }
   function fieldFree(all) {
@@ -1817,7 +1822,7 @@ const SL = (() => {
     for (const [b, sd] of L) if (b && b.c && !b.fib) { if (sd >= 300) drapes(b, sd, 3, 0); else drapes(b, sd); return; } }
   function update() {
     warmDrapes();
-    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (loadingW && !loadingW2 && ph !== 'plain') waterLoad2(); if (ph !== 'plain' && ph !== 'fall') fieldFree(); fieldsBehind();      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
+    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (loadingW && !loadingW2 && ph !== 'plain') waterLoad2(); haulTrim(); if (ph !== 'plain' && ph !== 'fall') fieldFree(); fieldsBehind();      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
     /* build 783 (owner: "transitions need to be gradual ... as he swims right it should become more like boat comes slowly ... make sure effects don't switch but one slowly moves to the other"): ONE share, how far he has swum (0 where he comes up, 1 where he sticks), carries the water, the grey, the mire's patches, the sky's dark and the light's path from the first look to the boat's */
     { const sp = ph === 'plain' || ph === 'fall' || ph === 'pli' ? 0 : ph === 'wade' ? smooth(WADE0, STUCK_X, C2.x) : 1; SWP += clamp(sp - SWP, -.02, .0035); HOL += ((['fall', 'pli', 'wade', 'stuck', 'help'].includes(ph) && !lift ? 1 : 0) - HOL) * .02; }
     const NW = ph === 'plain' ? smooth(-2100, -1450, C2.x) : 1;      /* build 791 (owner: "when he's approaching and then running into water the water has that old gray look initially"): the swim's water is there already as the shore comes into sight, by his place, not from the moment he is in */
