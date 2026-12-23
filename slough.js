@@ -811,10 +811,19 @@ const SL = (() => {
   function cropPack(name, arr) { return cropsLoad().then(T => { const t = T[name]; if (!t || arr.bytes !== t.bytes || arr.length !== t.f.length || !window.createImageBitmap) return;
     return Promise.all(arr.map((im, i) => { const [x, y, w, h, W, H] = t.f[i]; if (!im || im.__crop || im.width !== W || im.height !== H || w * h > .9 * W * H) return;
       return createImageBitmap(im, x, y, w, h).then(b => { b.__crop = [x, y, W, H]; if (arr[i] === im) arr[i] = b; }).catch(() => {}); })); }); }
-  const lpC = (name, arr) => loadPack(name, arr).then(() => cropPack(name, arr));
+  const lpC = (name, arr) => cropsLoad().then(T => { arr.cropT = T[name]; return loadPack(name, arr); }).then(() => cropPack(name, arr));      /* build 836: loadPack0 cuts each picture as it decodes (arr.cropT), so a whole pack is never held at once; cropPack is left for anything not cut */
   function waterLoad() {
-    if (!loadingW) loadingW = Promise.all([lpC('pilgrim-swim', SWIM), lpC('pilgrim-reach', REACHN), lpC('help-kneel', KNEEL), lpC('haul', HAUL), lpC('help-rise', RISE).catch(() => {}),  lpC('pilgrim-sit', SITP).catch(() => {}), lpC('pilgrim-standup', SUPP).catch(() => {}), lpC('help-whistle', WHIS).catch(() => {}), lpC('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
+    if (!loadingW) loadingW = Promise.all([lpC('pilgrim-swim', SWIM), lpC('pilgrim-reach', REACHN), lpC('help-kneel', KNEEL), lpC('haul', HAUL)]).catch(() => {});      // build 248 (owner: "remove old stuff from game"): only the 2100 figures; the old Help, his lift, the old Christian wading and reaching and old Pliable are no longer fetched (he waits at the water's edge until these are in, so they never stand in)
     return loadingW;
+  }
+  // BUILD 836 (memory, the Studio chat; owner: "Let's do level 2 changes but be really careful that nothing gets broke"): the water's later figures
+  // (the boatman rising and sitting, the boarding, his sitting and standing up in the boat, the whistle: about 62 MB) are fetched once he falls into the
+  // water (or a jump puts him past the fields), not at the shed, so the fields no longer hold them; the boatman does not come in until they are in
+  // (W2), so they are always there before they are drawn, as before
+  let loadingW2 = null, W2 = false;
+  function waterLoad2() {
+    if (!loadingW2) loadingW2 = Promise.all([lpC('help-rise', RISE).catch(() => {}), lpC('pilgrim-sit', SITP).catch(() => {}), lpC('pilgrim-standup', SUPP).catch(() => {}), lpC('help-whistle', WHIS).catch(() => {}), lpC('board', BOARD).then(() => { BOARD.ready = BOARD.length === 96; }).catch(() => {})]).catch(() => {}).then(() => { W2 = true; });
+    return loadingW2;
   }
   let fieldGone = false, allGone = true, shedLoader = null, shedGone = false;
   // BUILD 768 (memory, the Studio chat; owner, via the Level 2 chat: the Level 2 link went dark and pictures disappeared at the water on an iPhone):
@@ -827,14 +836,14 @@ const SL = (() => {
     if (NSHED && F.lastCover != null && F.lastCover >= mech && C2.x > mech) { NSHED = NSHED_IN = null; shedGone = true; }
     if (C2.x >= FD_END && G.state === 'auto' && !F.pose) fieldFree(); }
   const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, SITP, SUPP, WHIS, BOARD];
-  function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; }
+  function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; loadingW2 = null; W2 = false; }
   // once another level runs, all of Level 2's figures and the fields' pictures are let go (from the engine's update); start() fetches them again
   function freeAll() { if (allGone) return; allGone = true; waterFree(); fieldGone = false; fieldFree(true); }
   function fieldFree(all) {
     if (!fieldGone) { fieldGone = true; for (const a of [UPP, KNOCKP, WAKEP, TBK]) { a.length = 0; a.ready = false; } loading = null; }
     if (DROPP.length && (all || (ph !== 'plain' && ph !== 'fall'))) { DROPP.length = 0; DROPP.ready = false; }      /* build 781: his throw-down is ALSO his fall into the water (build 743), so it is kept until he is in; build 768 let it go on the last run and the fall turned back into a plain tip (owner: "the transition into water was better before, we had an animation for it") */
     const camL = cam.cx - VW / (2 * Math.min(cam.z || 1, .6)) - 200, far = x => all || x < Math.max(C2.x - 3000, camL);      // well off the picture's left (build 768: also once left of even the widest view), and he only goes on to the right from here
-    if ((BOOM.sliced || all) && !BOOM.slicing && (!FLD || FLD.blasts.every(b => far(b.x + 700)))) { BOOM.fs = BOOM.fg = null; BOOM.im = []; BOOM.glow = null; BOOM.sliced = false; BOOM.asked = false; }
+    if ((BOOM.sliced || all) && !BOOM.slicing && (!FLD || ph !== 'plain' && ph !== 'fall' || FLD.blasts.every(b => far(b.x + 700)))) {      /* build 836: once he is in the water no strike is drawn again (drawBlasts and drawFieldDrones run only in the fields; a restart fetches them again) */ BOOM.fs = BOOM.fg = null; BOOM.im = []; BOOM.glow = null; BOOM.sliced = false; BOOM.asked = false; }
     const mc = COVERS.find(q => q.kind === 'mech');
     if ((NMECH || NSHED) && far(mc.x + (NMECH ? NMECH.c.width / NMECH.k * MECH_S / 2 + 120 : 1100))) { mechFree(); NMECH = NSHED = NSHED_IN = null; L2Q.push(...L2M); }
   }
@@ -1493,7 +1502,7 @@ const SL = (() => {
     const step = () => { for (let n = 0; n < 4 && f < N; n++, f++) { const i = f % M.per, a = mk(w, h), b = mk(wg, hg);
         a.getContext('2d').drawImage(M.im[Math.floor(f / M.per)], (i % M.cols) * M.tw, Math.floor(i / M.cols) * M.th, M.tw, M.th, 0, 0, w, h);
         b.getContext('2d').drawImage(M.glow, (f % M.cols) * wg, Math.floor(f / M.cols) * hg, wg, hg, 0, 0, wg, hg); fs.push(a); fg.push(b); }
-      if (f < N) setTimeout(step, 16); else { M.fs = fs; M.fg = fg; M.sliced = true; M.im = []; M.glow = null; } };
+      if (f < N) setTimeout(step, 16); else { M.fs = fs; M.fg = fg; M.sliced = true; M.slicing = false; M.im = []; M.glow = null; } };      /* build 836: slicing set back once done (it never was, so fieldFree and freeAll could never let the pictures go) */
     setTimeout(step, 0); }
   const boomPic = (f, glow) => BOOM.sliced ? (glow ? [BOOM.fg[f], 0, 0, BOOM.fg[0].width, BOOM.fg[0].height] : [BOOM.fs[f], 0, 0, BOOM.fs[0].width, BOOM.fs[0].height]) : glow ? [BOOM.glow, (f % BOOM.cols) * 342, Math.floor(f / BOOM.cols) * 191, 342, 191] : [BOOM.im[Math.floor(f / BOOM.per)], (f % BOOM.per % BOOM.cols) * BOOM.tw, Math.floor(f % BOOM.per / BOOM.cols) * BOOM.th, BOOM.tw, BOOM.th];
   // A DIVE INTO THE GROUND (build 487, owner: "Drone should hit ground going high speed (not slow down) and impact explosion and sound should happen
@@ -1808,7 +1817,7 @@ const SL = (() => {
     for (const [b, sd] of L) if (b && b.c && !b.fib) { if (sd >= 300) drapes(b, sd, 3, 0); else drapes(b, sd); return; } }
   function update() {
     warmDrapes();
-    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (ph !== 'plain' && ph !== 'fall') fieldFree(); fieldsBehind();      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
+    if (!loadingW && (ph !== 'plain' || C2.x > COVERS.find(q => q.kind === 'barn').x)) waterLoad(); if (loadingW && !loadingW2 && ph !== 'plain') waterLoad2(); if (ph !== 'plain' && ph !== 'fall') fieldFree(); fieldsBehind();      /* build 650: on a jump straight to the ride, the turn clip too */      // build 607: memory (waterLoad, fieldFree)
     /* build 783 (owner: "transitions need to be gradual ... as he swims right it should become more like boat comes slowly ... make sure effects don't switch but one slowly moves to the other"): ONE share, how far he has swum (0 where he comes up, 1 where he sticks), carries the water, the grey, the mire's patches, the sky's dark and the light's path from the first look to the boat's */
     { const sp = ph === 'plain' || ph === 'fall' || ph === 'pli' ? 0 : ph === 'wade' ? smooth(WADE0, STUCK_X, C2.x) : 1; SWP += clamp(sp - SWP, -.02, .0035); HOL += ((['fall', 'pli', 'wade', 'stuck', 'help'].includes(ph) && !lift ? 1 : 0) - HOL) * .02; }
     const NW = ph === 'plain' ? smooth(-2100, -1450, C2.x) : 1;      /* build 791 (owner: "when he's approaching and then running into water the water has that old gray look initially"): the swim's water is there already as the shore comes into sight, by his place, not from the moment he is in */
@@ -1981,7 +1990,7 @@ const SL = (() => {
       { const dT = C2.dragT || 0, uT = C2.underAt && G.t > C2.underAt ? G.t - C2.underAt : 0; let b = 0; if (dT && !help) { C2.dragT++; b = (4 + 6 * smooth(0, 200, dT)) * (1 - Math.cos(dT * .03)) * (1 - smooth(10, 90, uT)); }
         if (uT && uT < 400) { if (uT === 74 || uT === 150) { rings.push({ x: C2.x, y: 0, t: 0, k: 1.2 }); if (audio()) sfxS.wade(); } b = Math.max(b, 50 * smooth(0, 100, uT) * (1 - smooth(110, 225, uT))); }
         C2.bob = b < .05 && !C2.bob ? 0 : (C2.bob || 0) + (b - (C2.bob || 0)) * .15; }
-      if (!help && helpWaitT && G.t >= helpWaitT) { helpWaitT = 0; help = { a: 0, t: 0, w: 0, bt: 0 }; boatOff = BOAT_IN; helpSayT = G.t + 75; }
+      if (!help && helpWaitT && G.t >= helpWaitT && W2) { helpWaitT = 0; help = { a: 0, t: 0, w: 0, bt: 0 }; boatOff = BOAT_IN; helpSayT = G.t + 75; }
       if (help && C2.reach < 1) C2.reach = Math.min(1, C2.reach + .05);
       // build 121 (owner: "help should rush in a little fast (like he knows it's [an emergency] - not run but quick nonetheless)
       // and kneel right away ... maybe Christian raises arm right before help gets there?"): he comes at half as fast again

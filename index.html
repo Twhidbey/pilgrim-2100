@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 839 · Dec 23 2026</div>
+  <div id="build">build 840 · Dec 23 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1933,14 +1933,16 @@ const packBox = () => PACK_BOX || (PACK_BOX = fetch('assets/pack-box.json?v=' + 
 function boxed(im, t, i) { if (!t || !window.createImageBitmap || !im || typeof im.close !== 'function') return im;
   const [x, y, w, h, W, H] = t.slice(1 + 6 * i, 7 + 6 * i); if (im.width !== W || im.height !== H || w * h > .9 * W * H) return im;
   return createImageBitmap(im, x, y, w, h).then(b => { im.close(); return new PackCrop(b, x, y, W, H); }).catch(() => im); }
+function cropL2(im, e) { const [x, y, w, h, W, H] = e; if (!window.createImageBitmap || !im || typeof im.close !== 'function' || im.width !== W || im.height !== H || w * h > .9 * W * H) return im;
+  return createImageBitmap(im, x, y, w, h).then(b => { b.__crop = [x, y, W, H]; im.close(); return b; }).catch(() => im); }
 async function loadPack0(name, into) {
   const res = await fetch('assets/' + name + '.pack?v=' + PACK_V); if (!res.ok) throw new Error('no ' + name);      // a missing pack is left out
   const buf = await res.arrayBuffer(), dv = new DataView(buf), n = dv.getUint32(0, true); into.bytes = buf.byteLength;      // build 614: its size, so a crop table made for it can tell it is the same pack (slough.js cropPack)
-  const T = (await packBox())[name], t = T && T[0] === buf.byteLength && T.length === 1 + 6 * n ? T : null;
+  const T = (await packBox())[name], t = T && T[0] === buf.byteLength && T.length === 1 + 6 * n ? T : null, c2 = into.cropT, ct = c2 && c2.bytes === buf.byteLength && c2.f.length === n ? c2 : null;      /* build 836: Level 2's own table (slough.js lpC) cuts its pictures here too, as each decodes, into the bitmaps cropPack would have made */
   const jobs = []; let off = 4 + 4 * n;
   for (let i = 0; i < n; i++) {
     const len = dv.getUint32(4 + 4 * i, true), blob = new Blob([buf.slice(off, off + len)], { type: 'image/webp' }); off += len;
-    jobs.push(toImage(blob).then(im => boxed(im, t, i)).then(im => { into[i] = im; }));
+    jobs.push(toImage(blob).then(im => ct ? cropL2(im, ct.f[i]) : boxed(im, t, i)).then(im => { into[i] = im; }));
   }
   await Promise.all(jobs); into.ready = true;
 }
