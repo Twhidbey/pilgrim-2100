@@ -4,7 +4,7 @@
 // sides and undersides come into view as he walks by. Made by sources/harvester/make-3d.py: assets/mech3d.webp (one grey sheet) and assets/mech3d.bin
 // (triangles in the painting's 1800 x 1000 frame, z away from us, 0 at the outer face of the near feet, which stay planted). The far legs are drawn in
 // a pass of their own, behind him. With no WebGL, M3.draw says false and the game draws the machine as before.
-const M3 = { gl: null, bad: /[?&](flat|deep)\b/.test(location.search), pic: null, bin: null, D: 2300 };
+const M3 = { gl: null, bad: false, pic: null, bin: null, D: 2300 };
 function m3Load() { if (M3.bad || M3.pic) return; const im = M3.pic = new Image(); im.onload = () => { const done = () => { im.ok = true; }; if (im.decode) im.decode().then(done, done); else done(); }; im.src = 'assets/mech3d.webp?v=2';
   fetch('assets/mech3d.bin?v=2').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => { M3.bin = b; }).catch(() => { M3.bad = true; }); }
 const m3Ready = () => !M3.bad && !!(M3.gl || (M3.pic && M3.pic.ok && M3.bin));
