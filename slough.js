@@ -2345,8 +2345,8 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
     // (build 662, art direction: the level's last picture was a wide gold burst with rays, too near the Cross's sunrise)
     // as he walks on into the mist the gold cools toward silver-cream, and the shafts are fewer and fainter
     const ahead0 = ph === 'on' ? smooth(-120 + WIDEN, 360 + WIDEN, C2.x) : 0;
-    EGD += ((['ferry', 'look', 'hist', 'onway', 'on'].includes(ph) ? 1 : 0) - EGD) * .02; const GLD = mix(GOLD, [246, 160, 70], EGD);      /* build 784 (owner: the ending slightly more golden than yellow): the end's gold deeper, toward amber; the fields' opening gold as it was */
-    const warmth = look.gold * (1 - .25 * ahead0), lightCol = mix(LIGHT, GLD, warmth * .8);
+    EGD += ((['ferry', 'look', 'hist', 'onway', 'on'].includes(ph) ? 1 : 0) - EGD) * .02; const GLD = mix(GOLD, [246, 163, 74], EGD);      /* build 820 (owner: "There's still a color layer that looks pretty yellow orange"): five glows of it lie one on another behind the oak, and the strong amber piled up into a hot yellow-orange patch; now a little softer, and the small glows close round the light nearly white (lightCol, and the 520 one weaker), so there the light grows and not the colour, and the gold lies evenly over the sky */      /* build 784 (owner: the ending slightly more golden than yellow): the end's gold deeper, toward amber; the fields' opening gold as it was */
+    const warmth = look.gold * (1 - .25 * ahead0), lightCol = mix(LIGHT, GLD, warmth * lerp(.8, .3, EGD));
     // the far light: in the oak's branches when he is near, far off over the plain before
     const near = smooth(-1300, -250, cx);
     // build 124: as he goes on his way the far light is ahead of him again, low in the mist on the right (ahead: 0 at the oak .. 1)
@@ -2374,7 +2374,7 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
     { const g = ctx.createLinearGradient(0, hor, 0, VH); g.addColorStop(0, css(tone(.95))); g.addColorStop(.3, css(tone(lerp(.84, .9, look.mist))));
       g.addColorStop(1, css(tone(lerp(.5, .66, look.mist)))); ctx.fillStyle = g; ctx.fillRect(0, hor, VW, VH - hor); }
     glow(ctx, discX, 2 * hor - discY + 30, 150, lightCol, .4 * disc);
-    if (warmth > .3) { ctx.globalCompositeOperation = 'soft-light'; glow(ctx, discX, hor + 40, 520, GLD, .5 * warmth); ctx.globalCompositeOperation = 'source-over'; }
+    if (warmth > .3) { ctx.globalCompositeOperation = 'soft-light'; glow(ctx, discX, hor + 40, 520, GLD, lerp(.5, .15, EGD) * warmth); ctx.globalCompositeOperation = 'source-over'; }
     // far shore, and the ghost trees, each with a short reflection
     // build 260 (three critics: "a hard double line across the whole sky at the horizon"): the far shore is no longer a
     // flat band with a hard top; it is a low haze that thickens down to the water line and melts into it
@@ -3136,7 +3136,7 @@ function farLegs(n, mx, my, b, fog) { if (M3.draw(n, true, m3View(mx, my - 4, { 
       ctx.imageSmoothingEnabled = true; ctx.drawImage(VEILC, 0, 0, VW, VH); }
     // the gold coming back from the oak outward
     if (warmth > .01) { ctx.globalCompositeOperation = 'soft-light'; const g = ctx.createRadialGradient(discX, discY + 60, 20, discX, discY + 60, 760);
-      g.addColorStop(0, css(GLD, .8 * warmth)); g.addColorStop(.55, css(GLD, .4 * warmth)); g.addColorStop(1, css(GLD, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
+      g.addColorStop(0, css(GLD, lerp(.8, .5, EGD) * warmth)); g.addColorStop(.55, css(GLD, lerp(.4, .42, EGD) * warmth)); g.addColorStop(1, css(GLD, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over'; }
     // the edges burned in as in a darkroom print, and paper grain
     { const g = ctx.createRadialGradient(VW * .5, VH * .5, VH * .42, VW * .5, VH * .5, VW * .78); g.addColorStop(0, css(DARK, 0)); g.addColorStop(1, css(DARK, .5 + .2 * gloom)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
       const t = ctx.createLinearGradient(0, 0, 0, VH * .3); t.addColorStop(0, css(DARK, .28)); t.addColorStop(1, css(DARK, 0)); ctx.fillStyle = t; ctx.fillRect(0, 0, VW, VH * .3); }
