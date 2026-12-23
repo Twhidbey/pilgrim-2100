@@ -595,13 +595,40 @@ const L3 = (() => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.uniform1i(gl.getUniformLocation(pr, 'uS' + i), i); });
     LAHP.cv = cv; LAHP.gl = gl; LAHP.pr = pr; LAHP.uP = gl.getUniformLocation(pr, 'uP'); LAHP.uT = gl.getUniformLocation(pr, 'uT'); return true; }
-  function lahpFree() { const gl = LAHP.gl; if (gl) { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } LAHP.gl = LAHP.cv = LAHP.pr = null; LAHP.im = []; }
+  function lahpFree() { const gl = LAHP.gl; if (gl) { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } LAHP.gl = LAHP.cv = LAHP.pr = null; LAHP.im = []; LAHR.rk = LAHR.sp = null; LAHR.t = -1; }
   const lahpP = (t, i) => -.14 + 1.34 * Math.pow(clamp((t - LAHP.at[i][0]) / (LAHP.at[i][1] - LAHP.at[i][0]), 0, 1), 1.15);      // a painting's front: above the ridge, then down past the foot
+  // THE ROCKS AHEAD OF THE MUD (owner: "Huge rock slide followed by mud"; "Add falling rocks"): boulders cut from the rib's own painting (a patch of its rock in a
+  // rough outline, an ink line round it, a shaded underside) come down the slope ahead of the first front, SIMULATED: each slides down the flow's line under
+  // gravity with drag, hops (its own gravity), loses speed at every landing, turns as it rolls, and comes to rest at the foot, where the mud buries it (drawn under
+  // the mud). In the rib's own box, started below its skyline, so never on the sky. No dust.
+  const LAHR = { n: 64, rk: null, sp: null, t: -1, from: [[1027, 360], [1240, 373], [573, 400], [1100, 250]] };
+  function lahrMake() {
+    const im = hillPic('mid'); if (!im) return false; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, k = im.naturalWidth / HILL.L.mid[2];
+    LAHR.sp = []; for (let i = 0; i < 9; i++) { const o = document.createElement('canvas'); o.width = o.height = 64; const q = o.getContext('2d'), n = 7 + (i % 3), pts = [];
+      for (let j = 0; j < n; j++) { const an = (j + rnd() * .5) / n * Math.PI * 2, r = 20 + rnd() * 10; pts.push([32 + Math.cos(an) * r, 32 + Math.sin(an) * r * .82]); }
+      q.beginPath(); pts.forEach((p, j) => j ? q.lineTo(p[0], p[1]) : q.moveTo(p[0], p[1])); q.closePath(); q.save(); q.clip(); const f = LAHR.from[i % LAHR.from.length];
+      q.drawImage(im, (f[0] + rnd() * 60 - 30) * k - 40, (f[1] + rnd() * 60 - 30) * k - 40, 80, 80, 0, 0, 64, 64);
+      const g = q.createLinearGradient(20, 10, 40, 58); g.addColorStop(0, 'rgba(34,32,44,.22)'); g.addColorStop(1, 'rgba(34,32,44,.8)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); q.restore();
+      q.strokeStyle = 'rgba(30,28,40,.9)'; q.lineWidth = 2.2; q.lineJoin = 'round'; q.stroke(); LAHR.sp.push(o); }
+    LAHR.rk = []; for (let i = 0; i < LAHR.n; i++) { const u = i / (LAHR.n - 1);
+      const x0 = 820 + rnd() * 430; LAHR.rk.push({ x0, y0: 480 - (x0 - 173) * .42 + 36 + rnd() * 130, t0: Math.round(4 + u * 250 + rnd() * 24), r: 6 + rnd() * 10 + (rnd() < .3 ? 8 + rnd() * 14 : 0), sp: i % 9, ys: 668 + rnd() * 34, k: .8 + rnd() * .4, sd: 1 + Math.floor(rnd() * 1e6) }); }
+    return true; }
+  function lahrStep(t) {      // the rocks as they are at tick t (stepped on from the last tick; begun again if the clock went back)
+    if (t < LAHR.t) LAHR.t = -1; if (LAHR.t < 0) { for (const r of LAHR.rk) { r.s = 0; r.v = 0; r.h = 0; r.vh = 0; r.an = 0; r.q = r.sd; r.rest = false; } LAHR.t = 0; }
+    for (; LAHR.t < t; LAHR.t++) for (const r of LAHR.rk) { if (LAHR.t < r.t0 || r.rest) continue;
+      r.v += .085 * r.k - .0095 * r.v; r.s += r.v; r.an -= r.v / (r.r * 1.6);
+      if (r.h > 0 || r.vh > 0) { r.vh -= .16; r.h += r.vh; if (r.h <= 0) { r.h = 0; r.v *= .86; r.vh = -r.vh * .42; if (r.vh < .5) r.vh = 0; } }      /* a landing: it loses speed, and bounces less high */
+      else { r.q = (r.q * 16807) % 2147483647; if (r.q / 2147483647 < .035) r.vh = r.v * (.25 + r.q % 100 / 250); }      /* rolling: now and then the rough ground throws it up */
+      if (r.y0 + r.s * .55 >= r.ys) { r.rest = true; r.h = 0; } } }
+  function lahrDraw(c, a, t, x, y) {
+    if (!LAHR.rk && !lahrMake()) return; lahrStep(Math.floor(t));
+    for (const r of LAHR.rk) { if (t < r.t0) continue; const px = x + r.x0 - r.s * .83 - r.h * .3, py = y + r.y0 + r.s * .55 - r.h * .95, d = r.r * 2.3;
+      c.save(); c.translate(px, py); c.rotate(r.an); c.globalAlpha = a * smooth(0, 10, t - r.t0); c.drawImage(LAHR.sp[r.sp], -d / 2, -d / 2, d, d); c.restore(); } c.globalAlpha = 1; }
   function drawFlow(c, a) {      // over the rib, behind the cliff and the lodge's slope
     if (P.x > WALL_X - 1000) lahpLoad(); if (!LAHM.on) return;
     if (window.MUDHOLD) LAHM.t0 = G.t - window.MUDHOLD;      /* for stills: holds the moment at that tick */
-    const t = G.t - LAHM.t0; if (t < LAHP.at[0][0] || !lahpReady()) return;      // nothing stands in while they load
-    const [bx, by, bw, bh] = HILL.L.mid, x = hillX('mid') + bx, y = GY + 6 + by + hillSink();
+    const t = G.t - LAHM.t0, [bx, by, bw, bh] = HILL.L.mid, x = hillX('mid') + bx, y = GY + 6 + by + hillSink(); if (!lahpReady()) return;      // nothing stands in while they load
+    lahrDraw(c, a, t, x, y); if (t < LAHP.at[0][0]) return;
     if (lahpInit()) { const gl = LAHP.gl; gl.viewport(0, 0, LAHP.W, LAHP.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(LAHP.uT, t);
       gl.uniform4f(LAHP.uP, lahpP(t, 0), lahpP(t, 1), lahpP(t, 2), lahpP(t, 3)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); c.globalAlpha = a; c.drawImage(LAHP.cv, x, y, bw, bh); c.globalAlpha = 1; return; }
     for (let i = 0; i < LAHP.n; i++) { const k = smooth(LAHP.at[i][0], LAHP.at[i][1], t); if (k > 0) { c.globalAlpha = a * k; c.drawImage(LAHP.im[i], x, y, bw, bh); } } c.globalAlpha = 1; }
