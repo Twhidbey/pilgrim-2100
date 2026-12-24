@@ -1049,7 +1049,7 @@ function drawPort(cam) {
       R(-.05, .55, .35, 1.1, dk, .7); R(Lm - .3, .55, .35, 1.1, dk, .7);      // the end steps
     } } }
   }
-  if (!(G.tank && G.tank.go && !G.tank.gone && !G.tank.road)) laneFence(cam);      // build 160: while the tank rolls along the lane, after it (drawTank)
+  laneFence(cam);
   csGate(cam);      /* the open gate's leaf and its light */
 }
 const LANE_H = 184, FENCE_LEFT = 700;      /* build 851 (owner: "Fence needs to be higher to be realistic"): 2.45 m, 75 units a metre, the wire above it (was 1.6 m) */      // build 285 (owner: "Can you make start of fence extend to building"): the lane fence begins 700 further left (was at PORT_A), so it runs on to the last brick building
@@ -1402,7 +1402,7 @@ const TANK = { a: 9650, p: .95, k: .289, gnd: 869, deck: [60, 330, 405], go: 930
 // settles. The tracks clank (tankClank(): a metallic clank made in code for each link that comes round, a heavier one every few).
 // build 162 (owner: "scale tank to the exact right size"): TRUE size at its depth: he stands 147 px at p 1 (283 px of picture at CHR_K .52) for
 // 1.8 m, 82 px a metre; the painted tank is 250 of its pixels a metre (9.7 m long with the gun, 2399 px), so TANK.k * TANK_BIG / TANK.p = 82 / 250
-const TANK_LP = .86, TANK_BIG = (82 / 248) / (.289 / .95);      /* build 163: the Abrams, 248 of its pixels a metre (TK.pxm) */
+const TANK_LP = .95,      /* build 879 (owner: "the tank can be redone and put in front of fence instead of behind"): on the road's far edge, in front of the lane fence (was .86, behind it: do not bring back) */ TANK_BIG = (82 / 248) / (.289 / .95);      /* build 163: the Abrams, 248 of its pixels a metre (TK.pxm) */
 // build 163 (owner: "tanks should be M1A2 SEPv3"; "yes make the abrams painting"): the picture is now an M1A2 SEPv3 Abrams (sources/tank:
 // gen-abrams.py, cut-abrams.py; assets/abrams.webp; the Leopard 2 of build 52 kept as sources/tank/tank.png). Its measures: 248 of its pixels
 // a metre (hull 7.9 m, 9.8 m with the gun), ground row 869; the turret is cut above its bustle and hull deck (y < 391 to x 502, y < 447 to
