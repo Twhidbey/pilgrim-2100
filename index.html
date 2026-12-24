@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 886 · Dec 24 2026</div>
+  <div id="build">build 887 · Dec 24 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2013,6 +2013,7 @@ function drawChristian(x, y, face, alpha) {
   drawFrame(b.im, b.meta, x, y, b.face, alpha * (k < .5 ? 1 : 2 * (1 - k))); drawFrame(im, meta, x, y, face, alpha * (k < .5 ? 2 * k : 1));
 }
 // one video frame: the grey painting multiplied by the weather's tint on a small canvas, cut back to the figure's shape
+let TCOL_LOOK = [.26, .5];      /* his colours: how much soft dusk light is let in (the rest is the night tint of the grey figure), how much one flat dark tone is laid over */
 let NO_PATCH = false, FIG_TINT = null, FIG_LOOK = null;      // FIG_LOOK (build 481, Level 3 only): { rim: [r, g, b, a], side: 1 }: the figure's own picture laid over itself once more (his darks deeper, his lights kept) and a warm edge on the side toward the light; set by a level round its own drawing, null everywhere else
       // FIG_TINT (build 233): set by a level that lights its figures itself (runner.js); null keeps Level 1's light      // build 124: no ground patch under a figure that is off the ground (him on the tank)
 function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.people) return;      // sy: a still picture's slow breath (it grows and sinks a hair from the feet)
@@ -2020,12 +2021,13 @@ function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.pe
   const w = im.width * K, h = im.height * K;
   const W = Math.ceil(w * DPR), H = Math.ceil(h * DPR), c = figC.getContext('2d');
   if (figC.width !== W || figC.height !== H) { figC.width = W; figC.height = H; }
-  const wm = warm(x / VW), tint0 = FIG_TINT || mix(mix(PAL.hazeC, PAL.nearC, .8), mix(PAL.hazeW, PAL.nearW, .8), wm), tint = meta.s ? mix(tint0, [196, 200, 216], .72) : tint0;      /* the colour test (TCOL): a coloured figure keeps its colour under a soft dusk light; the full night tint is made for the grey ones */      // FIG_TINT: a level's own light on its figures (build 233, the runner)
+  const wm = warm(x / VW), tint0 = FIG_TINT || mix(mix(PAL.hazeC, PAL.nearC, .8), mix(PAL.hazeW, PAL.nearW, .8), wm), tint = meta.s ? mix(tint0, [196, 200, 216], TCOL_LOOK[0]) : tint0;      /* the colour test (TCOL): a coloured figure keeps its colour under a soft dusk light; the full night tint is made for the grey ones */      // FIG_TINT: a level's own light on its figures (build 233, the runner)
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
   c.drawImage(im, 0, 0, W, H);
   c.globalCompositeOperation = 'multiply'; if (FIG_LOOK && FIG_LOOK.deep !== false) c.drawImage(im, 0, 0, W, H);
   if (FIG_LOOK && FIG_LOOK.desat) { c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${FIG_LOOK.desat})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; }      // build 493: a colour figure's colour held back toward the level's near-monochrome
   c.fillStyle = css(tint); c.fillRect(0, 0, W, H);
+  if (meta.s) { c.globalCompositeOperation = 'source-over'; c.fillStyle = css(tint0.map(v => v * .62), TCOL_LOOK[1]); c.fillRect(0, 0, W, H); }      /* his lights and darks drawn together, so he reads as one dark flat shape in the wet dusk (owner: "more like before. Dark and flatter") */
   if (FIG_LOOK && FIG_LOOK.rim) {           // build 481: the light ahead catches his edge on that side (the picture is not yet turned: face decides which side)
     const [r, gg, bb, ra] = FIG_LOOK.rim, side = FIG_LOOK.side * face > 0 ? W : 0, g = c.createLinearGradient(side, 0, side ? W * .66 : W * .34, 0);
     g.addColorStop(0, `rgba(${r},${gg},${bb},${ra})`); g.addColorStop(.45, `rgba(${r},${gg},${bb},${ra * .25})`); g.addColorStop(1, `rgba(${r},${gg},${bb},0)`);
