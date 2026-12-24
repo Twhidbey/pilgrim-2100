@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 846 · Dec 24 2026</div>
+  <div id="build">build 847 · Dec 24 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2841,6 +2841,7 @@ function drawWorld() {
   for (let i = 0; i < (SKIP.layers ? 0 : 3); i++) {
     const Lr = SCN[i], off = cam * Lr.par;
     pair(Lr.cool, Lr.warm, off, Lr.q, alpha, Lr.top, GY + 2);
+    if (i) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); cityPaint(i, cam, alpha); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // the painted skyline, blocks and bank (level1.js)
     if (i) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); drawTrees(i, cam); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // this layer's trees
     else { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); drawFarSlough(cam); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // far off under the light: the Slough
     // windows lit by a touch
@@ -2855,7 +2856,7 @@ function drawWorld() {
       ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, OYD);
     }
     pair(Lr.mistC, Lr.mistW, 0, 1, Lr.mistA, Lr.mistTop, GY + 2);
-    if (i === 1) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); underpass(cam, 'far'); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // build 151: the far piers, behind the embankment (SCN[2])
+    if (i === 1) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); cityPaint('mid', cam, alpha); underpass(cam, 'far'); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // build 151: the far piers, behind the embankment (SCN[2])
     if (i === 0) {
       fade(veilC, 0, .1, w => (1 - w) * LOOK.rain * .9, 0, GY + 2);
       if (vis > .01 && !SKIP.light) { ctx.globalAlpha = vis; ctx.globalCompositeOperation = 'screen'; ctx.drawImage(beamC, 0, 0, cv.width, cv.height); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
@@ -4197,7 +4198,7 @@ let L1READY = null, bootL1 = () => Promise.resolve();
 // tiles as they are drawn), the shopfronts' and the back row's tinted copies (about 80 MB) are let go while a 2100 level other than Level 1 runs
 // (streetFree, from the loop) and built again, the same way and from the same fixed seeds, before Level 1 is drawn or started again (streetUp:
 // from the loop once no level runs, and at the top of start()). The trees' and props' bakes are kept (they come from fetched paintings).
-function streetFree() { SCN.length = 0; streetPics.off = true; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
+function streetFree() { SCN.length = 0; for (const k in CT) delete CT[k]; streetPics.off = true; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
 function streetUp() { buildScenery(); buildRow(); bakeBack(); streetPics.off = false; streetPics(); }
 function loadLate(at) {      /* build 523: a jump or link names where he will land (at), so ITS zones come first, not those round his start (all at once, and on a slow line the two men were not in when the jump walked past them) */
   if (loadLate.p) return loadLate.p;
@@ -4273,7 +4274,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 })();
 </script>
 <script src="yard3d.js?v=11"></script>
-<script src="level1.js?v=122"></script>
+<script src="level1.js?v=123"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=253"></script>
 <script src="rooms.js?v=2"></script>
