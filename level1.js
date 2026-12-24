@@ -1697,7 +1697,7 @@ function drawTank(cam, pass) {
 // video-turn.py, cut-crowd.py; assets/crowd-1..4.pack, video frames 120..239, every second one, played back and forth: small natural movements).
 // The video was asked for a slow turn but added a passer-by in front of them; only its clean end is used. Each turns to keep facing him
 // as he passes (the picture mirrored, with a short dissolve), one after another along the row, as the old doorway watchers did.
-const CROWD = [[4250, 51], [4400, 47], [4520, 44], [4640, 44]].map(([a, ax], i) => ({ a, f: -1, pk: [], meta: { ax, ground: 292, frames: 60 }, o: i * 13 }));
+const CROWD = [[4250, 51, .91], [4400, 47, .965], [4520, 44, .945], [4640, 44, .9]].map(([a, ax, s], i) => ({ s,      /* build 890 (owner: "should they be slightly smaller to match vanishing pt"): each his own real height, 1.66, 1.76, 1.72 and 1.64 m at their distance (all four were 1.82) */ a, f: -1, pk: [], meta: { ax, ground: 292, frames: 60 }, o: i * 13 }));
 // THE BUS STOP (build 84; owner, with a photo of a city bus stop sign: "Can you make people he passes waiting for bus. Use bus stop sign").
 // The onlookers wait at a bus stop: a plain grey pole, a sign panel at the top after the photo (a dark band and a light strip at its
 // head, a dark square with a small bus in it, a light timetable block, a blue band at its foot; no words, only faint lines), and the
@@ -1731,9 +1731,9 @@ function busStop(cam) {
   c.restore();
 }
 function drawCrowd(cam) {
-  const L = LEVELS.mid, p = L.par, y = L.base + 2 - FEET_SINK, K = CHR_K * L.k;
+  const L = LEVELS.mid, p = L.par, y = L.base + 2 - FEET_SINK;
   for (const w of CROWD) {
-    if (!w.pk.ready) continue; const x = lineUp(w.a, p) - cam * p; if (x < -80 || x > VW + 80) continue;
+    if (!w.pk.ready) continue; const K = CHR_K * L.k * w.s; const x = lineUp(w.a, p) - cam * p; if (x < -80 || x > VW + 80) continue;
     w.f += ((P.x - cam > x + 6 ? 1 : -1) - w.f) * .12; const u = (w.f + 1) / 2;
     const n = w.pk.length, t = Math.floor(G.t * .2 + w.o) % (2 * n - 2), fr = w.pk[t < n ? t : 2 * n - 2 - t];
     const rf = rxFrame(w.rx); if (w.rx && w.rx.dead) w.rx = null; const ra = rf ? rf[2] : 0;      /* build 662: his reaction, dissolving in and out of his loop */
