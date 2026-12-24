@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 885 · Dec 24 2026</div>
+  <div id="build">build 886 · Dec 24 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1861,7 +1861,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 166;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 167;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -1972,7 +1972,7 @@ const figC = mk(8, 8), shC = mk(8, 8), FEET_SINK = 9;
 // build 150 (owner: "turning around when someone points should look slightly different. like he should turn his head pretty quick first then change his body positiion"): pilgrim-turn.pack from sources/pilgrim/turn2.mp4 (video-turn2.py, facing left to right, head first), cut in REVERSE order (the game plays the last picture first): his head turns quickly (video 12..24), a short hold (30..54 thinned, about .4 s instead of 1.4), his body comes round (58..86); at the video's own pace, 12 pictures a second (step .2), about 2.2 s; build 129's whole-body turn kept as sources/pilgrim/pilgrim-turn-whole-body.pack
 const PTN = [], PTN_META = {"ax": 134, "ground": 304, "frames": 26, "step": .2};      // build 129 (owner: "His turn around should be a little slower"): about 1 s (was .35, about .7 s)      // build 119 (owner: "turns a little too fast"): about .7 s (was .55 a tick, about half a second)      // build 107 (owner: "Should be super quick, as requested"): only the turn itself (video 8..36, every 2nd frame), played in about half a second
 const PW = [], PW_META = {"ax": 132, "ground": 299, "frames": 37, "vpx": 5.1, "rest": [10, 28]}, PW_STAND = 6, PW_STEP = PW_META.vpx * CHR_K;
-const TCOL = /[?&]colou?r=1/.test(location.search) ? '-i' : '';      /* A TEST (owner: "redo Christian's sprites now that we are painting everything ... one animation to see how it looks - in color"): ?colour=1 walks him in colour and ink (sources/pilgrim/ink-colour.py); his other moves are still the grey ones */
+const TCOL = /[?&]colou?r=1/.test(location.search) ? '-i' : '';      /* A TEST (owner: "redo Christian's sprites now that we are painting everything ... one animation to see how it looks - in color"): ?colour=1 gives him his painted colour walk, start, run and turn (build 886, sources/pilgrim/painted/moves); his other moves are still the grey ones */
 const pwOn = () => PW.ready && !SL.on && !HL.on && !CR.on;
 const pwFrame = () => ((Math.floor(P.anim) % PW.length) + PW.length) % PW.length;
 // build 50 (owner: "When pilgrim stops can we make it go to a natural standing pose, if it take one more step to transition allow it"): the walk video's
@@ -2081,7 +2081,7 @@ function walkTick(dir, max) {
   // the run: from Evangelist he runs, past his own door with his fingers in his ears, until the burden tires him (G.runZone)
   // (build 107 dropped him to a walk near the next place while words were still being said; build 110 gave the street
   // room instead, owner: "maybe we should put more space between things so timing works out")
-  const run = !TCOL && !!(((G.runZone && dir > 0) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0) || (G.runZone && dir < 0 && G.blo != null)) && (pwOn() ? PR.ready : RUN.ready));      // build 248: the 2100 run needs only its own pictures (the old run is no longer fetched for Level 1)      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
+  const run = !!(((G.runZone && dir > 0) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0) || (G.runZone && dir < 0 && G.blo != null)) && (pwOn() ? PR.ready : RUN.ready));      // build 248: the 2100 run needs only its own pictures (the old run is no longer fetched for Level 1)      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
   if (run !== P.run) {
     poseChange(6, true); P.run = run;
     if (run) P.ranim = runNow()[1].start || 0;      // he sets off from the run's narrowest stride, the frame nearest a standing figure
@@ -4248,8 +4248,8 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
   await new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());      // build 229: every script on the page has run (Level 1's own lives in level1.js, loaded after this one)
   await new Promise(r => setTimeout(r, 30));
   bootL1 = () => L1READY || (L1READY = (async () => {
-  if (TCOL) { Object.assign(PW_META, { ax: 195, ground: 574, frames: 46, rest: [20, 43], s: 1.6 }); Object.assign(PST_META, { ax: 195, ground: 574, s: 1.6 }); Object.assign(PTN_META, { ax: 195, ground: 574, frames: 35, step: .3, s: 1.6 }); }
-  const chr = Promise.all([loadPack('pilgrim-walk' + TCOL, PW), loadPack('pilgrim-run', PR), loadPack('pilgrim-start' + TCOL, PST), loadPack('pilgrim-turn' + TCOL, PTN),      /* build 248 (owner: "There some left over stuff from pilgrims progress in the levels 1 and 2 - can you remove this"): the 2100 traveler's own pictures are waited for, so the old 1678 figure never stands in; the old ones load only for the hidden Levels 3 and 5 (oldFigures) */ 
+  if (TCOL) for (const M of [PW_META, PST_META, PTN_META, PR_META]) Object.assign(M, { ax: M.ax * 1.4, ground: M.ground * 1.4, s: 1.4 });      /* the painted moves (sources/pilgrim/painted/moves: cut-moves.py): the grey ones' own pictures, one for one, 1.4 times finer */
+  const chr = Promise.all([loadPack('pilgrim-walk' + TCOL, PW), loadPack('pilgrim-run' + TCOL, PR), loadPack('pilgrim-start' + TCOL, PST), loadPack('pilgrim-turn' + TCOL, PTN),      /* build 248 (owner: "There some left over stuff from pilgrims progress in the levels 1 and 2 - can you remove this"): the 2100 traveler's own pictures are waited for, so the old 1678 figure never stands in; the old ones load only for the hidden Levels 3 and 5 (oldFigures) */ 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
     // house and its row, the trees, his wife in the door) now loads before "Open the book" appears, not after
     Promise.resolve().then(() => { buildRow(); bakeBack(); return streetPics(); }),      // build 13: city buildings drawn in code, not the cottage paintings
