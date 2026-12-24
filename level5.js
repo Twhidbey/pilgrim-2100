@@ -163,7 +163,7 @@ const L5 = (() => {
     st.pebbles = st.pebbles.filter(q => { q.vy += .12; q.x += q.vx; q.y += q.vy; q.a += q.vx * .2; if (q.y > here()[1] + 60 && q.vy > 0) { q.vy *= -.35; q.vx *= .7; } return --q.life > 0; });
     if (st.mode === 'night') {
       if (want5) clearHint('l5');
-      if (st.ph === 'walk') walk(want5 ? 1 : 0, 1); else walk(0, 1);
+      if (st.ph === 'walk') walk(want5 ? 1 : 0, .7); else walk(0, 1);      // slower under the stars (owner: "maybe [not] so fast")
       const x = here()[0];
       if (!st.said.stars && x >= N_STARS) { st.said.stars = 1; st.ph = 'stop'; G.state = 'wait'; st.timer = 50; }
       if (st.ph === 'stop' && !st.moving && --st.timer <= 0) { st.ph = 'look'; talk(L5_WORDS.stars, () => { st.ph = 'walk'; G.state = 'play'; G.calm = G.t + 20; }); }
@@ -255,11 +255,11 @@ const L5 = (() => {
     if (o.face) { const g = fq.createRadialGradient(198, 98, 0, 198, 98, 46); g.addColorStop(0, `rgba(255,200,150,${.75 * o.face})`); g.addColorStop(1, 'rgba(255,200,150,0)'); fq.fillStyle = g; fq.fillRect(0, 0, W, H); }
     fq.globalCompositeOperation = 'destination-in'; fq.drawImage(im, 0, 0, W, H); fq.globalCompositeOperation = 'source-over';      // cut back to his own shape
     if (o.noPack && !walking) fq.clearRect(PACK[0], PACK[1], PACK[2] - PACK[0], PACK[3] - PACK[1]);
-    const f = st.turnT != null ? 1 : o.face0 || st.face, sink = h * .06;
+    const f = st.turnT != null ? 1 : o.face0 || st.face, sink = h * (o.sink || .06);
     c.save(); c.beginPath(); c.rect(x - h * 2, y - h * 3, h * 4, h * 3 + sink - .5); c.clip(); c.translate(x, y + sink); c.scale(f, 1); c.drawImage(fc, -meta.ax * K, -meta.ground * K, W * K, H * K); c.restore();
   }
   function looks() {      // his light in each place
-    if (st.mode === 'night') return { desat: .7, tint: [62, 66, 96], rim: 0 };
+    if (st.mode === 'night') return { desat: 1, tint: [17, 18, 29], rim: 0, sink: .1 };      // a silhouette against the pale mist and sky behind him (owner, Dec 24 2026: "make him more a silhouette in the opening shot"), his feet set deeper
     if (st.mode === 'forest') return { desat: .65, tint: [92, 98, 134], rim: 0 };
     const d = st.dawn; return { desat: lerp(.6, .35, d), tint: [lerp(110, 168, d), lerp(108, 152, d), lerp(128, 146, d)], rim: lerp(.22, .5, d) };
   }
