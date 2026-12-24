@@ -32,7 +32,7 @@ const L5 = (() => {
   const L = { n: 5, key: 'l5', name: 'The Cross', on: false };
   const remember = (k, v) => { try { localStorage.setItem('pp-l5-' + k, v); } catch (e) {} };
   // ---------- the pictures (loaded as each place is reached, let go once it is behind him) ----------
-  const PIC = { night: 'l5-night', forest: 'l5-forest', hay: 'l5-haystack', close: 'l5-summit', sun: 'l5-sunrise' }, IMG = {};
+  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', hay: 'l5-haystack', close: 'l5-summit', sun: 'l5-sunrise' }, IMG = {};
   function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=1'; IMG[k] = im; } }
   function drop(...ks) { for (const k of ks) delete IMG[k]; }
   const ok = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
@@ -46,14 +46,24 @@ const L5 = (() => {
   const NIGHT_PATH = []; for (let x = 120; x <= 780; x += 20) NIGHT_PATH.push([x, nearY(x)]);
   const NIGHT_MAN = 92, N_STARS = 330, N_STRAIGHT = 560, N_END = 760;
   // the forest switchbacks (assets/l5-forest.webp): the near leg along the foot, then the turn, then the leg above going back left
-  const F_LEG1 = [[90, 655], [300, 652], [600, 645], [900, 640], [1150, 632]];
-  const F_LEG2 = [[1150, 632], [1118, 590], [1000, 548], [640, 506], [300, 472], [150, 458]];
-  const F_GULLY = [[1150, 632], [1166, 586], [1160, 548]];      // the loose stones straight up on the right
+  // (owner, Dec 24 2026: "turn at switchback didn't seem right"): the trail as it is painted: the near leg along the foot, the bend up to the right
+  // past the boulders, a turn on the spot (his filmed turn, into the hill), and the leg above running back left
+  const F_LEG1 = [[90, 660], [300, 654], [600, 640], [860, 612], [940, 575]];
+  const F_CLIMB = [[940, 575], [985, 535], [1000, 470], [1002, 410]];
+  const F_LEG2 = [[1002, 410], [900, 385], [800, 352], [680, 332], [560, 318], [430, 302], [320, 288]];
+  const F_GULLY = [[940, 575], [948, 520], [952, 470]];      // the loose stones straight up from the bend
+  // the trunks that stand in front of him (owner: "in forest scene some trees should be in front of him"): [x0, x1, the line where its foot
+  // stands], cut from the night painting by sources/level5/forest/bake-front.py into assets/l5-forest-front.webp; a trunk is drawn after him
+  // only where its foot stands lower on the slope than his
+  const F_TRUNKS = [[18, 96, 720], [400, 432, 548], [498, 540, 402], [640, 668, 396], [742, 764, 472], [800, 842, 720], [868, 892, 562], [1040, 1066, 432], [1158, 1216, 720]];
   const forestMan = y => 96 - (650 - y) * .095;      // farther up the slope, farther off
   // the summit: traced on the close painting (its own 1280 x 720), turned into the wide painting's coordinates
   const CL = { x: 630, y: 270, k: 260 / 1280 };      // where the close painting lies in the wide one
   const c2h = ([x, y]) => [CL.x + x * CL.k, CL.y + y * CL.k];
   const S_PATH = [[110, 600], [150, 566], [230, 553], [400, 546], [440, 505], [500, 470], [560, 425], [620, 380], [700, 310], [790, 292], [830, 265], [868, 246]].map(c2h);
+  // (owner: "after forest we went right to zoomed picture of top"): he comes up the long left ridge of the wide summit painting first, and the
+  // camera closes in on the top as he climbs (V_RIDGE to V_CLOSE)
+  const R_PATH = [[300, 540], [330, 532], [390, 515], [455, 472], [490, 437], [520, 427], [590, 417], [640, 400]], SUM_PATH = R_PATH.concat(S_PATH), V_RIDGE = [180, 250, 760];
   const S_MAN = 26, CROSS = [822, 320], AT = c2h([868, 246]), EDGE = c2h([1040, 238]), BRINK = c2h([1075, 233]);
   const V_CLOSE = [CL.x, CL.y, 260], V_WIDE = [0, 0, 1280];
   // the sheer face's edge, traced by hand on the wide painting (as the storyboard's fall)
@@ -86,13 +96,13 @@ const L5 = (() => {
   function fadeTick() { const F = st.fade, sp = F.sp || .035; if (F.to > F.a) { F.a = Math.min(1, F.a + sp); if (F.a >= 1 && F.then) { const f = F.then; F.then = null; f(); F.to = 0; } } else F.a = Math.max(0, F.a - sp); }
   // ---------- the places, one after another ----------
   function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('hay', 'close'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
-  function toSummit() { st.mode = 'summit'; setPath(S_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest'); G.state = 'play'; G.calm = G.t + 20; }
+  function toSummit() { st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
   // the gully (Choice 1): he climbs the loose stones a little; they give under the pack and he slides back onto the trail
   function gullyTick() {
     const g = st.gully; g.t++;
     if (g.k === 'up') { walk(1, .55); if (pathEnd() || g.t > 150) { g.k = 'slip'; g.t = 0; slipSound(); const [x, y] = here(); for (let i = 0; i < 14; i++) st.pebbles.push({ x: x + (Math.random() - .5) * 30, y: y - Math.random() * 10, vx: (Math.random() - .5) * 1.2, vy: -Math.random() * 1.5, r: 1.5 + Math.random() * 2.5, a: Math.random() * 6, life: 200 }); } }
-    else if (g.k === 'slip') { if (g.t === 30) fadeTo(() => { setPath(F_LEG2, 0); st.face = -1; st.moving = false; g.k = 'back'; g.t = 0; }, .05); }
-    else if (g.k === 'back' && g.t === 40) { st.gully = null; talk(L5_WORDS.easier, () => { st.ph = 'leg2'; G.state = 'play'; }); }
+    else if (g.k === 'slip') { if (g.t === 30) fadeTo(() => { setPath(F_CLIMB, 0); st.face = 1; st.moving = false; g.k = 'back'; g.t = 0; }, .05); }
+    else if (g.k === 'back' && g.t === 40) { st.gully = null; talk(L5_WORDS.easier, () => { st.ph = 'climb'; G.state = 'play'; }); }
   }
   function slipSound() { if (!audio()) return; for (let i = 0; i < 9; i++) hiss(2200 + Math.random() * 1800, 1.2, .018, .06, 'bandpass', i * .07 + Math.random() * .05); hiss(700, .8, .03, .5); }
   function knock(v) { if (audio()) { hiss(620 + Math.random() * 200, 1.4, .05 * v, .14); hiss(2600, 1, .015 * v, .05); } }
@@ -135,11 +145,11 @@ const L5 = (() => {
     document.body.classList.add('playing'); document.body.classList.remove('slough'); G.opening = null; hush();
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
     downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; st = fresh();
-    want('night', 'forest');
+    want('night', 'forest', 'front', 'band1', 'band2');
     const mq = new URLSearchParams(location.search).get('m') || '';      // quick jumps for testing and links
     if (/^(forest|switchbacks)$/.test(mq)) { toForest(); st.fade.a = 1; }
     else if (/^(summit|haystack)$/.test(mq)) { want('hay', 'close'); toSummit(); }
-    else if (/^(cross|the-cross)$/.test(mq)) { want('hay', 'close'); toSummit(); st.s = plen(S_PATH); st.ph = 'arrive'; st.timer = 0; }
+    else if (/^(cross|the-cross)$/.test(mq)) { want('hay', 'close'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
     if (st.ph !== 'arrive') hint('l5', 'Hold anywhere to walk.');
   }
   function stop() { L.on = false; for (const k in IMG) delete IMG[k]; st = null; }
@@ -166,6 +176,8 @@ const L5 = (() => {
       if (want5) clearHint('l5');
       if (st.gully) { gullyTick(); return; }
       if (st.ph === 'leg1') { walk(want5 ? 1 : 0, 1); if (pathEnd() && !st.moving) { st.ph = 'fork'; G.state = 'wait'; L.asking = 'gully'; offer('l5', 'Keep to the switchbacks.', 'Straight up the gully.'); } }
+      else if (st.ph === 'climb') { walk(want5 ? 1 : 0, 1); if (pathEnd() && !st.moving) { st.ph = 'turn'; st.turnT = 0; G.state = 'wait'; } }
+      else if (st.ph === 'turn') { walk(0, 1); st.turnT += .3; if (st.turnT >= 34) { st.turnT = null; setPath(F_LEG2, 0); st.face = -1; st.ph = 'leg2'; G.state = 'play'; G.calm = G.t + 20; } }
       else if (st.ph === 'leg2') { walk(want5 ? 1 : 0, 1); const x = here()[0];
         if (!st.said.nearly && x <= 380) { st.said.nearly = 1; caption(L5_WORDS.nearly); }
         if (pathEnd() && !st.moving) { st.ph = 'out'; G.state = 'wait'; fadeTo(toSummit, .025); } }
@@ -176,7 +188,8 @@ const L5 = (() => {
     st.closeA = clamp((420 - st.view[2]) / 160, 0, 1);
     if (st.ph === 'climb') {
       if (want5) clearHint('l5');
-      walk(want5 ? 1 : 0, 1);
+      walk(want5 ? 1 : 0, 1.5);      // a little quicker than life on the long ridge (his legs keep pace with the ground)
+      { const u = clamp((st.s / plen(SUM_PATH) - .12) / .6), e = u * u * (3 - 2 * u); st.viewTo = V_RIDGE.map((v, i) => lerp(v, V_CLOSE[i], e)); }
       const x = here()[0];
       if (!st.said.there && x >= c2h([300, 0])[0]) { st.said.there = 1; st.ph = 'see'; G.state = 'wait'; st.timer = 40; }
       if (pathEnd() && !st.moving) { st.ph = 'arrive'; G.state = 'wait'; st.timer = 0; st.face = 1; }
@@ -200,7 +213,7 @@ const L5 = (() => {
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     if (kind === 'gully') {
-      if (home) { remember('gully', 'kept'); setPath(F_LEG2, 0); st.ph = 'leg2'; G.state = 'play'; G.calm = G.t + 20; }
+      if (home) { remember('gully', 'kept'); setPath(F_CLIMB, 0); st.ph = 'climb'; G.state = 'play'; G.calm = G.t + 20; }
       else { remember('gully', 'took'); setPath(F_GULLY, 0); st.gully = { k: 'up', t: 0 }; G.state = 'wait'; }
     } else if (kind === 'look') {
       const toVoice = () => { st.ph = 'voice'; G.state = 'wait'; };
@@ -230,7 +243,7 @@ const L5 = (() => {
   // him: his colour picture held back toward the night's monochrome, darkened to the place's light, warmer and lighter as the dawn comes; a
   // warm edge on the side toward the light behind the summit; his feet sunk a little into the ground (cut at it)
   function man(c, x, y, h, o) {
-    const walking = st.moving && PW5.ready, im = walking ? PW5[Math.floor(st.anim) % 46] : PS5.ready ? PS5[0] : null; if (!im) return;
+    const walking = st.moving && PW5.ready && st.turnT == null, im = walking ? PW5[Math.floor(st.anim) % 46] : PS5.ready ? PS5[st.turnT != null ? Math.min(34, Math.floor(st.turnT)) : 0] : null; if (!im) return;
     const meta = walking ? PW5_META : PS5_META, K = h / (meta.ground - TOP), W = im.width, H = im.height, R = 2;
     if (fc.width !== W * R || fc.height !== H * R) { fc.width = W * R; fc.height = H * R; }
     fq.setTransform(R, 0, 0, R, 0, 0); fq.globalCompositeOperation = 'source-over'; fq.globalAlpha = 1; fq.clearRect(0, 0, W, H); fq.drawImage(im, 0, 0, W, H);
@@ -242,7 +255,7 @@ const L5 = (() => {
     if (o.face) { const g = fq.createRadialGradient(198, 98, 0, 198, 98, 46); g.addColorStop(0, `rgba(255,200,150,${.75 * o.face})`); g.addColorStop(1, 'rgba(255,200,150,0)'); fq.fillStyle = g; fq.fillRect(0, 0, W, H); }
     fq.globalCompositeOperation = 'destination-in'; fq.drawImage(im, 0, 0, W, H); fq.globalCompositeOperation = 'source-over';      // cut back to his own shape
     if (o.noPack && !walking) fq.clearRect(PACK[0], PACK[1], PACK[2] - PACK[0], PACK[3] - PACK[1]);
-    const f = o.face0 || st.face, sink = h * .06;
+    const f = st.turnT != null ? 1 : o.face0 || st.face, sink = h * .06;
     c.save(); c.beginPath(); c.rect(x - h * 2, y - h * 3, h * 4, h * 3 + sink - .5); c.clip(); c.translate(x, y + sink); c.scale(f, 1); c.drawImage(fc, -meta.ax * K, -meta.ground * K, W * K, H * K); c.restore();
   }
   function looks() {      // his light in each place
@@ -282,6 +295,10 @@ const L5 = (() => {
       inView(c); const k = st.mode === 'night' ? 'night' : 'forest';
       if (ok(k)) c.drawImage(IMG[k], 0, 0, 1280, 720);
       const [x, y] = here(); man(c, x, y, st.man, lk);
+      // the slope in layers (owner: "cut forest scene into triangular layers and then have front layer over pilgrim (ferns and all)"): the band below
+      // the leg he walks (sources/level5/forest/bake-bands.py: the night painting cut along each leg's line, the ferns rooted below it whole)
+      if (st.mode === 'forest') { const bk = st.ph === 'leg2' || st.ph === 'out' ? 'band2' : 'band1'; if (ok(bk)) c.drawImage(IMG[bk], 0, 0, 1280, 720); }
+      if (st.mode === 'forest' && ok('front')) for (const [x0, x1, b] of F_TRUNKS) if (b > y + 3 && x1 + 8 > x - st.man && x0 - 8 < x + st.man) { c.save(); c.beginPath(); c.rect(x0 - 8, 0, x1 - x0 + 16, b + 6); c.clip(); c.drawImage(IMG.front, 0, 0, 1280, 720); c.restore(); }
       for (const q of st.pebbles) { c.fillStyle = '#1c1d28'; c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * .7, q.a, 0, 7); c.fill(); }
     } else {
       inView(c);
