@@ -32,7 +32,7 @@ const L5 = (() => {
   const L = { n: 5, key: 'l5', name: 'The Cross', on: false };
   const remember = (k, v) => { try { localStorage.setItem('pp-l5-' + k, v); } catch (e) {} };
   // ---------- the pictures (loaded as each place is reached, let go once it is behind him) ----------
-  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', hay: 'l5-haystack', close: 'l5-summit', sun: 'l5-sunrise' }, IMG = {};
+  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', hay: 'l5-haystack', close: 'l5-summit', coat: 'l5-coat', letter: 'l5-letter', letterUp: 'l5-letter-up', sun: 'l5-sunrise' }, IMG = {};
   function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=4'; IMG[k] = im; } }
   function drop(...ks) { for (const k of ks) delete IMG[k]; }
   const ok = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
@@ -95,7 +95,7 @@ const L5 = (() => {
   function fadeTo(then, speed = .035) { st.fade = { a: st.fade.a, to: 1, then, sp: speed }; }
   function fadeTick() { const F = st.fade, sp = F.sp || .035; if (F.to > F.a) { F.a = Math.min(1, F.a + sp); if (F.a >= 1 && F.then) { const f = F.then; F.then = null; f(); F.to = 0; } } else F.a = Math.max(0, F.a - sp); }
   // ---------- the places, one after another ----------
-  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('hay', 'close'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
+  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('hay', 'close', 'coat', 'letter', 'letterUp'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
   function toSummit() { st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
   // the gully (Choice 1): he climbs the loose stones a little; they give under the pack and he slides back onto the trail
   function gullyTick() {
@@ -148,8 +148,8 @@ const L5 = (() => {
     want('night', 'forest', 'front', 'band1', 'band2');
     const mq = new URLSearchParams(location.search).get('m') || '';      // quick jumps for testing and links
     if (/^(forest|switchbacks)$/.test(mq)) { toForest(); st.fade.a = 1; }
-    else if (/^(summit|haystack)$/.test(mq)) { want('hay', 'close'); toSummit(); }
-    else if (/^(cross|the-cross)$/.test(mq)) { want('hay', 'close'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
+    else if (/^(summit|haystack)$/.test(mq)) { want('hay', 'close', 'coat', 'letter', 'letterUp'); toSummit(); }
+    else if (/^(cross|the-cross)$/.test(mq)) { want('hay', 'close', 'coat', 'letter', 'letterUp'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
     if (st.ph !== 'arrive') hint('l5', 'Hold anywhere to walk.');
   }
   function stop() { L.on = false; for (const k in IMG) delete IMG[k]; st = null; }
@@ -281,8 +281,12 @@ const L5 = (() => {
     if (!packPic.c) { const cv = mk(im.width * 2, im.height * 2), q = cv.getContext('2d'); q.scale(2, 2); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'destination-in'; q.fillRect(PACK[0], PACK[1], pw, ph); const out = mk(pw * 2, ph * 2), o = out.getContext('2d'); o.drawImage(cv, -PACK[0] * 2, -PACK[1] * 2, im.width * 2, im.height * 2);
       o.globalCompositeOperation = 'saturation'; o.fillStyle = 'rgba(128,128,128,.5)'; o.fillRect(0, 0, pw * 2, ph * 2); o.globalCompositeOperation = 'multiply'; o.fillStyle = 'rgb(150,140,140)'; o.fillRect(0, 0, pw * 2, ph * 2); o.globalCompositeOperation = 'destination-in'; o.drawImage(cv, -PACK[0] * 2, -PACK[1] * 2, im.width * 2, im.height * 2); packPic.c = out; }
     c.save(); c.translate(x, y); c.rotate(rot); c.drawImage(packPic.c, -pw * k / 2, -ph * k / 2, pw * k, ph * k); c.restore(); }
-  function coatPic(c, x, y, a) { c.save(); c.globalAlpha = a; c.fillStyle = 'rgb(196,190,176)'; c.beginPath(); c.moveTo(x - 5.3, y); c.quadraticCurveTo(x - 4.9, y - 2.4, x - 1.2, y - 2.6); c.lineTo(x + 4.9, y - 2.2); c.quadraticCurveTo(x + 6.1, y - .8, x + 5.5, y + .2); c.closePath(); c.fill(); c.restore(); }
-  function letterPic(c, x, y, s, a, rot = -.08) { c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(rot); c.scale(s, s); c.fillStyle = 'rgb(214,204,182)'; c.fillRect(-13, -9, 26, 17); c.strokeStyle = 'rgba(120,110,100,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-13, -9); c.lineTo(0, 1); c.lineTo(13, -9); c.stroke(); c.fillStyle = 'rgb(104,42,40)'; c.beginPath(); c.arc(0, 1, 3, 0, 7); c.fill(); c.restore(); }
+  function coatPic(c, x, y, a) { if (!ok('coat')) return; const w = 9, h = w * IMG.coat.height / IMG.coat.width; c.save(); c.globalAlpha = a; c.drawImage(IMG.coat, x - w / 2, y + .5 - h, w, h); c.restore(); }      // the new coat, painted (sources/level5/props/; build 895), folded on the stones
+  function letterPic(c, x, y, s, a, rot = -.08, up = 0) {      // the sealed letter, painted (build 895): lying on the stones, then turned to face us as it is held up
+    c.save(); c.translate(x, y); c.rotate(rot);
+    if (up < 1 && ok('letter')) { const w = 28 * s, h = w * IMG.letter.height / IMG.letter.width; c.globalAlpha = a * (1 - up); c.drawImage(IMG.letter, -w / 2, -h / 2, w, h); }
+    if (up > 0 && ok('letterUp')) { const w = 22 * s, h = w * IMG.letterUp.height / IMG.letterUp.width; c.globalAlpha = a * up; c.drawImage(IMG.letterUp, -w / 2, -h / 2, w, h); }
+    c.restore(); }
   function dawnLight(c) {      // one warm glow behind the summit, stronger as the dawn comes (one hue; only its strength changes); the dark of night lifting
     const t = st.dawn, g = c.createRadialGradient(833, 321, 0, 833, 321, 183); g.addColorStop(0, `rgba(255,190,130,${.32 * t})`); g.addColorStop(1, 'rgba(255,190,130,0)');
     c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = g; c.fillRect(0, 0, 1280, 720); c.restore();
@@ -323,7 +327,7 @@ const L5 = (() => {
       const up = clamp(F.t / 40, 0, 1), u = clamp((F.t - 130) / 100, 0, 1), e = u * u * (3 - 2 * u);
       const x = lerp(lerp(F.x, cx, up), tx, e), y = lerp(lerp(F.y, cy, up), ty, e) - Math.sin(Math.PI * e) * 40, s = lerp(lerp(.4, 3.4, up), .6, e);
       if (F.t < 160) { c.save(); c.globalAlpha = .45 * up * (1 - e); const g = c.createRadialGradient(cx, cy, 10, cx, cy, 200); g.addColorStop(0, 'rgba(8,8,12,1)'); g.addColorStop(1, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); c.restore(); }
-      letterPic(c, x, y, s, 1 - Math.max(0, (F.t - 220) / 40), -.08 * (1 - e));
+      letterPic(c, x, y, s, 1 - Math.max(0, (F.t - 220) / 40), -.08 * (1 - e), up);
     }
     if (st.fade.a > 0) { c.fillStyle = `rgba(4,5,8,${st.fade.a})`; c.fillRect(0, 0, VW, VH); }
   }
