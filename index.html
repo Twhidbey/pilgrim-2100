@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 844 · Dec 23 2026</div>
+  <div id="build">build 845 · Dec 24 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2799,8 +2799,8 @@ function draw() {
 function farClip(cam) {
   if (!ROW.length || SL.on || HL.on || CR.on) return;
   const L = LEVELS.home, p = L.par, k = p * HOUSE_K, holes = [];
-  for (const it of ROW) { const B = rowPic(it.key), M = rowMeta(it.key); if (!B) continue; const x = it.x - cam * p, w = M.w * k; if (x > VW || x + w < 0) continue; holes.push([x + 3, L.base + 3 - M.h * k + 170 * k, w - 6]); }
-  if (HOUSE) { const M = HOUSE_META, kh = L.k * HOUSE_K, [dx, , dw] = M.door.map(v => v * kh), x = doorX(cam) - dx - dw / 2, w = M.w * kh; if (x < VW && x + w > 0) holes.push([x + 3, L.base + 3 - M.h * kh + 170 * kh, w - 6]); }
+  for (const it of ROW) { const B = rowPic(it.key), M = rowMeta(it.key); if (!B) continue; const x = it.x - cam * p, w = M.w * k; if (x > VW || x + w < 0) continue; holes.push([x + 3, L.base + 3 - M.h * k + (M.solid ?? 170) * k, w - 6]); }
+  if (HOUSE) { const M = HOUSE_META, kh = L.k * HOUSE_K, [dx, , dw] = M.door.map(v => v * kh), x = doorX(cam) - dx - dw / 2, w = M.w * kh; if (x < VW && x + w > 0) holes.push([x + 3, L.base + 3 - M.h * kh + (M.solid ?? 170) * kh, w - 6]); }
   if (!holes.length) return;
   holes.sort((a, b) => a[0] - b[0]);
   ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.beginPath(); ctx.rect(-10, -VH, VW + 20, 3 * VH);
@@ -4197,8 +4197,8 @@ let L1READY = null, bootL1 = () => Promise.resolve();
 // tiles as they are drawn), the shopfronts' and the back row's tinted copies (about 80 MB) are let go while a 2100 level other than Level 1 runs
 // (streetFree, from the loop) and built again, the same way and from the same fixed seeds, before Level 1 is drawn or started again (streetUp:
 // from the loop once no level runs, and at the top of start()). The trees' and props' bakes are kept (they come from fetched paintings).
-function streetFree() { SCN.length = 0; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
-function streetUp() { buildScenery(); HOUSE = bakeTint(streetFront('h'), HOUSE_DEPTH, HOUSE_DETAIL); for (const key of ['b', 'c']) NB[key] = bakeTint(streetFront(key), HOUSE_DEPTH, HOUSE_DETAIL); buildRow(); bakeBack(); }
+function streetFree() { SCN.length = 0; streetPics.off = true; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
+function streetUp() { buildScenery(); buildRow(); bakeBack(); streetPics.off = false; streetPics(); }
 function loadLate(at) {      /* build 523: a jump or link names where he will land (at), so ITS zones come first, not those round his start (all at once, and on a slow line the two men were not in when the jump walked past them) */
   if (loadLate.p) return loadLate.p;
   const needNow = at == null ? zoneNeed() : [...new Set([].concat(at).flatMap(x => zoneNeed(x)))],      /* build 550: at may list several places: every zone a jump walks through comes first */ firstList = []; let go; const first = new Promise(r => { go = r; });      /* build 455: the zones needed where he is are fetched FIRST, the rest only once they are in, so they do not share the line */
@@ -4236,7 +4236,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
   const chr = Promise.all([loadPack('pilgrim-walk', PW), loadPack('pilgrim-run', PR), loadPack('pilgrim-start', PST), loadPack('pilgrim-turn', PTN),      /* build 248 (owner: "There some left over stuff from pilgrims progress in the levels 1 and 2 - can you remove this"): the 2100 traveler's own pictures are waited for, so the old 1678 figure never stands in; the old ones load only for the hidden Levels 3 and 5 (oldFigures) */ 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
     // house and its row, the trees, his wife in the door) now loads before "Open the book" appears, not after
-    Promise.resolve().then(() => { HOUSE = bakeTint(streetFront('h'), HOUSE_DEPTH, HOUSE_DETAIL); for (const key of ['b', 'c']) NB[key] = bakeTint(streetFront(key), HOUSE_DEPTH, HOUSE_DETAIL); buildRow(); bakeBack(); }),      // build 13: city buildings drawn in code, not the cottage paintings
+    Promise.resolve().then(() => { buildRow(); bakeBack(); return streetPics(); }),      // build 13: city buildings drawn in code, not the cottage paintings
     ...Object.keys(TREE_META).map(key => loadImg('tree-' + key + '.webp').then(im => { if (im) for (const i of [1, 2]) (TREE[i] = TREE[i] || {})[key] = bakeTree(im, SCN[i].d); })), ...Object.keys(PROP_META).map(k => loadImg('prop-' + k + '.webp').then(im => { PROP[k] = im; }))]);
   buildScenery(); buildWheat(); buildFog(); buildRow(); seed = 99; buildLevel(); bakeFinish();
   await chr;
@@ -4273,7 +4273,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 })();
 </script>
 <script src="yard3d.js?v=11"></script>
-<script src="level1.js?v=121"></script>
+<script src="level1.js?v=122"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=252"></script>
 <script src="rooms.js?v=2"></script>

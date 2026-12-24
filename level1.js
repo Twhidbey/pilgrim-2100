@@ -541,7 +541,7 @@ const END = [];      // build 27: no narrator
 const HOUSE_META = {"w": 438.0, "h": 336.8, "door": [183.6, 189.6, 70.4, 146.0], "wins": [[88.8, 200.4, 37.6, 61.8], [314.8, 199.6, 37.2, 61.0]], "ch": [333, 2]};      // a small one-room cottage (build 45; the long one of build 40 was too big), sizes at the road's scale (its doorway is 146 high, just taller than his wife)
 const FAM_META = {"ax": 93, "ground": 254}, OBS_ST_META = {"ax": 89, "ground": 311}, PLI_ST_META = {"ax": 67, "ground": 300};      // build 116: ground set at his front foot, which the picture draws 13 px above the back one, so no foot hangs above the ground
 const HOUSE_DEPTH = .26;      /* build 187 (owner: "yes lift the near shopfronts and road a step"): was .44; he must read against them */      // the tone of his house and its row: paler than the people, so Christian shows in front of them
-const HOUSE_K = 1.03;      /* build 200 (owner: "how about .75 of his size"): the street fronts at .75 of his scale against him (were about .65 at .9) */      // the cottage's size against its picture's sizes (build 50: it and the family a little smaller)
+const HOUSE_K = .95;      /* build 845: 1.03 before; a little smaller, so the painted rooflines and cornices show under the top of the picture */      /* build 200 (owner: "how about .75 of his size"): the street fronts at .75 of his scale against him (were about .65 at .9) */      // the cottage's size against its picture's sizes (build 50: it and the family a little smaller)
 const BACK_META = {"ax": 72, "ground": 298};      // Christian seen from behind (assets/christian-back.webp), for the moment his wife calls
 let BACK = null, RIM = null;
 // a figure's shape as a shadow, made once: dark at the feet, fainter toward the head
@@ -572,6 +572,17 @@ const NB_META = {
   c: {"w": 647.5, "h": 342.0, "wins": [[91.3, 204.8, 38.2, 60.3], [287.4, 204.8, 36.1, 59.3]], "door": [381.2, 192.4, 82.5, 146.0], "ch": [540, 3]},
 };
 const NB = {}, ROW = [];
+// THE FRONTS ARE PAINTED (build 845; owner, Dec 23 2026: "I think we need storefronts and also overpass and city in the background all painted and then lit and
+// shaded with code"; Dec 24: "8, 10 even ... they should be kind of from the same neighborhood"): ten fronts on one paid sheet over the game's own true-size
+// drawing (sources/street: make-guide.js, gen-fronts.py), cut and lit for the night and the dawn by bake-fronts.py, which writes this line. streetFront() below
+// is kept: it draws the guide.
+const FRONTS = {"h":{"w":438,"h":565.9,"pad":26,"solid":38.4,"door":[178.8,385.9,80,180],"wins":[[82.9,379.9,70.9,152],[283.8,379.9,71.1,152]],"ch":[307,32],"signs":[[19,241.9,34,30]]},"b4":{"w":334.5,"h":565.9,"pad":26,"solid":38.4,"door":[76.9,385.9,80,180],"wins":[[181.9,379.9,70.6,152],[46.2,108.9,75,135]],"ch":[234,32],"signs":[]},"c1":{"w":647.5,"h":414.1,"pad":26,"solid":91.9,"door":[382.4,234.1,80,180],"wins":[[93.1,228.1,81.1,152],[487.4,228.1,74.3,152]],"ch":[453,86],"signs":[]},"b2":{"w":334.5,"h":565.9,"pad":26,"solid":38.4,"door":[76.9,385.9,80,180],"wins":[[255.4,379.9,70.6,152]],"ch":[234,32],"signs":[]},"c2":{"w":647.5,"h":565.9,"pad":26,"solid":39.5,"door":[382.4,385.9,80,180],"wins":[[192.2,379.9,81.1,152]],"ch":[453,34],"signs":[]},"b3":{"w":334.5,"h":600.0,"pad":26,"solid":6.0,"door":[76.9,420.0,80,180],"wins":[[181.9,414.0,70.6,152],[213.8,109.0,75,135]],"signs":[[281.5,276.0,34,30]]},"c3":{"w":647.5,"h":414.1,"pad":26,"solid":91.3,"door":[382.4,234.1,80,180],"wins":[[9.0,228.1,81.1,152],[276.3,228.1,81.1,152]],"ch":[453,85],"signs":[]},"b1":{"w":334.5,"h":600.0,"pad":26,"solid":6.0,"door":[76.9,420.0,80,180],"wins":[[255.4,414.0,70.6,152],[46.2,109.0,75,135]],"signs":[]}}, BACKS = [[751.6,1133.7],[671.6,893.7],[700.0,600.0],[387.4,600.0]];
+for (const k in FRONTS) if (k !== 'h') NB_META[k] = FRONTS[k];
+Object.assign(HOUSE_META, FRONTS.h);
+async function streetPics() {      /* the ten, fetched before the street is first seen, and again when Level 1 comes back */
+  const two = async n => { const [cool, warm] = await Promise.all([loadImg(n + '.webp'), loadImg(n + '-w.webp')]); return cool && { cool, warm: warm || cool }; }, all = await Promise.all([...Object.keys(FRONTS).map(k => two('st-' + k)), ...BACKS.map((b, i) => two('st-back-' + i))]);
+  if (streetPics.off) return; Object.keys(FRONTS).forEach((k, i) => { if (k === 'h') HOUSE = all[i]; else NB[k] = all[i]; }); BROW.pics = all.slice(Object.keys(FRONTS).length); }
+function frontPic(c, B, M, x, y, k, wm) { const q = M.pad || 0, w = (M.w + 2 * q) * k, h = M.h * k; c.drawImage(B.cool, x - q * k, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, x - q * k, y, w, h); c.globalAlpha = 1; } }
 const rowMeta = key => key === 'h' ? HOUSE_META : NB_META[key], rowPic = key => key === 'h' ? HOUSE : NB[key];      // ROW: { key, x (left edge on the level), flip, lit: which windows show a lit room }
 // THE STREET (build 13; owner: "change townhouses ... [for] city street foreground"). The painted cottages of his row are
 // replaced by plain city buildings drawn here, one per old painting and at its width: a shopfront floor at the street
@@ -635,7 +646,7 @@ function streetFront(key, opt = {}) {
       if (F.arch) { c.fillStyle = '#9a9a9a'; c.beginPath(); c.moveTo(x - 4, y + 10); c.quadraticCurveTo(x + w / 2, y - 6, x + w + 4, y + 10); c.lineTo(x + w + 4, y + 15); c.quadraticCurveTo(x + w / 2, y, x - 4, y + 15); c.fill(); }
       else rect('#a2a2a2', x - 3, y + 5, w + 6, 5);      // the lintel
       rect('#3e3e3e', x, y + 12, w, wh); rect('#525252', x + 2, y + 14, w - 4, wh * .46); rect('#4a4a4a', x + 2, y + 16 + wh * .48, w - 4, wh * .46);      // the sashes, the upper catching a little more sky
-      rect('#383838', x, y + 12 + wh * .47, w, 2.5); rect('#363636', x + w / 2 - 1, y + 12, 2, wh);
+      rect('#383838', x, y + 12 + wh * .47, w, 2.5); if (!opt.plain) rect('#363636', x + w / 2 - 1, y + 12, 2, wh);
       rect('#b0b0b0', x - 4, y + 12 + wh, w + 8, 4); rect('#6a6a6a', x - 3, y + 16 + wh, w + 6, 2);      // the sill and its shadow
     } }
   if (F.esc) {      // a fire escape: a landing with railings at each floor, a ladder between
@@ -688,20 +699,19 @@ const sh2 = (v, T) => [v[0], v[1] + T, v[2], v[3]];
 // read small because they are far. Quiet: no lit windows, doors shut. Seen over the low fronts and between them; none by the underpass.
 const ROAD_LIFT = .4;
 const BACK_P = .34, BACK_M = .66, BACK_DEPTH = .2, BACK_DETAIL = .22, BROW = [];      // build 228 (owner: "the secondary layer slides along in a weird way"): drawn at the size of p .34 but moving at .66, close to the near row's .78, since it stands on the same ground
-const BACK_KINDS = [['b', { ...STREET.b, floors: 2, esc: false }, 980], ['h', { ...STREET.h, floors: 1, bracket: 0 }, 760], ['b', { ...STREET.b, floors: 1, esc: false, arch: false, pil: false, brick: '#8a8a8a', roof: 'step' }, 620], ['h', { ...STREET.h, floors: 3, pairs: false, bracket: 0, roof: 'tank' }, 700]];      // low, with one taller among them
+/* (build 845: painted too, st-back-*.webp) */
 function bakeBack() {
-  BROW.length = 0; BROW.pics = BACK_KINDS.map(([key, F, w]) => bakeTint(streetFront(key, { F, M: { w, h: 300, door: [w * .38, 154, 87, 146], wins: [] } }), BACK_DEPTH, BACK_DETAIL));
-  BROW.ws = BACK_KINDS.map(([, , w]) => w); const R = rng(4242);
+  BROW.length = 0; BROW.ws = BACKS.map(b => b[0]); BROW.hs = BACKS.map(b => b[1]); const R = rng(4242);
   let a = lineUp(2450, BACK_M); const end = lineUp(5750, BACK_M);      // its left end always hidden behind the near row (never over the underpass's embankment), clear of the port
-  for (let i = 0; a < end; i++) { const n = (i * 3 + (R() < .3 ? 1 : 0)) % BACK_KINDS.length, w = BROW.ws[n]; BROW.push({ n, x: a, flip: R() < .5 }); a += w * BACK_P + (R() < .45 ? 4 + R() * 10 : 40 + R() * 90); }      // some fronts side by side, then sky between
+  for (let i = 0; a < end; i++) { const n = (i * 3 + (R() < .3 ? 1 : 0)) % BACKS.length, w = BROW.ws[n]; BROW.push({ n, x: a, flip: R() < .5 }); a += w * BACK_P + (R() < .45 ? 4 + R() * 10 : 40 + R() * 90); }      // some fronts side by side, then sky between
 }
 function drawBackRow(cam) {
   if (!BROW.pics) return;
   const p = BACK_P, m = BACK_M, base = LEVELS.home.base - 4, c = ctx;      // build 186 (owner: "the layer back of building is floating. base of buildings needs to hit ground about the same height as the front layer"): it stands on the lane's ground, just behind the near row's foot
-  { const vis = BROW.filter(it => { const w = BROW.pics[it.n].cool.width * p, x = it.x - cam * m; return x < VW + 20 && x + w > -20; });      // build 187 (owner: "a thin blue line under that second level of shops ... make a ground layer at that level"): the lane's ground carried up under their feet
-    if (vis.length) { const x0 = Math.max(-20, Math.min(...vis.map(it => it.x - cam * m)) - 30), x1 = Math.min(VW + 20, Math.max(...vis.map(it => it.x - cam * m + BROW.pics[it.n].cool.width * p)) + 30); c.fillStyle = hGrad(c, ...layerCol(.93)); c.fillRect(x0, base - 5, x1 - x0, LEVELS.home.base - base + 7); } }
+  { const vis = BROW.filter(it => { const w = BROW.ws[it.n] * p, x = it.x - cam * m; return x < VW + 20 && x + w > -20; });      // build 187 (owner: "a thin blue line under that second level of shops ... make a ground layer at that level"): the lane's ground carried up under their feet
+    if (vis.length) { const x0 = Math.max(-20, Math.min(...vis.map(it => it.x - cam * m)) - 30), x1 = Math.min(VW + 20, Math.max(...vis.map(it => it.x - cam * m + BROW.ws[it.n] * p)) + 30); c.fillStyle = hGrad(c, ...layerCol(.93)); c.fillRect(x0, base - 5, x1 - x0, LEVELS.home.base - base + 7); } }
   for (const it of BROW) {
-    const B = BROW.pics[it.n], w = B.cool.width * p, h = B.cool.height * p, x = it.x - cam * m, y = base + 3 - h; if (x > VW + 20 || x + w < -20) continue;
+    const B = BROW.pics[it.n]; if (!B) continue; const w = BROW.ws[it.n] * p, h = BROW.hs[it.n] * p, x = it.x - cam * m, y = base + 3 - h; if (x > VW + 20 || x + w < -20) continue;
     const wm = warm((x + w / 2) / VW);
     c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
     c.drawImage(B.cool, 0, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, 0, y, w, h); c.globalAlpha = 1; }
@@ -712,8 +722,8 @@ function buildRow() {
   const p = LEVELS.home.par, k = p * HOUSE_K, D = lineUp(HOME_X, p), left = D - (HOUSE_META.door[0] + HOUSE_META.door[2] / 2) * k, right = left + HOUSE_META.w * k;
   ROW.length = 0;
   ROW.gaps = [[left - 12, left], [right, right + 12]];      // the spaces between the houses
-  ROW.push({ key: 'b', x: left - 12 - NB_META.b.w * k, flip: false, lit: [0, 1] });
-  ROW.push({ key: 'c', x: right + 12, flip: false, lit: [1, 0] });
+  ROW.push({ key: 'b4', x: left - 12 - NB_META.b4.w * k, flip: false });
+  ROW.push({ key: 'c1', x: right + 12, flip: false });
   // THE NEIGHBOURS' DOORS (owner, build 72: "should we make neighbors smaller and put them in doorways of houses" ...
   // "let's build it that way"). A second group of cottages stands further down the street (the same two paintings, so
   // they must not share the picture with the first group's: mirrored and well apart). As he runs by, each door opens in
@@ -727,11 +737,11 @@ function buildRow() {
   // just appears next to door (should he have his own house or window?)"): each has his own cottage and door now, opening
   // as Christian comes like the others: Obstinate in the long low cottage, Pliable in the tall one beside it (no longer a
   // copy of Christian's own cottage, and Pliable no longer pops up in the lane)
-  for (const [key, flip, who, a] of [['b', true, 'a', 4400], ['c', true, 'b', 4740], ['b', false, 'c', 5250], ['c', false, 'obs', 5850], ['b', true, 'pli', 6280]]) {
+  for (const [key, flip, who, a] of [['b2', true, 'a', 4400], ['c2', true, 'b', 4740], ['b3', false, 'c', 5250], ['c3', false, 'obs', 5850], ['b1', true, 'pli', 6280]]) {
     const M = rowMeta(key), dc = (M.door[0] + M.door[2] / 2) * k;      // the door's middle, from the house's left
-    ROW.push({ key, flip, who, a, x: lineUp(a, p) - (flip ? M.w * k - dc : dc), lit: [who === 'b' || who === 'obs' ? 1 : 0, who === 'a' || who === 'pli' ? 1 : 0], on: false, open: 0, f: -1 });
+    ROW.push({ key, flip, who, a, x: lineUp(a, p) - (flip ? M.w * k - dc : dc), on: false, open: 0, f: -1 });
   }
-  ROW.forEach((it, i) => { it.st = 1 + i % (WIN_STYLES - 1); });      // each house its own window style (his own is 0), no two alike (build 97)
+  ROW.forEach((it, i) => { it.lit = rowMeta(it.key).wins.map(() => 1); it.st = 1 + i % (WIN_STYLES - 1); });      // each house its own window style (his own is 0), no two alike (build 97)
   // build 51 (owner: "he'll pass an open window with TV lights flickering with news reporters"): the house at road 5250 has a TV left on in its
   // first shop window (room() style 10); the news plays as he runs past it (TV_RUN_A)
   const tvh = ROW.find(it => it.a === TV_RUN_A); if (tvh) { const M = rowMeta(tvh.key), up = M.wins.map((v, i) => [v, i]).filter(([v]) => v[1] <= M.h - 200), f1 = Math.max(...up.map(([v]) => v[1])), sh = M.wins.find(v => v[1] > M.h - 200) || [0];
@@ -1774,7 +1784,7 @@ function drawRow(cam) {
     c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
     M.wins.forEach((v, i) => { const wx = v[0] * k - 2, wy = y + v[1] * k - 2, ww = v[2] * k + 4, wh = v[3] * k + 4; if (it.lit[i]) { room(c, wx, wy, ww, wh, lerp(.8, .45, wm), dark, it.x * .37 + i * 5, it.tv === i ? 11 : v[1] > M.h - 200 ? 7 + (it.st + i) % 3 : it.st, i && M.wins[i][1] === M.wins[0][1] ? 1 : 0); if (it.cur && it.cur[i] != null) curtain(c, wx, wy, ww, wh, G.t - it.cur[i], wm); }      /* build 31: a window on the shop floor shows a shop */ else { c.fillStyle = dark; c.fillRect(wx, wy, ww, wh); } });
     if (it.tv != null && it.tv >= 0 && TVR && TVR !== keepTV) { const r = TVR; TVR2 = { x: it.flip ? x + w - (r.x + r.w) : x + r.x, y: r.y, w: r.w, h: r.h }; TVR = keepTV; }      /* build 413: the upstairs TV's place on the screen, for a touch */
-    c.drawImage(B.cool, 0, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, 0, y, w, h); c.globalAlpha = 1; }
+    frontPic(c, B, M, 0, y, k, wm);
     const o = it.open || 0, e = o * o * (3 - 2 * o);
     { const id = 'r' + Math.round(it.x), toS = (bx, bw) => it.flip ? x + w - (bx + bw) * k : x + bx * k, gnd = L.base + 3, mU = SF.dh / 2.4;      /* build 661: the touchables on each front */
       const [dx, dy, dw, dh] = M.door; if (e < .05) { pkBox(id + 'd', 'rattle', toS(dx, dw), y + dy * k, toS(dx, dw) + dw * k, y + (dy + dh) * k);
@@ -1936,14 +1946,14 @@ function room(c, x, y, w, h, a, dark, v, st = 0, side = 0) {
     if (st === 7) for (const u of [.3, .55, .8]) { c.fillRect(x, y + h * u, w, 1.6); for (let i = 0; i < 5; i++) if (r(10 + i + u * 7) < .7) c.fillRect(x + w * (.08 + .18 * i), y + h * u - h * .09, w * .1, h * .09); }
     else if (st === 8) { const lx = X(.5); c.fillRect(lx - .5, y, 1, h * .28); c.fillStyle = css(PAL.light, Math.min(1, br * 1.3)); c.beginPath(); c.ellipse(lx, y + h * .31, w * .1, h * .04, 0, 0, 7); c.fill(); c.fillStyle = dark; c.fillRect(x, y + h * .72, w, h * .28); }
     else { for (let yy = y; yy < y + h * .5; yy += 3) c.fillRect(x, yy, w, 1.6); c.fillRect(x, y + h * .5, w, 1.4); }
-    c.globalAlpha = 1; c.fillRect(x + w / 2 - .7, y, 1.4, h);      // one upright frame, as in plate glass
+    c.globalAlpha = 1;
     c.restore(); return;
   } else {                        // plain bars and a candle burning on the sill
     const cx = X(.3); c.globalAlpha = 1; c.fillStyle = css(PAL.light, Math.min(1, br * 1.2)); c.beginPath(); c.ellipse(cx, y + h * .8, 1.6, 3, 0, 0, 7); c.fill();
     c.fillStyle = css([250, 235, 205], .9 * a); c.fillRect(cx - 1.5, y + h * .84, 3, h * .16); c.fillStyle = dark;
   }
   c.globalAlpha = 1; c.fillStyle = dark;
-  if (st !== 3) { c.fillRect(x + w / 2 - .9, y, 1.8, h); if (st !== 4 && st !== 1) c.fillRect(x, y + h * .46 - .9, w, 1.8); }      // the window's bars (none across the diamond panes)
+  /* (the window's bars are the painting's own since build 845: none drawn here, so no upright crosses the sash) */
   c.restore();
 }
 // FEET IN A LIT DOORWAY (owner, build 76: "feet fix for neighbors"): with lamplight all round them right down to the
@@ -2019,7 +2029,7 @@ function home(cam) {                       // drawn in screen units, before the 
     doorFloor(c, x + dx - 2 + (dw + 4) * (1 - .86 * e), y + dy + dh + 2, (dw + 4) * .86 * e, dh, e, dark);
   }
   if (e > .2) { pkBox('hall', 'flick', x + dx, y + dy, x + dx + dw, y + dy + dh); const a = pkAge('hall'); if (a < 34) { c.fillStyle = dark; c.globalAlpha = (a < 5 || (a > 12 && a < 17) || (a > 21 && a < 24)) ? .75 : 0; c.fillRect(x + dx - 2, y + dy - 2, dw + 4, dh + 4); c.globalAlpha = 1; } }      /* build 661: touched, the hall light stutters */
-  c.drawImage(HOUSE.cool, x, y, M.w * k, M.h * k); if (wm > .01) { c.globalAlpha = wm; c.drawImage(HOUSE.warm, x, y, M.w * k, M.h * k); c.globalAlpha = 1; }
+  frontPic(c, HOUSE, M, x, y, k, wm);
   const stepY = L.base;      // the top of the doorstep: whoever is in the door stands on it
   // (build 13: nobody stands in his door now: he has no family)
   TALKM = null;
