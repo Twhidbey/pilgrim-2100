@@ -30,7 +30,8 @@ function build() {
   document.getElementById('bLoops').textContent = 'Loops: ' + loops;
 }
 function size() { const d = Math.min(3, devicePixelRatio || 1);     // build 569: up to 3 (an iPhone's own), was 2, so the fine painting shows
- cv.width = innerWidth * d; cv.height = innerHeight * d; }
+ cv.width = innerWidth * d; cv.height = innerHeight * d;
+ if (/[?&]embed=1\b/.test(location.search)) { const m = document.getElementById('msg'), up = innerHeight > innerWidth, ph = innerWidth * 9 / 16; m.style.bottom = up ? 'auto' : ''; m.style.top = up ? Math.round((innerHeight - ph) * .42 + ph + 14) + 'px' : ''; } }      /* held upright, the words go just under the picture */
 addEventListener('resize', size); size();
 fetch('assets/climb/route.json?v=13').then(r => r.json()).then(j => {
   // build 555 (owner: "cliff ... needs more detail and higher resolution"): the FULL-size painting (2 px a route px, `hd` tiles), each tile
@@ -138,6 +139,7 @@ function drawHolds(toS, k) {
     if (sy < -300 * k || sy > (VIEW_H + 300) * k) continue;
     const ang = Math.max(-.2, Math.min(.2, Math.atan2(lineX(Y) - lineX(Y - 150), 150))), co = Math.cos(ang), si = Math.sin(ang);
     HOLD_AT.forEach(([dx, dy, w, kind], i) => {
+      if (c === 6 && i === 1 && /[?&]embed=1\b/.test(location.search)) return;      /* on the short climb this lip lay across a painted crack and made a faint plus */
       const cells = HOLD_CELLS[kind], cell = cells[(c * 7 + i * 3) % cells.length], sz = w / HOLD_FW * k, vx = dx * k, vy = dy * k;
       cx.save(); cx.translate(sx + vx * co - vy * si, sy + vx * si + vy * co); cx.rotate(ang);
       cx.globalCompositeOperation = 'overlay';                    // mid grey changes nothing: only its light and shade go into the rock under it
@@ -161,6 +163,7 @@ function drawMan(name, p, toS, k, rt, set) {
     if (ov && m0.seqs[ov]) { m = m0.seqs[ov]; f = 0; fi = Math.min(m.n - 1, Math.floor(embOvrF() * m.n)); }
     else if ((rk === 'shake' || rk === 'look' || rk === 'slip') && m0.seqs[rk]) { m = m0.seqs[rk]; f = 0; fi = Math.min(m.n - 1, Math.floor((1 - rt / restMs(name, rk)) * m.n * (rk === 'shake' ? 1.25 : 1))); }
     else { m = seqOf(name, c, set); fi = Math.min(m.n - 1, Math.floor(f * m.n)); }
+    if (EMB && name === 'trav' && E.pl && E.pl.p && m0.seqs.geton) { m = m0.seqs.geton; fi = E.pl.fi; }
     im = CPIC[m.file];
   }
   if (!im || !im.complete || !im.naturalWidth) return 0;
@@ -175,7 +178,7 @@ function drawMan(name, p, toS, k, rt, set) {
   }
   // Level 3's shelter (see embMan): pl.p of the way from the crack into the painted notch (his hands at E_N.x, his low boot on its floor, upright), pl.a how much of him shows
   const pl = EMB && name === 'trav' ? E.pl : null; let dyN = 0, fa = 1, shd = 0;
-  if (pl) { Rx += (E_N.x - (Rx + m.dx + (hp ? hp[0] : m.w / 2))) * pl.p; dyN = (E_N.floor - Ry) * pl.p; ang *= 1 - pl.p; fa = pl.a; shd = pl.p; }
+  if (pl) { Rx += (E_N.x - (Rx + m.dx + (hp ? hp[0] : m.w / 2))) * pl.p; dyN = (E_N.floor + E_ST.sole - Ry - m.top) * pl.p; ang *= 1 - pl.p; fa = pl.a; shd = pl.p; }
   if (EMB && m0.seqs && m === m0.seqs.topout) { const u = Math.max(0, Math.min(1, (f - .4) / .5)); dyN += E_STEP_UP * u * u * (3 - 2 * u); }
   const [sx, sy] = toS([Rx + m.dx, Ry + m.top + dyN]);
   cx.save(); cx.translate(sx + hx, sy + hy); cx.rotate(ang);
@@ -238,7 +241,8 @@ function drawRope(k, viewH) {
   const pts = [[px, py]];                                          // from the leader down through each piece to the traveler
   if (EMB) embPieces(pts, ty, py); else for (let y = Math.floor((py - 30 - Y0()) / PRO_GAP) * PRO_GAP + Y0(); y > ty + 22; y -= PRO_GAP) pts.push([lineX(y) + 1, y, 1]);
   pts.push([tx, ty]);                                             // his right hip, where his pocket is (measured per picture): the rope goes in behind him
-  const ropeA = EMB && prog > NCYC() ? Math.max(0, 1 - (prog - NCYC()) / .3) : 1; if (!ropeA) return;      // he is out of it as he comes over the top
+  const ropeA = EMB && prog > NCYC() ? Math.max(0, 1 - (prog - NCYC()) / .3) : EMB && E.sh > 0 && E.sh < 1 ? Math.max(0, Math.abs(1 - 2 * E.sh) * 1.4 - .4) : 1; if (!ropeA) return;      // (and while he is in neither place, crossing to the notch)
+       // he is out of it as he comes over the top
   if (ty > top - 4) return;
   cx.save(); cx.globalAlpha = ropeA; cx.lineCap = 'round';
   for (const [x, y, pro] of pts) if (pro) {                       // the piece in the crack, its sling and clip
@@ -262,7 +266,7 @@ function drawRope(k, viewH) {
 }
 function frameClimb(dt, k, viewH, toS, viewW) {
   if (!CL) return;
-  const set = restCycles(), led = pprog - Math.max(0, prog) >= LEAD_GO || pprog >= NCYC(), END = ENDC('trav');
+  const set = restCycles(), led = pprog - Math.max(0, prog) >= LEAD_GO || pprog >= NCYC() || (EMB && E.ledPosted), END = ENDC('trav');
   const cam0 = camY; if (EMB) embTick(dt, set, led, k, viewH); const camShake = camY - cam0; camY = cam0;      /* a tremble waits for the next picture, so the men shake with the wall */
   if (!EMB) document.getElementById('msg').textContent = led ? 'Hold to climb. Drag to look up and down.' : 'The professor leads the way.';
   if (hold && !drag && led) { [prog, restT] = advance(prog, dt, restDone, restT, set, 'trav'); follow = true; }
@@ -310,7 +314,7 @@ function frame(t) {
     for (const pt of PATCH[s.n] || []) {                         // build 569: a quarter painted again at 4K, sharper, over the tiles
       const y0 = sy + pt.y * k; if (y0 > 2 * PH || y0 + pt.h * k < -PH) continue;
       pt.seen = t; if (!pt.im) { pt.im = new Image(); pt.im.src = 'assets/climb/' + pt.file; }
-      if (y0 <= PH && y0 + pt.h * k >= 0 && pt.im.complete && pt.im.naturalWidth) { if (EMB) embTile(s, { im: pt.im, h: pt.h }, (pt.x - camX + (s.dx || 0)) * k, y0, pt.w * k, pt.h * k, pt.y, k, pt.w); else cx.drawImage(pt.im, (pt.x - camX) * k, y0, pt.w * k, pt.h * k); }
+      if (y0 <= PH && y0 + pt.h * k >= 0 && pt.im.complete && pt.im.naturalWidth) { if (EMB) embTile(s, pt, (pt.x - camX + (s.dx || 0)) * k, y0, pt.w * k, pt.h * k, pt.y, k, pt.w); else cx.drawImage(pt.im, (pt.x - camX) * k, y0, pt.w * k, pt.h * k); }
     }
     if (sy > PH || sy + s.h * k < 0) continue;
     if (showHolds) { cx.fillStyle = 'rgba(120,220,255,.55)'; for (const [x, y] of M.holds[s.n]) { const py = sy + y * k; if (py > -10 && py < PH + 10) { cx.beginPath(); cx.arc((x - camX) * k, py, 3 * Math.max(1, k * 1.5), 0, 7); cx.fill(); } } }
@@ -387,17 +391,20 @@ function embLineX(y) {
   const a = E_CUT - E_OV, b = E_CUT, lo = lineFull(y), hi = lineFull(y + E_SKIP + E_OV) + E_SX;
   if (y <= a) return lo; if (y >= b) return hi; const t = (y - a) / (b - a), u = t * t * (3 - 2 * t); return lo * (1 - u) + hi * u;
 }
-function embTile(s, tl, x, y, w, h, off, k) {      // (a patch passes its own picture, height and place in the piece the same way)      // a tile of the painting; the top piece's foot faded in over the first stretch
-  if (!s.fade) { cx.drawImage(tl.im, x, y, w, h); return; }
-  const band0 = s.h - s.fade, sc = tl.im.naturalHeight / tl.h;
-  const solid = Math.max(0, Math.min(tl.h, band0 - off));
-  if (solid > 0) cx.drawImage(tl.im, 0, 0, tl.im.naturalWidth, solid * sc, x, y, w, solid * k);
-  const NS = 40; for (let j = 0; j < NS; j++) {
-    const ly0 = band0 + s.fade * j / NS, ly1 = band0 + s.fade * (j + 1) / NS, a0 = Math.max(ly0, off), a1 = Math.min(ly1, off + tl.h);
-    if (a1 <= a0) continue; const u = (j + .5) / NS; cx.globalAlpha = 1 - u * u * (3 - 2 * u);
-    cx.drawImage(tl.im, 0, (a0 - off) * sc, tl.im.naturalWidth, (a1 - a0) * sc, x, y + (a0 - off) * k, w, (a1 - a0) * k + 1);
-  }
-  cx.globalAlpha = 1;
+// a tile of the painting on the short climb. The top piece is slid left to meet the crack (E_SX) and its foot fades in over the piece below: each of its tiles is
+// made ready once, as it loads (eBake): the last stretch at the right drawn wider, so it reaches the picture's edge (a dark bar showed there), and the fade one
+// smooth mask (40 see-through strips laid over one another drew lines across the join). Edges on whole screen pixels, so no hairline between two tiles.
+function eBake(s, tl, off, full) {
+  const im = tl.im, sc = im.naturalHeight / tl.h, gap = full ? Math.max(0, -(s.dx || 0)) : 0, band0 = s.h - s.fade, fades = off + tl.h > band0; tl.wide = gap; if (!gap && !fades) { tl.baked = true; return; }
+  const W = im.naturalWidth, H = im.naturalHeight, g = Math.round(gap * sc), e = Math.round(150 * sc), o = document.createElement('canvas'); o.width = W + g; o.height = H; const q = o.getContext('2d');
+  if (g) { q.drawImage(im, 0, 0, W - e, H, 0, 0, W - e, H); q.drawImage(im, W - e, 0, e, H, W - e, 0, e + g, H); } else q.drawImage(im, 0, 0);
+  if (fades) { const y0 = (band0 - off) * sc, m = q.createLinearGradient(0, y0, 0, y0 + s.fade * sc); for (let j = 0; j <= 16; j++) { const u = j / 16; m.addColorStop(u, `rgba(0,0,0,${1 - u * u * (3 - 2 * u)})`); } q.globalCompositeOperation = 'destination-in'; q.fillStyle = m; q.fillRect(0, 0, W + g, H); }
+  o.complete = true; o.naturalWidth = o.width; o.naturalHeight = H; tl.im = o; tl.baked = true;
+}
+function embTile(s, tl, x, y, w, h, off, k, pw) {      // (a patch passes itself, its height and place in the piece the same way, and its own width)
+  if (tl.im instanceof HTMLImageElement) tl.baked = false;
+  if (s.fade && !tl.baked) eBake(s, tl, off, !pw);
+  const Y0r = Math.round(y), Y1r = Math.round(y + tl.h * k); cx.drawImage(tl.im, x, Y0r, w + (tl.wide || 0) * k, Y1r - Y0r);
 }
 function embRestCycles() {      // the ledges (route.json's rests) on the short climb; no random slips (a slip comes only from a rock)
   SLIPC.clear(); const S = M.stances['1'], out = new Set();
@@ -439,27 +446,29 @@ function embClamp() {      // he stops at the next stop: nothing carries him pas
 // ---- THE QUAKE AND THE ONE PLACE OF SHELTER (Dec 20) ----
 // The shelter is the PAINTED notch left of the crack: the recessed panel under the overhanging block, a wall on its left, a ledge for its floor
 // (E_N, measured on the painting; nothing drawn but shade: owner, "use this notch, just darken the left edge with gradient so it looks deeper";
-// a drawn hollow was turned down, do not bring back). He does not slide to it: he DISSOLVES across (embMan: his picture at the crack fades as
-// the same picture in the notch comes, in E_CROSS ms, the rope and the camera following), stands with his low boot on the notch's floor ledge,
-// upright, in its shade (his picture dimmed, deeper toward the wall), and bows his head under his arms (clip 6's duck held at E_SHELTER).
+// a drawn hollow was turned down, do not bring back). He does not slide to it: he fades out at the crack, then
+// in at the notch (embMan, E_CROSS ms, the rope and the camera following), and stands there with both boots on the notch's floor ledge, his hands
+// braced over his bowed head (E_ST), in its shade (his picture dimmed, deeper toward the wall).
 // The rocks that come down over the notch strike the top of the block above him and bound away to the side (simulated): the block is his roof.
 // In the quiet he lifts his head in the notch, then goes back to the crack the same way and climbs on.
-const E_SHELTER = .76, E_QUAKE = { warn: 7000, shelter: 5200, quiet: 3200 }, E_CROSS = 460;      // ms; how far through clip 6's duck he is tucked in (head under his arms, bowed)
+const E_ST = { f0: 5, f1: 9, ms: 110, sole: 206 };      // the picture he has in the notch: clip 4's stand at the foot (both boots down, both hands braced on the rock over his bowed head), its pictures 5 to 9; his soles 206 px below its top (clip 6's duck hung there with a boot and both hands on nothing)
+const E_SHELTER = .76, E_QUAKE = { warn: 7000, shelter: 5200, quiet: 3200 }, E_CROSS = 620;      // ms; how far through clip 6's duck he is tucked in (head under his arms, bowed)
 const eQuakeEv = () => { for (const v of E.ev ? E.ev.values() : []) if (v.kind === 'quake') return v; return null; };
 const E_N = { x: 850, floor: 807, tap: [862, 915], dim: [.6, .34], top: 1094, x0: 776, y0: 786, w: 236, h: 298,      // painting px, y up from the foot: where his hands and his low boot go, where the glow sits, the top of the block, the shade's box
   wall: [[786, 780], [821, 783], [834, 788], [863, 796.5], [901, 805], [940, 813.5], [974, 819], [1013, 822], [1052, 824.5], [1090, 826]],      // [y, x]: the notch's painted left wall, up from its floor
   roof: [[776, 1046], [824.5, 1052], [875, 1058.5], [904, 1067], [933, 1073], [977, 1068], [1016, 1066]],      // [x, y]: the underside of the block over it
   flr: [[776, 821], [786, 820], [851, 810.5], [902, 800], [938, 808.5], [977, 818], [1016, 814]] };      // [x, y]: its floor ledge
 const ePoly = (L, v) => { if (v <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (L[i][0] >= v) { const f = (v - L[i - 1][0]) / (L[i][0] - L[i - 1][0]); return L[i - 1][1] + (L[i][1] - L[i - 1][1]) * f; } return L[L.length - 1][1]; };
+const E_NEAR = 1.75;      // how many moves over the traveler the professor waits at the quake: well inside the picture (at 2.7 he was at its very top edge)
 function embCap() {      // the professor keeps just above the stop of the quake until it comes, so he is seen to flee; then he is let go
-  const q = eQuakeEv(); return q && !q.done && !E.flee ? Math.min(prog + LEAD_AHEAD, q.c + LEAD_GO + .1) : prog + LEAD_AHEAD;
+  const q = eQuakeEv(); return q && !q.done && !E.flee ? Math.min(prog + LEAD_AHEAD, q.c + E_NEAR) : prog + LEAD_AHEAD;
 }
-function embMan(toS, k, set) {      // the traveler; E.sh of the way into the notch (0 at the crack, 1 in it): a dissolve between the two places, each drifting a little toward the other
+function embMan(toS, k, set) {      // the traveler; E.sh of the way into the notch (0 at the crack, 1 in it): he fades from the one place, then comes in the other
   const u = E.sh; if (u <= 0) { E.pl = null; return drawMan('trav', prog, toS, k, restT, set); }
-  const s = u * u * (3 - 2 * u); let h0 = null, x0 = 0;
-  if (u < 1) { E.pl = { p: .3 * s, a: 1 - s }; drawMan('trav', prog, toS, k, restT, set); h0 = HARN.trav; x0 = travX; }
-  E.pl = { p: 1 - .3 * (1 - s), a: s }; const y = drawMan('trav', prog, toS, k, restT, set); E.pl = null;
-  if (h0 && HARN.trav) { const h1 = HARN.trav; HARN.trav = [h0[0] + (h1[0] - h0[0]) * s, null, h0[2] + (h1[2] - h0[2]) * s]; travX = x0 + (travX - x0) * s; }      // the rope's end and the camera go across smoothly
+  const s = u * u * (3 - 2 * u), out = u < .5, q = eQuakeEv(), st = !q ? 0 : q.ph === 'quiet' ? Math.max(0, restT) / E_ST.ms : q.t / E_ST.ms - 2;      // first gone from the crack, then there in the notch: never two of him at once (it read as a ghost)
+  E.pl = { p: 1, a: out ? 0 : Math.min(1, (u - .5) * 2.4), fi: E_ST.f0 + Math.max(0, Math.min(E_ST.f1 - E_ST.f0, Math.floor(st))) }; const y = drawMan('trav', prog, toS, k, restT, set), h1 = HARN.trav, x1 = travX;
+  E.pl = { p: 0, a: out ? Math.max(0, 1 - u * 2.4) : 0 }; drawMan('trav', prog, toS, k, restT, set); E.pl = null;
+  if (h1 && HARN.trav) { const h0 = HARN.trav; HARN.trav = [h0[0] + (h1[0] - h0[0]) * s, null, h0[2] + (h1[2] - h0[2]) * s]; travX = travX + (x1 - travX) * s; }      // the rope's end and the camera go across smoothly
   return y;
 }
 function embQuake(ev, dt, viewH) {
@@ -473,8 +482,8 @@ function embQuake(ev, dt, viewH) {
     ev.msg = ''; if (E.ov && restT < floor) restT = floor;      // he plays on to the tucked picture and stays there
     camY += (Math.random() - .5) * 5; E.nextFall -= dt;
     if (E.nextFall <= 0 && ev.t < E_QUAKE.shelter - 900) { E.nextFall = 380 + Math.random() * 520; const r = Math.random();      // about half come down over the notch (and strike the block), the rest fall past on either side of it
-      const x = r < .5 ? N.x0 + 30 + Math.random() * 170 : r < .7 ? 1024 + Math.random() * 40 : r < .85 ? 690 + Math.random() * 80 : 1120 + Math.random() * 90;
-      E.falls.push({ x, y: camY + viewH + 30, vx: 0, vy: 0, spin: 0, sc: .8 + Math.random() * 1.1, hit: r >= .5 }); if (r >= .5) eCrack(.3); }
+      const x = r < .5 ? (Math.random() < .5 ? N.x0 + 4 + Math.random() * 40 : 930 + Math.random() * 80) : r < .7 ? 1024 + Math.random() * 40 : r < .85 ? 690 + Math.random() * 80 : 1120 + Math.random() * 90;
+      E.falls.push({ x, y: camY + viewH + 30, vx: 0, vy: 0, spin: 0, sc: .8 + Math.random() * 1.1, i: Math.floor(Math.random() * 6), hit: r >= .5 }); if (r >= .5) eCrack(.3); }
     if (Math.random() < dt * .05) E.pebbles.push({ x: lineX(eHand(ev.c)) + (Math.random() - .5) * 110, y: camY + viewH + 10, vy: 0 });
     if (Math.random() < dt * .035) E.pebbles.push({ x: N.x0 + 20 + Math.random() * 190, y: camY + viewH + 10, vy: 0 });      // grit coming down past the mouth of the notch, in front of him
     if (ev.t > E_QUAKE.shelter) { ev.ph = 'quiet'; ev.t = 0; }
@@ -484,7 +493,7 @@ function embQuake(ev, dt, viewH) {
     if (!E.ov && E.sh <= 0 && ev.t > E_QUAKE.quiet) { ev.done = true; E.cur = null; EZ.to = E_ZOOM; }      // and he climbs on
   }
   for (const r of E.falls) { r.vy += dt * .0016; r.y -= r.vy * dt; r.x += r.vx * dt; r.spin += dt * (r.vx ? .02 : .012);
-    if (!r.hit && r.y <= N.top + 8 * r.sc) { r.hit = true; r.y = N.top + 8 * r.sc; r.vy *= -.34; r.vx = (r.x < N.x + 12 ? -1 : 1) * (.14 + Math.random() * .07); eCrack(.45); E.puffs.push({ x: r.x, y: N.top, t: 0 }); } }      // it strikes the block over the notch and bounds off to the side, losing speed
+    if (!r.hit && r.y <= N.top + 8 * r.sc) { r.hit = true; r.y = N.top + 8 * r.sc; r.vy *= -.4; r.vx = (r.x < N.x + 12 ? -1 : 1) * (.24 + Math.random() * .08); eCrack(.45); E.puffs.push({ x: r.x, y: N.top, t: 0 }); } }      // it strikes the block over the notch and bounds off to the side, losing speed
   E.falls = E.falls.filter(r => r.y > camY - 60); for (const u of E.puffs) u.t += dt; E.puffs = E.puffs.filter(u => u.t < 700);
 }
 let E_DEEP = null;
@@ -501,8 +510,11 @@ function embBack(k, viewH, toS) {      // behind the men: the one notch, deepene
   const q = eQuakeEv(); if (!q) return; const c0 = toS(E_N.tap);
   if (c0[1] < -400 * k || c0[1] > cx.canvas.height + 400 * k) return; eDeepen(toS, k); q.hollowS = c0;
 }
-function eRockAt(X, Y, spin, R) { cx.save(); cx.translate(X, Y); cx.rotate(spin); cx.fillStyle = 'rgba(20,18,16,.35)'; cx.beginPath(); cx.ellipse(3 * R, 3 * R, 7 * R, 5 * R, 0, 0, 7); cx.fill();
-  cx.fillStyle = '#4f4a45'; cx.beginPath(); cx.moveTo(-6 * R, -3 * R); cx.lineTo(1 * R, -6 * R); cx.lineTo(6 * R, -1 * R); cx.lineTo(4 * R, 5 * R); cx.lineTo(-4 * R, 4 * R); cx.closePath(); cx.fill(); cx.fillStyle = 'rgba(214,206,196,.55)'; cx.beginPath(); cx.moveTo(-5 * R, -3 * R); cx.lineTo(1 * R, -5.4 * R); cx.lineTo(4 * R, -2.4 * R); cx.lineTo(-1 * R, -1.6 * R); cx.closePath(); cx.fill(); cx.restore(); }
+const ePic = (f, v) => { const i = new Image(); i.src = 'assets/climb/' + f + '?v=' + v; return i; }, okPic = i => i.complete && i.naturalWidth;
+const E_ROCKS = ePic('rocks.webp', 1);      // six stones cut from the cliff's own painting (sources/level3/climb/rocks.py)
+function eRockAt(X, Y, spin, R, i = 0) { if (!okPic(E_ROCKS)) return; const r = 8.5 * R;
+  const g = cx.createRadialGradient(0, 0, r * .3, 0, 0, r * 1.05); g.addColorStop(0, 'rgba(18,17,16,.42)'); g.addColorStop(1, 'rgba(18,17,16,0)'); cx.save(); cx.translate(X + 4.5 * R, Y + 5 * R); cx.fillStyle = g; cx.fillRect(-r * 1.1, -r * 1.1, 2.2 * r, 2.2 * r); cx.restore();      // its shadow on the wall: always down and right, it does not turn with the stone
+  cx.save(); cx.translate(X, Y); cx.rotate(spin); cx.drawImage(E_ROCKS, (i % 6) * 120, 0, 120, 120, -r, -r, 2 * r, 2 * r); cx.restore(); }
 function embTick(dt, set, led, k, viewH) {
   if (!E.ev && CL && M) E.ev = embEvents();
   if (!E.started) { E.started = true; ePost('start'); }
@@ -522,9 +534,9 @@ function embTick(dt, set, led, k, viewH) {
     if (ev.kind === 'unclip') { text = 'Tap the clip to take it out.'; }
     if (ev.kind === 'ledge') { text = ev.t > 3500 ? 'Something old is stuck in the crack. Tap it.' : ''; }
     if (ev.kind === 'rock') {
-      text = ev.ph === 'over' ? '' : 'Let go, and hold tight to the rock!';
+      text = ev.ph === 'over' ? '' : 'A rock! Lift your finger.';
       if (!hold && !ev.ducked && ev.ph !== 'over') { ev.ducked = true; eStartOv('duck', .55); }
-      if (ev.ph === 'warn' && ev.t > 1900) { ev.ph = 'fall'; ev.t = 0; E.rock = { y: camY + viewH + 30, x: lineX(eHand(ev.c)) + 10, vy: 0, spin: 0 }; eCrack(.5); }
+      if (ev.ph === 'warn' && ev.t > 3000) { ev.ph = 'fall'; ev.t = 0; E.rock = { y: camY + viewH + 30, x: lineX(eHand(ev.c)) + 10, vy: 0, spin: 0 }; eCrack(.5); }
       if (ev.ph === 'fall') { const r = E.rock; r.vy += dt * .0016; r.y -= r.vy * dt; r.spin += dt * .01;
         if (r.y <= eHand(ev.c) + 30) {
           if (ev.ducked) { ev.ph = 'over'; r.vx = 1.2; eCrack(.35); }
@@ -539,7 +551,6 @@ function embTick(dt, set, led, k, viewH) {
   for (const p of E.pebbles) { p.vy += dt * .0016; p.y -= p.vy * dt; } E.pebbles = E.pebbles.filter(p => p.y > camY - 20);
   msg.textContent = E.ov ? '' : text;
 }
-const ePic = (f, v) => { const i = new Image(); i.src = 'assets/climb/' + f + '?v=' + v; return i; }, okPic = i => i.complete && i.naturalWidth;
 // a mountain goat on the pillar top above the halfway ledge, looking down at them (builds 744 to 881; owner): a painted clip, 64 pictures at 8 a second, 8 x 8 of 280 px,
 // looking down, lifting its head, chewing, looking down again; the dusk of the rock is baked into its pictures (no ctx.filter: an iPhone may ignore it), sources/level3/climb/goatpin/bake-embed.py
 const GOAT = { x: 1195, y: 1517, h: 74, at: ePic('goat-idle.webp', 2), lim: ePic('goat-leap.webp', 1), leap: -1, t: 0 };
@@ -561,19 +572,18 @@ function embDraw(k, viewH, toS) {
   const t = performance.now(); E.toS = toS; embGoat(k, toS, Math.min(60, t - (E.gt || t))); E.gt = t;
   for (const ev of E.ev ? E.ev.values() : []) {      // the glow on what to tap
     if (E.cur !== ev || E.ov) continue;
-    let p = null; if (ev.kind === 'quake' && ev.ph === 'warn' && ev.t > 1400 && ev.hollowS) { const [X, Y] = ev.hollowS, r = (46 + 6 * Math.sin(t * .006)) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, 'rgba(255,236,190,.28)'); g.addColorStop(1, 'rgba(255,236,190,0)'); cx.fillStyle = g; cx.fillRect(X - r, Y - r, 2 * r, 2 * r); ev.tap = [X, Y]; continue; }
+    let p = null; if (ev.kind === 'quake' && ev.ph === 'warn' && ev.t > 1400 && ev.hollowS) { const [X, Y] = ev.hollowS, r = (46 + 6 * Math.sin(t * .006)) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, 'rgba(255,236,190,.42)'); g.addColorStop(1, 'rgba(255,236,190,0)'); cx.fillStyle = g; cx.fillRect(X - r, Y - r, 2 * r, 2 * r); ev.tap = [X, Y]; continue; }
     if (ev.kind === 'unclip') p = [lineX(eHip(ev.c) + 6) + 1, eHip(ev.c) + 4]; if (ev.kind === 'ledge' && ev.t > 3500) p = [lineX(eHand(ev.c) + 28) - 6, eHand(ev.c) + 28];
     if (!p) continue; const [X, Y] = toS(p), r = (14 + 3 * Math.sin(t * .006)) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r);
     g.addColorStop(0, 'rgba(255,236,190,.55)'); g.addColorStop(1, 'rgba(255,236,190,0)'); cx.fillStyle = g; cx.fillRect(X - r, Y - r, 2 * r, 2 * r);
     ev.tap = [X, Y];
     if (ev.kind === 'ledge' && okPic(PIN.crack)) { const H = PIN.h * k, W = H * PIN.crack.naturalWidth / PIN.crack.naturalHeight; cx.save(); cx.translate(X, Y); cx.rotate(E_PINA); cx.drawImage(PIN.crack, -W / 2, -H * .62, W, H); cx.restore(); }
   }
-  for (const r of E.falls) { const [X, Y] = toS([r.x, r.y]); eRockAt(X, Y, r.spin, 2.1 * k * r.sc); }
+  for (const r of E.falls) { const [X, Y] = toS([r.x, r.y]); eRockAt(X, Y, r.spin, 2.1 * k * r.sc, r.i); }
   for (const u of E.puffs) { const [X, Y] = toS([u.x, u.y + u.t * .012]), r = (9 + u.t * .03) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r);      /* a little dust where a rock strikes the block */
     g.addColorStop(0, `rgba(196,192,186,${.3 * (1 - u.t / 700)})`); g.addColorStop(1, 'rgba(196,192,186,0)'); cx.fillStyle = g; cx.fillRect(X - r, Y - r, 2 * r, 2 * r); }
   cx.fillStyle = 'rgba(70,64,58,.95)'; for (const p of E.pebbles) { const [X, Y] = toS([p.x, p.y]); cx.fillRect(X, Y, 3 * k, 2.6 * k); }
-  if (E.rock) { const [X, Y] = toS([E.rock.x, E.rock.y]); cx.save(); cx.translate(X, Y); cx.rotate(E.rock.spin); const R = 2.1 * k; cx.fillStyle = 'rgba(20,18,16,.35)'; cx.beginPath(); cx.ellipse(3 * R, 3 * R, 7 * R, 5 * R, 0, 0, 7); cx.fill();      /* its shadow on the rock */
-    cx.fillStyle = '#4f4a45'; cx.beginPath(); cx.moveTo(-6 * R, -3 * R); cx.lineTo(1 * R, -6 * R); cx.lineTo(6 * R, -1 * R); cx.lineTo(4 * R, 5 * R); cx.lineTo(-4 * R, 4 * R); cx.closePath(); cx.fill(); cx.fillStyle = 'rgba(214,206,196,.55)'; cx.beginPath(); cx.moveTo(-5 * R, -3 * R); cx.lineTo(1 * R, -5.4 * R); cx.lineTo(4 * R, -2.4 * R); cx.lineTo(-1 * R, -1.6 * R); cx.closePath(); cx.fill(); cx.restore(); }
+  if (E.rock) { const [X, Y] = toS([E.rock.x, E.rock.y]); eRockAt(X, Y, E.rock.spin, 2.6 * k, 3); }
 }
 function embTap(clientX, clientY) {
   const ev = E.cur; if (!ev || E.ov || !ev.tap) return;
