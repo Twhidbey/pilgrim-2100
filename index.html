@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 857 · Dec 24 2026</div>
+  <div id="build">build 858 · Dec 24 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2725,7 +2725,7 @@ const GLOW = mk(64, 64);
 // A MODERN STREET LAMP (build 69, in place of the old lantern post): a plain steel pole on a low base, ONE arm curving out
 // to the road side (never a crossbar), a flat cobra head with a lens under it. Dark until touched (the power is spotty).
 function streetLamp(l, cam) {
-  const c = ctx, x = l.x, b = GY + 6, ink = hGrad(c, ...layerCol(.97), 1, 1, cam);      // drawn in draw(), whose context is already moved by -cam
+  const c = ctx, x = l.x, b = walkY + 2, ink = hGrad(c, ...layerCol(.97), 1, 1, cam);      // drawn in draw(), whose context is already moved by -cam
   c.globalAlpha = 1; c.fillStyle = ink; c.strokeStyle = ink;
   if (!pt(c, 'lamp', x, b, 1, 1, x - cam)) {
   c.fillRect(x - 6.5, b - 16, 13, 16);                                                           // the base
@@ -2870,9 +2870,10 @@ function drawWorld() {
   // the road and everything on it
   const gcol = layerCol(1), wAt = x => warm((x - cam) / VW), on = (x, w = 0, m = 80) => x < cam + VW + m && x + w > cam - m;
   // the lane just behind the road: a low bank a little paler than the road, with his house and a few things on it
-  ctx.fillStyle = hGrad(ctx, ...layerCol(.93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2); ptGround(cam, 'walk');      /* the walk's floor (level1.js) */
+  ctx.fillStyle = hGrad(ctx, ...layerCol(.93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2);
   farLamps(cam, 'win'); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawTank(cam, 'lane'); if (G.tank && G.tank.go && !G.tank.gone && !G.tank.road ) laneFence(cam); drawBackRow(cam); drawRow(cam); home(cam); drawSmoke(cam); drawPoles(cam); drawLevel('mid', cam); drawWatchers(cam); busStop(cam); drawCrowd(cam); drawWheat(false); drawDrone(cam); drawWallDrone(cam);          // the wheat behind him
   ctx.setTransform(1, 0, 0, 1, 0, OYD); drawFog('lane'); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
+  ptGround(cam, 'walk');      /* the walk's floor, over the lane's mist (level1.js) */
   lightThrough();      // build 79: the far light's glow, seen through the rain over the rooftops where the buildings hide it      // mist lying along the lane, round the houses' feet and in the wheat
   ctx.save(); ctx.translate(-cam, 0);
   const grad = hGrad(ctx, gcol[0], gcol[1], 1, 1, cam);
@@ -4284,7 +4285,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 })();
 </script>
 <script src="yard3d.js?v=11"></script>
-<script src="level1.js?v=129"></script>
+<script src="level1.js?v=130"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=255"></script>
 <script src="rooms.js?v=2"></script>
