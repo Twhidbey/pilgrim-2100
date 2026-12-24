@@ -73,7 +73,7 @@ const L3 = (() => {
   // ---------- pictures ----------
   const img = src => { const i = new Image(); i.src = src + '?v=' + PACK_V; return i; };
   let PIC = null;
-  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), truckBody: img('assets/l3-truck-body.webp'), truckWheel: img('assets/l3-truck-wheel.webp'), bicycle: img('assets/l3-bicycle.webp'), mtbs: img('assets/l3-mtb-side.webp'), mxp: img('assets/l3-mx-parked.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp'), trunks: img('assets/l3-trunks.webp') }; return PIC; }
+  function pics() { if (!PIC) PIC = { truck: img('assets/l3-truck.webp'), truckBody: img('assets/l3-truck-body.webp'), truckWheel: img('assets/l3-truck-wheel.webp'), bicycle: img('assets/l3-bicycle.webp'), mtbs: img('assets/l3-mtb-side.webp'), mxp: img('assets/l3-mx-parked.webp'), barrier: img('assets/l3-barrier.webp'), bikeFrame: img('assets/l3-bike-frame.webp'), bikeWheels: img('assets/l3-bike-wheels.webp'), trunks: img('assets/l3-trunks.webp') }; return PIC; }
   const TRUCK = { w: 900, foot: 346, wheels: [[200, 262], [751, 262]], r: 86, len: 5.2 * 1.12 * M }, STR_META = { ax: 80, ground: 516 }, STR_K = 1.86 * M / 520;
   // ---------- the scenery: the look still (sources/level3/look.html), painted once into three sliding layers per place ----------
   function rngL(seed) { return rng(seed); }
@@ -721,6 +721,10 @@ const L3 = (() => {
   function drawDoor(c) {      // now only the two bikes on the meadow
     // the two bikes left by the wall (owner, Dec 17 2026: "We need to do new bike now too"): the old full-suspension mountain bike, and
     // the motocross bike he will ride down, in the wall's shadow facing left; both paintings in colour, held back to the place's light
+    { /* the owner, Dec 24 2026: the two bikes parked together over to the right, "like the parking lot near paradise lodge", at concrete barriers ("You could grab those concrete barriers from level 1 - they are used by park service I think"): the painted barrier of the props sheet, two end to end behind the bikes, 2.5 m long and .81 m high each, in the storm's grey */
+      const im = pics().barrier; if (im.complete && im.naturalWidth) { if (!PARKT.bar) { const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d'); q.drawImage(im, 0, 0);
+          q.globalCompositeOperation = 'multiply'; q.fillStyle = '#8d8a94'; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); PARKT.bar = o; }
+        const bw = 2.5 * M, bh = bw * im.height / im.width, mid = (BIKE_AT()[0][1] + BIKE_AT()[1][1]) / 2 - cam; for (const [dx, f] of [[-bw * .52, 1], [bw * .52, -1]]) { c.save(); c.translate(mid + dx, GY + 7); c.scale(f, 1); c.drawImage(PARKT.bar, -bw / 2, -bh, bw, bh); c.restore(); } } }
     for (const [k, x, len, face] of [['mxp', BIKE_AT()[0][1], 2.0, -1], ['mtbs', BIKE_AT()[1][1], 1.92, 1]]) {      /* build 577 (owner: "bike-first just sitting there alone right size", "Let's get a mountain bike in there to-first profile of it right size"): the motocross 2.0 m so its wheels and wheelbase match the one he rides (MXR); the mountain bike now in true PROFILE (the old picture was three-quarter), 1.92 m long so its wheels are 29 inch, 0.74 m, its wheelbase 1.18 m */ const im = pics()[k]; if (!im.complete || !im.naturalWidth) continue;
       if (!PARKT[k]) { const o = document.createElement('canvas'); o.width = im.width; o.height = im.height; const q = o.getContext('2d'); q.drawImage(im, 0, 0);
         q.globalCompositeOperation = 'saturation'; q.fillStyle = 'rgba(128,128,128,.6)'; q.fillRect(0, 0, o.width, o.height); q.globalCompositeOperation = 'multiply'; q.fillStyle = k === 'mxp' ? '#6e6a65' : '#a8a199';      /* the owner, Dec 24 2026: "bike and dirt bike need to be same darkness level": the motocross's picture is the lighter, so it takes the darker wash; measured, both about 56 */ q.fillRect(0, 0, o.width, o.height);
@@ -1545,7 +1549,7 @@ const L3 = (() => {
   const asked = (kind, opts) => { G.state = 'wait'; L.asking = kind; offer('l3', ...opts); };
   // build 651 (owner: "instead of having words to select can you make it so one can click on option they want"): the two bikes by the
   // wall ARE the choice: a touch on one picks it (no word buttons); the engine lets a touch through to the scene while G.choiceKind is 'scene'
-  const BIKE_AT = () => [['dirt', WALL_X + 250, 2.0], ['bicycle', WALL_X + 445, 1.92]], BIKE_HIT = {};      // BIKE_HIT: each bike's box on the screen as last drawn (the door is drawn zoomed)
+  const BIKE_AT = () => [['dirt', WALL_X + 400, 2.0], ['bicycle', WALL_X + 562, 1.92]], BIKE_HIT = {};      // BIKE_HIT: each bike's box on the screen as last drawn (the door is drawn zoomed)
   function bikeAsk() { lahpLoad(); G.state = 'play'; hint('l3', 'Touch the bike you want.'); G.state = 'choice'; G.choiceKind = 'scene'; L.asking = 'ask5'; }
   function go() {
     CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); store.set(3);
