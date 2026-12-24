@@ -2423,7 +2423,7 @@ const SL = (() => {
       // build 305: the road sign is drawn in the flood among the flotsam now, in front of the rows at its depth (OILD kind 's')
       /* build 813 (review): the drift of brush at 110 is out: with its bush gone it read as a sunken roof under the barn */ // drift: branches and brush, matted
       // the power line: poles leaning more and more toward the water's flow, the wire from top to top, the last span down into the flood
-      const POLES = [[240, .26, -.02], [460, .26, .05], [680, .26, .11], [885, .26, .2]];      // build 306 (owner: "light polls can be later on, not right next to barn"): out over the water, seen as he swims
+      const POLES = [[430, .26, -.02], [605, .26, .05], [770, .26, .11], [920, .26, .2]];      /* build 861 (owner: "Telephone pole and barn too close"): the first stood at 240, on the barn's edge; the row still ends near where it did */      // build 306 (owner: "light polls can be later on, not right next to barn"): out over the water, seen as he swims
       const aP = inV(.5, .9); if (BACK) POLES.forEach(([wx, p, lean], i) => { const q = [0, 3, 4, 1][i]; put(wx, p, c => { c.rotate(lean - PLEAN[q]); bkPole(c, q, .94); }, .72, aP * .72); });
       { const p = .26, s = z * p * .9, gy = hor + (wl - hor) * p * .55, tops = POLES.map(([wx, , lean]) => [(wx - cx * p) * z + VW / 2 + Math.sin(lean) * 720 * s + 70 * s, gy - Math.cos(lean) * 656 * s]);
         ctx.save(); ctx.globalAlpha = aV * aP * .85; ctx.strokeStyle = css(tone(.72)); ctx.lineWidth = Math.max(.6, 7 * s); ctx.beginPath();
