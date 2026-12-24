@@ -33,7 +33,7 @@ const L5 = (() => {
   const remember = (k, v) => { try { localStorage.setItem('pp-l5-' + k, v); } catch (e) {} };
   // ---------- the pictures (loaded as each place is reached, let go once it is behind him) ----------
   const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', hay: 'l5-haystack', close: 'l5-summit', sun: 'l5-sunrise' }, IMG = {};
-  function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=1'; IMG[k] = im; } }
+  function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=2'; IMG[k] = im; } }
   function drop(...ks) { for (const k of ks) delete IMG[k]; }
   const ok = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
   // his colour pictures (Level 3's): the walk (46), and the turn whose first picture is him standing
@@ -65,7 +65,7 @@ const L5 = (() => {
   // camera closes in on the top as he climbs (V_RIDGE to V_CLOSE)
   const R_PATH = [[300, 540], [330, 532], [390, 515], [455, 472], [490, 437], [520, 427], [590, 417], [640, 400]], SUM_PATH = R_PATH.concat(S_PATH), V_RIDGE = [180, 250, 760];
   const S_MAN = 26, CROSS = [822, 320], AT = c2h([868, 246]), EDGE = c2h([1040, 238]), BRINK = c2h([1075, 233]);
-  const V_CLOSE = [CL.x, CL.y, 260], V_WIDE = [0, 0, 1280];
+  const V_CLOSE = [822 - .64 * 400, 320 - .42 * 400 * .5625, 400], V_WIDE = [0, 0, 1280];      // build 866 (owner: "maybe we zoomed in too much"; chose a step back): at the cross the camera stops 400 wide, the cross near the right third, the sky round him
   // the sheer face's edge, traced by hand on the wide painting (as the storyboard's fall)
   const FACE = [[830, 325], [865, 330], [905, 338], [935, 355], [965, 380], [990, 415], [1010, 450], [1025, 480], [1038, 515], [1050, 550], [1062, 580], [1080, 595], [1095, 630], [1105, 670], [1112, 714], [1116, 760]].map(([x, y]) => [x, y * 720 / 714]);
   // ---------- state ----------
@@ -185,7 +185,7 @@ const L5 = (() => {
       return;
     }
     // ---------- the summit ----------
-    st.closeA = clamp((420 - st.view[2]) / 160, 0, 1);
+    st.closeA = 1;      // build 866: the close painting carries the wide one's sky and fades at its edges, so it stays laid over at every distance
     if (st.ph === 'climb') {
       if (want5) clearHint('l5');
       walk(want5 ? 1 : 0, 1.5);      // a little quicker than life on the long ridge (his legs keep pace with the ground)
@@ -198,7 +198,7 @@ const L5 = (() => {
     else if (st.ph === 'pack') { packTick(); if (st.pack && st.pack.k === 'gone' && ++st.pack.t > 90) { st.pack = null; st.viewTo = V_CLOSE.slice(); st.ph = 'still'; st.timer = 0; st.dawnTo = .3; } }
     else if (st.ph === 'still') {      // the book: "he stood still awhile to look and wonder": holding does nothing here a while
       st.timer++; if (st.timer === 70) { G.state = 'play'; hint('l5', 'Stand still a while.'); }
-      if (st.timer > 330 && Math.abs(st.view[2] - 260) < 4) { clearHint('l5'); st.ph = 'gone'; talk(L5_WORDS.gone, () => { L.asking = 'look'; G.state = 'wait'; offer('l5', '(go to the edge and look)', '(stay by the cross)'); }); }
+      if (st.timer > 330 && Math.abs(st.view[2] - V_CLOSE[2]) < 4) { clearHint('l5'); st.ph = 'gone'; talk(L5_WORDS.gone, () => { L.asking = 'look'; G.state = 'wait'; offer('l5', '(go to the edge and look)', '(stay by the cross)'); }); }
     }
     else if (st.ph === 'voice') { st.coatShown = Math.min(1, st.coatShown + .01); st.letterShown = st.coatShown; if (st.coatShown >= 1 && !st.said.voice) { st.said.voice = 1; st.dawnTo = .45; talk(L5_WORDS.voice, () => { st.ph = 'coat'; G.state = 'play'; hint('l5', 'Touch the coat.'); }); } }
     else if (st.ph === 'coatOn') { if (++st.timer === 50) talk(L5_WORDS.letter, () => { st.ph = 'letter'; G.state = 'play'; hint('l5', 'Touch the letter.'); }); }
