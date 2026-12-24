@@ -176,6 +176,7 @@ function drawMan(name, p, toS, k, rt, set) {
   // Level 3's shelter (see embMan): pl.p of the way from the crack into the painted notch (his hands at E_N.x, his low boot on its floor, upright), pl.a how much of him shows
   const pl = EMB && name === 'trav' ? E.pl : null; let dyN = 0, fa = 1, shd = 0;
   if (pl) { Rx += (E_N.x - (Rx + m.dx + (hp ? hp[0] : m.w / 2))) * pl.p; dyN = (E_N.floor - Ry) * pl.p; ang *= 1 - pl.p; fa = pl.a; shd = pl.p; }
+  if (EMB && m0.seqs && m === m0.seqs.topout) { const u = Math.max(0, Math.min(1, (f - .4) / .5)); dyN += E_STEP_UP * u * u * (3 - 2 * u); }
   const [sx, sy] = toS([Rx + m.dx, Ry + m.top + dyN]);
   cx.save(); cx.translate(sx + hx, sy + hy); cx.rotate(ang);
   { const W = Math.ceil(m.w * k), H = Math.ceil(m.h * k), sx0 = (fi % cols) * m.w * r, sy0 = Math.floor(fi / cols) * m.h * r;
@@ -221,6 +222,7 @@ function drawMan(name, p, toS, k, rt, set) {
 // don't really need to see him anymore. Just there's like a rope hanging from him down to us, like he's the lead climber"): he starts a
 // little above and climbs by himself; the child's hold moves the traveler only once he is LEAD_GO moves ahead; he keeps LEAD_AHEAD moves
 // ahead, out of sight above, and a ROPE runs from the traveler's harness up the crack to his, or up out of the picture
+const E_LIP = 587, E_STEP_UP = 40;      // the short climb's lip, painting px down from the top of the picture; and how much further his last move carries him, so his boots stand on the ground over it, not on the face
 const LEAD_GO = 2.6, LEAD_AHEAD = 6, HARN = {};
 // build 610 (owner: "the rope should be tied to pinned poles that are clipped into the rock ... most of those should be in the crack itself
 // ... the rope can hang from those, kind of in an arc, a gentle arc ... it should flip into like his waist ... hides behind his body ...
@@ -231,12 +233,14 @@ const PRO_GAP = 150;
 function drawRope(k, viewH) {
   const t = HARN.trav, pr = HARN.prof; if (!t) return;
   const W2 = sy => camY + viewH - sy / k, S = (x, y) => [(x - camX) * k, (camY + viewH - y) * k];
-  const ty = W2(t[2]), tx = t[0], top = camY + viewH + 60;
+  const ty = W2(t[2]), tx = t[0], lip = EMB ? total - E_LIP : 1e9, top = Math.min(camY + viewH + 60, lip);      // on the short climb the rope goes over the lip (it ran on up the sky)
   const py = pr ? W2(pr[2]) : top, px = pr ? pr[0] : lineX(top) + 6;
   const pts = [[px, py]];                                          // from the leader down through each piece to the traveler
   if (EMB) embPieces(pts, ty, py); else for (let y = Math.floor((py - 30 - Y0()) / PRO_GAP) * PRO_GAP + Y0(); y > ty + 22; y -= PRO_GAP) pts.push([lineX(y) + 1, y, 1]);
   pts.push([tx, ty]);                                             // his right hip, where his pocket is (measured per picture): the rope goes in behind him
-  cx.lineCap = 'round';
+  const ropeA = EMB && prog > NCYC() ? Math.max(0, 1 - (prog - NCYC()) / .3) : 1; if (!ropeA) return;      // he is out of it as he comes over the top
+  if (ty > top - 4) return;
+  cx.save(); cx.globalAlpha = ropeA; cx.lineCap = 'round';
   for (const [x, y, pro] of pts) if (pro) {                       // the piece in the crack, its sling and clip
     const [X, Y] = S(x, y), u = k;
     if (Y < -20 || Y > viewH * k + 20) continue;
@@ -254,12 +258,13 @@ function drawRope(k, viewH) {
       const c1 = S(x1 + 42, y1 + 60), c2 = S(x1 + 42, y1 - 2); cx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], b[0], b[1]);
     } else cx.quadraticCurveTo(c[0], c[1], b[0], b[1]);
   }
-  cx.stroke();
+  cx.stroke(); cx.restore();
 }
 function frameClimb(dt, k, viewH, toS, viewW) {
   if (!CL) return;
   const set = restCycles(), led = pprog - Math.max(0, prog) >= LEAD_GO || pprog >= NCYC(), END = ENDC('trav');
-  if (EMB) embTick(dt, set, led, k, viewH); else document.getElementById('msg').textContent = led ? 'Hold to climb. Drag to look up and down.' : 'The professor leads the way.';
+  const cam0 = camY; if (EMB) embTick(dt, set, led, k, viewH); const camShake = camY - cam0; camY = cam0;      /* a tremble waits for the next picture, so the men shake with the wall */
+  if (!EMB) document.getElementById('msg').textContent = led ? 'Hold to climb. Drag to look up and down.' : 'The professor leads the way.';
   if (hold && !drag && led) { [prog, restT] = advance(prog, dt, restDone, restT, set, 'trav'); follow = true; }
   if (EMB) embClamp();
   else if (restT > 0) restT -= dt;
@@ -275,9 +280,10 @@ function frameClimb(dt, k, viewH, toS, viewW) {
   const prY = pprog < NCYC() ? drawMan('prof', pprog, toS, k, prestT, set) : (delete HARN.prof, 0), prX = travX;
   const myY = (EMB ? embMan(toS, k, set) : drawMan('trav', prog, toS, k, restT, set)) || Y0();
   const watch = !led && prY;                                   // while he leads the camera watches him, then comes down to the traveler
+  if (EMB) { embDraw(k, viewH, toS); if (prog >= END) embDone(); camY += camShake; }
+  // the camera moves only once everything of this picture is drawn (it was eased before embDraw, so the goat, the pin, the glows and the rocks slid off the cliff by an amount that hung on the frame rate)
   if (follow) camY += (((watch ? prY : myY) + 60 - viewH * .45) - camY) * Math.min(1, dt * (watch ? .0025 : .004));
   camX += ((travX - viewW * .5) - camX) * Math.min(1, dt * .004);
-  if (EMB) { embDraw(k, viewH, toS); if (prog >= END) embDone(); }
   if (!EMB && prog >= END) { cx.fillStyle = '#f0d9a8'; cx.font = `${16 * Math.min(2, devicePixelRatio || 1)}px Georgia`; cx.fillText('At the top.', cv.width / 2 - 40, viewH * k * .2); }
 }
 function frame(t) {
@@ -503,7 +509,7 @@ function embTick(dt, set, led, k, viewH) {
   E.sh = E.shT > E.sh ? Math.min(E.shT, E.sh + dt / E_CROSS) : Math.max(E.shT, E.sh - dt / E_CROSS);
   E.view = { k, viewH }; EZ.z += (EZ.to - EZ.z) * Math.min(1, dt * .0012);
   if (E.ov && restT > 0 && !(hold && !drag && led)) restT -= dt;      // an override (a duck, an unclip) plays on by itself; holding on runs it down in advance()
-  const msg = document.getElementById('msg'); let text = led ? 'Hold to climb.' : (prog < 1 ? 'The professor goes first.' : '');
+  const msg = document.getElementById('msg'); let text = prog >= NCYC() + .6 ? '' : led ? 'Hold to climb.' : (prog < 1 ? 'The professor goes first.' : '');
   if (led && !E.ledPosted) { E.ledPosted = true; ePost('led'); }      // the child can climb now: the level lets the professor call down
   { const q = eQuakeEv(); if (q && !q.done && !E.cur && prog > q.c - 1.6) EZ.to = E_ZOOM; }      // drawn back as he nears the hollow, so the professor above is in the picture
   if (E.ov && restT <= 0) { const k0 = E.ov.kind; E.ov = null;
@@ -533,33 +539,34 @@ function embTick(dt, set, led, k, viewH) {
   for (const p of E.pebbles) { p.vy += dt * .0016; p.y -= p.vy * dt; } E.pebbles = E.pebbles.filter(p => p.y > camY - 20);
   msg.textContent = E.ov ? '' : text;
 }
-const GOAT = { x: 1228, y: 1517, h: 74, im: new Image(), lim: new Image(), leap: -1 }; GOAT.im.src = 'assets/climb/goat-down.png?v=5'; GOAT.lim.src = 'assets/climb/goat-leap.png?v=5'; GOAT.at = new Image(); GOAT.at.src = 'assets/climb/goat-idle.webp?v=1'; GOAT.t = 0;      // build 873: the standing goat is a painted clip (sources/level3/climb/goatanim/): 64 frames at 8 a second, 8 x 8 of 280 px, looking down, lifting its head, chewing, looking down again      // build 744: a mountain goat on the pillar top above the halfway ledge, looking down at them (owner); sources/level3/climb/goatpin/
+const ePic = (f, v) => { const i = new Image(); i.src = 'assets/climb/' + f + '?v=' + v; return i; }, okPic = i => i.complete && i.naturalWidth;
+// a mountain goat on the pillar top above the halfway ledge, looking down at them (builds 744 to 881; owner): a painted clip, 64 pictures at 8 a second, 8 x 8 of 280 px,
+// looking down, lifting its head, chewing, looking down again; the dusk of the rock is baked into its pictures (no ctx.filter: an iPhone may ignore it), sources/level3/climb/goatpin/bake-embed.py
+const GOAT = { x: 1195, y: 1517, h: 74, at: ePic('goat-idle.webp', 2), lim: ePic('goat-leap.webp', 1), leap: -1, t: 0 };
+const PIN = { crack: ePic('pin-crack.webp', 1), h: 46 };      // the old pin in the ledge's crack, painted; tapped, he takes it in his hand and pockets it (his clip); no big pin over the scene (build 646, the whistle's ruling)
 function goatLeap() { if (GOAT.leap < 0) GOAT.leap = 0; }      // startled by the clink of the pin or the first rock coming down, it bounds off up and away to the right
 function embGoat(k, toS, dt) {
-  if (!GOAT.h || !GOAT.im.complete || !GOAT.im.naturalWidth) return;
-  const L = GOAT.leap; let im = GOAT.im, X, Y, a = 1; const FLY = 1100;
-  if (L >= 0) { if (L > FLY) return; GOAT.leap += dt; const u = L / FLY; im = GOAT.lim; if (!im.complete || !im.naturalWidth) return; [X, Y] = toS([GOAT.x + 150 * u, GOAT.y + 36 * Math.sin(Math.min(1, u * 1.15) * Math.PI) + 30 * u]); a = 1 - Math.max(0, (u - .6) / .4); }
-  else [X, Y] = toS([GOAT.x, GOAT.y]);
+  const L = GOAT.leap, FLY = 1100;
   if (L < 0) {      // standing: the painted clip, facing left already
-    if (!GOAT.at.complete || !GOAT.at.naturalWidth) return;
-    GOAT.t += dt; const f = Math.floor(GOAT.t / 125) % 64, H = GOAT.h * 1.21 * k;
-    if (Y < -H || Y > cv.height + H) return;
-    cx.save(); cx.filter = 'brightness(.7) saturate(.6) contrast(.95)'; cx.drawImage(GOAT.at, (f % 8) * 280, Math.floor(f / 8) * 280, 280, 280, X - H / 2, Y + 5 * k - H, H, H); cx.restore(); return;
+    if (!okPic(GOAT.at)) return;
+    const [X, Y] = toS([GOAT.x, GOAT.y]), H = GOAT.h * 1.21 * k; GOAT.t += dt; if (Y < -H || Y > cv.height + H) return;
+    const f = Math.floor(GOAT.t / 125) % 64; cx.drawImage(GOAT.at, (f % 8) * 280, Math.floor(f / 8) * 280, 280, 280, X - H / 2, Y + 5 * k - H, H, H); return;
   }
-  const H = GOAT.h * k * 1.05, W = H * im.naturalWidth / im.naturalHeight;
-  if (Y < -H || Y > cv.height + H) return;
-  cx.save(); cx.globalAlpha = a; cx.filter = 'brightness(.7) saturate(.6) contrast(.95)'; cx.translate(X, Y); cx.drawImage(im, -W / 2, -H * .8, W, H); cx.restore();      // leaping: away to the right, as drawn
+  if (L > FLY || !okPic(GOAT.lim)) return; GOAT.leap += dt;      // leaping: away to the right, as drawn
+  const u = L / FLY, [X, Y] = toS([GOAT.x + 150 * u, GOAT.y + 36 * Math.sin(Math.min(1, u * 1.15) * Math.PI) + 30 * u]), H = GOAT.h * k * 1.05, W = H * GOAT.lim.naturalWidth / GOAT.lim.naturalHeight;
+  cx.save(); cx.globalAlpha = 1 - Math.max(0, (u - .6) / .4); cx.drawImage(GOAT.lim, X - W / 2, Y - H * .8, W, H); cx.restore();
 }
+const E_PINA = -1.25;      // how the pin lies in the crack: its ring out to the left of it, the blade in
 function embDraw(k, viewH, toS) {
   const t = performance.now(); E.toS = toS; embGoat(k, toS, Math.min(60, t - (E.gt || t))); E.gt = t;
   for (const ev of E.ev ? E.ev.values() : []) {      // the glow on what to tap
     if (E.cur !== ev || E.ov) continue;
     let p = null; if (ev.kind === 'quake' && ev.ph === 'warn' && ev.t > 1400 && ev.hollowS) { const [X, Y] = ev.hollowS, r = (46 + 6 * Math.sin(t * .006)) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, 'rgba(255,236,190,.28)'); g.addColorStop(1, 'rgba(255,236,190,0)'); cx.fillStyle = g; cx.fillRect(X - r, Y - r, 2 * r, 2 * r); ev.tap = [X, Y]; continue; }
-    if (ev.kind === 'unclip') p = [lineX(eHip(ev.c) + 6) + 1, eHip(ev.c) + 4]; if (ev.kind === 'ledge' && ev.t > 3500) p = [lineX(eHand(ev.c) + 28) + 6, eHand(ev.c) + 28];
+    if (ev.kind === 'unclip') p = [lineX(eHip(ev.c) + 6) + 1, eHip(ev.c) + 4]; if (ev.kind === 'ledge' && ev.t > 3500) p = [lineX(eHand(ev.c) + 28) - 6, eHand(ev.c) + 28];
     if (!p) continue; const [X, Y] = toS(p), r = (14 + 3 * Math.sin(t * .006)) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r);
     g.addColorStop(0, 'rgba(255,236,190,.55)'); g.addColorStop(1, 'rgba(255,236,190,0)'); cx.fillStyle = g; cx.fillRect(X - r, Y - r, 2 * r, 2 * r);
     ev.tap = [X, Y];
-    if (ev.kind === 'ledge') { cx.save(); cx.translate(X, Y); cx.strokeStyle = 'rgba(112,64,42,.95)'; cx.lineWidth = Math.max(1, 1.6 * k); cx.beginPath(); cx.moveTo(-4 * k, 0); cx.lineTo(7 * k, -.5 * k); cx.stroke(); cx.beginPath(); cx.arc(9 * k, -.5 * k, 2 * k, 0, 7); cx.stroke(); cx.restore(); }
+    if (ev.kind === 'ledge' && okPic(PIN.crack)) { const H = PIN.h * k, W = H * PIN.crack.naturalWidth / PIN.crack.naturalHeight; cx.save(); cx.translate(X, Y); cx.rotate(E_PINA); cx.drawImage(PIN.crack, -W / 2, -H * .62, W, H); cx.restore(); }
   }
   for (const r of E.falls) { const [X, Y] = toS([r.x, r.y]); eRockAt(X, Y, r.spin, 2.1 * k * r.sc); }
   for (const u of E.puffs) { const [X, Y] = toS([u.x, u.y + u.t * .012]), r = (9 + u.t * .03) * k, g = cx.createRadialGradient(X, Y, 0, X, Y, r);      /* a little dust where a rock strikes the block */
