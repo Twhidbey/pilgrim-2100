@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 852 · Dec 24 2026</div>
+  <div id="build">build 853 · Dec 24 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1861,7 +1861,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 154;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 155;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2870,7 +2870,7 @@ function drawWorld() {
   // the road and everything on it
   const gcol = layerCol(1), wAt = x => warm((x - cam) / VW), on = (x, w = 0, m = 80) => x < cam + VW + m && x + w > cam - m;
   // the lane just behind the road: a low bank a little paler than the road, with his house and a few things on it
-  ctx.fillStyle = hGrad(ctx, ...layerCol(.93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2);
+  ctx.fillStyle = hGrad(ctx, ...layerCol(.93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2); ptGround(cam, 'walk');      /* the walk's floor (level1.js) */
   farLamps(cam, 'win'); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawTank(cam, 'lane'); if (G.tank && G.tank.go && !G.tank.gone && !G.tank.road ) laneFence(cam); drawBackRow(cam); drawRow(cam); home(cam); drawSmoke(cam); drawPoles(cam); drawLevel('mid', cam); drawWatchers(cam); busStop(cam); drawCrowd(cam); drawWheat(false); drawDrone(cam); drawWallDrone(cam);          // the wheat behind him
   ctx.setTransform(1, 0, 0, 1, 0, OYD); drawFog('lane'); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
   lightThrough();      // build 79: the far light's glow, seen through the rain over the rooftops where the buildings hide it      // mist lying along the lane, round the houses' feet and in the wheat
@@ -4208,7 +4208,7 @@ let L1READY = null, bootL1 = () => Promise.resolve();
 // tiles as they are drawn), the shopfronts' and the back row's tinted copies (about 80 MB) are let go while a 2100 level other than Level 1 runs
 // (streetFree, from the loop) and built again, the same way and from the same fixed seeds, before Level 1 is drawn or started again (streetUp:
 // from the loop once no level runs, and at the top of start()). The trees' and props' bakes are kept (they come from fetched paintings).
-function streetFree() { SCN.length = 0; for (const k in CT) delete CT[k]; streetPics.off = true; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
+function streetFree() { SCN.length = 0; for (const k in CT) delete CT[k]; gkFree(); streetPics.off = true; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
 function streetUp() { buildScenery(); buildRow(); bakeBack(); streetPics.off = false; streetPics(); }
 function loadLate(at) {      /* build 523: a jump or link names where he will land (at), so ITS zones come first, not those round his start (all at once, and on a slow line the two men were not in when the jump walked past them) */
   if (loadLate.p) return loadLate.p;
@@ -4284,7 +4284,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 })();
 </script>
 <script src="yard3d.js?v=11"></script>
-<script src="level1.js?v=126"></script>
+<script src="level1.js?v=127"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=254"></script>
 <script src="rooms.js?v=2"></script>
