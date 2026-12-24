@@ -56,7 +56,7 @@ const L5 = (() => {
   // stands], cut from the night painting by sources/level5/forest/bake-front.py into assets/l5-forest-front.webp; a trunk is drawn after him
   // only where its foot stands lower on the slope than his
   const F_TRUNKS = [[18, 96, 720], [400, 432, 548], [498, 540, 402], [640, 668, 396], [742, 764, 472], [800, 842, 720], [868, 892, 562], [1040, 1066, 432], [1158, 1216, 720]];
-  const forestMan = y => 96 - (650 - y) * .095;      // farther up the slope, farther off
+  const forestMan = y => 192 - (650 - y) * .288;      // (owner, Dec 24 2026: "he has to start about twice as tall"): 192 at the foot (was 96), about 100 on the leg above      // farther up the slope, farther off
   // the summit: traced on the close painting (its own 1280 x 720), turned into the wide painting's coordinates
   const CL = { x: 630, y: 270, k: 260 / 1280 };      // where the close painting lies in the wide one
   const c2h = ([x, y]) => [CL.x + x * CL.k, CL.y + y * CL.k];
