@@ -533,18 +533,22 @@ function embTick(dt, set, led, k, viewH) {
   for (const p of E.pebbles) { p.vy += dt * .0016; p.y -= p.vy * dt; } E.pebbles = E.pebbles.filter(p => p.y > camY - 20);
   msg.textContent = E.ov ? '' : text;
 }
-const GOAT = { x: 1228, y: 1517, h: 74, im: new Image(), lim: new Image(), leap: -1 }; GOAT.im.src = 'assets/climb/goat-down.png?v=5'; GOAT.lim.src = 'assets/climb/goat-leap.png?v=5';      // build 744: a mountain goat on the pillar top above the halfway ledge, looking down at them (owner); sources/level3/climb/goatpin/
+const GOAT = { x: 1228, y: 1517, h: 74, im: new Image(), lim: new Image(), leap: -1 }; GOAT.im.src = 'assets/climb/goat-down.png?v=5'; GOAT.lim.src = 'assets/climb/goat-leap.png?v=5'; GOAT.at = new Image(); GOAT.at.src = 'assets/climb/goat-idle.webp?v=1'; GOAT.t = 0;      // build 873: the standing goat is a painted clip (sources/level3/climb/goatanim/): 64 frames at 8 a second, 8 x 8 of 280 px, looking down, lifting its head, chewing, looking down again      // build 744: a mountain goat on the pillar top above the halfway ledge, looking down at them (owner); sources/level3/climb/goatpin/
 function goatLeap() { if (GOAT.leap < 0) GOAT.leap = 0; }      // startled by the clink of the pin or the first rock coming down, it bounds off up and away to the right
 function embGoat(k, toS, dt) {
   if (!GOAT.h || !GOAT.im.complete || !GOAT.im.naturalWidth) return;
   const L = GOAT.leap; let im = GOAT.im, X, Y, a = 1; const FLY = 1100;
   if (L >= 0) { if (L > FLY) return; GOAT.leap += dt; const u = L / FLY; im = GOAT.lim; if (!im.complete || !im.naturalWidth) return; [X, Y] = toS([GOAT.x + 150 * u, GOAT.y + 36 * Math.sin(Math.min(1, u * 1.15) * Math.PI) + 30 * u]); a = 1 - Math.max(0, (u - .6) / .4); }
   else [X, Y] = toS([GOAT.x, GOAT.y]);
-  const H = GOAT.h * k * (L >= 0 ? 1.05 : 1), W = H * im.naturalWidth / im.naturalHeight;
+  if (L < 0) {      // standing: the painted clip, facing left already
+    if (!GOAT.at.complete || !GOAT.at.naturalWidth) return;
+    GOAT.t += dt; const f = Math.floor(GOAT.t / 125) % 64, H = GOAT.h * 1.21 * k;
+    if (Y < -H || Y > cv.height + H) return;
+    cx.save(); cx.filter = 'brightness(.7) saturate(.6) contrast(.95)'; cx.drawImage(GOAT.at, (f % 8) * 280, Math.floor(f / 8) * 280, 280, 280, X - H / 2, Y + 5 * k - H, H, H); cx.restore(); return;
+  }
+  const H = GOAT.h * k * 1.05, W = H * im.naturalWidth / im.naturalHeight;
   if (Y < -H || Y > cv.height + H) return;
-  cx.save(); cx.globalAlpha = a; cx.filter = 'brightness(.7) saturate(.6) contrast(.95)'; cx.translate(X, Y + (L >= 0 ? 0 : 3 * k));
-  if (L < 0) cx.scale(-1, 1);      // standing: turned to look down-left at the climber; leaping: away to the right, as drawn
-  cx.drawImage(im, -W / 2, L >= 0 ? -H * .8 : -H, W, H); cx.restore();
+  cx.save(); cx.globalAlpha = a; cx.filter = 'brightness(.7) saturate(.6) contrast(.95)'; cx.translate(X, Y); cx.drawImage(im, -W / 2, -H * .8, W, H); cx.restore();      // leaping: away to the right, as drawn
 }
 function embDraw(k, viewH, toS) {
   const t = performance.now(); E.toS = toS; embGoat(k, toS, Math.min(60, t - (E.gt || t))); E.gt = t;
