@@ -65,7 +65,7 @@ const L5 = (() => {
   // camera closes in on the top as he climbs (V_RIDGE to V_CLOSE)
   const R_PATH = [[300, 540], [330, 532], [390, 515], [455, 472], [490, 437], [520, 427], [590, 417], [640, 400]], SUM_PATH = R_PATH.concat(S_PATH), V_RIDGE = [180, 250, 760];
   const S_MAN = 26, CROSS = [822, 320], AT = c2h([868, 246]), EDGE = c2h([1040, 238]), BRINK = c2h([1075, 233]);
-  const V_CLOSE = [822 - .64 * 400, 320 - .42 * 400 * .5625, 400], V_WIDE = [0, 0, 1280];      // build 866 (owner: "maybe we zoomed in too much"; chose a step back): at the cross the camera stops 400 wide, the cross near the right third, the sky round him
+  const V_CLOSE = [822 - .64 * 560, 320 - .42 * 560 * .5625, 560], V_WIDE = [0, 0, 1280];      // build 866 (owner: "maybe we zoomed in too much"; chose a step back): at the cross the camera stops 560 wide (build 876, owner: "let's do full step back"), the cross near the right third, the sky round him
   // the sheer face's edge, traced by hand on the wide painting (as the storyboard's fall)
   const FACE = [[830, 325], [865, 330], [905, 338], [935, 355], [965, 380], [990, 415], [1010, 450], [1025, 480], [1038, 515], [1050, 550], [1062, 580], [1080, 595], [1095, 630], [1105, 670], [1112, 714], [1116, 760]].map(([x, y]) => [x, y * 720 / 714]);
   // ---------- state ----------
@@ -113,7 +113,7 @@ const L5 = (() => {
     const p = st.pack; if (!p) return; p.t++;
     if (p.k === 'roll') {      // along the top to the brink, slowly at first
       const u = clamp(p.t / 110, 0, 1), e = u * u; p.x = lerp(AT[0] - 3, BRINK[0], e); p.y = lerp(AT[1] - 14, BRINK[1] - 4, e); p.a = e * 4.2;
-      if (p.t === 1) knock(.5); if (u >= 1) { p.k = 'fall'; p.t = 0; p.x = 912; p.y = 336; p.vx = 30; p.vy = 0; p.w = 1.5; st.viewTo = [p.x - 200, p.y - 112, 400]; }
+      if (p.t === 1) knock(.5); if (u >= 1) { p.k = 'fall'; p.t = 0; p.x = 912; p.y = 336; p.vx = 30; p.vy = 0; p.w = 1.5; st.viewTo = [p.x - 280, p.y - 158, 560]; }
       return;
     }
     if (p.k !== 'fall') return;
@@ -224,8 +224,8 @@ const L5 = (() => {
   function touch(sx, sy) {
     if (!st || st.mode !== 'summit') return;
     const [x, y] = toSpace(sx, sy);
-    if (st.ph === 'coat' && Math.hypot(x - (CROSS[0] + .4), y - (CROSS[1] + 1.5)) < 9) { clearHint('l5'); st.coat = true; st.coatShown = 0; st.ph = 'coatOn'; st.timer = 0; G.state = 'wait'; if (audio()) hiss(1800, .6, .02, .35); }
-    else if (st.ph === 'letter' && Math.hypot(x - (CROSS[0] + 7), y - (CROSS[1] + 2)) < 9) { clearHint('l5'); st.letterShown = 0; st.gotLetter = true; st.ph = 'letterUp'; G.state = 'wait'; const [lx, ly] = toScreen(CROSS[0] + 7, CROSS[1] + 2); st.letterFly = { t: 0, x: lx, y: ly }; if (audio()) hiss(2400, .5, .008, .25); }
+    if (st.ph === 'coat' && Math.hypot(x - (CROSS[0] + .4), y - (CROSS[1] + 1.5)) < 16) { clearHint('l5'); st.coat = true; st.coatShown = 0; st.ph = 'coatOn'; st.timer = 0; G.state = 'wait'; if (audio()) hiss(1800, .6, .02, .35); }
+    else if (st.ph === 'letter' && Math.hypot(x - (CROSS[0] + 7), y - (CROSS[1] + 2)) < 16) { clearHint('l5'); st.letterShown = 0; st.gotLetter = true; st.ph = 'letterUp'; G.state = 'wait'; const [lx, ly] = toScreen(CROSS[0] + 7, CROSS[1] + 2); st.letterFly = { t: 0, x: lx, y: ly }; if (audio()) hiss(2400, .5, .008, .25); }
   }
   function finish() {
     G.state = 'end'; G.ended = false;
