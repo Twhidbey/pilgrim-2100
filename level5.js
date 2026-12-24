@@ -32,8 +32,8 @@ const L5 = (() => {
   const L = { n: 5, key: 'l5', name: 'The Cross', on: false };
   const remember = (k, v) => { try { localStorage.setItem('pp-l5-' + k, v); } catch (e) {} };
   // ---------- the pictures (loaded as each place is reached, let go once it is behind him) ----------
-  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', hay: 'l5-haystack', close: 'l5-summit', glow: 'l5-glow', sun: 'l5-sunrise' }, IMG = {};
-  function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=3'; IMG[k] = im; } }
+  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', hay: 'l5-haystack', close: 'l5-summit', sun: 'l5-sunrise' }, IMG = {};
+  function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=4'; IMG[k] = im; } }
   function drop(...ks) { for (const k of ks) delete IMG[k]; }
   const ok = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
   // his colour pictures (Level 3's): the walk (46), and the turn whose first picture is him standing
@@ -95,7 +95,7 @@ const L5 = (() => {
   function fadeTo(then, speed = .035) { st.fade = { a: st.fade.a, to: 1, then, sp: speed }; }
   function fadeTick() { const F = st.fade, sp = F.sp || .035; if (F.to > F.a) { F.a = Math.min(1, F.a + sp); if (F.a >= 1 && F.then) { const f = F.then; F.then = null; f(); F.to = 0; } } else F.a = Math.max(0, F.a - sp); }
   // ---------- the places, one after another ----------
-  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('hay', 'close', 'glow'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
+  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('hay', 'close'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
   function toSummit() { st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
   // the gully (Choice 1): he climbs the loose stones a little; they give under the pack and he slides back onto the trail
   function gullyTick() {
@@ -148,8 +148,8 @@ const L5 = (() => {
     want('night', 'forest', 'front', 'band1', 'band2');
     const mq = new URLSearchParams(location.search).get('m') || '';      // quick jumps for testing and links
     if (/^(forest|switchbacks)$/.test(mq)) { toForest(); st.fade.a = 1; }
-    else if (/^(summit|haystack)$/.test(mq)) { want('hay', 'close', 'glow'); toSummit(); }
-    else if (/^(cross|the-cross)$/.test(mq)) { want('hay', 'close', 'glow'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
+    else if (/^(summit|haystack)$/.test(mq)) { want('hay', 'close'); toSummit(); }
+    else if (/^(cross|the-cross)$/.test(mq)) { want('hay', 'close'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
     if (st.ph !== 'arrive') hint('l5', 'Hold anywhere to walk.');
   }
   function stop() { L.on = false; for (const k in IMG) delete IMG[k]; st = null; }
@@ -240,7 +240,6 @@ const L5 = (() => {
   function toSpace(sx, sy) { const [x0, y0, w] = viewNow(), k = VW / w; return [x0 + sx / k, y0 + sy / k]; }
   function inView(c) { const [x0, y0, w] = viewNow(), k = VW / w; c.setTransform(DPR * k, 0, 0, DPR * k, -x0 * DPR * k, -y0 * DPR * k); }
   const fc = mk(4, 4), fq = fc.getContext('2d');      // one small canvas his picture is lit on, reused
-  const rc = mk(4, 4), rq = rc.getContext('2d');      // his rim of light, cut from his own outline (build 882)
   // him: his colour picture held back toward the night's monochrome, darkened to the place's light, warmer and lighter as the dawn comes; a
   // warm edge on the side toward the light behind the summit; his feet sunk a little into the ground (cut at it)
   function man(c, x, y, h, o) {
@@ -251,12 +250,8 @@ const L5 = (() => {
     fq.globalCompositeOperation = 'saturation'; fq.fillStyle = `rgba(128,128,128,${o.desat})`; fq.fillRect(0, 0, W, H);
     fq.globalCompositeOperation = 'multiply'; fq.fillStyle = css(o.tint); fq.fillRect(0, 0, W, H);
     fq.globalCompositeOperation = 'source-atop';
-    if (o.coat) { fq.fillStyle = 'rgba(214,208,194,.14)'; fq.fillRect(96, 122, 90, 112); }
-    if (o.rim) {      // build 882 (Fable: he was "a pale ghost", lit from the front): only a thin rim on the edge toward the light, not a wash across his front
-      if (rc.width !== W * R || rc.height !== H * R) { rc.width = W * R; rc.height = H * R; }
-      rq.setTransform(R, 0, 0, R, 0, 0); rq.globalCompositeOperation = 'source-over'; rq.clearRect(0, 0, W, H); rq.drawImage(im, 0, 0, W, H);
-      rq.globalCompositeOperation = 'destination-out'; rq.drawImage(im, -2.5, .5, W, H); rq.globalCompositeOperation = 'source-in'; rq.fillStyle = 'rgb(255,208,150)'; rq.fillRect(0, 0, W, H);
-      fq.save(); fq.setTransform(1, 0, 0, 1, 0, 0); fq.globalAlpha = Math.min(1, o.rim); fq.drawImage(rc, 0, 0); fq.restore(); }
+    if (o.coat) { fq.fillStyle = 'rgba(214,208,194,.38)'; fq.fillRect(96, 122, 90, 112); }
+    if (o.rim) { const g = fq.createLinearGradient(W * .45, 0, W * .8, 0); g.addColorStop(0, 'rgba(255,190,140,0)'); g.addColorStop(1, `rgba(255,190,140,${o.rim})`); fq.fillStyle = g; fq.fillRect(0, 0, W, H); }
     if (o.face) { const g = fq.createRadialGradient(198, 98, 0, 198, 98, 46); g.addColorStop(0, `rgba(255,200,150,${.75 * o.face})`); g.addColorStop(1, 'rgba(255,200,150,0)'); fq.fillStyle = g; fq.fillRect(0, 0, W, H); }
     fq.globalCompositeOperation = 'destination-in'; fq.drawImage(im, 0, 0, W, H); fq.globalCompositeOperation = 'source-over';      // cut back to his own shape
     if (o.noPack && !walking) fq.clearRect(PACK[0], PACK[1], PACK[2] - PACK[0], PACK[3] - PACK[1]);
@@ -266,7 +261,7 @@ const L5 = (() => {
   function looks() {      // his light in each place
     if (st.mode === 'night') return { desat: 1, tint: [17, 18, 29], rim: 0, sink: .1 };      // a silhouette against the pale mist and sky behind him (owner, Dec 24 2026: "make him more a silhouette in the opening shot"), his feet set deeper
     if (st.mode === 'forest') return { desat: .8, tint: [56, 62, 94], rim: 0 };      // darker, into the forest's own blue (owner: "Darker")
-    const d = st.dawn; return { desat: lerp(.6, .35, d), tint: [lerp(110, 62, d), lerp(108, 58, d), lerp(128, 76, d)], rim: lerp(.22, .7, d) };      // build 882 (Fable's read, owner: "Do it"): darkening toward the cross's own slate as the light grows behind him, his edge lit
+    const d = st.dawn; return { desat: lerp(.6, .35, d), tint: [lerp(110, 168, d), lerp(108, 152, d), lerp(128, 146, d)], rim: lerp(.22, .5, d) };
   }
   function drawCross(c, x, y, man) {      // two weathered timbers about 15 cm square, 2.4 m tall, in the rock's shade; a hair of dawn on their top and right edges; a small cairn (as look/si-summit-close2.html)
     const m = man / 1.8, bw = .15 * m, h = 2.4 * m, arm = 1.25 * m, armY = y - h * .74; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -291,8 +286,7 @@ const L5 = (() => {
   function dawnLight(c) {      // one warm glow behind the summit, stronger as the dawn comes (one hue; only its strength changes); the dark of night lifting
     const t = st.dawn, g = c.createRadialGradient(833, 321, 0, 833, 321, 183); g.addColorStop(0, `rgba(255,190,130,${.32 * t})`); g.addColorStop(1, 'rgba(255,190,130,0)');
     c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = g; c.fillRect(0, 0, 1280, 720); c.restore();
-    c.save(); c.fillStyle = `rgba(20,22,48,${.22 * (1 - t)})`; c.fillRect(0, 0, 1280, 720); c.restore();
-    if (ok('glow') && t > .01) { c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = Math.pow(clamp((t - .15) / .45), 1.5); c.drawImage(IMG.glow, 692, 190, 260, 260); c.restore(); } }      // build 882: the ONE light, pale gold, on the sky behind the cross only (sources/level5/haystack/glow.py), coming late (dawn squared)
+    c.save(); c.fillStyle = `rgba(20,22,48,${.22 * (1 - t)})`; c.fillRect(0, 0, 1280, 720); c.restore(); }
   function draw() {
     if (!L.on || !st) return;
     const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = '#05060a'; c.fillRect(0, 0, VW, VH);
