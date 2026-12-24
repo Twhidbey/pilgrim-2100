@@ -596,8 +596,8 @@ function pt(c, n, x, foot, k, al = 1, wx = x) {      /* one painted thing: its o
   c.globalAlpha = ga * al; c.drawImage(B.cool, sx, sy, sw, sh, X, Y, w * k, h * k); if (wm > .01) { const q = B.warm.width / B.cool.width; c.globalAlpha = ga * al * wm; c.drawImage(B.warm, sx * q, sy * q, sw * q, sh * q, X, Y, w * k, h * k); } c.globalAlpha = ga; return true; }
 function ptPic(c, n, x, y, w, h, al, op) { const B = CT.pt; if (!B) return false; const [sx, sy, sw, sh] = PT_AT[n], ga = c.globalAlpha, go = c.globalCompositeOperation; c.globalAlpha = ga * al; if (op) c.globalCompositeOperation = op; c.drawImage(B.cool, sx + 1, sy + 1, sw - 2, sh - 2, x, y, w, h); c.globalAlpha = ga; c.globalCompositeOperation = go; return true; }
 function ptMark(c, n, x, y, w, h, al, flip) { const M = CT.marks; if (!M) return false; const [sx, sy, sw, sh] = PT_MK[n], ga = c.globalAlpha, go = c.globalCompositeOperation; c.globalAlpha = ga * al; c.globalCompositeOperation = 'overlay'; if (flip) { c.save(); c.translate(2 * x + w, 0); c.scale(-1, 1); } c.drawImage(M, sx, sy, sw, sh, x, y, w, h); if (flip) c.restore(); c.globalAlpha = ga; c.globalCompositeOperation = go; return true; }
-function ptRoad(cam) {      /* in screen units, over the road's flat colour: its cracks and patches, and the kerb in front of the shops */
-  if (!CT.marks || levelNo() !== 1) return; const c = ctx, w = 1000; for (let x = -((cam % w) + w) % w; x < VW; x += w) ptMark(c, 'road', x, GY + 1, w + .5, VH - GY, .5); }
+function ptMist(c, x, y, rx, ry, al) { const m = mix(PAL.hazeC, PAL.hazeW, warm(clamp(x / VW))); c.save(); c.translate(x, y); c.scale(rx, ry); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, css(m, al)); g.addColorStop(.5, css(m, al * .6)); g.addColorStop(1, css(m, 0)); c.fillStyle = g; c.fillRect(-1, -1, 2, 1); c.restore(); }
+function ptRoad(cam) { }      /* build 851: the cracks were painted from straight above and squashed to fit (owner: "I don't like stretching street image"): do not bring back; the road's new runs are painted at their true shape (sources/ruin) */
 function cityPaint(i, cam, al) { const c = ctx, par = i === 'mid' ? CT_MID : SCN[i].par;
   for (const [n, x0, y, w, h] of CT_AT[i] || []) { const B = CT[n]; if (!B) continue; const x = x0 - cam * par, a = Math.max(0, x), b = Math.min(VW, x + w); if (b <= a) continue;
     const cut = (im, p, q) => { const k = im.width / w; c.drawImage(im, (p - x) * k, 0, (q - p) * k, im.height, p, y, q - p, h); }; c.globalAlpha = al; cut(B.cool, a, b);
@@ -880,8 +880,7 @@ function drawPort(cam) {
         c.fillRect(tx - 16, cy + h * .3, 32, 2);      // the spreader
         cbox(c, tx - 15, cy + h * .3 + 2, 30, 7, boxCol(.2, x, a, .12), al, 0);
       } }
-      const g = c.createLinearGradient(0, base - h * .32, 0, base + 4), mc = mix(PAL.hazeC, PAL.hazeW, warm(x / VW));      // mist over the feet
-      g.addColorStop(0, css(mc, 0)); g.addColorStop(1, css(mc, .7 * al)); c.fillStyle = g; c.fillRect(x - lw - h, base - h * .32, lw * 2 + h * 2, h * .32 + 4);
+      ptMist(c, x, base + 4, lw * 1.5 + 30, h * .34, .8 * al);      /* mist over the feet, soft on every side (build 851: it was a box, and its edge showed) */
     }
     // the portal crane: four-legged portal, a pedestal, the slewing house, its jib angled up, a container on the hook
     { const [a, sz] = PORT.portal, x = lineUp(a, p) - cam * p + 0, al = portIn(a);
@@ -896,8 +895,7 @@ function drawPort(cam) {
         c.lineWidth = 1; c.beginPath(); c.moveTo(x - h * .02, py - h * .38); c.lineTo(x + h * .55, py - h * .74); c.moveTo(x - h * .04, py - h * .24); c.lineTo(x - h * .02, py - h * .4); c.stroke();      // the luffing stay and its mast
         c.lineWidth = .8; c.beginPath(); c.moveTo(x + h * .56, py - h * .72); c.lineTo(x + h * .56, base - h * .3); c.stroke();      // the rope
         cbox(c, x + h * .56 - 14, base - h * .3, 28, 7, boxCol(.22, x, a + 3, .12), al, 0); }
-        const g = c.createLinearGradient(0, base - h * .25, 0, base + 4), mc = mix(PAL.hazeC, PAL.hazeW, warm(x / VW));
-        g.addColorStop(0, css(mc, 0)); g.addColorStop(1, css(mc, .6 * al)); c.fillStyle = g; c.fillRect(x - h * .6, base - h * .25, h * 1.4, h * .25 + 4); } }
+        ptMist(c, x, base + 4, h * .55, h * .27, .7 * al); } }
   }
   // middle (p .3): stacks of containers in faded colours, the warehouse, a reach stacker
   { const p = .3, base = HORIZON + 140 * p, k = p, cw = 120 * k * 3.2, chh = 26 * k * 3.2;      // one container: about 2.6 m high, 12 m long
@@ -973,10 +971,10 @@ function drawPort(cam) {
   if (!(G.tank && G.tank.go && !G.tank.gone && !G.tank.road)) laneFence(cam);      // build 160: while the tank rolls along the lane, after it (drawTank)
   csGate(cam);      /* the open gate's leaf and its light */
 }
-const FENCE_LEFT = 700;      // build 285 (owner: "Can you make start of fence extend to building"): the lane fence begins 700 further left (was at PORT_A), so it runs on to the last brick building
+const LANE_H = 184, FENCE_LEFT = 700;      /* build 851 (owner: "Fence needs to be higher to be realistic"): 2.45 m, 75 units a metre, the wire above it (was 1.6 m) */      // build 285 (owner: "Can you make start of fence extend to building"): the lane fence begins 700 further left (was at PORT_A), so it runs on to the last brick building
 function laneFence(cam) {      // build 160: the fence along the lane, its own function so the tank can pass behind it
   // the fence along the lane (p .88): posts, a top rail, the mesh as a faint veil
-  csGateBack(cam); const c = ctx; c.save(); { const p = .88, base = HORIZON + 140 * p, k = p, h = 120 * k, a0 = PORT_A - FENCE_LEFT, a1 = PORT_B - 260;
+  csGateBack(cam); const c = ctx; c.save(); { const p = .88, base = HORIZON + 140 * p, k = p, h = LANE_H * k, a0 = PORT_A - FENCE_LEFT, a1 = PORT_B - 260;
     const x0 = lineUp(a0, p) - cam * p, x1 = lineUp(a1, p) - cam * p; if (x1 > -10 && x0 < VW + 10) {
       { c.beginPath(); c.rect(-20, 0, VW + 40, VH); let n = 0; for (const q of CS.gates) { const gx = q.L - cam * p; if (gx < VW + 10 && gx > -170) { c.rect(gx, base - h - 40, q.R - q.L, h + 60); n++; } } if (n) c.clip('evenodd'); }      /* the open bay (csGateBack) */
       const col = portCol(.82, VW / 2, 0), xs = Math.max(-10, x0), xe = Math.min(VW + 10, x1);
@@ -2676,8 +2674,8 @@ function csGateBack1(cam, GT) {      /* THE OPEN GATE (owner, Dec 22 2026: "the 
   c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (.82 + .18 * on) * op; c.drawImage(GT.lt, ox, oy, GT.w, GT.h); c.restore(); GT.lx = ox + GT.m + 8; GT.ly = oy + GT.ye; GT.on = (1 + .5 * on) * op; }
 function csGate(cam) { if (levelNo() !== 1 || CS.yard) return; for (const q of CS.gates) csGate1(cam, q); }
 function csGate1(cam, GT) {      /* over the fence: the leaf ajar, swung in, a faint veil of mesh; the thread of light out over the threshold; the same warm light behind the fence for a moment where he comes back to the road */
-  if (levelNo() !== 1 || CS.yard) return; const c = ctx, p = .88, x = GT.L - cam * p, xr = GT.R - cam * p, base = HORIZON + 140 * p, h = 120 * p;
-  if (x < -260 || x > VW + 160) return; const col = portCol(.82, VW / 2, 0), dk = mix(col, [8, 11, 18], .26), lt = mix(col, [190, 200, 214], .22), a = x + 25, b = xr - 21, H = 152, top = base - H, fy = base - h;      /* THE WORKERS' GATE (owner, Dec 22 2026: "Realistic gate for shipyard workers"): a walk-through gate as at a real terminal, wide enough for one man and taller than he is: a frame of steel tube set in the fence, a chain-link door standing in, a badge reader on its post, two faded safety signs. a, b: its two posts */
+  if (levelNo() !== 1 || CS.yard) return; const c = ctx, p = .88, x = GT.L - cam * p, xr = GT.R - cam * p, base = HORIZON + 140 * p, h = LANE_H * p;
+  if (x < -260 || x > VW + 160) return; const col = portCol(.82, VW / 2, 0), dk = mix(col, [8, 11, 18], .26), lt = mix(col, [190, 200, 214], .22), a = x + 25, b = xr - 21, H = 178, top = base - H, fy = base - h;      /* THE WORKERS' GATE (owner, Dec 22 2026: "Realistic gate for shipyard workers"): a walk-through gate as at a real terminal, wide enough for one man and taller than he is: a frame of steel tube set in the fence, a chain-link door standing in, a badge reader on its post, two faded safety signs. a, b: its two posts */
   const bar = (X, Y, w, hh, q = dk) => { c.fillStyle = css(q); c.fillRect(X, Y, w, hh); };
   for (const [u, v] of [[x - 1, a], [b, xr + 1]]) { c.fillStyle = css(col, .16); c.fillRect(u, fy, v - u, h); c.fillStyle = css(col, .9); c.fillRect(u, fy, v - u, 2); }      /* the fence made good to its posts */
   { const T0 = 1.309 * GT.open, k = 757 / (757 + 93.2 * Math.sin(T0)), mx = (GT.L + GT.R) / 2 - cam * p, e = T0 < .02 ? a + 1 : mx + ((b - mx) / .88 - 93.2 * Math.cos(T0)) * .88 * k, P = Y => HORIZON + (Y - HORIZON) * k, y0 = top + 9, y1 = base - 5, ym = base - 62, L = (Y, w) => { c.lineWidth = w; c.beginPath(); c.moveTo(b, Y); c.lineTo(e, P(Y)); c.stroke(); };      /* the door, swung in till it stands nearly along the lane, so its lines fall in with the lane's (owner: "Perspective on door is slightly off-draw lines?": at two-thirds open they met the horizon far to the left of it); k and e go together: a door as wide as the gap, turned 75 degrees, seen from about 9 m */
@@ -2690,9 +2688,9 @@ function csGate1(cam, GT) {      /* over the fence: the leaf ajar, swung in, a f
   bar(a - 5, top, b - a + 10, 4.6); bar(a - 5, top, b - a + 10, 1, lt);      /* the head of the frame, square to the posts */
   { const q = css(mix(col, [0, 0, 0], .28), .42); c.strokeStyle = q; c.lineWidth = .8; c.beginPath(); for (let i = 1; i <= 3; i++) { const Y = top - 1 - i * 5; c.moveTo(a - 5 + i, Y); c.quadraticCurveTo((a + b) / 2, Y + 1.6, b + 4 + i, Y); for (let X = a + 4 + i * 4; X < b; X += 17) { c.moveTo(X, Y + 1); c.lineTo(X + 1.2, Y - .8); } } c.stroke(); c.strokeStyle = css(dk, .8); c.lineWidth = 1.6; c.beginPath(); for (const X of [a - 3, b + 2]) { c.moveTo(X, top); c.lineTo(X + 3, top - 17); } c.stroke(); }      /* the barbed wire carried over it, as along the fence */
   if (!pt(c, 'reader', x + 7, base + 4, 1)) { const X = x + 7, y = base + 4; bar(X - 1.6, y - 70, 3.4, 70); bar(X - 5, y - 1, 10, 3); bar(X - 6, y - 88, 12, 19, mix(dk, [8, 11, 18], .25)); bar(X - 8, y - 91, 16, 3.4); bar(X - 3.6, y - 84, 7.2, 5, mix(col, [120, 140, 160], .35)); }      /* the badge reader, dead, under its little hood */
-  { const sg = (X, Y, w, hh, q) => { bar(X, Y, w, hh, mix(col, q, .3)); bar(X, Y + hh - 1.4, w, 1.4, mix(col, q, .2)); }, X = xr + 24, Y = fy + 20; sg(X, Y, 25, 32, [206, 208, 204]); bar(X, Y, 25, 8, mix(col, [196, 158, 72], .4)); c.fillStyle = css(mix(col, [60, 98, 150], .38)); c.beginPath(); c.arc(X + 12.5, Y + 19, 6.4, 0, 7); c.fill(); c.fillStyle = css(mix(col, [214, 216, 212], .42)); c.beginPath(); c.arc(X + 12.5, Y + 20.4, 3.7, Math.PI, 0); c.fill(); c.fillRect(X + 7.6, Y + 20.2, 9.8, 1.3); for (const t of [27.4, 29.4]) bar(X + 4, Y + t, t < 28 ? 17 : 12, .9, mix(col, [40, 44, 52], .5));      /* "hard hats": a white helmet on a blue disc, a yellow head to the board */
+  { const sg = (X, Y, w, hh, q) => { bar(X, Y, w, hh, mix(col, q, .3)); bar(X, Y + hh - 1.4, w, 1.4, mix(col, q, .2)); }, X = xr + 24, Y = base - 86; sg(X, Y, 25, 32, [206, 208, 204]); bar(X, Y, 25, 8, mix(col, [196, 158, 72], .4)); c.fillStyle = css(mix(col, [60, 98, 150], .38)); c.beginPath(); c.arc(X + 12.5, Y + 19, 6.4, 0, 7); c.fill(); c.fillStyle = css(mix(col, [214, 216, 212], .42)); c.beginPath(); c.arc(X + 12.5, Y + 20.4, 3.7, Math.PI, 0); c.fill(); c.fillRect(X + 7.6, Y + 20.2, 9.8, 1.3); for (const t of [27.4, 29.4]) bar(X + 4, Y + t, t < 28 ? 17 : 12, .9, mix(col, [40, 44, 52], .5));      /* "hard hats": a white helmet on a blue disc, a yellow head to the board */
     sg(X + 32, Y + 3, 19, 25, [206, 208, 204]); for (let i = 0; i < 5; i++) bar(X + 35, Y + 8 + i * 3.6, 13 - (i * 5) % 6, 1, mix(col, [40, 44, 52], .45)); }      /* the terminal's rules, too worn to read */
-  pkBox(GT.out ? 'csout' : 'csfence', GT.out ? 'rattle' : 'csfence', x - 6, base - 172, xr + 8, base + 16, { par: p, pri: !GT.out && CS.atPile });
+  pkBox(GT.out ? 'csout' : 'csfence', GT.out ? 'rattle' : 'csfence', x - 6, base - 198, xr + 8, base + 16, { par: p, pri: !GT.out && CS.atPile });
 }
 // HIM GOING IN (owner, Dec 22 2026: "Can have a generated animation of him turning and walking in"): assets/pilgrim-in.pack (sources/walk-in): he turns his back
 // to us (29 pictures, half a picture a tick, a second), then walks away, a step of each boot by turns. How small he grows is worked out, not guessed: from
