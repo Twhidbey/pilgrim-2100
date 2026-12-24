@@ -712,7 +712,8 @@ const L3 = (() => {
     const fw = Math.round(o.width * 24 / HILL.L.fg[2]), fe = q.createLinearGradient(0, 0, fw, 0); fe.addColorStop(0, 'rgba(0,0,0,1)'); fe.addColorStop(1, 'rgba(0,0,0,0)');      // its left end feathered, so the end never reads as a box while it comes on
     q.globalCompositeOperation = 'destination-out'; q.fillStyle = fe; q.fillRect(0, 0, fw, o.height);
     FGC = o; hillIm.fg = null; return o; }
-  const fgA = () => place !== 'south' || RIDING() || ph === 'veil' || ph === 'drive' || ph === 'arrive' ? 0 : LAHM.on ? 1 - smooth(0, LAHM_IN * .5, G.t - LAHM.t0) : smooth(3300, 3460, P.x) * (1 - smooth(0, 60, hillX('fg') + HILL.L.fg[0]));      /* gone as the camera draws back for the lahar: its ends would show */
+  const FG_OFF = true;      /* the owner, Dec 24 2026: "let's remove the tree layer when it's close": the near dark trunks at the stop are out; do not bring back */
+  const fgA = () => FG_OFF || place !== 'south' || RIDING() || ph === 'veil' || ph === 'drive' || ph === 'arrive' ? 0 : LAHM.on ? 1 - smooth(0, LAHM_IN * .5, G.t - LAHM.t0) : smooth(3300, 3460, P.x) * (1 - smooth(0, 60, hillX('fg') + HILL.L.fg[0]));      /* gone as the camera draws back for the lahar: its ends would show */
   function drawForeground(c) {      // in front of everyone, only while the camera is held at the stop
     const a = fgA(); if (a <= .01) return; const im = fgPic(); if (!im) return;
     const [bx, by, bw, bh] = HILL.L.fg; c.globalAlpha = a; c.drawImage(im, hillX('fg') + bx, GY + 6 + by, bw, bh); c.globalAlpha = 1; }
