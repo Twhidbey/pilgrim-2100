@@ -847,7 +847,7 @@ function buildRow() {
     const M = rowMeta(key), dc = (M.door[0] + M.door[2] / 2) * k;      // the door's middle, from the house's left
     ROW.push({ key, flip, who, a, x: lineUp(a, p) - (flip ? M.w * k - dc : dc), on: false, open: 0, f: -1 });
   }
-  ROW.forEach((it, i) => { it.lit = rowMeta(it.key).wins.map(() => 1); it.st = 1 + i % (WIN_STYLES - 1); });      // each house its own window style (his own is 0), no two alike (build 97)
+  ROW.forEach((it, i) => { it.lit = rowMeta(it.key).wins.map(() => 0); it.lt = [];      /* build 888 (owner: "darken shops too? less light elements unless you click and open"): every window dark till a touch lights it, every door shut till a touch opens it */ it.st = 1 + i % (WIN_STYLES - 1); });      // each house its own window style (his own is 0), no two alike (build 97)
   // build 51 (owner: "he'll pass an open window with TV lights flickering with news reporters"): the house at road 5250 has a TV left on in its
   // first shop window (room() style 10); the news plays as he runs past it (TV_RUN_A)
   const tvh = ROW.find(it => it.a === TV_RUN_A); if (tvh) { const M = rowMeta(tvh.key), up = M.wins.map((v, i) => [v, i]).filter(([v]) => v[1] <= M.h - 200), f1 = Math.max(...up.map(([v]) => v[1])), sh = M.wins.find(v => v[1] > M.h - 200) || [0];
@@ -1889,6 +1889,11 @@ function underpass(cam, part) {
     c.globalCompositeOperation = 'source-over';
   }
 }
+// THE DARK STREET (build 888): an unlit pane, the light a lit one throws on the woodwork round it, and how far lit it is (it stutters on)
+function darkPane(c, x, y, w, h, wm, al = 1) { const g = c.createLinearGradient(x, y, x + w * .5, y + h); g.addColorStop(0, css(mix([45, 51, 66], [92, 80, 62], wm), al)); g.addColorStop(.55, css(mix([57, 63, 79], [108, 95, 74], wm), al)); g.addColorStop(1, css(mix([49, 55, 70], [98, 86, 67], wm), al)); c.fillStyle = g; c.fillRect(x, y, w, h); }
+const litU = t => { const a = G.t - (t ?? -1e9); return a > 26 ? 1 : a < 3 ? .5 : a < 7 ? .15 : a < 11 ? .7 : a < 14 ? .35 : clamp(a / 26); };
+function litSpill(c, x, y, w, h, u, wm, tv) { if (u < .02) return; const R = 46, X = x + w / 2, Y = y + h / 2, sx = w / 2 + R, sy = h / 2 + R; c.save(); c.beginPath(); c.rect(x - R, y - R, w + 2 * R, h + 2 * R); c.rect(x + 2, y + 2, w - 4, h - 4); c.clip('evenodd'); c.translate(X, Y); c.scale(sx, sy); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, 0, .3, 0, 0, 1), k = u * (tv ? .35 : 1) * lerp(1, .5, wm), C = tv ? [70, 96, 124] : [116, 70, 30]; g.addColorStop(0, css(C, .42 * k)); g.addColorStop(.55, css(C, .27 * k)); g.addColorStop(1, css(C, 0)); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }
+function doorEase(o, to) { return Math.abs(to - o) < .01 ? to : o + (to - o) * .09; }
 function drawRow(cam) {
   LITX = []; const keepTV = TVR; TVR2 = null;      // build 51: only his own building's set is touched; the one on the run keeps TVR as it was
   const L = LEVELS.home, p = L.par, k = p * HOUSE_K, c = ctx;
@@ -1903,10 +1908,11 @@ function drawRow(cam) {
     const B = rowPic(it.key), M = rowMeta(it.key), x = it.x - cam * p, w = M.w * k, h = M.h * k, y = L.base + 3 - h; if (!B || x > VW + 20 || x + w < -20) continue;
     const wm = warm((x + w / 2) / VW), dark = css(mix(layerCol(.9)[0], layerCol(.9)[1], wm));
     c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
-    M.wins.forEach((v, i) => { const wx = v[0] * k - 2, wy = y + v[1] * k - 2, ww = v[2] * k + 4, wh = v[3] * k + 4; if (it.lit[i]) { room(c, wx, wy, ww, wh, lerp(.8, .45, wm), dark, it.x * .37 + i * 5, it.tv === i ? 11 : v[1] > M.h - 200 ? 7 + (it.st + i) % 3 : it.st, i && M.wins[i][1] === M.wins[0][1] ? 1 : 0); if (it.cur && it.cur[i] != null) curtain(c, wx, wy, ww, wh, G.t - it.cur[i], wm); }      /* build 31: a window on the shop floor shows a shop */ else { c.fillStyle = dark; c.fillRect(wx, wy, ww, wh); } });
+    M.wins.forEach((v, i) => { const wx = v[0] * k - 2, wy = y + v[1] * k - 2, ww = v[2] * k + 4, wh = v[3] * k + 4; if (it.lit[i]) { room(c, wx, wy, ww, wh, lerp(.8, .45, wm), dark, it.x * .37 + i * 5, it.tv === i ? 11 : v[1] > M.h - 200 ? 7 + (it.st + i) % 3 : it.st, i && M.wins[i][1] === M.wins[0][1] ? 1 : 0); if (it.cur && it.cur[i] != null) curtain(c, wx, wy, ww, wh, G.t - it.cur[i], wm); const u = litU(it.lt[i]); if (u < 1) darkPane(c, wx, wy, ww, wh, wm, 1 - u); }      /* build 31: a window on the shop floor shows a shop */ else darkPane(c, wx, wy, ww, wh, wm); });
     if (it.tv != null && it.tv >= 0 && TVR && TVR !== keepTV) { const r = TVR; TVR2 = { x: it.flip ? x + w - (r.x + r.w) : x + r.x, y: r.y, w: r.w, h: r.h }; TVR = keepTV; }      /* build 413: the upstairs TV's place on the screen, for a touch */
     if (CT.pr) { const ry = y + (M.solid + 5) * k; if (it.key === 'c3') { pt(c, 'heat', 60 * k, ry, k, 1, x + w / 2); pt(c, 'panels', 330 * k, ry, k, 1, x + w / 2); } if (it.key === 'c1') pt(c, 'tank', 40 * k, ry, k * .9, 1, x + 60); M.wins.forEach((v, i) => { if (it.lit[i] && v[1] > M.h - 200) LITX.push([it.flip ? x + w - (v[0] + v[2] / 2) * k : x + (v[0] + v[2] / 2) * k, v[2] * k]); }); }      /* build 852: on the low roofs, the dead machines of a newer city */
-    frontPic(c, B, M, 0, y, k, wm);
+    frontPic(c, B, M, 0, y, k, wm); M.wins.forEach((v, i) => { if (it.lit[i]) litSpill(c, v[0] * k, y + v[1] * k, v[2] * k, v[3] * k, litU(it.lt[i]), wm, it.tv === i); });
+    it.open = doorEase(it.open || 0, it.dr ?? (it === ROW[0] && P.x - cam < x + w + 190 ? 1 : 0));      /* his friend's door shuts behind him as he goes */
     const o = it.open || 0, e = o * o * (3 - 2 * o);
     { const id = 'r' + Math.round(it.x), toS = (bx, bw) => it.flip ? x + w - (bx + bw) * k : x + bx * k, gnd = L.base + 3, mU = SF.dh / 2.4;      /* build 661: the touchables on each front */
       const [dx, dy, dw, dh] = M.door; if (e < .05) { pkBox(id + 'd', 'rattle', toS(dx, dw), y + dy * k, toS(dx, dw) + dw * k, y + (dy + dh) * k);
@@ -1920,11 +1926,11 @@ function drawRow(cam) {
     { const n = { c1: 'news', c2: 'mail' }[it.key]; if (n) { const id = 't' + n, tw = CT_TH[n][2] / 2.4, tx = M.door[0] - 64, th = CT_TH[n][3] / 2.4, gnd = L.base + 3; thing(c, n, tx * k + pkSway(id, 26, .9) * 1.2, gnd, k); const X = it.flip ? x + w - (tx + tw) * k : x + tx * k; pkBox(id, 'clank', X, gnd - th * k, X + tw * k, gnd); } }      /* a blank newspaper box, a mailbox: a tinny knock */
     if (e > 0) {                             // the door stands open: lamplight where the painted door was
       const [dx, dy, dw, dh] = M.door.map(v => v * k);
-      c.fillStyle = dark; c.fillRect(dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = e; c.drawImage(doorInside(dw - 6, dh - 2), dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = 1;
+      c.globalAlpha = smooth(0, .4, e); c.fillStyle = dark; c.fillRect(dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = e; c.drawImage(doorInside(dw - 6, dh - 2), dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = 1;
       doorSpill(c, dx + 3, y + dy + dh, dw - 6, e);
     }
     c.restore();
-    if (e > .3) {                            // and a neighbour in it, turning to keep facing him, mocking (the video loop, or the still breathing)
+    if (e > .3 && it.on) {                            // and a neighbour in it, turning to keep facing him, mocking (the video loop, or the still breathing)
       const sx = lineUp(it.a, p) - cam * p, K = CHR_K * DOOR_FIG * k, fy = L.base + 2 - FEET_SINK, al = smooth(.3, 1, e);
       it.f += ((P.x - cam > sx ? 1 : -1) - it.f) * .2; const u = (it.f + 1) / 2, vp = WATCH_PACK[it.who], vm = WATCH_VMETA[it.who];
       const [im, meta, sy] = it.who === 'obs' ? [obsSet()[2], obsSet()[3], BMW.ready ? 1 : breath(it.a)] : it.who === 'pli' ? [pliSet()[2], pliSet()[3], YMW.ready ? 1 : breath(it.a)] : vp && vp.ready && vm ? [vp[Math.floor(G.t * .2 + it.a) % vp.length], vm, 1] : [WATCH_IM[it.who], WATCH_META[it.who], breath(it.a)];
@@ -2141,12 +2147,12 @@ function doorFloor(c, x, yb, w, dh, e, dark) {
 function home(cam) {                       // drawn in screen units, before the road
   if (!HOUSE) return;
   const c = ctx, M = HOUSE_META, L = LEVELS.home, k = L.k * HOUSE_K, [dx, dy, dw, dh] = M.door.map(v => v * k);
-  const x = doorX(cam) - dx - dw / 2, y = L.base + 3 - M.h * k, o = G.door, e = o * o * (3 - 2 * o);
+  const x = doorX(cam) - dx - dw / 2, y = L.base + 3 - M.h * k; G.hdo = doorEase(G.hdo || 0, G.hdr || 0); const o = Math.max(G.door, G.hdo), e = o * o * (3 - 2 * o);
   if (x > VW + 20 || x + M.w * k < -20) return;
   const wm = warm(doorX(cam) / VW), dark = css(mix(layerCol(.9)[0], layerCol(.9)[1], wm)), cy = y + dy + dh * .5;
   // behind the painting: dim light in the windows, and the doorway (dark, then warm light as the door swings back to the left)
   TVR = null; const tvi = M.wins.findIndex(w => w[1] > M.h - 200);      // build 46: his building's first shop window holds the TV
-  M.wins.forEach((w, i) => room(c, x + w[0] * k - 2, y + w[1] * k - 2, w[2] * k + 4, w[3] * k + 4, lerp(1, .55, wm), dark, 3 + i * 4, w[1] > M.h - 200 ? (i === tvi ? 10 : 7 + i) : 0, i));      // build 31: his ground floor is a shop too
+  const hl = G.hlit || (G.hlit = {}); M.wins.forEach((w, i) => { const R = [x + w[0] * k - 2, y + w[1] * k - 2, w[2] * k + 4, w[3] * k + 4], u = i === tvi ? 1 : hl[i] != null ? litU(hl[i]) : 0; if (u > 0) room(c, ...R, lerp(1, .55, wm), dark, 3 + i * 4, w[1] > M.h - 200 ? (i === tvi ? 10 : 7 + i) : 0, i); if (u < 1) darkPane(c, ...R, wm, 1 - u); });      // build 31: his ground floor is a shop too
   c.fillStyle = dark; c.fillRect(x + dx - 2, y + dy - 2, dw + 4, dh + 4);
   if (e > 0) {
     const g = c.createRadialGradient(x + dx + dw * .55, cy, 0, x + dx + dw * .55, cy, 110); g.addColorStop(0, css(PAL.light, .95 * e)); g.addColorStop(1, css(PAL.win, .8 * e));
@@ -2155,7 +2161,8 @@ function home(cam) {                       // drawn in screen units, before the 
     doorFloor(c, x + dx - 2 + (dw + 4) * (1 - .86 * e), y + dy + dh + 2, (dw + 4) * .86 * e, dh, e, dark);
   }
   if (e > .2) { pkBox('hall', 'flick', x + dx, y + dy, x + dx + dw, y + dy + dh); const a = pkAge('hall'); if (a < 34) { c.fillStyle = dark; c.globalAlpha = (a < 5 || (a > 12 && a < 17) || (a > 21 && a < 24)) ? .75 : 0; c.fillRect(x + dx - 2, y + dy - 2, dw + 4, dh + 4); c.globalAlpha = 1; } }      /* build 661: touched, the hall light stutters */
-  frontPic(c, HOUSE, M, x, y, k, wm);
+  frontPic(c, HOUSE, M, x, y, k, wm); M.wins.forEach((w, i) => { if (i === tvi || hl[i] != null) litSpill(c, x + w[0] * k, y + w[1] * k, w[2] * k, w[3] * k * .78, i === tvi ? 1 : litU(hl[i]), wm, i === tvi); });      /* its glass is lower than the rows' */
+  if (G.hdo > .02) { const a = G.hdo; c.globalAlpha = smooth(0, .4, a); c.fillStyle = dark; c.fillRect(x + dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = a; c.drawImage(doorInside(dw - 6, dh - 2), x + dx + 3, y + dy + 2, dw - 6, dh - 2); c.globalAlpha = 1; doorSpill(c, x + dx + 3, y + dy + dh, dw - 6, a); }
   const stepY = L.base;      // the top of the doorstep: whoever is in the door stands on it
   // (build 13: nobody stands in his door now: he has no family)
   TALKM = null;

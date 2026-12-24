@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 887 · Dec 24 2026</div>
+  <div id="build">build 888 · Dec 24 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1563,7 +1563,7 @@ function reset() {
     pli: null, obst: null, flare: 0, gloom: 0, gloomTo: 0, gateOpen: 0, act: null, actT: 0, ring: null, auto: null, finale: null, guard: 0, idle: 0, wins: 0,
     evanDone: !!TEST_X, evanGone: TEST_X ? 1 : 0, neigh: TEST_X > NEIGH_X + 300, gateSeen: false, walked: false, touched: false, leaving: false, fam: TEST_X > HOME_X ? 2 : 0, door: 0,      // build 13 (owner: "as far as we know pilgrim has no family, for now"): his door stays shut
     doorShut: false, roll: TEST_X ? { t: 999, x: 0, y: 0 } : null, runZone: !!TEST_X && TEST_X < RUN_END, outSaid: false, walled: TEST_X > WALLED_X, watched: TEST_X > WATCH_X, ears: TEST_X > HOME_X });
-  G.lf = null; G.sunUp = 0; G.waitFn = null; G.drone = null; G.wd = null; G.crayon = null; G.whistle = null; G.whBig = null; G.lantern = null;      /* build 393 */ G.capGo = false; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
+  G.lf = null; G.sunUp = 0; G.hlit = null; G.hdr = 0; G.hdo = 0; G.waitFn = null; G.drone = null; G.wd = null; G.crayon = null; G.whistle = null; G.whBig = null; G.lantern = null;      /* build 393 */ G.capGo = false; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
   G.through = false; G.homeTo = null; G.autoRun = 0; G.calm = 0; G.doorSaid = false; G.choiceKind = null; G.sawLight = !!TEST_X && TEST_X > EVAN_X; G.nchose = !!TEST_X && TEST_X > NEIGH_X + 300; G.alone = G.nchose;      /* build 254: a jump past the two men goes on alone, as a walk does since build 194 (the young man came along) */      /* build 161: a jump past the two men counts their choice made, so the tank comes */
   G.zoom = zoomFor(START_X); G.zb = G.zoom; G.wdS = 0;      // starting near the gate (?at=gate): already drawn back; at his door: drawn back a little (build 215)
   G.evan.pt = TEST_X ? 239 : 0; G.evan.go = false; G.evan.warmed = false; G.evan.rx = null; G.turnWait = false; G.evan.st = EVS_META.frames * 100; downs.clear(); pushing = false; keys.r = keys.push = false;
@@ -1861,7 +1861,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 167;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 168;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2172,9 +2172,10 @@ function touchAt(sx, sy) {
   if (TVR2 && sx > TVR2.x - 12 && sx < TVR2.x + TVR2.w + 12 && sy > TVR2.y - 12 && sy < TVR2.y + TVR2.h + 12) { tvNews(TV_UP); touched(); return true; }      // build 413: the upstairs TV, touched
   if (typeof chainTouch === 'function' && chainTouch(sx, sy)) { touched(); return true; }      // build 399: the loose chain on the port fence      // build 46: the news on the TV
   if (Math.hypot(sx - lp.x, sy - lp.y) < 80) { pulseLight(); return true; }      // build 92: a wider target for a finger (was 58)
-  for (const l of LAMPS) if (!l.lit && wx > l.x - 30 && wx < l.x + 100 && sy > GY - 400 && sy < GY + 14) { lightLamp(l); return true; }
+  for (const l of LAMPS) if (!l.lit && sy > GY - 400 && sy < GY - 270 && wx > l.x - 30 && wx < l.x + 100) {      /* build 888: its head; its pole only after the shop behind it has been asked */ lightLamp(l); return true; }
   for (const fl of FLOCKS) if (!fl.away && Math.abs(sx - (fl.x - cam * fl.par)) < 52 && Math.abs(sy - fl.y + 6) < 46) { scatter(fl); touched(); return true; }
   if (touchExtra(sx, sy, wx)) return true;
+  for (const l of LAMPS) if (!l.lit && Math.abs(wx - l.x) < 24 && sy > GY - 280 && sy < GY + 14) { lightLamp(l); return true; }
   if (pkTouch(sx, sy)) return true;      // build 661: everything else that answers a touch (level1.js, PK)
   if (sy > GY + 2 && warm(sx / VW) < .85 && !(sx > UP.sx0 && sx < UP.sx1)) {      // build 92: no rings on the dry road under the deck                  // a finger on the wet road: rings, and now and then a light
     G.ripples.push({ x: wx, y: sy, t: 0, a: 1, r: (sy - HORIZON) / 149 }); sfx.plink(); if (!(G.roadT > G.t - 600)) { G.roadT = G.t; free(wx, sy); } touched(); return true;
@@ -2192,14 +2193,20 @@ function touchAt(sx, sy) {
 function touchExtra(sx, sy, wx) {
   if (G.tank && G.tank.box && G.tank.go && !G.tank.gone) { const b = G.tank.box; if (sx > b[0] && sx < b[2] && sy > b[1] && sy < b[3]) { if (G.tank.chalk == null) { G.tank.chalk = G.t; if (!G.crayon) { G.crayon = { t: -70, x: G.tapR ? G.tapR[0] : VW / 2, y: G.tapR ? G.tapR[1] : VH / 2 }; caption([[PG, '...Like the ones the kids drew.']]); } } touched(); return true; } }      // build 265: a touch on the tank brings up the child's chalk sun; build 393: he remembers his children's crayon drawings, and one goes into his Bible (G.crayon)
   const L = LEVELS.home, p = L.par, k = p * HOUSE_K;
+  if (HOUSE) {      // build 888: his own building's dark window and shut door answer a touch too
+    const M = HOUSE_META, x0 = doorX(G.cam) - (M.door[0] + M.door[2] / 2) * k, y0 = L.base + 3 - M.h * k, inR = r => sx > x0 + r[0] * k - 8 && sx < x0 + (r[0] + r[2]) * k + 8 && sy > y0 + r[1] * k - 8 && sy < y0 + (r[1] + r[3]) * k + 8; G.hlit = G.hlit || {};
+    for (let i = 0; i < M.wins.length; i++) if (G.hlit[i] == null && inR(M.wins[i])) { G.hlit[i] = G.t; pkSnd('flick'); sfx.window(); touched(); return true; }
+    if (!(G.door > .02) && inR(M.door)) { G.hdr = G.hdr ? 0 : 1; pkSnd('creak'); touched(); return true; }
+  }
   for (const it of ROW) {
+    { const M = rowMeta(it.key), w = M.w * k, x = it.x - G.cam * p, y = L.base + 3 - M.h * k, [dx, dy, dw, dh] = M.door, x1 = it.flip ? x + w - (dx + dw) * k : x + dx * k; if (sx > x1 - 6 && sx < x1 + dw * k + 6 && sy > y + dy * k - 6 && sy < y + (dy + dh) * k + 8) { it.dr = (it.open || 0) > .5 ? 0 : 1; pkSnd('creak'); touched(); return true; } }
     const M = rowMeta(it.key), w = M.w * k, x = it.x - G.cam * p, y = L.base + 3 - M.h * k; if (x > sx || x + w < sx) continue;
     for (let i = 0; i < M.wins.length; i++) {
       const v = M.wins[i], wx0 = it.flip ? x + w - (v[0] + v[2]) * k : x + v[0] * k, wy0 = y + v[1] * k;
       if (it.lit[i]) {      // build 399: a lit upstairs window (not a shop's, not the TV's) has its curtains drawn by someone unseen
         if (typeof curtain === 'function' && it.tv !== i && v[1] < M.h - 200 && !(it.cur && it.cur[i] != null) && sx > wx0 - 10 && sx < wx0 + v[2] * k + 10 && sy > wy0 - 10 && sy < wy0 + v[3] * k + 10) { (it.cur = it.cur || {})[i] = G.t; curtainSound(); touched(); return true; }
         continue; }
-      if (sx > wx0 - 10 && sx < wx0 + v[2] * k + 10 && sy > wy0 - 10 && sy < wy0 + v[3] * k + 10) { it.lit[i] = 1; sfx.window(); free(wx0 + v[2] * k / 2 + G.cam, wy0 + 10); touched(); return true; }
+      if (sx > wx0 - 10 && sx < wx0 + v[2] * k + 10 && sy > wy0 - 10 && sy < wy0 + v[3] * k + 10) { it.lit[i] = 1; it.lt[i] = G.t; pkSnd('flick'); sfx.window(); free(wx0 + v[2] * k / 2 + G.cam, wy0 + 10); touched(); return true; }
     }
   }
   // build 178: a touch on a cottage's roof (above its windows) sends a curl of smoke up out of its chimney, drifting
@@ -2917,12 +2924,13 @@ function drawWorld() {
   if (HOUSE && !SKIP.dodge) {
     const lamp = mix(PAL.win, [0, 0, 0], .22), kk = LEVELS.home.k * HOUSE_K, x0 = doorX(cam) + cam - (HOUSE_META.door[0] + HOUSE_META.door[2] / 2) * kk, wet = 1 - .6 * warm(doorX(cam) / VW);
     ctx.save(); ctx.globalCompositeOperation = 'color-dodge';
-    for (const w of HOUSE_META.wins) {
+    const litW = HOUSE_META.wins.filter((w, i) => G.hlit && G.hlit[i] != null);      /* build 888: only a window that is lit */
+    for (const w of litW) {
       const R = 100, g = ctx.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, css(lamp, .5 * wet)); g.addColorStop(.45, css(lamp, .3 * wet)); g.addColorStop(1, css(lamp, 0));
       ctx.save(); ctx.translate(x0 + (w[0] + w[2] / 2) * kk, LEVELS.home.base + 2); ctx.scale(1, .16); ctx.fillStyle = g; ctx.fillRect(-R, 0, R * 2, R); ctx.restore();
     }
     ctx.globalCompositeOperation = 'screen';      // and each window shines a little into the wet air, so we see where the light on the ground comes from
-    for (const w of HOUSE_META.wins) { ctx.globalAlpha = .22 * wet; ctx.drawImage(GLOW, x0 + (w[0] + w[2] / 2) * kk - 45, LEVELS.home.base + 3 - HOUSE_META.h * kk + (w[1] + w[3] / 2) * kk - 45, 90, 90); }
+    for (const w of litW) { ctx.globalAlpha = .22 * wet; ctx.drawImage(GLOW, x0 + (w[0] + w[2] / 2) * kk - 45, LEVELS.home.base + 3 - HOUSE_META.h * kk + (w[1] + w[3] / 2) * kk - 45, 90, 90); }
     ctx.globalAlpha = 1; ctx.restore();
   }
   if (G.door > .02 && !SKIP.dodge) {
@@ -3034,7 +3042,7 @@ function drawWorld() {
   ctx.globalCompositeOperation = 'screen';
   const dim = 1 - .7 * G.gloom;
   for (const l of LAMPS) if (l.lit && on(l.x, 60, 160)) { const a = Math.min(1, (G.t - l.lit) / 40) * lerp(1, .45, wAt(l.x)) * (.94 + .06 * Math.sin(G.t / 9 + l.x)); lampLight(l, a, cam); }
-  for (const it of ROW) if (it.who && it.open > .02) { const sx = lineUp(it.a, LEVELS.home.par) - cam * LEVELS.home.par; if (sx > -200 && sx < VW + 200) glow(sx, LEVELS.home.base - 55, 170, .22 * it.open); }      // the glow of the neighbours' doors
+  for (const it of ROW) if (it.open > .02) { const M = rowMeta(it.key), kk = LEVELS.home.par * HOUSE_K, dm = (M.door[0] + M.door[2] / 2) * kk, sx = it.x - cam * LEVELS.home.par + (it.flip ? M.w * kk - dm : dm); if (sx > -200 && sx < VW + 200) glow(sx, LEVELS.home.base - 55, 170, .22 * it.open); }      // the glow of the neighbours' doors
   if (G.door > .02) glow(doorX(cam) + 3, LEVELS.home.base - 62, 260, .32 * G.door * lerp(1, .5, warm(doorX(cam) / VW)));   // the glow of home
   for (const s of LIGHTS) {
     if (s.port || s.tube) continue;      // build 104: the far lamps are drawn behind the near things (farLamps)
@@ -4291,7 +4299,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 })();
 </script>
 <script src="yard3d.js?v=11"></script>
-<script src="level1.js?v=133"></script>
+<script src="level1.js?v=134"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=258"></script>
 <script src="rooms.js?v=2"></script>
