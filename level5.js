@@ -48,10 +48,10 @@ const L5 = (() => {
   // the forest switchbacks (assets/l5-forest.webp): the near leg along the foot, then the turn, then the leg above going back left
   // (owner, Dec 24 2026: "turn at switchback didn't seem right"): the trail as it is painted: the near leg along the foot, the bend up to the right
   // past the boulders, a turn on the spot (his filmed turn, into the hill), and the leg above running back left
-  const F_LEG1 = [[90, 660], [300, 654], [600, 640], [860, 612], [940, 575]];
-  const F_CLIMB = [[940, 575], [985, 535], [1000, 470], [1002, 410]];
-  const F_LEG2 = [[1002, 410], [900, 385], [800, 352], [680, 332], [560, 318], [430, 302], [320, 288]];
-  const F_GULLY = [[940, 575], [948, 520], [952, 470]];      // the loose stones straight up from the bend
+  const F_LEG1 = [[90, 660], [300, 654], [600, 640], [860, 612], [960, 580], [1060, 560]];      // (owner: "fix the bend") on along the trail under the fallen log, past its lower end
+  const F_CLIMB = [[1060, 560], [1085, 535], [1095, 490], [1098, 440], [1100, 422]];      // up beside the rocks, to the right of the log's end
+  const F_LEG2 = [[1100, 422], [1040, 410], [960, 394], [900, 385], [800, 352], [680, 332], [560, 318], [430, 302], [320, 288]];
+  const F_GULLY = [[1060, 560], [1072, 512], [1078, 470]];      // the loose stones straight up from the foot of the bend
   // the trunks that stand in front of him (owner: "in forest scene some trees should be in front of him"): [x0, x1, the line where its foot
   // stands], cut from the night painting by sources/level5/forest/bake-front.py into assets/l5-forest-front.webp; a trunk is drawn after him
   // only where its foot stands lower on the slope than his
@@ -260,7 +260,7 @@ const L5 = (() => {
   }
   function looks() {      // his light in each place
     if (st.mode === 'night') return { desat: 1, tint: [17, 18, 29], rim: 0, sink: .1 };      // a silhouette against the pale mist and sky behind him (owner, Dec 24 2026: "make him more a silhouette in the opening shot"), his feet set deeper
-    if (st.mode === 'forest') return { desat: .65, tint: [92, 98, 134], rim: 0 };
+    if (st.mode === 'forest') return { desat: .8, tint: [56, 62, 94], rim: 0 };      // darker, into the forest's own blue (owner: "Darker")
     const d = st.dawn; return { desat: lerp(.6, .35, d), tint: [lerp(110, 168, d), lerp(108, 152, d), lerp(128, 146, d)], rim: lerp(.22, .5, d) };
   }
   function drawCross(c, x, y, man) {      // two weathered timbers about 15 cm square, 2.4 m tall, in the rock's shade; a hair of dawn on their top and right edges; a small cairn (as look/si-summit-close2.html)
