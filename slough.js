@@ -181,7 +181,7 @@ const SL = (() => {
   let FIG_S = 1;
   const RW = 288 / 463 * CHR_K, PIL_DX = (360 - 640) * RW;      // the swimmer's middle, from the anchor
   const HAND = [(585 - 640) * RW, (507 - 679) * RW], HAUL_SPLIT = (622 - 640) * RW;      // where the hands meet; left of SPLIT is the pilgrim
-  const SWIM_REST = [0, 28], HAUL_END = 84, KNEEL_DOWN = 48, KNEEL_REACH = 119, KNEEL_OUT = 52, KNEEL_SAY = 30, SWIM_LEAVE = 28, PIL_STAND_DX = -54.1;      // pack frames; where he stands after the haul (sources/haul/stand-match.py)
+  const SWIM_REST = [0, 28], HAUL_END = 84, KNEEL_DOWN = 48, KNEEL_REACH = 119, KNEEL_OUT = 42, KNEEL_SAY = 8, SWIM_LEAVE = 28, PIL_STAND_DX = -54.1;      // pack frames; where he stands after the haul (sources/haul/stand-match.py)
   // ---------- build 65: THE MOTORBOAT (drawn in code, one dark silhouette like the banks) ----------
   // In its own units from where Help kneels (HX): the bow at -62 (he reaches over it), the stern and motor at STERN.
   // It comes in from the right out of the mist (BOAT_IN), the motor cut part way so it glides to a stop beside him; after the
@@ -995,7 +995,7 @@ const SL = (() => {
     // the last words ended; a finger only walks him if it went down after that) still held Level 1's clock, thousands
     // of ticks ahead, so no finger counted until the clock caught up. Keys were never affected, so the tests passed.
     G.calm = 0;
-    C2.seat = null; C2.rt = 0; C2.sp = null; C2.sw = 0; C2.pt = null; C2.dip = null; C2.dragT = 0; C2.underAt = 0; C2.bob = 0; C2.dipDone = false; C2.rf = null; C2.handGo = false; C2.whoAsked = false; whoT = 0; C2.tv = null; C2.fy = null; C2.md = null; C2.rq0 = null; C2.q = 0; C2.hf = null; C2.hb = 0; C2.reachGo = false; C2.handT = 0; C2.tr = false; C2.tp = 0; C2.trF = 27; drops = []; churns = []; fReset(); strings = []; RECS = {}; for (const k in MS) delete MS[k]; C2.D = 0;
+    C2.seat = null; C2.rt = 0; C2.sp = null; C2.sw = 0; C2.pt = null; C2.dip = null; C2.dragT = 0; C2.underAt = 0; C2.bob = 0; C2.dipDone = false; C2.rf = null; C2.handGo = false; C2.gripQ = false; C2.whoAsked = false; whoT = 0; C2.tv = null; C2.fy = null; C2.md = null; C2.rq0 = null; C2.q = 0; C2.hf = null; C2.hb = 0; C2.reachGo = false; C2.handT = 0; C2.tr = false; C2.tp = 0; C2.trF = 27; drops = []; churns = []; fReset(); strings = []; RECS = {}; for (const k in MS) delete MS[k]; C2.D = 0;
     ph = 'plain'; Object.assign(C2, { x: START, y: bankY(START) + 4, face: 1, anim: 12, alpha: 1, sink: 0, reach: 0, stand: 1, sd: 0, st: 0, faceA: 1, done: 0, hg: null });      // build 306 (owner: "when we first see pilgrim his legs are wide apart ... make sure he's standing when he's not being moved"): QUIET[0] is the old stand's clock; for the 2100 man it put him on his start clip's last frame, mid stride
     // build 69 (owner: "alone in level 2 if he doesn't get joined"): if the young man stayed in town at the end of Level 1
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
@@ -1202,11 +1202,15 @@ const SL = (() => {
   // follows the moment his hand is up: no held still pose with the arm out
   const helpSaid = () => !(SPK && SPK.who === H && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2) && G.t - (C2.handT || 0) > 12;
   // build 806 (owner: "there's a long pause after boatman kneels to when light circle appears ... should be more instantaneous"): his hand is out by picture 52 of the kneel (52 to 119 hardly move), so it can be taken from there, not 113; he says his line on the way down (from 30), not once he is down, and stands a little less before it (from 8)
-  const handReady = () => !!(mv && mv.t >= (NEWR() ? KNEEL_OUT : 150) && C2.handGo && helpSaid() && !C2.reachGo && !lift);
+  // build 854 (owner: "there's again a long wait between when boatman kneels and circles form ... need to make note of this because it came back"): measured, it had not
+  // changed since build 806 (2.8 s): he stood nearly still for the first second and a half, and the circle waited for his voice to end. Now the kneel starts briskly, he
+  // speaks as he starts down, and THE CIRCLE NEVER WAITS FOR THE VOICE: it shows the moment his hand is out (picture 42); a touch then is kept (C2.gripQ) and taken as
+  // his line ends. tools/hand-wait.js measures it and fails over 1.5 s: run it after any change to the rescue
+  const handOut = () => !!(mv && mv.t >= (NEWR() ? KNEEL_OUT : 150) && C2.handGo && !C2.reachGo && !lift), handReady = () => handOut() && helpSaid();
   function touch(sx, sy) {
     for (const f of FLOT_HIT) if (Math.hypot(sx - f.x, sy - f.y) < f.r) { SUNK[f.i] = G.t; if (audio() && !(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .3))) sfxS.wade(); return; }      // build 284: the easter egg (see SUNK)
     const wx = (sx - VW / 2) / cam.z + cam.cx, wy = (sy - cam.wl) / cam.z;
-    if (G.act === 'hand') { const [hx, hy] = handPt(); if (handReady() && Math.hypot(wx - hx, wy - hy) * cam.z < 120) grip(); else G.actT = Math.max(G.actT, 60); return; }
+    if (G.act === 'hand') { const [hx, hy] = handPt(); if (handOut() && Math.hypot(wx - hx, wy - hy) * cam.z < 120) { grip(); } else G.actT = Math.max(G.actT, 60); return; }
     if (touchThing(sx, sy, wx, wy)) return;
     if (wy > 0 && wx > WATER_L) { rings.push({ x: wx, y: Math.max(0, wy), t: 0, k: .7 }); if (!(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .35))) sfxS.wade(); }
   }
@@ -1237,7 +1241,7 @@ const SL = (() => {
       c.save(); c.translate(X, Y); c.rotate(q.a + t * .12); if (q.kind === 'twig') c.fillRect(-4 * k * q.sc, -.7 * k, 8 * k * q.sc, 1.4 * k); else { c.beginPath(); c.arc(0, 0, (q.kind === 'dust' ? 2.6 : 1.3) * k * q.sc, 0, 6.3); c.fill(); } c.restore(); }
     c.restore(); }
   function grip() {
-    if (G.act !== 'hand' || !handReady()) return;
+    if (G.act !== 'hand' || !handReady()) { if (G.act === 'hand' && handOut()) { C2.gripQ = true; G.ring = null; } return; }
     C2.reachGo = true; C2.rq0 = C2.hf ?? null; G.ring = null; dMore.textContent = '';
   }
   function liftGo() {
@@ -1303,6 +1307,13 @@ const SL = (() => {
   function fieldEarth(X, wl, z, end, soft, al) { if (!BACK || al < .01) return; const b = BK.field, k = .8 * z, w = b[2] * k, h = b[3] * k, x00 = X(-9000), cut = end - soft * .35;
     const strip = (sx, sw, a) => { if (sw <= 0) return; ctx.globalAlpha = al * a; let x = sx; while (x < sx + sw) { const u = (((x - x00) % w) + w) % w, d = Math.min(sx + sw - x, w - u); ctx.drawImage(BACK, b[0] + u / k, b[1], Math.max(.5, d / k), b[3], x, wl, d, h); x += Math.max(d, .5); } };
     strip(0, Math.min(VW, cut), 1); for (let i = 0; i < 24; i++) { const s = soft / 24, x = cut + i * s; if (x + s > 0 && x < VW) strip(x, s, 1 - (i + .5) / 24); } ctx.globalAlpha = 1; }
+  // build 854 (owner: "The black layer on bottom can blend slightly more with layer above it"): the tone lying just above the dark strip is taken, once a frame, onto a
+  // small canvas and laid down over the strip's top, thinning away, so the two melt with no straight line between them
+  let BANDC = null; function bandBlend(wl, z, end, soft, al) { if (al < .01) return; const W = 32, H = 48, c = BANDC || (BANDC = mk(W, H)), k = c.getContext('2d'), S = DPR, h = 95 * z; k.globalCompositeOperation = 'copy'; k.imageSmoothingEnabled = true; k.imageSmoothingQuality = 'high';
+    k.drawImage(ctx.canvas, 0, Math.round((wl - 5) * S), Math.round(VW * S), Math.max(1, Math.round(2 * S)), 0, 0, W, H); k.globalCompositeOperation = 'destination-in';
+    let g = k.createLinearGradient(0, 0, 0, H); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(0,0,0,${Math.pow(1 - smooth(0, 1, i / 8), 1.2)})`); k.fillStyle = g; k.fillRect(0, 0, W, H);
+    if (end < VW + 10) { g = k.createLinearGradient((end - soft * .6) / VW * W, 0, end / VW * W, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = g; k.fillRect(0, 0, W, H); }
+    ctx.globalAlpha = al; ctx.drawImage(c, 0, wl - 1, VW, h); ctx.globalAlpha = 1; }
   // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
   // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
   { const im = new Image(); im.onload = () => {      // build 299: the harvester painting (sources/harvester/, assets/mech-near.webp); build 305: dark and soft (darkPic); build 306: full size, loaded with the level's script so it is ready long before it is seen
@@ -2134,8 +2145,8 @@ const SL = (() => {
     }
     fogS = ph === 'look' ? 1 - smooth(60, 60 + LAST.length * 55 + 120, goldT) : ph === 'on' ? Math.max(0, fogS - .01) : fogS;
     if (help && help.xf != null && help.xf < 1) help.xf = Math.min(1, help.xf + .08);
-    if (mv) mv.t = Math.min(mv.to ?? 150, mv.t + (NEWR() ? (mv.to === KNEEL_REACH ? .4 : .2) : .4));      // build 700: his arm comes out at twice the kneel's pace      // build 76: the kneel pack is every 2nd frame of its video
-    if (G.act === 'hand') { G.actT++; if (handReady() && !G.ring && G.actT > 20) { dMore.textContent = 'take his hand ✦'; const [hx, hy] = handPt(); G.ring = () => [(hx - cam.cx) * cam.z + VW / 2, cam.wl + hy * cam.z]; } }
+    if (mv) mv.t = Math.min(mv.to ?? 150, mv.t + (NEWR() ? (mv.to === KNEEL_REACH ? .45 : mv.t < 26 ? .5 : .3) : .4));      // build 700: his arm comes out at twice the kneel's pace      // build 76: the kneel pack is every 2nd frame of its video
+    if (G.act === 'hand') { G.actT++; if (C2.gripQ && handReady()) { C2.gripQ = false; grip(); } else if (handOut() && !G.ring && !C2.gripQ) { dMore.textContent = 'take his hand ✦'; const [hx, hy] = handPt(); G.ring = () => [(hx - cam.cx) * cam.z + VW / 2, cam.wl + hy * cam.z]; } }
     // --- BUILD 98: choice 1 waits at the water's edge while the drone's hum comes up behind them; the drone, by his progress ---
     if (roadT >= 0 && !road) { roadT++; if (roadT === 60 && G.state === 'auto') { road = 'hurry'; C2.run = true; C2.ra = 0; C2.sd = null; C2.sp = null; } }      // build 276: no choice: the last drone drives him off the posts and into the flood
     if (ph !== 'plain' && ph !== 'on') drift += .07;      // the current: the old drums drift slowly by
@@ -2307,7 +2318,7 @@ const SL = (() => {
     // (build 662, art direction: the level's last picture was a wide gold burst with rays, too near the Cross's sunrise)
     // as he walks on into the mist the gold cools toward silver-cream, and the shafts are fewer and fainter
     const ahead0 = ph === 'on' ? smooth(-120 + WIDEN, 360 + WIDEN, C2.x) : 0;
-    EGD += ((['ferry', 'look', 'hist', 'onway', 'on'].includes(ph) ? 1 : 0) - EGD) * .02; const GLD = mix(GOLD, [246, 163, 74], EGD);      /* build 820 (owner: "There's still a color layer that looks pretty yellow orange"): five glows of it lie one on another behind the oak, and the strong amber piled up into a hot yellow-orange patch; now a little softer, and the small glows close round the light nearly white (lightCol, and the 520 one weaker), so there the light grows and not the colour, and the gold lies evenly over the sky */      /* build 784 (owner: the ending slightly more golden than yellow): the end's gold deeper, toward amber; the fields' opening gold as it was */
+    EGD += ((['ferry', 'look', 'hist', 'onway', 'on'].includes(ph) ? 1 : 0) - EGD) * .02; const GLD = mix(GOLD, [255, 196, 96], EGD);      /* build 854 (owner: "think we should do gold lighting at the end and not amber - very light gold I think"): a very light gold, one hue all through (it was amber, [246, 163, 74], builds 784 to 849; do not bring back) */      /* build 820 (owner: "There's still a color layer that looks pretty yellow orange"): five glows of it lie one on another behind the oak, and the strong amber piled up into a hot yellow-orange patch; now a little softer, and the small glows close round the light nearly white (lightCol, and the 520 one weaker), so there the light grows and not the colour, and the gold lies evenly over the sky */      /* build 784 (owner: the ending slightly more golden than yellow): the end's gold deeper, toward amber; the fields' opening gold as it was */
     const warmth = look.gold * (1 - .25 * ahead0), lightCol = mix(LIGHT, GLD, warmth * lerp(.8, .3, EGD));
     // the far light: in the oak's branches when he is near, far off over the plain before
     const near = smooth(-1300, -250, cx);
@@ -2421,16 +2432,15 @@ const SL = (() => {
         ctx.stroke(); ctx.restore(); }
       // A SECOND RUN OF POWER POLES (build 454, owner: "Let's do second row of power lines and bank of mist"): nearer than the first and darker,
       // passed in the middle of the boat ride: five poles, one-sided brackets only (never a crossarm), each leaning its own way, one snapped
-      // short, the wire sagging span to span, broken at the snapped pole, its loose ends trailing down into the flood. It lets go as the far
-      // bank comes, so the oak arrives alone
-      { const P2 = [[1500, -.03, 1], [1840, .06, 1], [2170, .14, .55], [2500, -.08, 1], [2830, .1, 1]], p = .5, a2 = 1 - smooth(BANK0 - 1900, BANK0 - 1000, C2.x);
+      // short, the wire sagging span to span, broken at the snapped pole, its loose ends trailing down into the flood
+      { const P2 = [[1580, -.03, 1], [1880, .06, 1], [2150, .14, .55], [2400, -.08, 1]], p = .6, a2 = 1;      /* build 854 (owner: "One set of telephone poles just disappears as we moved to end - can you make that not happen"): they faded out before the far bank; now they stand a little nearer and earlier, one fewer, and slide off behind him before the bank */
         if (a2 > .01) { if (BACK) P2.forEach(([wx, lean, h], i) => { const q = [4, 0, 2, 3, 1][i]; put(wx, p, c => { c.rotate(lean - PLEAN[q]); bkPole(c, q, 1); }, .6, a2); });      /* the snapped one ends in a splintered top */
           const s2 = z * p * .9, gy2 = hor + (wl - hor) * p * .55, top = ([wx, lean, h]) => [(wx - cx * p) * z + VW / 2 + Math.sin(lean) * (h === 1 ? 690 : 760 * h) * s2 + (h === 1 ? 76 * s2 : 0), gy2 - Math.cos(lean) * (h === 1 ? 697 : 760 * h) * s2];
           ctx.save(); ctx.globalAlpha = aV * a2 * .8; ctx.strokeStyle = css(tone(.6)); ctx.lineWidth = Math.max(.7, 7 * s2); ctx.beginPath();
           for (let i = 0; i < P2.length - 1; i++) { const A = top(P2[i]), B = top(P2[i + 1]); if (P2[i][2] < 1 || P2[i + 1][2] < 1) { const Q = P2[i][2] < 1 ? B : A, dir = P2[i][2] < 1 ? -1 : 1;      /* a span broken at the snapped pole: its loose end hangs into the water */
               ctx.moveTo(Q[0], Q[1]); ctx.quadraticCurveTo(Q[0] + dir * 90 * s2, Q[1] + 260 * s2, Q[0] + dir * 150 * s2, gy2); continue; }
             ctx.moveTo(A[0], A[1]); ctx.quadraticCurveTo((A[0] + B[0]) / 2, Math.max(A[1], B[1]) + 80 * s2, B[0], B[1]); }
-          const L = top(P2[P2.length - 1]); ctx.moveTo(L[0], L[1]); ctx.quadraticCurveTo(L[0] + 130 * s2, L[1] + 280 * s2, L[0] + 280 * s2, gy2);      /* the last span down into the flood */
+          /* no second loose end from the last pole: one hanging down each side read as a tent */
           ctx.stroke(); ctx.restore(); } }
     } }
     // build 9: the diffuse mist over the far things' feet: two layers drifting against each other
@@ -2892,7 +2902,7 @@ const SL = (() => {
       const [b2, b4, u2] = SHB, c2 = b2.getContext('2d'), c4 = b4.getContext('2d'), cu = u2.getContext('2d');
       for (const c of [c2, c4, cu]) { c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'copy'; }
       c2.drawImage(shC, 0, 0, w2, h2); c4.drawImage(b2, 0, 0, w4, h4); cu.drawImage(b4, 0, 0, w2, h2);
-      ctx.imageSmoothingEnabled = true; ctx.globalAlpha = .5; ctx.drawImage(u2, 0, 0, w2, h2, 0, wl, w2 * 2 * KX, h2 * 2 * KY); ctx.globalAlpha = 1;
+      ctx.imageSmoothingEnabled = true; ctx.globalAlpha = .5; ctx.drawImage(u2, 0, 0, w2, h2, 0, wl, w2 * 2 * KX, h2 * 2 * KY); ctx.globalAlpha = 1; if (wx0 > 0) bandBlend(wl, z, wx0, lerp(140, 420, VALE) * z, 1 - VALE);
       // the mist along the shores: one long flat layer lying on the water line, thickest over the bank's foot, thinning
       // upward over the land and quickly downward over the mud; it fades in and out along the shore (no round puffs: they
       // read as pale discs)
@@ -3143,7 +3153,7 @@ const SL = (() => {
     ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .13; ctx.fillStyle = ctx.createPattern(paper, 'repeat'); ctx.fillRect(0, 0, VW, VH);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     // build 817 (owner: "Got a orange yellow mix at end- should pick one"): the end's gold is ONE hue, amber (36 degrees), across the blue-grey it stands against; the glows laid one on another ran from orange to yellow. Only its light and strength change, never its hue
-    { const hA = EGD * smooth(.25, .7, warmth); if (hA > .01) { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalCompositeOperation = 'hue'; const g = ctx.createRadialGradient(discX, discY, 0, discX, discY, VW * .85), c = [222, 160, 67]; g.addColorStop(0, css(c, hA)); g.addColorStop(.6, css(c, hA)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'screen'; const g2 = ctx.createRadialGradient(discX, discY, 0, discX, discY, VW * .85); g2.addColorStop(0, css([11, 2, 3], hA)); g2.addColorStop(.6, css([11, 2, 3], hA)); g2.addColorStop(1, css([11, 2, 3], 0)); ctx.fillStyle = g2; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over';      /* a breath of red, felt only in the darks: at this hue the dark land read olive */ } }
+    { const hA = EGD * smooth(.25, .7, warmth); if (hA > .01) { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalCompositeOperation = 'hue'; const g = ctx.createRadialGradient(discX, discY, 0, discX, discY, VW * .85), c = [240, 186, 88]; g.addColorStop(0, css(c, hA)); g.addColorStop(.6, css(c, hA)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'screen'; const g2 = ctx.createRadialGradient(discX, discY, 0, discX, discY, VW * .85); g2.addColorStop(0, css([11, 2, 3], hA)); g2.addColorStop(.6, css([11, 2, 3], hA)); g2.addColorStop(1, css([11, 2, 3], 0)); ctx.fillStyle = g2; ctx.fillRect(0, 0, VW, VH); ctx.globalCompositeOperation = 'source-over';      /* a breath of red, felt only in the darks: at this hue the dark land read olive */ } }
     // touches, the ring that shows where to touch, the things he carries
     for (const tp of G.taps) { tp.t++; ctx.strokeStyle = css(LIGHT, .5 * (1 - tp.t / 40)); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(tp.x, tp.y, 6 + tp.t * .8, 0, 7); ctx.stroke(); }
     G.taps = G.taps.filter(tp => tp.t < 40);
