@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 848 · Dec 24 2026</div>
+  <div id="build">build 849 · Dec 24 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1861,7 +1861,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 151;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 152;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2727,11 +2727,13 @@ const GLOW = mk(64, 64);
 function streetLamp(l, cam) {
   const c = ctx, x = l.x, b = GY + 6, ink = hGrad(c, ...layerCol(.97), 1, 1, cam);      // drawn in draw(), whose context is already moved by -cam
   c.globalAlpha = 1; c.fillStyle = ink; c.strokeStyle = ink;
+  if (!pt(c, 'lamp', x, b, 1, 1, x - cam)) {
   c.fillRect(x - 6.5, b - 16, 13, 16);                                                           // the base
   c.beginPath(); c.moveTo(x - 4.2, b - 16); c.lineTo(x - 2.2, LAMP_TOP + 14); c.lineTo(x + 2.2, LAMP_TOP + 14); c.lineTo(x + 4.2, b - 16); c.fill();      // the tapering pole
   c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, LAMP_TOP + 16); c.quadraticCurveTo(x + 2, LAMP_TOP - 2, x + 30, LAMP_TOP - 3); c.lineTo(x + 52, LAMP_TOP - 1); c.stroke();      // the arm
   c.beginPath(); c.moveTo(x + 48, LAMP_TOP - 4); c.quadraticCurveTo(x + 66, LAMP_TOP - 10, x + 86, LAMP_TOP - 4); c.quadraticCurveTo(x + 90, LAMP_TOP + 1, x + 84, LAMP_TOP + 4);
   c.lineTo(x + 52, LAMP_TOP + 4); c.quadraticCurveTo(x + 47, LAMP_TOP + 1, x + 48, LAMP_TOP - 4); c.fill();      // the head
+  }
   if (l.lit) { const a = Math.min(1, (G.t - l.lit) / 30); c.globalAlpha = a; c.fillStyle = css(PAL.win, 1); c.beginPath(); c.ellipse(x + LAMP_DX, LAMP_TOP + 4.5, 15, 2.2, 0, 0, 7); c.fill(); c.globalAlpha = 1; }      // the lens
 }
 // its light: a sodium glow in the mist round the head, a soft cone of mist lit below it, light on the pole's road side, and a flat pool on the road
@@ -2885,7 +2887,7 @@ function drawWorld() {
   // birds sitting on things
   ctx.fillStyle = grad;
   for (const fl of FLOCKS) if (fl.lv === 'road' && !fl.away && on(fl.x)) for (const b of fl.b) birdSit(ctx, fl.x + b.dx, fl.y + 1, b.s, b.f);
-  { const lc = layerCol(.7), rc = [0, 1].map(i => mix(gcol[i], lc[i], ROAD_LIFT)); ctx.fillStyle = hGrad(ctx, rc[0], rc[1], 1, 1, cam); ctx.fillRect(cam - 20, GY, VW + 40, VH - GY); ctx.fillStyle = grad; }      /* build 187: the road a step lighter than the ink of the people on it (ROAD_LIFT of the way to the pavement's tone), still the darkest ground */
+  { const lc = layerCol(.7), rc = [0, 1].map(i => mix(gcol[i], lc[i], ROAD_LIFT)); ctx.fillStyle = hGrad(ctx, rc[0], rc[1], 1, 1, cam); ctx.fillRect(cam - 20, GY, VW + 40, VH - GY); ctx.fillStyle = grad; ctx.save(); ctx.translate(cam, 0); ptRoad(cam); ctx.restore(); }      /* build 187: the road a step lighter than the ink of the people on it (ROAD_LIFT of the way to the pavement's tone), still the darkest ground */
   /* build 437 (owner: "no grass on ground in city part"): the tufts of grass along the road's edge are no longer drawn (TUFTS kept, unused): do not bring back */
   // rings on the wet road, where a foot, a finger or a raindrop lands. They are circles lying on the ground, so by the
   // perspective rule a ring at height y is flattened to (y - HORIZON) / 1320 of its width, and nearer rings are bigger
@@ -4280,7 +4282,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 })();
 </script>
 <script src="yard3d.js?v=11"></script>
-<script src="level1.js?v=123"></script>
+<script src="level1.js?v=124"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=253"></script>
 <script src="rooms.js?v=2"></script>

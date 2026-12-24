@@ -585,6 +585,19 @@ Object.assign(HOUSE_META, FRONTS.h);
 const CT = {}, CT_MID = .42,      /* the old interchange in the gap between the far city and the bank (make-ramps.py; owner: "Maybe a maze of highways and overpass") */
   CT_AT = { mid: [['mid', -60, 224, 1540, 176]], 1: [['far', 0, -8.24, 1594, 300.2]], 2: [['near', 1175, 218.6, 3130, 178.4], ['bank', 0, 246, 1185, 166]] },
   CT_ST = { col: [4, 4, 92, 752], beam: [4, 764, 1000, 74], deck: [410, 4, 610, 330], dirt: [410, 344, 610, 130] }, CT_TH = { bin: [2, 2, 106, 176], news: [114, 2, 101, 184], mail: [221, 2, 117, 227] };
+// THE PORT, THE TRAIN, THE STREET'S IRON AND THE TELEVISIONS ARE PAINTED (build 849; owner: "let's do some painting of the stuff in the container yard, like the
+// crane, towers in the background ... train and train cars and the cargo container"; "What about tvs too"): sources/port. Each thing in the outline and the tones it
+// had (PT_AT: its place on the sheet, then its own units: left end, top above the foot, width, height); the containers, the road and the kerb are marks round middle
+// grey laid over the game's own colours ('overlay'). Until the pictures are in, the drawn shapes show nothing painted.
+const PT_AT = {"lamp":[2,2,232,835,-10.67,376.67,105.33,379.33],"pole":[240,2,104,764,-20.58,344.58,47.1,347.1],"bus":[350,2,206,756,-32.22,234.22,64.44,236.39],"craneUp":[562,2,242,599,-74.76,312.76,127.59,315.52],"portal":[810,2,417,501,-43.9,206.9,173.81,208.81],"craneOut":[1233,2,739,436,-274.42,227.42,388.79,229.7],"reader":[1978,2,62,293,-10.33,93.33,20.67,97.67],"shelves":[2,843,225,245,9.0,731.0,662.0,722.0],"counter":[233,843,181,245,9.0,731.0,532.0,722.0],"room":[420,843,225,245,9.0,731.0,662.0,722.0],"stacker":[651,843,226,202,-63.08,83.08,94.19,84.19],"tvOld":[883,843,208,183,-8.0,428.0,496.0,436.0],"newsM":[1097,843,202,150,9.0,426.0,562.0,417.0],"tvFlat":[1305,843,236,161,-8.0,438.0,656.0,446.0],"newsW":[1547,843,266,146,9.0,439.0,782.0,430.0],"loco":[2,1094,603,135,-0.5,5.1,23.19,5.19],"shed":[611,1094,1035,123,-3.48,73.48,646.96,76.96],"tankcar":[2,1235,417,107,-4.43,77.43,308.93,78.93],"flatcar":[425,1235,417,37,-4.54,25.54,309.04,27.12]}, PT_MK = {"b400":[2,2,444,92],"b401":[452,2,444,92],"b402":[2,98,444,92],"b403":[452,98,444,92],"b200":[2,194,222,92],"b201":[228,194,222,92],"b202":[454,194,222,92],"b203":[680,194,222,92],"road":[2,290,940,120],"kerb":[2,414,940,60]};
+function ptIn() { return !!CT.pt; }
+function pt(c, n, x, foot, k, al = 1, wx = x) {      /* one painted thing: its own 0 at x, its foot at foot, k screen units to one of its own */
+  const B = CT.pt; if (!B) return false; const [sx, sy, sw, sh, x0, up, w, h] = PT_AT[n], X = x + x0 * k, Y = foot - up * k, wm = warm(clamp(wx / VW)), ga = c.globalAlpha;
+  c.globalAlpha = ga * al; c.drawImage(B.cool, sx, sy, sw, sh, X, Y, w * k, h * k); if (wm > .01) { const q = B.warm.width / B.cool.width; c.globalAlpha = ga * al * wm; c.drawImage(B.warm, sx * q, sy * q, sw * q, sh * q, X, Y, w * k, h * k); } c.globalAlpha = ga; return true; }
+function ptPic(c, n, x, y, w, h, al, op) { const B = CT.pt; if (!B) return false; const [sx, sy, sw, sh] = PT_AT[n], ga = c.globalAlpha, go = c.globalCompositeOperation; c.globalAlpha = ga * al; if (op) c.globalCompositeOperation = op; c.drawImage(B.cool, sx + 1, sy + 1, sw - 2, sh - 2, x, y, w, h); c.globalAlpha = ga; c.globalCompositeOperation = go; return true; }
+function ptMark(c, n, x, y, w, h, al, flip) { const M = CT.marks; if (!M) return false; const [sx, sy, sw, sh] = PT_MK[n], ga = c.globalAlpha, go = c.globalCompositeOperation; c.globalAlpha = ga * al; c.globalCompositeOperation = 'overlay'; if (flip) { c.save(); c.translate(2 * x + w, 0); c.scale(-1, 1); } c.drawImage(M, sx, sy, sw, sh, x, y, w, h); if (flip) c.restore(); c.globalAlpha = ga; c.globalCompositeOperation = go; return true; }
+function ptRoad(cam) {      /* in screen units, over the road's flat colour: its cracks and patches, and the kerb in front of the shops */
+  if (!CT.marks || levelNo() !== 1) return; const c = ctx, w = 1000; for (let x = -((cam % w) + w) % w; x < VW; x += w) ptMark(c, 'road', x, GY + 1, w + .5, VH - GY, .5); }
 function cityPaint(i, cam, al) { const c = ctx, par = i === 'mid' ? CT_MID : SCN[i].par;
   for (const [n, x0, y, w, h] of CT_AT[i] || []) { const B = CT[n]; if (!B) continue; const x = x0 - cam * par, a = Math.max(0, x), b = Math.min(VW, x + w); if (b <= a) continue;
     const cut = (im, p, q) => { const k = im.width / w; c.drawImage(im, (p - x) * k, 0, (q - p) * k, im.height, p, y, q - p, h); }; c.globalAlpha = al; cut(B.cool, a, b);
@@ -593,8 +606,8 @@ function stone(c, n, x, y, w, h, al = 1, i = 0) { const T = CT.stone; if (!T || 
 function stoneRun(c, n, x0, x1, off, y, w, h, al) { for (let x = x0 - (((x0 - off) % w) + w) % w; x < x1; x += w) stone(c, n, x, y, w + .5, h, al); }      /* the same piece on and on, sliding with off */
 function thing(c, n, x, foot, k) { const T = CT.things; if (!T) return; const [sx, sy, sw, sh] = CT_TH[n], q = k / 2.4; c.drawImage(T.cool, sx, sy, sw, sh, x, foot - (sh - 3 * 2.4) * q, sw * q, sh * q); }
 async function streetPics() {      /* the ten, fetched before the street is first seen, and again when Level 1 comes back */
-  const two = async n => { const [cool, warm] = await Promise.all([loadImg(n + '.webp'), loadImg(n + '-w.webp')]); return cool && { cool, warm: warm || cool }; }, all = await Promise.all([...Object.keys(FRONTS).map(k => two('st-' + k)), ...BACKS.map((b, i) => two('st-back-' + i))]), more = await Promise.all([two('ct-far'), two('ct-near'), two('ct-bank'), loadImg('ct-stone.webp'), loadImg('ct-things.webp'), two('ct-mid')]);
-  if (streetPics.off) return; ['far', 'near', 'bank'].forEach((n, i) => { CT[n] = more[i]; }); CT.stone = more[3] && { cool: more[3] }; CT.things = more[4] && { cool: more[4] }; CT.mid = more[5]; Object.keys(FRONTS).forEach((k, i) => { if (k === 'h') HOUSE = all[i]; else NB[k] = all[i]; }); BROW.pics = all.slice(Object.keys(FRONTS).length); }
+  const two = async n => { const [cool, warm] = await Promise.all([loadImg(n + '.webp'), loadImg(n + '-w.webp')]); return cool && { cool, warm: warm || cool }; }, all = await Promise.all([...Object.keys(FRONTS).map(k => two('st-' + k)), ...BACKS.map((b, i) => two('st-back-' + i))]), more = await Promise.all([two('ct-far'), two('ct-near'), two('ct-bank'), loadImg('ct-stone.webp'), loadImg('ct-things.webp'), two('ct-mid'), two('pt-things'), loadImg('pt-marks.webp')]);
+  if (streetPics.off) return; ['far', 'near', 'bank'].forEach((n, i) => { CT[n] = more[i]; }); CT.stone = more[3] && { cool: more[3] }; CT.things = more[4] && { cool: more[4] }; CT.mid = more[5]; CT.pt = more[6]; CT.marks = more[7]; Object.keys(FRONTS).forEach((k, i) => { if (k === 'h') HOUSE = all[i]; else NB[k] = all[i]; }); BROW.pics = all.slice(Object.keys(FRONTS).length); }
 function frontPic(c, B, M, x, y, k, wm) { const q = M.pad || 0, w = (M.w + 2 * q) * k, h = M.h * k; c.drawImage(B.cool, x - q * k, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, x - q * k, y, w, h); c.globalAlpha = 1; } }
 const rowMeta = key => key === 'h' ? HOUSE_META : NB_META[key], rowPic = key => key === 'h' ? HOUSE : NB[key];      // ROW: { key, x (left edge on the level), flip, lit: which windows show a lit room }
 // THE STREET (build 13; owner: "change townhouses ... [for] city street foreground"). The painted cottages of his row are
@@ -788,6 +801,7 @@ function drawPoles(cam) {
   c.fillStyle = dark;
   for (const [i, [x, y]] of pts.entries()) { if (x < -40 || x > VW + 40) continue;
     pkBox('pp' + i, 'hum', x - 7 * k, y - top - 10 * k, x + 21 * k, y);
+    if (ptIn()) { c.save(); if (i % 3 !== 1) { c.beginPath(); c.rect(x - 4.6 * k, 0, 60 * k, VH); c.clip(); } pt(c, 'pole', x, y, k); c.restore(); continue; }      /* the transformer on every third only */
     c.beginPath(); c.moveTo(x - 4.5 * k, y); c.lineTo(x - 3 * k, y - top - 8 * k); c.lineTo(x + 3 * k, y - top - 8 * k); c.lineTo(x + 4.5 * k, y); c.fill();
     c.fillRect(x, y - top + 2 * k, 20 * k, 3 * k); c.fillRect(x, y - top + 22 * k, 20 * k, 3 * k); c.fillRect(x + 1, y - top + 2 * k, 2 * k, 24 * k);      // one-sided brackets
     for (const yy of [y - top - 2 * k, y - top + 18 * k]) c.fillRect(x + 14 * k, yy, 4 * k, 5 * k);      // insulators
@@ -813,7 +827,7 @@ function portCol(d, x, haze = 0) { const c = layerCol(d), m = mix(c[0], c[1], wa
 // ladder, each on two bogies of two wheels. Nothing lit, nothing moving: the yard is stopped.
 const PORT = {
   cranes: [[7150, 1, .9], [8250, 0, 1], [9250, 1, .82]],      // ship-to-shore: [road place, boom raised?, size]
-  portal: [7700, .85],      // one portal crane (luffing jib): [road place, size]
+  portal: [10900, .85],      /* build 849: clear of the three, where its arm tangled with theirs */      // one portal crane (luffing jib): [road place, size]
   far: [[6900, [3, 4, 4, 2, 3]], [7950, [2, 3, 5, 5, 4, 2, 3]], [8900, [4, 3, 3, 5, 2]]],      // far stacks, a broken skyline of boxes in the mist
   boxes: [[7600, [2, 3, 1, 2, 2]], [8000, [3, 4, 2, 1]], [8750, [1, 2, 3, 3, 2, 1]], [9450, [2, 1, 2]]],      // stacks: each a column's height
   stacker: 8560,      // a reach stacker parked, a container lifted on its mast
@@ -827,6 +841,7 @@ function boxCol(d, x, n, sat) { return mix(portCol(d, x, .2), BOXC[Math.floor(po
 // one container side on: body, ribs, top and bottom rails, corner castings; doors with locking bars at the end that faces out (door: -1 left, 1 right)
 function cbox(c, x, y, w, h, col, al, door) {
   c.fillStyle = css(col, al); c.fillRect(x, y, w, h);
+  if (CT.marks && h > 12 && al > .02) { const n = Math.floor(portHash(col[0] * 3.1 + col[2] * 7.7 + w) * 4); ptMark(c, (w / h > 3.4 ? 'b40' : 'b20') + n, x, y, w, h, al * .9, portHash(col[1] * 5.3 + w) < .5); return; }      /* build 849: painted */
   const dk = mix(col, [0, 0, 0], .32), lt = mix(col, [255, 255, 255], .12);
   if (w > 14) { const n = Math.max(4, Math.round(w / 5)); c.fillStyle = css(dk, al * .32); for (let r = 1; r < n; r++) c.fillRect(x + r * w / n, y + h * .1, Math.max(.6, w / n * .28), h * .8); }      // the corrugation
   c.fillStyle = css(dk, al * .7); c.fillRect(x, y, w, Math.max(.8, h * .07)); c.fillRect(x, y + h * .93, w, Math.max(.8, h * .07));      // top and bottom rails
@@ -845,6 +860,7 @@ function drawPort(cam) {
       const x = lineUp(a, p) - cam * p, al = portIn(a); if (x < -320 || x > VW + 320 || al < .01) continue;
       const h = 240 * sz, lw = h * .34, cy = base - h * .62, col = portCol(.2, x, .45), lx = x - lw / 2, rx = x + lw / 2;
       c.fillStyle = css(col, al); c.strokeStyle = css(col, al);
+      if (!pt(c, up ? 'craneUp' : 'craneOut', x, base, sz, al)) {
       for (const lg of [lx, rx]) { c.beginPath(); c.moveTo(lg - 4, base); c.lineTo(lg - 1.5, cy); c.lineTo(lg + 3, cy); c.lineTo(lg + 4, base); c.fill(); }      // the two legs, wider at the foot
       c.lineWidth = 1.3; c.beginPath();      // the legs braced: a sill near the ground and one diagonal (never a symmetric cross)
       c.moveTo(lx, base - h * .14); c.lineTo(rx, base - h * .14); c.moveTo(lx, base - h * .14); c.lineTo(rx, cy + 6); c.stroke();
@@ -863,7 +879,7 @@ function drawPort(cam) {
         c.lineWidth = .8; c.beginPath(); c.moveTo(tx - 4, cy + 6); c.lineTo(tx - 4, cy + h * .3); c.moveTo(tx + 4, cy + 6); c.lineTo(tx + 4, cy + h * .3); c.stroke();
         c.fillRect(tx - 16, cy + h * .3, 32, 2);      // the spreader
         cbox(c, tx - 15, cy + h * .3 + 2, 30, 7, boxCol(.2, x, a, .12), al, 0);
-      }
+      } }
       const g = c.createLinearGradient(0, base - h * .32, 0, base + 4), mc = mix(PAL.hazeC, PAL.hazeW, warm(x / VW));      // mist over the feet
       g.addColorStop(0, css(mc, 0)); g.addColorStop(1, css(mc, .7 * al)); c.fillStyle = g; c.fillRect(x - lw - h, base - h * .32, lw * 2 + h * 2, h * .32 + 4);
     }
@@ -871,6 +887,7 @@ function drawPort(cam) {
     { const [a, sz] = PORT.portal, x = lineUp(a, p) - cam * p + 0, al = portIn(a);
       if (x > -200 && x < VW + 200 && al > .01) { const h = 200 * sz, col = portCol(.24, x, .4); c.fillStyle = css(col, al); c.strokeStyle = css(col, al);
         const pw = h * .3, py = base - h * .26;
+        if (!pt(c, 'portal', x, base, sz, al)) {
         for (const lg of [x - pw / 2, x + pw / 2]) { c.beginPath(); c.moveTo(lg - 3, base); c.lineTo(lg + (lg < x ? 4 : -4), py); c.lineTo(lg + (lg < x ? 8 : -8), py); c.lineTo(lg + 3, base); c.fill(); }      // splayed legs
         c.fillRect(x - pw / 2, py - 5, pw, 6);      // the portal's deck
         c.fillRect(x - 5, py - h * .14, 10, h * .14);      // the pedestal
@@ -878,14 +895,14 @@ function drawPort(cam) {
         c.beginPath(); c.moveTo(x - h * .02, py - h * .2); c.lineTo(x + h * .55, py - h * .74); c.lineTo(x + h * .57, py - h * .71); c.lineTo(x + h * .06, py - h * .16); c.fill();      // the jib, up and out to the right
         c.lineWidth = 1; c.beginPath(); c.moveTo(x - h * .02, py - h * .38); c.lineTo(x + h * .55, py - h * .74); c.moveTo(x - h * .04, py - h * .24); c.lineTo(x - h * .02, py - h * .4); c.stroke();      // the luffing stay and its mast
         c.lineWidth = .8; c.beginPath(); c.moveTo(x + h * .56, py - h * .72); c.lineTo(x + h * .56, base - h * .3); c.stroke();      // the rope
-        cbox(c, x + h * .56 - 14, base - h * .3, 28, 7, boxCol(.22, x, a + 3, .12), al, 0);
+        cbox(c, x + h * .56 - 14, base - h * .3, 28, 7, boxCol(.22, x, a + 3, .12), al, 0); }
         const g = c.createLinearGradient(0, base - h * .25, 0, base + 4), mc = mix(PAL.hazeC, PAL.hazeW, warm(x / VW));
         g.addColorStop(0, css(mc, 0)); g.addColorStop(1, css(mc, .6 * al)); c.fillStyle = g; c.fillRect(x - h * .6, base - h * .25, h * 1.4, h * .25 + 4); } }
   }
   // middle (p .3): stacks of containers in faded colours, the warehouse, a reach stacker
   { const p = .3, base = HORIZON + 140 * p, k = p, cw = 120 * k * 3.2, chh = 26 * k * 3.2;      // one container: about 2.6 m high, 12 m long
     const [sa, slen] = PORT.shed, sx = lineUp(sa, p) - cam * p, sw = slen * k * 3.2, sh = 60 * k * 3.2, sal = portIn(sa);
-    if (sx < VW + 40 && sx + sw > -40) { c.fillStyle = css(portCol(.42, sx, .18), sal); c.beginPath(); c.moveTo(sx, base); c.lineTo(sx, base - sh); c.lineTo(sx + sw * .5, base - sh - sh * .12); c.lineTo(sx + sw, base - sh); c.lineTo(sx + sw, base); c.fill();
+    if (sx < VW + 40 && sx + sw > -40 && !pt(c, 'shed', sx, base, k * 3.2, sal, sx + sw / 2)) { c.fillStyle = css(portCol(.42, sx, .18), sal); c.beginPath(); c.moveTo(sx, base); c.lineTo(sx, base - sh); c.lineTo(sx + sw * .5, base - sh - sh * .12); c.lineTo(sx + sw, base - sh); c.lineTo(sx + sw, base); c.fill();
       c.fillStyle = css(portCol(.55, sx, .1), sal * .5); for (let r = 0; r < 7; r++) c.fillRect(sx + sw * (.08 + r * .13), base - sh * .55, sw * .07, sh * .45); }      // its loading doors
     for (const [a, cols] of PORT.boxes) { const x0 = lineUp(a, p) - cam * p, al = portIn(a); if (x0 > VW + 40 || x0 + cols.length * cw < -40 || al < .01) continue;
       pkBox('box' + a, 'boom', x0, base - Math.max(...cols) * chh, x0 + cols.length * cw, base, { floor: base, par: p });      /* build 661: a stack of containers, touched: a deep steel boom, rain shaken off its top */
@@ -898,9 +915,11 @@ function drawPort(cam) {
     { const a = PORT.stacker, x = lineUp(a, p) - cam * p, al = portIn(a); if (x > -200 && x < VW + 200 && al > .01) {
       const col = portCol(.46, x, .14), u = k * 3.2, sd = pkSway('stack', 90, .23) * 2.2 * u; c.fillStyle = css(col, al);      /* build 661: touched, its boom creaks and gives a little (sd) */
       pkBox('stack', 'creak', x - 95 * u, base - 106 * u, x + 26 * u, base);
+      if (!pt(c, 'stacker', x, base, u, al)) {
       c.fillRect(x - 40 * u, base - 16 * u, 66 * u, 10 * u); c.fillRect(x + 6 * u, base - 30 * u, 16 * u, 15 * u);      // the body, the cab
       c.fillStyle = css(mix(col, [0, 0, 0], .3), al); for (const w of [-30, 14]) { c.beginPath(); c.arc(x + w * u, base - 6 * u, 6 * u, 0, 7); c.fill(); }      // the wheels
       c.fillStyle = css(col, al); c.beginPath(); c.moveTo(x - 30 * u, base - 18 * u); c.lineTo(x - 58 * u, base - 76 * u + sd); c.lineTo(x - 52 * u, base - 79 * u + sd); c.lineTo(x - 22 * u, base - 20 * u); c.fill();      // the boom
+      }
       cbox(c, x - 92 * u, base - 104 * u + sd * 1.2, 60 * u, 24 * u, boxCol(.44, x, a + 5, .2), al, -1); } }
   }
   // the rail line (p .55): two rails and their ties, a string of flatcars with containers and a tank car on it
@@ -912,17 +931,18 @@ function drawPort(cam) {
     cars.forEach((kind, i) => { const x = lineUp(a0, p) - cam * p + i * (L + gap) + pkSway('car' + i, 26, 1.7) * 1.6 * k; if (x > VW + 20 || x + L < -20) return;
       pkBox('car' + i, 'clank', x, base - 62 * k, x + L, base);      /* build 661: a wagon, touched: its coupler clanks, it jolts a hair */
       const col = portCol(.64, x, .05), dk = portCol(.76, x, 0), fh = 9 * k, fy = base - 13 * k - fh;
+      if (!pt(c, kind === 'T' ? 'tankcar' : 'flatcar', x, base, k, al, x + L / 2)) {
       c.fillStyle = css(dk, al);      // the two bogies: a frame and two wheels each, the coupler at each end
       for (const u of [.1, .9]) { c.fillRect(x + L * u - 20 * k, base - 13 * k, 40 * k, 4 * k); for (const v of [-11, 11]) { c.beginPath(); c.arc(x + L * u + v * k, base - 5 * k, 6 * k, 0, 7); c.fill(); } }
       c.fillRect(x - gap / 2, fy + fh * .3, L + gap, 3 * k);
-      c.fillStyle = css(col, al);
-      if (kind === 'T') {      // the tank car: a long round-ended tank on a thin frame, a dome and its ladder in the middle
+      c.fillStyle = css(col, al); }
+      if (kind === 'T') { if (!ptIn()) {      // the tank car: a long round-ended tank on a thin frame, a dome and its ladder in the middle
         c.fillRect(x + 4 * k, fy, L - 8 * k, fh * .6); const th = 44 * k, ty = fy - th; c.beginPath(); c.roundRect ? c.roundRect(x + 2 * k, ty, L - 4 * k, th, th / 2) : c.rect(x + 2 * k, ty, L - 4 * k, th); c.fill();
         c.fillRect(x + L / 2 - 10 * k, ty - 6 * k, 20 * k, 6 * k);
         c.strokeStyle = css(dk, al * .8); c.lineWidth = 1; c.beginPath(); for (const v of [-4, 4]) { c.moveTo(x + L / 2 + v * k, ty - 6 * k); c.lineTo(x + L / 2 + v * k, fy + fh * .6); } for (let r = 0; r < 6; r++) { const y = ty + r * th / 6; c.moveTo(x + L / 2 - 4 * k, y); c.lineTo(x + L / 2 + 4 * k, y); } c.stroke();
         c.fillStyle = css(mix(col, [255, 255, 255], .1), al * .4); for (const u of [.25, .5, .75]) c.fillRect(x + L * u, ty + 2, 1, th - 4);      // its seams
-      } else {      // a flatcar: a deep-bellied frame, its containers on it
-        c.beginPath(); c.moveTo(x, fy); c.lineTo(x + L, fy); c.lineTo(x + L, fy + fh * .6); c.lineTo(x + L * .86, fy + fh * .6); c.lineTo(x + L * .8, fy + fh); c.lineTo(x + L * .2, fy + fh); c.lineTo(x + L * .14, fy + fh * .6); c.lineTo(x, fy + fh * .6); c.fill();
+      } } else {      // a flatcar: a deep-bellied frame, its containers on it
+        if (!ptIn()) { c.beginPath(); c.moveTo(x, fy); c.lineTo(x + L, fy); c.lineTo(x + L, fy + fh * .6); c.lineTo(x + L * .86, fy + fh * .6); c.lineTo(x + L * .8, fy + fh); c.lineTo(x + L * .2, fy + fh); c.lineTo(x + L * .14, fy + fh * .6); c.lineTo(x, fy + fh * .6); c.fill(); }
         const ch = 50 * k, cy = fy - ch;
         if (kind === 'F2') for (const u of [0, .5]) cbox(c, x + 4 * k + u * (L - 8 * k), cy, (L - 8 * k) / 2 - 1.5, ch, boxCol(.6, x, a0 + i * 9 + u * 4, .24), al, u ? 1 : -1);
         else cbox(c, x + 4 * k, cy, L - 8 * k, ch, boxCol(.6, x, a0 + i * 9, .24), al, 1);
@@ -934,7 +954,7 @@ function drawPort(cam) {
     { const m = 20 * k, x = lineUp(a0, p) - cam * p + cars.length * (L + gap) + gap, Lm = 22.3; if (x < VW + 20 && x + Lm * m > -20) {
       const col = mix(portCol(.64, x, .05), [176, 98, 50], .22), dk = portCol(.76, x, 0), win = mix(dk, [0, 0, 0], .25);
       pkBox('loco', 'hiss', x, base - 4.6 * m, x + Lm * m, base, { par: p });      /* build 661: the locomotive, touched: a hiss of air and vapour under it */
-      const R = (x0, y0, w, h, k2 = col, a2 = 1) => { c.fillStyle = css(k2, al * a2); c.fillRect(x + x0 * m, base - (y0 + h) * m, w * m, h * m); };
+      if (!pt(c, 'loco', x, base, m, al, x + Lm * m / 2)) { const R = (x0, y0, w, h, k2 = col, a2 = 1) => { c.fillStyle = css(k2, al * a2); c.fillRect(x + x0 * m, base - (y0 + h) * m, w * m, h * m); };
       for (const tc of [3.9, Lm - 3.9]) { R(tc - 3.1, .55, 6.2, .55, dk); c.fillStyle = css(dk, al); for (const v of [-2, 0, 2]) { c.beginPath(); c.arc(x + (tc + v) * m, base - .52 * m, .5 * m, 0, 7); c.fill(); } }      // two three-axle trucks
       R(7.6, .55, 7.1, .75, dk); R(9, .3, 4.2, .3, dk, .8);      // the fuel tank between them, and the air reservoirs under it
       R(.35, 1.1, Lm - .7, .45, dk);      // the deep frame (the dark band under the walkway)
@@ -948,7 +968,7 @@ function drawPort(cam) {
       R(1, 3.4, 5.4, .6, dk, .45); R(7.8, 3.35, 2.6, .45, dk, .4); R(11.5, 3.6, 2.4, .45, dk, .4); R(14.3, 3.6, .9, .45, dk, .4);      // the grilles and louvres, a shade darker
       R(.1, 2.55, Lm - .2, .06, dk, .8); for (let u = .2; u < Lm - .1; u += 1.9) R(u, 1.55, .05, 1, dk, .7);      // the walkway handrail and its posts
       R(-.05, .55, .35, 1.1, dk, .7); R(Lm - .3, .55, .35, 1.1, dk, .7);      // the end steps
-    } }
+    } } }
   }
   if (!(G.tank && G.tank.go && !G.tank.gone && !G.tank.road)) laneFence(cam);      // build 160: while the tank rolls along the lane, after it (drawTank)
   csGate(cam);      /* the open gate's leaf and its light */
@@ -1604,6 +1624,7 @@ function busStop(cam) {
   const c = ctx, base = L.base + 2 - FEET_SINK, MH = 270 * CHR_K * L.k, wm = warm(x / VW);
   const lay = layerCol(L.depth), tone = mix(lay[0], lay[1], wm), C = (rgb, a) => css(mix(tone, rgb, a));
   const top = base - MH * 1.62, pw = Math.max(1.5, MH * .022), sw = MH * .24, sh = MH * .38, sx = x - sw * .5 + pw * .5;
+  if (ptIn()) { pkBox('bus', 'rattle', x - MH * .16, top - 3, x + MH * .16, base); c.save(); c.translate(pkSway('bus', 36, 1.4) * 1.6, 0); pt(c, 'bus', x, base + 2, (base - top) / 230); c.restore(); return; }
   c.fillStyle = C([40, 42, 46], .45); c.fillRect(x - pw / 2, top, pw, base - top + 2);      // the pole
   pkBox('bus', 'rattle', sx - 3, top - 3, sx + sw + 3, base); const bj = pkSway('bus', 36, 1.4) * 1.6; c.save(); c.translate(bj, 0);      /* build 661: touched, the sign rattles on its pole */
   c.fillStyle = C([30, 30, 32], .35); c.fillRect(sx - 1, top - 1, sw + 2, sh + 2);      // the panel's dark edge
@@ -1916,6 +1937,7 @@ function room(c, x, y, w, h, a, dark, v, st = 0, side = 0) {
   g.addColorStop(0, css(PAL.light, br)); g.addColorStop(.35, css(PAL.win, .85 * br)); g.addColorStop(1, css(mix(PAL.win, [40, 22, 10], .6), .75 * br));
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
   c.fillStyle = dark; c.fillRect(x, y, w, h); c.fillStyle = g; c.fillRect(x, y, w, h);
+  const pn = !ptIn() || st > 8 ? 0 : st === 7 ? 'shelves' : st === 8 ? 'counter' : 'room'; if (pn) { const ar = pn === 'counter' ? .75 : .917, W2 = Math.max(w, h * ar), H2 = W2 / ar; c.save(); if (side) { c.translate(2 * x + w, 0); c.scale(-1, 1); } ptPic(c, pn, x + (w - W2) * (st < 7 ? 0 : .5), y + h - H2, W2, H2, .9, 'multiply'); c.restore(); }      /* build 849: the painted room, its light still the game's */
   c.fillStyle = dark; c.strokeStyle = dark; const L = side ? -1 : 1, X = u => side ? x + w - u * w : x + u * w;      // side: mirror it on the other side of the house
   if (st === 0) {                 // two curtains, each tied back in a curve
     c.globalAlpha = .8; for (const s of [0, 1]) { const ex = s ? x + w : x, d = s ? -1 : 1; c.beginPath(); c.moveTo(ex, y); c.lineTo(ex + d * w * .3, y); c.quadraticCurveTo(ex + d * w * .08, y + h * .45, ex + d * w * .16, y + h * .62); c.lineTo(ex + d * w * .22, y + h); c.lineTo(ex, y + h); c.fill(); }
@@ -1944,6 +1966,9 @@ function room(c, x, y, w, h, a, dark, v, st = 0, side = 0) {
     const gl = c.createRadialGradient(sx + sw / 2, sy + sh / 2, 0, sx + sw / 2, sy + sh / 2, w * (old ? .6 : .75)); gl.addColorStop(0, `rgba(${glo},${(.32 * fl).toFixed(3)})`); gl.addColorStop(1, `rgba(${glo},0)`);
     c.fillStyle = gl; c.fillRect(x, y, w, h);
     const scr = () => { c.beginPath(); if (old && c.roundRect) c.roundRect(sx, sy, sw, sh, sw * .1); else c.rect(sx, sy, sw, sh); };
+    if (ptIn()) {      /* build 849: the painted set, and the news painted on its glass, its light still flickering */
+      const q = old ? sw / 392 : sw / 608, bx = sx - (old ? 44 : 16) * q, by = sy - (old ? 40 : 16) * q, sH = (old ? 294 : 340) * q; pt(c, old ? 'tvOld' : 'tvFlat', bx, by + (old ? 420 : 430) * q, q); c.save(); c.beginPath(); if (old && c.roundRect) c.roundRect(sx, sy, sw, sH, sw * .1); else c.rect(sx, sy, sw, sH); c.clip(); c.fillStyle = `rgba(${tint},${(fl * .5).toFixed(3)})`; c.fillRect(sx, sy, sw, sH); const nw = sH * (old ? 1.348 : 1.82), nod = on ? Math.sin(G.t / 9) * .5 : 0; ptPic(c, old ? 'newsM' : 'newsW', sx + (sw - nw) / 2 - 1, sy + nod - .6, nw + 2, sH + 1.6, Math.min(.94, fl * 1.15)); c.fillStyle = `rgba(${tint},${(.1 + .12 * (fl - .5)).toFixed(3)})`; c.fillRect(sx, sy, sw, sH); c.restore();
+      c.fillStyle = dark; if (old) c.fillRect(x, by + 418 * q, w * .8, h); else c.fillRect(x, by + 428 * q, w, h); TVR = { x, y, w, h }; c.restore(); return; }
     if (old) { c.fillStyle = 'rgba(24,26,30,.95)'; const bz = sw * .09; if (c.roundRect) { c.beginPath(); c.roundRect(sx - bz, sy - bz, sw + 2 * bz, sh + 2 * bz * 1.6, bz); c.fill(); } else c.fillRect(sx - bz, sy - bz, sw + 2 * bz, sh + 2 * bz * 1.6); }      // the set's box, deeper below the screen
     c.fillStyle = `rgba(${tint},${fl.toFixed(3)})`; scr(); c.fill();
     c.save(); scr(); c.clip();
@@ -1959,8 +1984,8 @@ function room(c, x, y, w, h, a, dark, v, st = 0, side = 0) {
     c.restore(); return;
   } else if (st >= 7) {           // build 31: a shop window lit from inside (st 7: shelves along the back; 8: a lamp hanging over a counter; 9: blinds half down)
     c.globalAlpha = .75;
-    if (st === 7) for (const u of [.3, .55, .8]) { c.fillRect(x, y + h * u, w, 1.6); for (let i = 0; i < 5; i++) if (r(10 + i + u * 7) < .7) c.fillRect(x + w * (.08 + .18 * i), y + h * u - h * .09, w * .1, h * .09); }
-    else if (st === 8) { const lx = X(.5); c.fillRect(lx - .5, y, 1, h * .28); c.fillStyle = css(PAL.light, Math.min(1, br * 1.3)); c.beginPath(); c.ellipse(lx, y + h * .31, w * .1, h * .04, 0, 0, 7); c.fill(); c.fillStyle = dark; c.fillRect(x, y + h * .72, w, h * .28); }
+    if (pn && st === 7) { } else if (st === 7) for (const u of [.3, .55, .8]) { c.fillRect(x, y + h * u, w, 1.6); for (let i = 0; i < 5; i++) if (r(10 + i + u * 7) < .7) c.fillRect(x + w * (.08 + .18 * i), y + h * u - h * .09, w * .1, h * .09); }
+    else if (st === 8) { const lx = X(.5); c.fillRect(lx - .5, y, 1, h * .28); c.fillStyle = css(PAL.light, Math.min(1, br * 1.3)); c.beginPath(); c.ellipse(lx, y + h * .31, w * .1, h * .04, 0, 0, 7); c.fill(); if (!pn) { c.fillStyle = dark; c.fillRect(x, y + h * .72, w, h * .28); } }
     else { for (let yy = y; yy < y + h * .5; yy += 3) c.fillRect(x, yy, w, 1.6); c.fillRect(x, y + h * .5, w, 1.4); }
     c.globalAlpha = 1;
     c.restore(); return;
@@ -2664,7 +2689,7 @@ function csGate1(cam, GT) {      /* over the fence: the leaf ajar, swung in, a f
   for (const X of [a - 5, b]) { bar(X, top, 5, H + 2); bar(X + 1, top + 4, 1, H - 6, lt); bar(X - 3, base - 2, 11, 5, mix(dk, [8, 11, 18], .3)); }      /* the posts, a foot plate under each */
   bar(a - 5, top, b - a + 10, 4.6); bar(a - 5, top, b - a + 10, 1, lt);      /* the head of the frame, square to the posts */
   { const q = css(mix(col, [0, 0, 0], .28), .42); c.strokeStyle = q; c.lineWidth = .8; c.beginPath(); for (let i = 1; i <= 3; i++) { const Y = top - 1 - i * 5; c.moveTo(a - 5 + i, Y); c.quadraticCurveTo((a + b) / 2, Y + 1.6, b + 4 + i, Y); for (let X = a + 4 + i * 4; X < b; X += 17) { c.moveTo(X, Y + 1); c.lineTo(X + 1.2, Y - .8); } } c.stroke(); c.strokeStyle = css(dk, .8); c.lineWidth = 1.6; c.beginPath(); for (const X of [a - 3, b + 2]) { c.moveTo(X, top); c.lineTo(X + 3, top - 17); } c.stroke(); }      /* the barbed wire carried over it, as along the fence */
-  { const X = x + 7, y = base + 4; bar(X - 1.6, y - 70, 3.4, 70); bar(X - 5, y - 1, 10, 3); bar(X - 6, y - 88, 12, 19, mix(dk, [8, 11, 18], .25)); bar(X - 8, y - 91, 16, 3.4); bar(X - 3.6, y - 84, 7.2, 5, mix(col, [120, 140, 160], .35)); }      /* the badge reader, dead, under its little hood */
+  if (!pt(c, 'reader', x + 7, base + 4, 1)) { const X = x + 7, y = base + 4; bar(X - 1.6, y - 70, 3.4, 70); bar(X - 5, y - 1, 10, 3); bar(X - 6, y - 88, 12, 19, mix(dk, [8, 11, 18], .25)); bar(X - 8, y - 91, 16, 3.4); bar(X - 3.6, y - 84, 7.2, 5, mix(col, [120, 140, 160], .35)); }      /* the badge reader, dead, under its little hood */
   { const sg = (X, Y, w, hh, q) => { bar(X, Y, w, hh, mix(col, q, .3)); bar(X, Y + hh - 1.4, w, 1.4, mix(col, q, .2)); }, X = xr + 24, Y = fy + 20; sg(X, Y, 25, 32, [206, 208, 204]); bar(X, Y, 25, 8, mix(col, [196, 158, 72], .4)); c.fillStyle = css(mix(col, [60, 98, 150], .38)); c.beginPath(); c.arc(X + 12.5, Y + 19, 6.4, 0, 7); c.fill(); c.fillStyle = css(mix(col, [214, 216, 212], .42)); c.beginPath(); c.arc(X + 12.5, Y + 20.4, 3.7, Math.PI, 0); c.fill(); c.fillRect(X + 7.6, Y + 20.2, 9.8, 1.3); for (const t of [27.4, 29.4]) bar(X + 4, Y + t, t < 28 ? 17 : 12, .9, mix(col, [40, 44, 52], .5));      /* "hard hats": a white helmet on a blue disc, a yellow head to the board */
     sg(X + 32, Y + 3, 19, 25, [206, 208, 204]); for (let i = 0; i < 5; i++) bar(X + 35, Y + 8 + i * 3.6, 13 - (i * 5) % 6, 1, mix(col, [40, 44, 52], .45)); }      /* the terminal's rules, too worn to read */
   pkBox(GT.out ? 'csout' : 'csfence', GT.out ? 'rattle' : 'csfence', x - 6, base - 172, xr + 8, base + 16, { par: p, pri: !GT.out && CS.atPile });
