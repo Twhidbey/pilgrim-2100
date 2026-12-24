@@ -665,19 +665,19 @@ function ptRoad(cam) {      /* in screen units: the road's floor, then its puddl
   if (CT.pr) for (const [n, a, dy] of PUDS) { const p = (GY + dy - HORIZON) / (140 + (a < KERB.end ? KERB.h : 0)), M = PR_AT[n], w = M[6] * p * .8, h = M[7] * p * .8, x = gx(a, GD / p, cam), y = GY + dy; if (x > VW + 20 || x + w < -20) continue; const ga = c.globalAlpha; pt(c, n, x, y + h / 2, p * .8, .96, x + w / 2);
       c.save(); c.beginPath(); c.ellipse(x + w * .5, y, w * .43, h * .3, 0, 0, 7); c.clip(); c.globalCompositeOperation = 'lighter'; const shine = (lx, lw, al) => { if (lx + lw < x || lx - lw > x + w) return; const g = c.createLinearGradient(lx - lw, 0, lx + lw, 0); g.addColorStop(0, css(PAL.win, 0)); g.addColorStop(.35, css(PAL.win, al)); g.addColorStop(.65, css(PAL.win, al)); g.addColorStop(1, css(PAL.win, 0)); c.fillStyle = g; c.fillRect(lx - lw, y - h, lw * 2, h * 2); };
       for (const [lx, lw] of LITX) shine(lx, lw * .8, .3); for (const l of LAMPS) if (l.lit) shine(l.x + LAMP_DX - cam, 34, .4); c.restore(); c.globalAlpha = ga; } }
-// THE GUARD'S BARRIERS (owner: "barriers can just be standard concrete ones (no bags on top) and done with perspective"): plain road barriers, true solids on the same
-// floor: 3 m long, 0.81 m high, 0.6 m at the foot, each side in its own light, the painted concrete's marks on their faces.
-const BARR = [[10356, 872, .1], [10142, 806, .62]];      /* [middle along the road, its distance, how it is turned] */
-function barrier3(c, a, z, yaw, cam) {
-  const L = 112, PR = [[22, 0], [22, 5], [13, 21], [7.5, 61]], cs = Math.cos(yaw), sn = Math.sin(yaw), wm = warm(clamp(gx(a, z, cam) / VW)), base = mix([70, 78, 90], [104, 92, 72], wm), V = (l, w, h) => { const A = a + l * cs - w * sn, Z = z - l * sn - w * cs; return [gx(A, Z, cam), gy(Z, h)]; };
-  const poly = (P, k, tex) => { const ar = P.reduce((s, q, i) => { const n = P[(i + 1) % P.length]; return s + q[0] * n[1] - n[0] * q[1]; }, 0); if (ar <= 0) return; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); const col = css(base.map(v => v * k)); c.fillStyle = col; c.fill(); c.strokeStyle = css(base.map(v => v * .42), .75); c.lineWidth = .7; c.stroke();
-    if (tex && CT.prm && PR_MK.conc) { const m = PR_MK.conc, N = 10, go = c.globalCompositeOperation; c.save(); c.clip(); c.globalCompositeOperation = 'overlay'; const [p0, p1, p2, p3] = P, mixp = (q, r, t) => [q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t]; for (let i = 0; i < N; i++) { const t0 = tex(i / N), t1 = tex((i + 1) / N), A0 = mixp(p0, p1, t0), B0 = mixp(p0, p1, t1), D0 = mixp(p3, p2, t0), sw = m[2] / N; c.save(); c.transform((B0[0] - A0[0]) / sw, (B0[1] - A0[1]) / sw, (D0[0] - A0[0]) / m[3], (D0[1] - A0[1]) / m[3], A0[0], A0[1]); c.drawImage(CT.prm, m[0] + i * sw, m[1], sw, m[3], 0, 0, sw + .8, m[3]); c.restore(); } c.restore(); c.globalCompositeOperation = go; } };
-  { const g = [[-L - 8, -30], [L + 8, -30], [L + 8, 30], [-L - 8, 30]].map(([l, w]) => V(l, w, 0)); c.fillStyle = 'rgba(8,10,15,.3)'; c.beginPath(); g.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.fill(); }
-  for (const s of [-1, 1]) { const q0 = V(-L, s * 7, 61), q1 = V(L, s * 7, 61), d0 = z + L * sn, d1 = z - L * sn, tz = t => t * d0 / (d1 + t * (d0 - d1)), k = s > 0 ? 1 : .72;      /* tz: equal lengths along it, foreshortened */
-    for (let i = 0; i < 3; i++) { const [w0, h0] = PR[i], [w1, h1] = PR[i + 1], P = [V(-L, s * w1, h1), V(L, s * w1, h1), V(L, s * w0, h0), V(-L, s * w0, h0)]; if (s < 0) P.reverse(); const lt = k * [.7, 1.12, .94][i]; if (s > 0) poly(P, lt, i === 2 ? tz : null); else poly(P, lt); } }
-  for (const e of [-1, 1]) { const P = [...PR.map(([w, h]) => V(e * L, -w, h)), ...[...PR].reverse().map(([w, h]) => V(e * L, w, h))]; if (e < 0) P.reverse(); poly(P, e * cs > 0 ? 1.05 : .62); }
-  poly([V(-L, -7.5, 61), V(L, -7.5, 61), V(L, 7.5, 61), V(-L, 7.5, 61)], 1.3); }
-function ptPost(cam) { if (!CT.prm || levelNo() !== 1 || BARR[0][0] - cam > VW + 400 || BARR[0][0] - cam < -400) return; for (const [a, z, y] of BARR) barrier3(ctx, a, z, y, cam); }
+// THE GUARD'S BARRIERS (owner: "the barrier are the right type but the 3d ify of them didn't work out"; "Yes, buy the sheet"): build 884, the real New Jersey shape as a solid on the road's own floor
+// (sources/barrier/model.js has the whole of it), wrapped in painted concrete (assets/barrier.webp, sources/barrier: gen-sheet.py, bake.py), nearly in line with the road (one turned far
+// round read as a wedge: do not bring back). Each face is laid down in short lengths, so its perspective holds as the camera passes.
+const BARR = [[10366, 872, -.04, 0], [10112, 846, .13, 1]], BAR_PR = [[22.9, 0], [22.9, 5.6], [9.6, 24.8], [4.6, 60.8]], BAR_V = [191, 175.5, 107, 0];      /* [middle along the road, its distance, how it is turned, which side]; the profile, 75 units a metre, and where each of its edges lies in the painting */ let BAR_IM = null;
+function bakeBar(im) { return [0, 1].map(i => { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); sceneLit(q, im, i, im.width, im.height); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(22,24,30,.2)'; q.fillRect(0, 0, im.width, im.height); return c; }); }
+function barrier3(c, a, z, yaw, sd, cam) {
+  const L = 112.5, cs = Math.cos(yaw), sn = Math.sin(yaw), wm = warm(clamp(gx(a, z, cam) / VW)), V = (l, w, h) => { const Z = z - l * sn - w * cs; return [gx(a + l * cs - w * sn, Z, cam), gy(Z, h)]; }, ga = c.globalAlpha;
+  const lay = (p0, p1, p3, sx, sy, sw, sh) => { c.save(); c.transform((p1[0] - p0[0]) / sw, (p1[1] - p0[1]) / sw, (p3[0] - p0[0]) / sh, (p3[1] - p0[1]) / sh, p0[0], p0[1]); c.drawImage(BAR_IM[0], sx, sy, sw, sh, 0, 0, sw + .7, sh + .7); if (wm > .01) { c.globalAlpha = ga * wm; c.drawImage(BAR_IM[1], sx, sy, sw, sh, 0, 0, sw + .7, sh + .7); } c.restore(); };
+  c.fillStyle = 'rgba(6,8,13,.15)'; for (const g of [2, 6, 11, 17]) { c.beginPath(); [[-L - g, -23], [L + g, -23], [L + g, 23 + g * .8], [-L - g, 23 + g * .8]].forEach(([l, w], i) => { const [x, y] = V(l, w, 0); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.fill(); }
+  for (const e of [-1, 1]) { const A = V(e * L, -22.9, 60.8), B = V(e * L, 22.9, 60.8), D = V(e * L, -22.9, 0); if ((B[0] - A[0]) * e >= 0) continue; lay(A, B, D, 670, 2, 134, 178); }      /* the end that faces us */
+  const N = 6; for (let i = 0; i < N; i++) { const l0 = -L + 2 * L * i / N, l1 = l0 + 2 * L / N, sx = 2 + 110 * i; lay(V(l0, -4.6, 60.8), V(l1, -4.6, 60.8), V(l0, 4.6, 60.8), sx, 393, 110, 26);
+    for (let k = 2; k >= 0; k--) { const [w0, h0] = BAR_PR[k], [w1, h1] = BAR_PR[k + 1]; lay(V(l0, w1, h1), V(l1, w1, h1), V(l0, w0, h0), sx, 2 + sd * 196 + BAR_V[k + 1], 110, BAR_V[k] - BAR_V[k + 1]); } } }
+function ptPost(cam) { if (!BAR_IM || levelNo() !== 1 || BARR[0][0] - cam > VW + 400 || BARR[0][0] - cam < -400) return; for (const [a, z, y, sd] of BARR) barrier3(ctx, a, z, y, sd, cam); }
 function cityPaint(i, cam, al) { const c = ctx, par = i === 'mid' ? CT_MID : SCN[i].par;
   for (const [n, x0, y, w, h] of CT_AT[i] || []) { const B = CT[n]; if (!B) continue; const x = x0 - cam * par, a = Math.max(0, x), b = Math.min(VW, x + w); if (b <= a) continue;
     const cut = (im, p, q) => { const k = im.width / w; c.drawImage(im, (p - x) * k, 0, (q - p) * k, im.height, p, y, q - p, h); }; c.globalAlpha = al; cut(B.cool, a, b);
@@ -1408,33 +1408,37 @@ const TANK_LP = .95,      /* build 879 (owner: "the tank can be redone and put i
 // a metre (hull 7.9 m, 9.8 m with the gun), ground row 869; the turret is cut above its bustle and hull deck (y < 391 to x 502, y < 447 to
 // x 1590), the gun from x 1590 (y < 430); seven road wheels and the rear sprocket (TK.spr its pitch radius)
 const TK = { cuts: [[0, 0, 502, 391], [502, 0, 1088, 447]], gunX: 1590, gunY: 430, ring: 1046, root: [1596, 327], wheels: [[409, 753, 52], [596, 753, 52], [782, 753, 52], [970, 753, 52], [1159, 753, 52], [1346, 753, 52], [1573, 753, 52], [248, 623, 58]], roll: 80, spr: 70, pxm: 248 };
-function bakeTank(im) { const out = {}; for (const [n, i] of [['cool', 0], ['warm', 1]]) { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(layerCol(TANK.p)[i], .8); q.fillRect(0, 0, im.width, im.height); out[n] = c;
-    const cut = (x, y, w, h) => { const d = mk(w, h); d.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); return d; };
-    out[n + 'Tur'] = mk(TK.gunX, 447); { const tq = out[n + 'Tur'].getContext('2d'); for (const [x, y, w, h] of TK.cuts) tq.drawImage(c, x, y, w, h, x, y, w, h); } out[n + 'Gun'] = cut(TK.gunX, 0, im.width - TK.gunX, TK.gunY);
-    const b = mk(im.width, im.height), bq = b.getContext('2d'); bq.drawImage(c, 0, 0); for (const [x, y, w, h] of TK.cuts) bq.clearRect(x, y, w, Math.min(h, 391));      /* below the hull deck the body keeps the turret's underside, so no gap opens as it swings */ bq.clearRect(TK.gunX, 0, im.width - TK.gunX, TK.gunY); bq.globalCompositeOperation = 'destination-out'; for (const [hx, hy, r] of TK.wheels) { bq.beginPath(); bq.arc(hx, hy, r, 0, 7); bq.fill(); } out[n + 'Body'] = b; }      /* the hubs cut out too, so each is drawn once, turned */
+// BUILD 884 (owner: "the tank can be redone"): painted in COLOUR over the old outline (sources/barrier/sheet.png, cut by sources/tank/cut-colour.py), so every mark in TK still fits; the
+// picture is half size (TANK_W, TANK_H are its measures in TK's pixels). It keeps its own colours in the scene's light (sceneLit), no longer one flat grey tone (do not bring back).
+const TANK_W = 2441, TANK_H = 873;
+function sceneLit(q, im, i, w, h) {      /* a coloured painting in the scene's light: 0 the cool side, 1 the warm */ q.globalCompositeOperation = 'destination-over'; for (let j = 0; j < 4; j++) q.drawImage(im, 0, 0, w, h);      /* its soft edges filled first, or the tint shows along them as a pale line */ q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(layerCol(.95)[i], .2); q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'multiply'; q.fillStyle = css(i ? [186, 164, 130] : [152, 166, 194]); q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0, w, h); q.globalCompositeOperation = 'source-over'; }
+function bakeTank(im) { const out = {}, k = im.width / TANK_W, W = TANK_W, H = TANK_H, cv = (w, h) => { const c = mk(Math.round(w * k), Math.round(h * k)), q = c.getContext('2d'); q.scale(k, k); return [c, q]; }; for (const [n, i] of [['cool', 0], ['warm', 1]]) { const [c, q] = cv(W, H); q.drawImage(im, 0, 0, W, H); sceneLit(q, im, i, W, H); out[n] = c;
+    const box = (q, x, y, w, h) => { q.save(); q.beginPath(); q.rect(x, y, w, h); q.clip(); q.drawImage(c, 0, 0, W, H); q.restore(); };
+    { const [d, dq] = cv(TK.gunX, 447); for (const b of TK.cuts) box(dq, ...b); out[n + 'Tur'] = d; } { const [d, dq] = cv(W - TK.gunX, TK.gunY); dq.drawImage(c, -TK.gunX, 0, W, H); out[n + 'Gun'] = d; }
+    const [b, bq] = cv(W, H); bq.drawImage(c, 0, 0, W, H); for (const [x, y, w, h] of TK.cuts) bq.clearRect(x, y, w, Math.min(h, 391));      /* below the hull deck the body keeps the turret's underside, so no gap opens as it swings */ bq.clearRect(TK.gunX, 0, W - TK.gunX, TK.gunY); bq.globalCompositeOperation = 'destination-out'; for (const [hx, hy, r] of TK.wheels) { bq.beginPath(); bq.arc(hx, hy, r, 0, 7); bq.fill(); } out[n + 'Body'] = b; }      /* the hubs cut out too, so each is drawn once, turned */
   return out; }
 // BUILD 164 (owner: "let's animate... make it slower and much louder"): the Abrams rolls by real frames: a Google video of the painting
-// (sources/tank: video-abrams.py, abrams-roll.mp4, cut-abrams-roll.py), the camera kept with it, its wheels and tracks turning and its turret
-// moving only a touch, the gun level; 35 pictures (video frames 33 to 135, every third: a loop), 900 wide, assets/abrams-roll.pack, loaded as he
+// (sources/tank: video-abrams.py, abrams-roll.mp4), the camera kept with it, its wheels and tracks turning and its turret
+// moving only a touch, the gun level; 35 pictures (video frames 33 to 135, every third: a loop), loaded as he
 // nears the port (it is the painting with code-turned wheels, tankParts below, until they are in). Each covers TROLL_BOX in the painting's
 // pixels; the frames step with the distance it rolls, TROLL_PX of the painting's pixels a picture (the track runs about 2 video pixels a video
 // frame), so the tracks keep pace with the ground. Toned for the light at draw time through one scratch canvas (TROLL_C), as bakeTank tones.
-const TROLL = [], TROLL_BOX = [-40, -20, 2581, 893], TROLL_PX = 12.9; let TROLL_C = null;
+// Build 884: only its wheels and tracks are frames now (assets/abrams-gear.pack, the same clip, in the painting's colours); the hull is one still picture and the turret and gun move in code.
+const TROLL = [], TROLL_BOX = [0, 540, 2441, 333.3], TROLL_PX = 12.9; let TROLL_C = null;
 function tankFrame(T, n, c) {
   const im = TROLL[Math.floor(T.vf || 0) % TROLL.length]; if (!im) return;
   if (!TROLL_C) TROLL_C = mk(im.width, im.height); const q = TROLL_C.getContext('2d');
-  q.globalCompositeOperation = 'copy'; q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(layerCol(TANK.p)[n === 'warm' ? 1 : 0], .8); q.fillRect(0, 0, im.width, im.height); q.globalCompositeOperation = 'source-over';
+  q.globalCompositeOperation = 'copy'; q.drawImage(im, 0, 0); sceneLit(q, im, n === 'warm' ? 1 : 0, im.width, im.height);
   c.drawImage(TROLL_C, TROLL_BOX[0], TROLL_BOX[1], TROLL_BOX[2], TROLL_BOX[3]);
 }
 // the tank drawn in its picture's own pixels (the caller has scaled to it): the body, the turning wheel hubs, the turret and the gun
 function tankParts(T, n, c = ctx) {
-  if (TROLL.ready) return tankFrame(T, n, c);
   const im = TANK_IM, u = T.ru || 0, sw = .5 - .5 * Math.cos(Math.min(1, u / 520) * Math.PI), sT = 1 - .02 * sw, sG = 1 - .12 * sw, el = -.011 * Math.sin(u / 95) * Math.min(1, u / 120);
-  c.drawImage(im[n + 'Body'], 0, 0);
-  for (const [hx, hy, r] of TK.wheels) { c.save(); c.beginPath(); c.arc(hx, hy, r + 2, 0, 7); c.clip(); c.translate(hx, hy); c.rotate((T.rot || 0) * TK.roll / (hx < 300 ? TK.spr : TK.roll)); c.translate(-hx, -hy); c.drawImage(im[n], 0, 0); c.restore(); }
-  c.save(); c.translate(TK.ring, 0); c.scale(sT, 1); c.translate(-TK.ring, 0); c.drawImage(im[n + 'Tur'], 0, 0); c.restore();
+  c.drawImage(im[n + 'Body'], 0, 0, TANK_W, TANK_H);
+  if (TROLL.ready) tankFrame(T, n, c); else for (const [hx, hy, r] of TK.wheels) { c.save(); c.beginPath(); c.arc(hx, hy, r + 2, 0, 7); c.clip(); c.translate(hx, hy); c.rotate((T.rot || 0) * TK.roll / (hx < 300 ? TK.spr : TK.roll)); c.translate(-hx, -hy); c.drawImage(im[n], 0, 0, TANK_W, TANK_H); c.restore(); }
+  c.save(); c.translate(TK.ring, 0); c.scale(sT, 1); c.translate(-TK.ring, 0); c.drawImage(im[n + 'Tur'], 0, 0, TK.gunX, 447); c.restore();
   const rx = TK.ring + (TK.root[0] - TK.ring) * sT, ry = TK.root[1];
-  c.save(); c.translate(rx, ry); c.rotate(el); c.scale(sG, 1); c.translate(-TK.root[0], -ry); c.drawImage(im[n + 'Gun'], TK.gunX, 0); c.restore();
+  c.save(); c.translate(rx, ry); c.rotate(el); c.scale(sG, 1); c.translate(-TK.root[0], -ry); c.drawImage(im[n + 'Gun'], TK.gunX, 0, TANK_W - TK.gunX, TK.gunY); c.restore();
 }
 function tankSound(v, pan = 0) {
   if (!AC || muted) { if (TANK_SND) TANK_SND.g.gain.value = 0; return; }
@@ -1510,7 +1514,7 @@ function farGunfire() {
 const TANK_STOP_GAP = 70, TANK_BRAKE = 100, TANK_BAR_GAP = 60;      // screen units between his front and the muzzle; road units it takes to brake from full speed
 function tankBrake(T, v) {
   if (T.stopAt) return 0;
-  const cam = G.camDraw ?? G.cam, W = TANK_IM.cool.width * tankK(T), aT = (T.held ? null : T.aT) ?? Math.min(tankAt(T, P.x - cam + TANK_STOP_GAP + W / 2), tankAt(T, BB.x - cam - TANK_BAR_GAP - W / 2)), d = T.a - aT;      /* build 256: never stopping against the barricade (TANK_BAR_GAP screen units clear of its back painting), even if he has walked far on */      /* while he stands held it aims at the spot in front of him as the camera settles */      // once braking, the stop is fixed (he may walk on; it does not chase him)
+  const cam = G.camDraw ?? G.cam, W = TANK_W * tankK(T), aT = (T.held ? null : T.aT) ?? Math.min(tankAt(T, P.x - cam + TANK_STOP_GAP + W / 2), tankAt(T, BB.x - cam - TANK_BAR_GAP - W / 2)), d = T.a - aT;      /* build 256: never stopping against the barricade (TANK_BAR_GAP screen units clear of its back painting), even if he has walked far on */      /* while he stands held it aims at the spot in front of him as the camera settles */      // once braking, the stop is fixed (he may walk on; it does not chase him)
   const vb = Math.sqrt(2 * (TANK_V * TANK_V / (2 * TANK_BRAKE)) * Math.max(0, d));      // the speed from which a steady braking stops it at aT
   if (vb < v) { if (!T.braking) { T.braking = G.t; T.aT = aT; } v = vb; }
   if (T.braking && v < .55 && !T.squeal) { T.squeal = true; tankSqueal(T); }
@@ -1545,25 +1549,25 @@ function tankTick() {      // build 71: its movement in the update, not the draw
   // as he nears the barricade the sentry opens the gate, the tank rolls out through it onto the road (T.road, cut off inside the gateway),
   // the gate shuts behind it, and it rumbles on past him toward the town and away off the left of the picture (T.gone)
   const cam = G.camDraw ?? G.cam;
-  if (!TROLL.ld && P.x > RUN_END - 400) { TROLL.ld = true; LZ = 'tank'; loadPack('abrams-roll', TROLL).catch(() => {}); LZ = null; }      /* build 455: counted in the tank's zone, so a dark screen elsewhere does not wait for it */      // build 164: its rolling frames, loaded as he nears the port
+  if (!TROLL.ld && P.x > RUN_END - 400) { TROLL.ld = true; LZ = 'tank'; loadPack('abrams-gear', TROLL).catch(() => {}); LZ = null; }      /* build 455: counted in the tank's zone, so a dark screen elsewhere does not wait for it */      // build 164: its rolling frames, loaded as he nears the port
   // build 163 (owner, asked whether music before it shows up would build the moment, chose the sound build-up): it is HEARD first, for
   // TANK_PRE ticks (about 3.5 s) before it rolls into the picture: its engine and tracks rise from far off on the right (panned right)
   // while the music sinks (musTick), and it bursts in at its loudest. The hearing starts TANK_HEAR past the two men's place.
   if (!T.go && !T.ret && T.pre == null && TANK_IM && G.neigh && G.nchose && P.x > NEIGH_X + TANK_HEAR && P.x < GATE_STOP - 420 && G.state === 'play') T.pre = 0;      // build 257: heard as soon as he is past the two men again (no scout drone before it)      /* build 192: and only once its picture is in (it loads with the level's second half) */      /* build 254: never from a jump to the barricade (it would halt beside him there and the sentry would wait for it for ever) */      /* build 192: and only once its picture is in (it loads with the level's second half) */
   if (T.pre != null && T.pre < TANK_PRE + 40) { T.pre++; tankDrums(T); }
   /* build 241 (owner: "when tank shows up pilgrim can still walk"): he is no longer held while it comes (build 197 stopped him short of the old drums, G.state 'wait', T.held, until a beat after it halted); it still aims to stop just ahead of him when it starts braking, and stays there behind the fence */      // build 197: he stops short of the old drums by the road, listening, and waits for it      // (counted on a little after it sets off, for the last stroke)
-  if (!T.go && !T.ret && T.pre >= TANK_PRE && (G.state === 'play' || T.held)) {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_IM.cool.width * tankK(T) / 2)); }      /* build 241: he is not stopped as it rolls into sight (build 197 held him, G.state 'wait', till it had stopped) */      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
+  if (!T.go && !T.ret && T.pre >= TANK_PRE && (G.state === 'play' || T.held)) {      /* build 145 (owner: "the tank shows up a little after he leaves two men (maybe one screen length)"): once he has walked about a screen on from them, never through the gate (it opened the gate when he came first, build 119) */ T.go = true; Object.assign(T, { road: false, p: TANK_LP, big: TANK_BIG, dir: -1, sx: 1, v: 0, ru: 0, rot: 0, out: 'roll' }); T.a = Math.max(P.x + TANK_IN, tankAt(T, VW + 90 + TANK_W * tankK(T) / 2)); }      /* build 241: he is not stopped as it rolls into sight (build 197 held him, G.state 'wait', till it had stopped) */      /* build 161: wholly past the right edge, so it rolls in and never appears from nothing (big as it is now) */      // build 120 (owner: "after he leaves them tank should be shortly after"): as the scene with the two men ends it rolls in from just past the picture's right edge (the same tank, on the road, so it is the one that comes back)
   if (T.ret) tankRide(T);
   else if (T.go && !T.gone) {
     if (T.out === 'open') { G.gateOpen = Math.min(.999, G.gateOpen + .006); if (G.gateOpen > .6) T.out = 'roll'; }
-    else { T.ru++; T.v = tankBrake(T, TANK_V * smooth(0, 110, T.ru)); T.a -= T.v; T.rot = (T.rot || 0) + T.v * tankP(T) / (TK.roll * tankK(T)); T.vf = (T.vf || 0) + T.v * tankP(T) / (tankK(T) * TROLL_PX);       /* build 167: the code clanks are out (pitched down they could read as drums too); tankClank() kept, unused */ const cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T);
+    else { T.ru++; T.v = tankBrake(T, TANK_V * smooth(0, 110, T.ru)); T.a -= T.v; T.rot = (T.rot || 0) + T.v * tankP(T) / (TK.roll * tankK(T)); T.vf = (T.vf || 0) + T.v * tankP(T) / (tankK(T) * TROLL_PX);       /* build 167: the code clanks are out (pitched down they could read as drums too); tankClank() kept, unused */ const cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_W * tankK(T);
       if (T.out === 'roll' && cx + W / 2 < DOOR0 - cam - 30) T.out = 'shut';
       if (T.out === 'shut' && !G.gateOpening && !G.through) G.gateOpen = Math.max(0, G.gateOpen - .006);
       if (!T.stopAt && cx + W / 2 < -80 && T.a < P.x - 900) { T.gone = true; T.v = 0; } } }      // build 197: once it has stopped it stays (never gone)
   if (T.go) tankPitch(T);
   if (T.held && T.stopAt && G.t - T.stopAt > 70 && G.state === 'wait') { T.held = false; G.state = 'play'; G.idle = 0; }      // build 197: a beat after it halts, he may go on
   const tNear = a => 1 - smooth(300, 2600, Math.abs(a - P.x));      // build 164: heard from further (was 2000)
-  if (!T.go && T.pre != null) { const a0 = Math.max(P.x + TANK_IN, tankAt(T.p ? T : { p: TANK_LP }, VW + 90 + TANK_IM.cool.width * TANK.k * TANK_LP / TANK.p * TANK_BIG / 2)), u = clamp(T.pre / TANK_PRE); tankSound(.35 * TANK_LOUD * tNear(a0) * u * u * (3 - 2 * u), .8); }      // build 163: heard, not yet seen
+  if (!T.go && T.pre != null) { const a0 = Math.max(P.x + TANK_IN, tankAt(T.p ? T : { p: TANK_LP }, VW + 90 + TANK_W * TANK.k * TANK_LP / TANK.p * TANK_BIG / 2)), u = clamp(T.pre / TANK_PRE); tankSound(.35 * TANK_LOUD * tNear(a0) * u * u * (3 - 2 * u), .8); }      // build 163: heard, not yet seen
   else tankSound(T.go && !T.gone ? (.09 + .07 * clamp(T.v / TANK_V)) * (T.road ? 1 : 2.2 * TANK_LOUD) * tNear(T.a) : 0,      /* build 197: the engine falls to its idle as it slows (was a step at v .05) */ T.go ? clamp((lineUp(T.a, tankP(T)) - cam * tankP(T) - VW / 2) / (VW / 2), -1, 1) * .7 : 0);      // build 160: louder (2.2 times) and heard from further, so it shocks
   farGunfire();
 }
@@ -1575,7 +1579,7 @@ function tankTick() {      // build 71: its movement in the update, not the draw
 // its turret, out of sight (drawn behind the tank, sunk below the turret's line); it rolls in through the gate, and the level ends.
 const TW_P = .97;      // the tank's depth on the road, just behind where he walks
 const tankP = T => T.p || TANK.p, tankK = T => TANK.k * tankP(T) / TANK.p * (T.big || 1);
-const tankDeckX = (T, cam, f) => { const p = tankP(T), x = lineUp(T.a, p) - cam * p, d = TANK.deck, px = lerp(d[0], d[1], f) - TANK_IM.cool.width / 2; return x + px * tankK(T) * (T.dir || -1) * (T.sx ?? 1); };
+const tankDeckX = (T, cam, f) => { const p = tankP(T), x = lineUp(T.a, p) - cam * p, d = TANK.deck, px = lerp(d[0], d[1], f) - TANK_W / 2; return x + px * tankK(T) * (T.dir || -1) * (T.sx ?? 1); };
 const tankDeckY = T => HORIZON + 140 * tankP(T) + 2 - (TANK.gnd - TANK.deck[2]) * tankK(T);
 const tankAt = (T, sx) => (sx + (G.camDraw ?? G.cam) * tankP(T) - 325) / tankP(T) + 325;      // the road place whose tank centre is at screen x
 // BUILD 119, THE TANK WAY AGAIN (owner: "once we choose to use tank, we are going to be running left a screen width and hide behind a oil barrel
@@ -1592,12 +1596,12 @@ function tankBack() {
   tankWayPacks();
   const T = G.tank; Object.assign(T, { gone: true, go: true, road: true, p: TW_P, dir: 1, sx: 1, v: 0, ru: 0, ret: 'hide', h: null, pOn: false, dk: 0 });
   G.state = 'auto'; G.auto = { dir: -1, to: TANK_DRUM, then: () => { G.state = 'wait'; P.face = 1; P.run = false; P.stand = { t: 0 }; P.crouch = { i: 0, h: 0, in: 0 }; T.ret = 'come'; T.gone = false; T.ru = 0;
-    T.a = tankAt(T, -TANK_IM.cool.width * tankK(T) * .7); } };
+    T.a = tankAt(T, -TANK_W * tankK(T) * .7); } };
   if (G.pli && G.pli.mode === 'follow') G.pli.mode = 'tankrun';
 }
 const MNT_X = (T, cam) => tankDeckX(T, cam, 0) + MNT_OX * CHR_K + MNT_IN * tankK(T) / .295;      // where his mount frames stand: the deck's rear end, as the block's near end in the video
 function tankRide(T) {
-  const cam = G.camDraw ?? G.cam, px = P.x - cam, cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_IM.cool.width * tankK(T), C = P.crouch, M = P.mount;
+  const cam = G.camDraw ?? G.cam, px = P.x - cam, cx = lineUp(T.a, tankP(T)) - cam * tankP(T), W = TANK_W * tankK(T), C = P.crouch, M = P.mount;
   // his crouch: down (24 a second), then held, breathing and looking back (12 a second, back and forth); sprung, it runs on through to the spring
   if (C) { C.in = Math.min(1, C.in + .1);
     if (!C.go) { if (C.i < 20) C.i = Math.min(20, C.i + .4); else { C.h += .2; const n = 49, q = C.h % (2 * n); C.i = 21 + (q < n ? q : 2 * n - q); } }
@@ -1658,7 +1662,7 @@ function tankChalk(T, cx, cy, K) {
   const u = T.chalk != null ? smooth(0, 60, G.t - T.chalk) : 0, r = 38 * K, c = ctx;
   if (u > 0) { const gl = u * (.5 + .5 * (1 - smooth(60, 200, G.t - T.chalk))), R = r * 2.6,      /* build 269 (owner: "slightly less glow"): .18 (was .32), a little smaller (2.6 r, was 3.2) */  g = c.createRadialGradient(cx, cy, 0, cx, cy, R);
     g.addColorStop(0, `rgba(255,214,150,${(.18 * gl).toFixed(3)})`); g.addColorStop(1, 'rgba(255,214,150,0)'); c.save(); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill(); c.restore(); }      /* a round fill, laid on normally (a square fill in 'screen' showed its box) */
-  const col = [lerp(34, 252, u), lerp(36, 232, u), lerp(42, 188, u)], a = lerp(.4, .7, u);
+  const col = [lerp(206, 252, u), lerp(200, 232, u), lerp(184, 188, u)], a = lerp(.5, .8, u);      /* pale chalk on the painted tank (build 884; it was a dark ring on the grey one) */
   c.save(); c.strokeStyle = `rgba(${col.map(Math.round).join(',')},${a.toFixed(3)})`; c.lineCap = 'round'; c.lineWidth = Math.max(.8, 5 * K);
   c.beginPath(); for (let i = 0; i <= 26; i++) { const t = i / 26 * 6.5, rr = r * (1 + .07 * Math.sin(t * 3 + 1) + .04 * Math.sin(t * 7)); i ? c.lineTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t) * .96) : c.moveTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t)); } c.stroke();      // the ring, drawn round once and a little past where it began
   c.beginPath(); for (let i = 0; i < 9; i++) { const t = i / 9 * 6.283 + .2 + .12 * Math.sin(i * 2.3), l0 = r * 1.3, l1 = r * (1.75 + .3 * Math.sin(i * 1.7)); c.moveTo(cx + l0 * Math.cos(t), cy + l0 * Math.sin(t)); c.lineTo(cx + l1 * Math.cos(t + .05), cy + l1 * Math.sin(t + .05)); } c.stroke();      // nine uneven rays
@@ -1667,7 +1671,7 @@ function tankChalk(T, cx, cy, K) {
 }
 function drawTank(cam, pass) {
   const T = G.tank; if (!TANK_IM || !T || !T.go || T.gone || !!T.road !== (pass === 'road')) return;      // build 145: not seen until it sets off (it waited behind the fence, the gate no longer opening for it)
-  const p = tankP(T), K = tankK(T), x = lineUp(T.a, p) - cam * p, base = HORIZON + 140 * p, w = TANK_IM.cool.width * K, h = TANK_IM.cool.height * K;
+  const p = tankP(T), K = tankK(T), x = lineUp(T.a, p) - cam * p, base = HORIZON + 140 * p, w = TANK_W * K, h = TANK_H * K;
   if (x + w < -40 || x - w > VW + 40) return;
   const jit = T.v > .05 ? Math.sin(G.t * 1.9) * .35 + Math.sin(G.t * .7) * .25 : 0, y = base + 2 - TANK.gnd * K + jit, wm = warm(x / VW), c = ctx;
   c.save();
