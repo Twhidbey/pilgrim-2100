@@ -626,7 +626,7 @@ function ptMist(c, x, y, rx, ry, al) { const m = mix(PAL.hazeC, PAL.hazeW, warm(
 // reason needs to be done with perspective ... Same with street"): the walk and the road are a floor running away from us to one point on the horizon, behind him (VPX,
 // HORIZON). The plan of the ground (assets/l1-ground.webp, sources/ground) is laid on it by WebGL, a pixel at a time, so every joint, bay line and crack comes toward
 // us by the same lines, and every depth slides at its own pace. A thing's place: a (along the road), z (its distance from us, GD at the road's edge), height h.
-const GD = 900, GE = 290, gv = () => VW * .5, gx = (a, z, cam) => gv() + (a - gv() - cam) * GD / z, gy = (z, h = 0) => GY - GE + (GE - h) * GD / z, GK = { y0: 409 };      /* the lines meet high over the middle of the picture (GE over the road's edge), so they come down nearly square to it (owner: "even more rotated to almost right angle") */
+const GD = 900, GE = GY - HORIZON, gv = () => VW * .5, gx = (a, z, cam) => gv() + (a - gv() - cam) * GD / z, gy = (z, h = 0) => GY - GE + (GE - h) * GD / z, GK = { y0: 409 };      /* THE VANISHING POINT is on the horizon, at eye level, in the middle of the picture (owner: "Think of vanishing point"; of the yard's gate: "The vanishing point is horizon not the floor"); build 853's lines met too high, in the sky: do not bring back */
 const GRUN = [1250, 3000, 5000, 7050];      /* from the overpass: asphalt, from 3000 the old brick showing through, from 5000 asphalt, from 7050 the port's slabs */
 function gkInit(im) {
   if (GK.gl || GK.bad || !im) return; const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) { GK.bad = true; return; }
@@ -634,7 +634,7 @@ function gkInit(im) {
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }'));
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float; uniform sampler2D t; uniform vec4 R; uniform vec3 C; uniform vec4 E;
     vec3 band(float u, float n, float v){ return texture2D(t, vec2(u / 1024., (n + clamp(v, .004, .996)) / 4.)).rgb; }
-    void main(){ float x = gl_FragCoord.x / R.x, y = R.z + (R.y - gl_FragCoord.y) / R.x, p = 1. + (y - 440.) / 290., u = C.y + (x - C.y) / p, d = 900. - 900. / p, U = u + C.x;
+    void main(){ float x = gl_FragCoord.x / R.x, y = R.z + (R.y - gl_FragCoord.y) / R.x, p = 1. + (y - 440.) / 140., u = C.y + (x - C.y) / p, d = 900. - 900. / p, U = u + C.x;
       float s = smoothstep(E.x - 60., E.x + 260., u), a = smoothstep(E.y - 160., E.y + 160., u), b = smoothstep(E.z - 160., E.z + 160., u), c = smoothstep(E.w - 160., E.w + 160., u); vec3 k; float al = s;
       if (d >= 0.) { float v = d / 440.; vec3 A = band(U, 0., v); k = mix(A, band(U, 1., v), a); k = mix(k, A, b); k = mix(k, band(U, 2., v), c); }
       else { float v = 1. + d / 270.; vec3 W = band(U, 3., v), S = band(U + 90., 2., clamp(1. + d / 440., 0., 1.)); k = mix(W, S, c); al *= smoothstep(0., .1, v) * .8; }
