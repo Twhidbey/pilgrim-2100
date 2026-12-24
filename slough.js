@@ -644,7 +644,7 @@ const SL = (() => {
         const col = tone(v), o = (j * 240 + i) * 4; d.data[o] = col[0]; d.data[o + 1] = col[1]; d.data[o + 2] = col[2]; d.data[o + 3] = 255;
       }
       k.putImageData(d, 0, 0); return c; };
-    skyMist = sky(.36, 1); skyClear = sky(.24, .2);
+    skyMist = sky(.36, 1); skyClear = sky(.24, .2); skyBake();
     paper = mk(256, 256); { const c = paper.getContext('2d'), d = c.createImageData(256, 256), r = rngS(5);
       for (let i = 0; i < d.data.length; i += 4) { const v = 200 + r() * 55; d.data[i] = v; d.data[i + 1] = v - 1; d.data[i + 2] = v - 4; d.data[i + 3] = 255; }
       c.putImageData(d, 0, 0); }
@@ -843,7 +843,7 @@ const SL = (() => {
   const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, SITP, SUPP, WHIS, BOARD];
   function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; loadingW2 = null; W2 = false; haulSlim = false; }
   // once another level runs, all of Level 2's figures and the fields' pictures are let go (from the engine's update); start() fetches them again
-  function freeAll() { if (allGone) return; allGone = true; waterFree(); fieldGone = false; fieldFree(true); }
+  function freeAll() { if (allGone) return; allGone = true; BACK = SKYP = null; backGone = true; waterFree(); fieldGone = false; fieldFree(true); }
   function fieldFree(all) {
     if (!fieldGone) { fieldGone = true; for (const a of [UPP, KNOCKP, WAKEP, TBK]) { a.length = 0; a.ready = false; } loading = null; }
     if (DROPP.length && (all || (ph !== 'plain' && ph !== 'fall'))) { DROPP.length = 0; DROPP.ready = false; }      /* build 781: his throw-down is ALSO his fall into the water (build 743), so it is kept until he is in; build 768 let it go on the last run and the fall turned back into a plain tip (owner: "the transition into water was better before, we had an animation for it") */
@@ -983,6 +983,7 @@ const SL = (() => {
     Object.assign(cam, { cx: -240, z: .6, wl: 392 }); Object.assign(look, { mist: .55, veil: 0, gold: .12, disc: 1, sky: .5 });
   }
   function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); tbkLoad(); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
+    if (backGone) { backGone = false; if (!L2Q.includes(backLoad)) L2Q.push(backLoad); }
     if (shedGone) { shedGone = false; if (!L2Q.includes(shedLoader)) L2Q.push(shedLoader); }      // build 768
     SL.on = true; SL.show = false; if (!allGone) waterFree(); fieldGone = false; allGone = false; build(); preload();
     document.getElementById('title').style.display = 'none';
@@ -1277,6 +1278,31 @@ const SL = (() => {
   const LIVES = 2;
   function fdReset() { FLD = { atk: null, pass: null, quiet: 0, started: false, caught: 0, duckTo: 0, pose: null, lock: false, hinted: 0, downed: null, lives: LIVES, restarts: 0, blasts: [], olds: [], lost: null, rs: null, tapped: false, lastCover: null };
     if (!SNAG && typeof oak === 'function') { SNAG = bakeTree(oak(29, false, 4), tone(.05), 1); for (const c of COVERS) if (c.kind === 'tree') CTREES[c.seed] = bakeTree(oak(c.seed, false, 4), tone(.06), 1); CTREES_B[COVERS[0].seed] = bakeTree(burntOak(COVERS[0].seed), tone(.05), 1); } }
+  // THE PAINTED BACKGROUND (build 850, owner: "Can you paint the background ... think sheet"): one 4K sheet (sources/level2/backdrop/, about 25 cents), painted over the
+  // code's own outlines in flat grey daylight and baked in the game's greys (bake-backdrop.py): BACK the hills, the barn, the bridge, the poles, the posts, the field's
+  // earth and the far bank's grass (BK their places in it); SKYP the clouds alone, laid on the level's own sky gradient (skyBake), so its light and mist are as they were
+  let BACK = null, SKYP = null, backGone = false;
+  const BK = { ridge: [0, 0, 2752, 133], barn: [0, 340, 1088, 645], bridge: [0, 140, 1710, 158], p0: [1100, 340, 155, 587], p1: [1260, 340, 155, 587], p2: [1420, 340, 155, 587], p3: [1580, 340, 155, 587], p4: [1740, 340, 155, 587], q0: [1960, 340, 27, 91], q1: [2020, 340, 31, 114], q2: [2080, 340, 28, 104], q3: [2140, 340, 31, 119], q4: [2200, 340, 35, 108], q5: [2260, 340, 30, 118], field: [0, 990, 2752, 290], bank: [0, 1285, 1120, 151] }, PLEAN = [-.02, .03, .05, -.03, .02];
+  const bk = (c, n, x, y, w, h) => { const b = BK[n]; c.drawImage(BACK, b[0], b[1], b[2], b[3], x, y, w, h); };
+  const bkPole = (c, i, k) => bk(c, 'p' + i, -70.2 / .748 * k, -587 / .748 * k, 155 / .748 * k, 587 / .748 * k);      // its foot at 0, 0
+  const backLoad = () => { const a = new Image(), b = new Image(); a.onload = () => { BACK = a; }; b.onload = () => { SKYP = b; skyBake(); }; a.src = 'assets/l2-back.webp?v=1'; b.src = 'assets/l2-sky.webp?v=1'; };
+  l2Later(backLoad);
+  function skyBake() { if (!SKYP) return; const W = 960, H = 326, t = mk(W, H), k = t.getContext('2d', { willReadFrequently: true }); k.imageSmoothingQuality = 'high'; k.drawImage(SKYP, 0, 0, W, H); const s = k.getImageData(0, 0, W, H).data;
+    const sky = (skyV, mistV) => { const c = mk(W, H), q = c.getContext('2d'), d = q.createImageData(W, H), r = rngS(9);
+      for (let j = 0; j < H; j++) { const fy = j / (H - 1), v0 = lerp(skyV, .97, Math.pow(fy, 1.25)), m = mistV * .62 + (1 - mistV) * .5 * smooth(.8, 1, fy), am = (1 - fy * .75);
+        for (let i = 0; i < W; i++) { const o = (j * W + i) * 4, v = lerp(v0 + (.13 + SKY_AMP * (s[o] - 128) / 42) * am, .93, m), dt = (r() - .5) * 1.2; for (let e = 0; e < 3; e++) d.data[o + e] = DARK[e] + (LIGHT[e] - DARK[e]) * clamp(v) + dt; d.data[o + 3] = 255; } }
+      q.putImageData(d, 0, 0); return c; };
+    skyMist = sky(.36, 1); skyClear = sky(.24, .2); }
+  const SKY_AMP = .125;
+  // the wet grass standing on a bank's own edge, over the feet of whoever walks there: thin upright slices, each set on the ground's line
+  function bankGrass(n, x0, x1) { if (!BACK) return; const b = BK.bank, st = 6, P = b[2] / 2; n.save(); n.beginPath(); n.rect(x0, -200, x1 - x0, 201); n.clip();
+    for (let x = Math.floor(x0 / st) * st; x < x1; x += st) { const g = bankY(x), a = x > 0 ? smooth(BANK0 + 60, BANK0 + 330, x) : smooth(-2300, -1700, x) * (1 - smooth(HOME0 - 330, HOME0 - 130, x)); if (a < .01 || g > -2) continue;
+      let u = ((x % (2 * P)) + 2 * P) % (2 * P); if (u >= P) u = 2 * P - u - st; n.globalAlpha = a; n.drawImage(BACK, b[0] + Math.min(b[2] - 2 * st, Math.max(0, u * 2)), b[1], 2 * st, b[3], x, Math.min(g, x > 0 ? g + 1 - hum(x) : g) - 17, st + .4, b[3] / 2); }
+    n.restore(); }
+  // the field's wet earth and stubble, in the dark ground below his feet
+  function fieldEarth(X, wl, z, end, soft, al) { if (!BACK || al < .01) return; const b = BK.field, k = .8 * z, w = b[2] * k, h = b[3] * k, x00 = X(-9000), cut = end - soft * .35;
+    const strip = (sx, sw, a) => { if (sw <= 0) return; ctx.globalAlpha = al * a; let x = sx; while (x < sx + sw) { const u = (((x - x00) % w) + w) % w, d = Math.min(sx + sw - x, w - u); ctx.drawImage(BACK, b[0] + u / k, b[1], Math.max(.5, d / k), b[3], x, wl, d, h); x += Math.max(d, .5); } };
+    strip(0, Math.min(VW, cut), 1); for (let i = 0; i < 24; i++) { const s = soft / 24, x = cut + i * s; if (x + s > 0 && x < VW) strip(x, s, 1 - (i + .5) / 24); } ctx.globalAlpha = 1; }
   // THE SHED (build 305, owner: "shed's too small - needs more character (i'm ok with .15 on painting)"): one painting (sources/shed/,
   // assets/shed.webp), about 7 m long against his 1.8; toned dark like the harvester, its boards a quiet shade only
   { const im = new Image(); im.onload = () => {      // build 299: the harvester painting (sources/harvester/, assets/mech-near.webp); build 305: dark and soft (darkPic); build 306: full size, loaded with the level's script so it is ready long before it is seen
@@ -2365,12 +2391,8 @@ const SL = (() => {
     // ghost trees, coming in with the mire, mirrored faintly by the water: the valley's wooded ridges in the mist behind everything; a
     // barn and firs (build 275, after the owner's photographs); a run of power poles leaning, one-sided brackets only (never a crossarm),
     // the wire sagging into the flood; a far truss bridge; a road sign and drift. One or two in the picture at a time, all far behind him.
+    if (BACK) { const p = .05, b = BK.ridge, u = .909 * z; ctx.save(); ctx.globalAlpha = lerp(.4, .8 + .15 * look.mist, inV(0, .4)); ctx.drawImage(BACK, b[0], b[1], b[2], b[3], (-1400 - cx * p) * z + VW / 2, hor + 2 * z - b[3] * .6 * z, b[2] * u, b[3] * .6 * z); ctx.restore(); }      /* build 850: the painted hills, far and pale, all through the level (over the fields there was nothing on the horizon) */
     { const aV = inV(0, .4); if (aV > .01) {
-      // the ridges: a long low wooded line just above the horizon, its top a soft edge of conifer points, very pale in the mist
-      { const p = .05, base = hor + 2 * z; ctx.save(); ctx.globalAlpha = aV * (.6 + .2 * look.mist); ctx.fillStyle = css(tone(.8)); ctx.beginPath(); ctx.moveTo(0, base);
-        for (let sx = 0; sx <= VW + 4; sx += 3) { const wx = cx * p + (sx - VW / 2) / z, h = (16 + 34 * bankN(wx * .004, 61) + 14 * bankN(wx * .017, 62)) * z, t = (wx * .9 % 7 + 7) % 7 < 3.5 ? 2.2 * z * bankN(wx * .5, 63) : 0;
-          ctx.lineTo(sx, base - h - t); }
-        ctx.lineTo(VW, base); ctx.closePath(); ctx.fill(); ctx.restore(); }
       const put = (wx, p, draw, tn, a = 1) => { if (a < .01) return; const s = z * p * .9, gx = (wx - cx * p) * z + VW / 2, gy = hor + (wl - hor) * p * .55; if (gx < -900 * s - 40 || gx > VW + 1300 * s + 40) return;
         const col = css(tone(tn));
         ctx.save(); ctx.globalAlpha = aV * a; ctx.translate(gx, gy); ctx.scale(s, s); ctx.fillStyle = col; ctx.strokeStyle = col; draw(ctx); ctx.restore();
@@ -2383,28 +2405,15 @@ const SL = (() => {
         c.beginPath(); c.moveTo(x, -h); for (let i = 1; i <= N; i++) { const y = -h + h * .9 * i / N, r = R[i - 1]; c.lineTo(x + r * .3, y - h * .045); c.lineTo(x + r, y + h * .012); c.lineTo(x + r * .2, y); }
         c.lineTo(x + w * .06, 0); c.lineTo(x - w * .06, 0); for (let i = N; i >= 1; i--) { const y = -h + h * .9 * i / N, r = R[(i + 4) % N]; c.lineTo(x - r * .2, y); c.lineTo(x - r, y + h * .012); c.lineTo(x - r * .3, y - h * .045); } c.closePath(); c.fill(); };
       // build 305 (owner: "trees next to barn are no good, please remove"): no firs
-      put(130, .32, c => { c.scale(.72, .72); c.beginPath();      // build 305 (owner: "is barn too big?"; "not sure barn should stay in background so long... more pass and that's it"): about three quarters its size, and gone into the mist as he swims out; build 306 (owner: "too much parallax of levels here"): back at its own depth (.32; build 305 put it at .5)
-      c.moveTo(-1150, 0); c.lineTo(-1150, -150); c.lineTo(-500, -300); c.lineTo(-585, -285); c.lineTo(-545, -330);
-        c.bezierCurveTo(-525, -610, -255, -790, 0, -880); c.bezierCurveTo(255, -790, 525, -610, 545, -330); c.lineTo(585, -285); c.lineTo(500, -295); c.lineTo(500, 0); c.closePath(); c.fill();
-        c.fillRect(-48, -935, 96, 90); c.beginPath(); c.moveTo(-72, -932); c.lineTo(0, -995); c.lineTo(72, -932); c.closePath(); c.fill();      // the cupola
-        c.beginPath(); c.moveTo(-95, -790); c.lineTo(0, -900); c.lineTo(95, -790); c.closePath(); c.fill();      // the hay hood
-        c.save(); c.fillStyle = css(tone(.55)); c.globalAlpha *= .55; c.fillRect(-62, -735, 124, 175);      // the loft door
-        c.fillRect(-400, -105, 250, 105); c.fillRect(150, -105, 250, 105); c.fillRect(-900, -95, 110, 60); c.restore(); }, .7, inV(.35, .75) * (1 - .7 * smooth(150, 1500, C2.x)));      // the big doors' tops, a lean-to window. build 792 (owner: "barn disappeared... can we keep it but it can get very dim"): it dims slowly to under a third as the boat goes and slides away behind, never gone at once (build 305 had it gone by 700)
+      // (build 305: about three quarters its first size; build 306: at its own depth, .32; build 850: painted, in the same outline)
+      if (BACK) put(130, .32, c => { c.scale(.72, .72); bk(c, 'barn', -711 / .6, -645 / .6, 1088 / .6, 645 / .6); }, .7, inV(.35, .75) * (1 - .7 * smooth(150, 1500, C2.x)));      // build 792 (owner: "barn disappeared... can we keep it but it can get very dim"): it dims slowly to under a third as the boat goes and slides away behind, never gone at once (build 305 had it gone by 700)
       // build 305: the small shed out (a calmer valley)
-      put(-500, .13, c => { const L = 1900, x0 = 0, top = x => -150 - 210 * Math.sin(Math.PI * (x - x0) / L), N = 8, d = L / N;
-        c.fillRect(-1700, -150, 1700 + L + 900, 34);      // the deck, its approaches running on to the banks
-        for (let x = -1700; x <= 0; x += 340) c.fillRect(x - 14, -150, 28, 150);
-        for (let x = L; x <= L + 900; x += 300) c.fillRect(x - 14, -150, 28, 150);
-        c.lineWidth = 30; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, -150);
-        for (let i = 0; i <= N; i++) c.lineTo(x0 + i * d, top(x0 + i * d)); c.lineTo(x0 + L, -150);      // the top chord, a low camel's back
-        for (let i = 1; i < N; i++) { const x = x0 + i * d; c.moveTo(x, -150); c.lineTo(x, top(x)); }      // the verticals
-        for (let i = 0; i < N; i++) { const xa = x0 + i * d, xb = xa + d, inL = i < N / 2; if (inL) { c.moveTo(xa, top(xa)); c.lineTo(xb, -150); } else { c.moveTo(xb, top(xb)); c.lineTo(xa, -150); } }
-        c.stroke(); c.fillRect(x0 - 40, -150, 80, 150); c.fillRect(x0 + L - 40, -150, 80, 150); }, .7, inV(.1, .45));
+      if (BACK) put(-500, .13, c => bk(c, 'bridge', -647.5 / .375, -152.5 / .375, 1710 / .375, 158 / .375), .7, inV(.1, .45));
       // build 305: the road sign is drawn in the flood among the flotsam now, in front of the rows at its depth (OILD kind 's')
       /* build 813 (review): the drift of brush at 110 is out: with its bush gone it read as a sunken roof under the barn */ // drift: branches and brush, matted
       // the power line: poles leaning more and more toward the water's flow, the wire from top to top, the last span down into the flood
       const POLES = [[240, .26, -.02], [460, .26, .05], [680, .26, .11], [885, .26, .2]];      // build 306 (owner: "light polls can be later on, not right next to barn"): out over the water, seen as he swims
-      const aP = inV(.5, .9); for (const [wx, p, lean] of POLES) put(wx, p, c => { c.rotate(lean); c.fillRect(-13, -720, 26, 720); c.fillRect(13, -650, 60, 10); c.beginPath(); c.arc(70, -656, 11, 0, 7); c.fill(); }, .72, aP);
+      const aP = inV(.5, .9); if (BACK) POLES.forEach(([wx, p, lean], i) => { const q = [0, 3, 4, 1][i]; put(wx, p, c => { c.rotate(lean - PLEAN[q]); bkPole(c, q, .94); }, .72, aP * .72); });
       { const p = .26, s = z * p * .9, gy = hor + (wl - hor) * p * .55, tops = POLES.map(([wx, , lean]) => [(wx - cx * p) * z + VW / 2 + Math.sin(lean) * 720 * s + 70 * s, gy - Math.cos(lean) * 656 * s]);
         ctx.save(); ctx.globalAlpha = aV * aP * .85; ctx.strokeStyle = css(tone(.72)); ctx.lineWidth = Math.max(.6, 7 * s); ctx.beginPath();
         for (let i = 0; i < tops.length - 1; i++) { const [x0, y0] = tops[i], [x1, y1] = tops[i + 1]; ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 70 * s, x1, y1); }
@@ -2415,7 +2424,7 @@ const SL = (() => {
       // short, the wire sagging span to span, broken at the snapped pole, its loose ends trailing down into the flood. It lets go as the far
       // bank comes, so the oak arrives alone
       { const P2 = [[1500, -.03, 1], [1840, .06, 1], [2170, .14, .55], [2500, -.08, 1], [2830, .1, 1]], p = .5, a2 = 1 - smooth(BANK0 - 1900, BANK0 - 1000, C2.x);
-        if (a2 > .01) { for (const [wx, lean, h] of P2) put(wx, p, c => { c.rotate(lean); c.fillRect(-14, -760 * h, 28, 760 * h); if (h === 1) { c.fillRect(14, -690, 64, 11); c.beginPath(); c.arc(76, -697, 12, 0, 7); c.fill(); } else { c.beginPath(); c.moveTo(-14, -760 * h); c.lineTo(-4, -760 * h - 34); c.lineTo(6, -760 * h - 8); c.lineTo(14, -760 * h - 22); c.lineTo(14, -760 * h); c.fill(); } }, .6, a2);      /* the snapped one ends in a splintered top */
+        if (a2 > .01) { if (BACK) P2.forEach(([wx, lean, h], i) => { const q = [4, 0, 2, 3, 1][i]; put(wx, p, c => { c.rotate(lean - PLEAN[q]); bkPole(c, q, 1); }, .6, a2); });      /* the snapped one ends in a splintered top */
           const s2 = z * p * .9, gy2 = hor + (wl - hor) * p * .55, top = ([wx, lean, h]) => [(wx - cx * p) * z + VW / 2 + Math.sin(lean) * (h === 1 ? 690 : 760 * h) * s2 + (h === 1 ? 76 * s2 : 0), gy2 - Math.cos(lean) * (h === 1 ? 697 : 760 * h) * s2];
           ctx.save(); ctx.globalAlpha = aV * a2 * .8; ctx.strokeStyle = css(tone(.6)); ctx.lineWidth = Math.max(.7, 7 * s2); ctx.beginPath();
           for (let i = 0; i < P2.length - 1; i++) { const A = top(P2[i]), B = top(P2[i + 1]); if (P2[i][2] < 1 || P2[i + 1][2] < 1) { const Q = P2[i][2] < 1 ? B : A, dir = P2[i][2] < 1 ? -1 : 1;      /* a span broken at the snapped pole: its loose end hangs into the water */
@@ -2539,7 +2548,7 @@ const SL = (() => {
     }
     // build 98: the marker posts of the drowned road, in the land's dark tone (the water mirrors them)
     n.fillStyle = css(mix(land, tone(.35), .12));
-    for (const q of POSTS) { if (q.bx < x0 - 20 || q.bx > x1 + 20) continue; n.save(); n.translate(q.bx, q.g); n.rotate(q.lean); n.fillRect(-2.6, -q.h, 5.2, q.h); n.fillRect(-3.4, -q.h, 6.8, 3); n.restore(); }
+    for (const q of POSTS) { if (q.bx < x0 - 20 || q.bx > x1 + 20) continue; n.save(); n.translate(q.bx, q.g); n.rotate(q.lean); if (BACK) bk(n, 'q' + Math.abs(Math.round(q.bx / 37)) % 6, -4.2, -q.h, 8.4, q.h); n.restore(); }
     if (ph === 'plain') drawFarMech(n, x0, x1);
     if (ph === 'plain') { n.save(); n.setTransform(S, 0, 0, S, 0, 0); drawBlasts(n, X, Y, z, 'far0'); n.restore(); }      /* build 781 (owner: the explosion should be IN FRONT of the distant harvester, and behind the pilgrim): the far strikes' smoke goes on the near layer right after the fields (the far harvester is drawn there) and before him */
     if (ph === 'plain') drawFieldsNear(n, x0, x1);      // build 276: the drone fields
@@ -2631,6 +2640,7 @@ const SL = (() => {
     // everyone standing on it, a little ragged, so feet sink slightly into the ground; and faint wet prints (a little
     // sky caught in them) are left in the soft ground near the bog
     n.fillStyle = css(land); n.beginPath(); n.moveTo(x0, 0); for (let x = x0; x <= x1; x += 3 / z) n.lineTo(x, bankY(x) < -2 ? bankY(x) - 1.2 - 1.6 * bankN(x * .09, 2) : 0);      // build 115: only on real ground (it ran as a dark line along the bog) n.lineTo(x1, 0); n.fill();
+    bankGrass(n, x0, x1);
     // REALISM IN THE BOG (build 129): drops are small dark streaks along their own flight (drawn with the mud surface,
     // after the mirror, since build 143); the low heave of mud round each body (mound) is now the collar of the surface
     if (0) for (const pr of prints) { const a = .22 * (1 - smooth(900, 1600, pr.t)); if (a < .01) continue; n.fillStyle = css(LIGHT, a); n.beginPath(); n.ellipse(pr.x, bankY(pr.x) + 1.2, 6, .9, 0, 0, 7); n.fill(); }
@@ -2851,7 +2861,7 @@ const SL = (() => {
     // build 279: as the valley comes in it greys toward the flood's own tone and melts into it over a long soft edge (it was near
     // black, faded over 140, and stood as a dark block against the pale water)
     if (wx0 > 0) { const fg = mix(land, tone(lerp(.4, .5, look.mist)), .6 * VALE), e = lerp(140, 420, VALE) * z, g = ctx.createLinearGradient(wx0 - 10, 0, wx0 + e, 0);
-      g.addColorStop(0, css(fg)); g.addColorStop(.5, css(fg, .45)); g.addColorStop(1, css(fg, 0)); ctx.fillStyle = g; ctx.fillRect(0, wl - 1, Math.min(VW, wx0 + e), VH - wl + 1);
+      g.addColorStop(0, css(fg)); g.addColorStop(.5, css(fg, .45)); g.addColorStop(1, css(fg, 0)); ctx.fillStyle = g; ctx.fillRect(0, wl - 1, Math.min(VW, wx0 + e), VH - wl + 1); fieldEarth(X, wl, z, wx0, e, 1 - VALE);
       if (VALE > .02) { const g2 = ctx.createLinearGradient(wx0 - 200 * z, 0, wx0 + 20 * z, 0); g2.addColorStop(0, css(land)); g2.addColorStop(1, css(land, 0)); ctx.fillStyle = g2; for (let i = 0; i < 16; i++) { const u = 1 - i / 16; ctx.globalAlpha = VALE * u * u; ctx.fillRect(0, wl - 1 + i * 5 * z, Math.min(VW, wx0 + 20 * z), 5 * z + .5); } ctx.globalAlpha = 1; } }      /* build 813 (review): the field's dark goes down into the grey softly; it ended in a hard straight line */
     // WET SHADOWS AND SHORE MIST (build 257, owner: "all grey underneath them - maybe we should put in some shadows ... the
     // dark shore on two sides is too thin and high contrast - maybe make it reflect or shadow down and maybe some mist to
