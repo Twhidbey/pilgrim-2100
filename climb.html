@@ -533,7 +533,7 @@ function embTick(dt, set, led, k, viewH) {
   for (const p of E.pebbles) { p.vy += dt * .0016; p.y -= p.vy * dt; } E.pebbles = E.pebbles.filter(p => p.y > camY - 20);
   msg.textContent = E.ov ? '' : text;
 }
-const GOAT = { x: 1228, y: 1517, h: 74, im: new Image(), lim: new Image(), leap: -1 }; GOAT.im.src = 'assets/climb/goat-down.png?v=4'; GOAT.lim.src = 'assets/climb/goat-leap.png?v=3';      // build 744: a mountain goat on the pillar top above the halfway ledge, looking down at them (owner); sources/level3/climb/goatpin/
+const GOAT = { x: 1228, y: 1517, h: 74, im: new Image(), lim: new Image(), leap: -1 }; GOAT.im.src = 'assets/climb/goat-down.png?v=5'; GOAT.lim.src = 'assets/climb/goat-leap.png?v=5';      // build 744: a mountain goat on the pillar top above the halfway ledge, looking down at them (owner); sources/level3/climb/goatpin/
 function goatLeap() { if (GOAT.leap < 0) GOAT.leap = 0; }      // startled by the clink of the pin or the first rock coming down, it bounds off up and away to the right
 function embGoat(k, toS, dt) {
   if (!GOAT.h || !GOAT.im.complete || !GOAT.im.naturalWidth) return;
