@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 879 · Dec 24 2026</div>
+  <div id="build">build 880 · Dec 24 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2274,6 +2274,7 @@ function addLevel(m) { PLUGS.push(m); return m; }
 const newLevelOn = () => PLUGS.find(m => m.on) || null;
 function levelNo() { const m = newLevelOn(); return m ? m.n : CR.on ? 5 : RM.on ? 4 : HL.on ? 3 : SL.on ? 2 : 1; }      // the one place the level's number is worked out (keepsakes, moments and the editor ask it)
 function update() {
+  if (G.state === 'play' && !G.dreaming && !G.opening && ((DREAMVID && DREAMVID.getAttribute('src')) || EYESTILL[0].getAttribute('src'))) freeOpening();      /* build 880: the opening's films and stills (about 18 MB) let go once play is under way, also when the opening was not played (a link, a later pick, another level); start() fetches them again before it plays */
   trickTick();
   G.t++;
   if (typeof L3 !== 'undefined' && !L3.on && L3.colourOff) L3.colourOff();
@@ -3431,7 +3432,7 @@ function start() {
   hush(); if (audio()) { AC.resume(); if (quick || TEST_X) setTimeout(() => sfx.bell(.6), 300); fetchVoices(); }      // build 255: no bell when the opening plays (it rang over the cello's last notes and the first of the dread)
   const wasAt = TEST_X; dropPlace();
   if (wasAt) { G.state = 'play'; return; }
-  for (const v of [DREAMVID, EYEVID]) if (v && !v.getAttribute('src') && v.dataset.src) try { v.src = v.dataset.src; v.load(); } catch (e) {}      /* build 248 (owner: "when I run back level one it plays old video"): "Walk again" after the opening had let go of its videos (freeOpening) drew the old code-drawn dream; now they are fetched again */
+  for (const v of [DREAMVID, EYEVID]) if (v && !v.getAttribute('src') && v.dataset.src) try { v.src = v.dataset.src; v.load(); } catch (e) {} for (const im of EYESTILL) if (!im.getAttribute('src') && im.dataset.src) im.src = im.dataset.src;      /* build 248 (owner: "when I run back level one it plays old video"): "Walk again" after the opening had let go of its videos (freeOpening) drew the old code-drawn dream; now they are fetched again */
   primeVids();      // build 37: this touch lets the phone play the two videos
   if (quick) { const run = ++runN; G.state = 'wait'; setTimeout(() => { if (run === runN && G.state === 'wait') talk(INTRO, () => { G.state = 'play'; G.idle = 0; }); }, 250); return; }      // build 110: a jump from a menu: no dream, no waking
   const run = ++runN; G.state = 'wait'; wakeEyes(() => { OPEN_SEEN = true; if (run === runN && G.state === 'wait') talk(INTRO, () => { G.state = 'play'; G.idle = 0; }); });   // his eyes open (build 13), then the story (build 37: no party choice here now)
@@ -3683,6 +3684,7 @@ function ferryAt(v) {      /* build 221 (owner: "maybe it doesn't get driven off
 function freeOpening(ec) {
   for (const v of [DREAMVID, EYEVID]) if (v) try { if (v.getAttribute('src')) v.dataset.src = v.getAttribute('src'); v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}      // build 248: its source kept, so a replay can fetch it again
   for (const k of Object.keys(DL)) delete DL[k];
+  for (const im of EYESTILL) if (im.getAttribute('src')) { im.dataset.src = im.getAttribute('src'); im.removeAttribute('src'); }      // build 880: the eyes' two stills too
   if (ec) { ec.width = 0; ec.height = 0; }
 }
 // build 255: the verse the opening begins with (owner: "just opening with hebrews 11:13"), its last words (the whole verse is too long to read
@@ -4216,8 +4218,9 @@ function streetUp() { buildScenery(); buildRow(); bakeBack(); streetPics.off = f
 function loadLate(at) {      /* build 523: a jump or link names where he will land (at), so ITS zones come first, not those round his start (all at once, and on a slow line the two men were not in when the jump walked past them) */
   if (loadLate.p) return loadLate.p;
   const needNow = at == null ? zoneNeed() : [...new Set([].concat(at).flatMap(x => zoneNeed(x)))],      /* build 550: at may list several places: every zone a jump walks through comes first */ firstList = []; let go; const first = new Promise(r => { go = r; });      /* build 455: the zones needed where he is are fetched FIRST, the rest only once they are in, so they do not share the line */
-  const Z = (z, f) => { const run = () => { LZ = z; try { return f(); } finally { LZ = null; } }; if (!needNow.length || needNow.includes(z)) { const q = run(); firstList.push(q); return q; } return first.then(run); };      /* each load counted in its zone */
-  loadLate.p = Promise.all([Z('wall', () => loadPack('pilgrim-climb', CLB)).catch(() => {}), Z('friends', () => loadPack('bigman-talk', BMT)).catch(() => {}), Z('friends', () => loadPack('bigman-talk3', BMG)).catch(() => {}), Z('friends', () => loadPack('youngman-talk3', YMG)).catch(() => {}),      /* build 307: the friends' gestures */ Z('friends', () => loadPack('youngman-talk', YMT)).catch(() => {}),      /* build 263: the friends talking moves */ Promise.resolve().then(() => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeTint(im, .42, .4); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeTint(im, .3, .3); BB_P.top = BB.top; } }); bakeFlags(); }), Z('friends', () => loadPack('bigman-walk', BMW)), ...CROWD.map((w, i) => Z('crowd', () => loadPack('crowd-' + (i + 1), w.pk)).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), Z('friends', () => loadPack('youngman-walk', YMW)), Z('friends', () => loadPack('bigman-stand', BMS)), Z('friends', () => loadPack('bigman-push', BMP)).catch(() => {}), Z('wall', () => loadPack('sentry-stand', SNT)).catch(() => {}), Z('wall', () => loadPack('sentry-aim', SNA)).catch(() => {}), Z('friends', () => loadPack('youngman-stand', YMS))]).catch(() => {}).then(() => { loadLate.done = true; });
+  let goWall; const wallP = new Promise(r => { goWall = r; }); loadLate.goWall = goWall;      /* build 880: the wall's zone (the climb, the sentry, the barricade's paintings, about 85 MB, first drawn at about x 9080) waits until he reaches the two men (l1Past), unless he lands near it */
+  const Z = (z, f) => { const run = () => { LZ = z; try { return f(); } finally { LZ = null; } }; if (needNow.includes(z) || (!needNow.length && z !== 'wall')) { const q = run(); firstList.push(q); return q; } return (z === 'wall' ? Promise.all([first, wallP]) : first).then(run); };      /* each load counted in its zone */
+  loadLate.p = Promise.all([Z('wall', () => loadPack('pilgrim-climb', CLB)).catch(() => {}), Z('friends', () => loadPack('bigman-talk', BMT)).catch(() => {}), Z('friends', () => loadPack('bigman-talk3', BMG)).catch(() => {}), Z('friends', () => loadPack('youngman-talk3', YMG)).catch(() => {}),      /* build 307: the friends' gestures */ Z('friends', () => loadPack('youngman-talk', YMT)).catch(() => {}),      /* build 263: the friends talking moves */ Z('wall', () => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeTint(im, .42, .4); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeTint(im, .3, .3); BB_P.top = BB.top; } }); bakeFlags(); }), Z('friends', () => loadPack('bigman-walk', BMW)), ...CROWD.map((w, i) => Z('crowd', () => loadPack('crowd-' + (i + 1), w.pk)).catch(() => {})), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), Z('friends', () => loadPack('youngman-walk', YMW)), Z('friends', () => loadPack('bigman-stand', BMS)), Z('friends', () => loadPack('bigman-push', BMP)).catch(() => {}), Z('wall', () => loadPack('sentry-stand', SNT)).catch(() => {}), Z('wall', () => loadPack('sentry-aim', SNA)).catch(() => {}), Z('friends', () => loadPack('youngman-stand', YMS))]).catch(() => {}).then(() => { loadLate.done = true; });
   Promise.allSettled(firstList).then(() => go());
   return loadLate.p;
 }
@@ -4231,6 +4234,7 @@ function loadLate(at) {      /* build 523: a jump or link names where he will la
 let L1FREED = false;
 const emptyPack = a => { if (!a.length) return; a.length = 0; a.ready = false; L1FREED = true; };
 function l1Past() { if (levelNo() !== 1 || typeof P === 'undefined' || !P) return;
+  if (loadLate.goWall && P.x > NEIGH_X - 100) { loadLate.goWall(); loadLate.goWall = null; }      /* build 880: the wall's zone, once he is at the two men */
   if (P.x > NEIGH_X) { emptyPack(PHS); emptyPack(PHP); for (const w of CROWD) emptyPack(w.pk); }
   const away = o => !o || o.mode === 'gone' || o.x < P.x - 1500;
   if (P.x > NEIGH_X + 1700 && G.nchose && away(G.obst) && away(G.pli)) for (const a of [BMT, BMG, YMG, YMT, BMW, YMW, BMS, YMS, BMP]) emptyPack(a); }
