@@ -33,7 +33,7 @@ const L5 = (() => {
   const remember = (k, v) => { try { localStorage.setItem('pp-l5-' + k, v); } catch (e) {} };
   // ---------- the pictures (loaded as each place is reached, let go once it is behind him) ----------
   const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', hay: 'l5-haystack', close: 'l5-summit', coat: 'l5-coat', letter: 'l5-letter', letterUp: 'l5-letter-up', sun: 'l5-sunrise' }, IMG = {};
-  function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=4'; IMG[k] = im; } }
+  function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=5'; IMG[k] = im; } }
   function drop(...ks) { for (const k of ks) delete IMG[k]; }
   const ok = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
   // his colour pictures (Level 3's): the walk (46), and the turn whose first picture is him standing
