@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 898 · Dec 25 2026</div>
+  <div id="build">build 899 · Dec 25 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1861,7 +1861,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 173;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 174;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2820,6 +2820,24 @@ function farClip(cam) {
   let lastR = -1e9; for (const [x, y, w] of holes) { const x0 = Math.max(x, lastR + .5); if (x + w <= x0) continue; ctx.rect(x0 + w - (x0 - x), y, -(w - (x0 - x)), GY + 2 - y); lastR = x + w; }      // drawn the other way round: holes (no two overlap)
   ctx.clip();
 }
+function washOver(TOPY) {
+  // the rain side is dulled, the golden side is warmed
+  if (!SKIP.wash) {
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = hGrad(ctx, mix(PAL.cloud, [255, 255, 255], .45), [255, 255, 255], .2 + LOOK.rain * .5, 0); ctx.fillRect(0, TOPY, VW, VH - TOPY);
+  if (G.gloom > .01) { ctx.fillStyle = css(mix(PAL.cloud, [20, 22, 34], .5), .5 * G.gloom); ctx.fillRect(0, TOPY, VW, VH - TOPY); }
+  ctx.globalCompositeOperation = 'soft-light';
+  if (!SKIP.soft) { ctx.fillStyle = hGrad(ctx, PAL.light, PAL.light, 0, LOOK.gold * .5); ctx.fillRect(0, TOPY, VW, VH - TOPY); }
+  if (G.flare > .02) { ctx.fillStyle = css(PAL.light, Math.min(.5, G.flare * .32)); ctx.fillRect(0, TOPY, VW, VH - TOPY); }
+  // vignette and a little paper grain so flat colour feels painted
+  ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(finishC, 0, TOPY, VW, VH - TOPY);
+  }
+}
+function yardWorld(cam) {      /* build 899: in the container yard nothing of the street is drawn (it is let go: streetFree) */
+  ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; csYardDraw(cam);
+  ctx.setTransform(1, 0, 0, 1, 0, OYD); drawFog(true); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); washOver(-OYD / DPR); ctx.globalCompositeOperation = 'screen';
+  for (const t of G.taps) { ctx.globalAlpha = .5 * (1 - t.t / 26); ctx.strokeStyle = '#fff3d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.x, t.y, 6 + t.t * 1.3, 0, 6.2832); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (OYD === 0) drawItems(); }
 function drawWorld() {
   const cam = G.cam; if (typeof PK !== 'undefined') PK.box.length = 0;      /* build 661: the touchables mark themselves again as they are drawn */
   // the weather: rain through the city, clearing toward the gate; the gold breaks through when the gate is pushed open.
@@ -2827,6 +2845,7 @@ function drawWorld() {
   // It ends with the light won only in the right-hand part of the picture (.12, was -.32 = gold from edge to edge).
   clearAt = lerp(1.02, .12, .55 * smooth(.45, 1, cam / PANG) + .45 * smooth(0, 1, G.gateOpen)) + G.gloom * .5;
   weatherSegs();
+  if (typeof csYard === 'function' && csYard()) { yardWorld(cam); return; }
   // build 225 (owner: "Opening walk in city still seems laggy on phone - can trim down load significantly?"): the sky and the far scenery
   // are not painted where the street's shopfronts will stand over them (they are opaque): a clip leaves out each front's solid body
   // (inside its edges, below its roof things). The same picture, far less painting on the city street.
@@ -3007,7 +3026,6 @@ function drawWorld() {
     else { if (k < 1) drawFrame(f, SNT_META, SENTRY_X - cam, GY, -1, k < .5 ? 1 : 2 * (1 - k)); if (k > 0) drawFrame(f, SNT_META, SENTRY_X - cam, GY, 1, k < .5 ? 2 * k : 1); } }
   if (typeof ptPost === 'function') ptPost(cam);      /* build 852: the barrier he stands behind */
   TALKM = talkMove(C);
-  if (typeof csYard === 'function' && csYard()) csYardDraw(cam);      /* Dec 20 2026: the container yard, a place of its own, over the street and before him */
   if (typeof csThread === 'function') { csThread(cam); csIn(cam); csOut(cam); }
   if (!fenceBehind() && !(P.mount && drawMount(cam))) drawClimber(cam, shove);
   if (levelNo() === 1 && typeof drawPassers === 'function') drawPassers(cam);      /* the one who hurries by, nearer than him */
@@ -3028,17 +3046,7 @@ function drawWorld() {
   ctx.setTransform(1, 0, 0, 1, 0, OYD);
   drawFog(true);                                             // a thin veil low over the road, in front of everyone
   ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
-  // the rain side is dulled, the golden side is warmed
-  if (!SKIP.wash) {
-  ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = hGrad(ctx, mix(PAL.cloud, [255, 255, 255], .45), [255, 255, 255], .2 + LOOK.rain * .5, 0); ctx.fillRect(0, TOPY, VW, VH - TOPY);
-  if (G.gloom > .01) { ctx.fillStyle = css(mix(PAL.cloud, [20, 22, 34], .5), .5 * G.gloom); ctx.fillRect(0, TOPY, VW, VH - TOPY); }
-  ctx.globalCompositeOperation = 'soft-light';
-  if (!SKIP.soft) { ctx.fillStyle = hGrad(ctx, PAL.light, PAL.light, 0, LOOK.gold * .5); ctx.fillRect(0, TOPY, VW, VH - TOPY); }
-  if (G.flare > .02) { ctx.fillStyle = css(PAL.light, Math.min(.5, G.flare * .32)); ctx.fillRect(0, TOPY, VW, VH - TOPY); }
-  // vignette and a little paper grain so flat colour feels painted
-  ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(finishC, 0, TOPY, VW, VH - TOPY);
-  }
+  washOver(TOPY);
   // everything that shines, drawn last so it glows in the gloom
   ctx.globalCompositeOperation = 'screen';
   const dim = 1 - .7 * G.gloom;
@@ -3304,7 +3312,8 @@ function fpsShow(ts, drawMs, upMs) {
 function loop(ts) {
   if (KS.paused || (typeof MO !== 'undefined' && MO.hold)) { lastT = ts; acc = 0; requestAnimationFrame(loop); return; }      // build 653: also while a jump's place is still loading (moments.js hold)      // the pause menu, the book or the roll is open (keepsakes.js)
   keepUp(ts - lastT); acc += Math.min(100, ts - lastT); lastT = ts; STEPS = 0;
-  if (SCN.length) { if (SL.on || newLevelOn()) streetFree(); } else if (!(SL.on || SL.show || newLevelOn() || HL.on || HL.show || CR.on || RM.on)) streetUp();      // build 625: Level 1's street let go in the other levels, built again before it is seen
+  const inYard = typeof csYard === 'function' && csYard();      /* build 899: the street is let go while he is in the container yard too (an iPhone ran out of picture memory with both, and wiped every picture), and set up again behind the dark on the way out */
+  if (SCN.length) { if (SL.on || newLevelOn() || inYard) streetFree(); } else if (!(inYard || SL.on || SL.show || newLevelOn() || HL.on || HL.show || CR.on || RM.on)) streetUp();      // build 625: Level 1's street let go in the other levels, built again before it is seen
   const u0 = FPS ? performance.now() : 0;
   while (acc >= 16.6 && STEPS < 5) { update(); acc -= 16.667; STEPS++; }
   const u1 = FPS ? performance.now() : 0;
@@ -4216,6 +4225,14 @@ const EDIT_ALL = false, LATE_X = 2600;
 // just a menu"): the book held about 190 MB, nearly all of it Level 1 made ready under it (the street's bakes and tiles, the traveler's and
 // Phillip's figures). Now nothing of Level 1 is fetched or baked until a level is picked on the note (or a link is touched): bootL1() does
 // what the boot did before the book (and starts the game's loop); the pick's dark veil waits for it, as every start waits for its pictures.
+// BUILD 899 (owner, with a picture of a road and nothing else: "After I went into container yard the other level broke"): when an iPhone runs out of picture memory it wipes EVERY picture the page holds, and only
+// what is drawn by WebGL is rebuilt. A small painted square tells us (GPUS): if it has gone blank, the page is dark at once and opens again at the same place; what he has found is kept. Never twice in half a minute.
+let GPUS = null; function gpuMark() { GPUS = mk(300, 300); const c = GPUS.getContext('2d'); c.fillStyle = '#7a5'; c.fillRect(0, 0, 300, 300); }
+function gpuCheck(wait = 250) { setTimeout(() => { if (!GPUS || gpuCheck.off || G.state === 'title') return; let ok = true; try { ok = GPUS.getContext('2d').getImageData(150, 150, 1, 1).data[3] > 0; } catch (e) {} if (ok) { gpuMark(); return; }
+  let last = 0; try { last = +sessionStorage.getItem('pp-wiped') || 0; sessionStorage.setItem('pp-wiped', Date.now()); } catch (e) {} if (Date.now() - last < 30000) { gpuMark(); return; }
+  gpuCheck.off = true; const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0f0f13'; document.body.appendChild(v);
+  const q = new URLSearchParams(location.search), n = levelNo(); if (!q.get('lay')) { for (const k of ['x', 'at', 'm']) q.delete(k); q.set('level', n); if (n === 1) q.set('x', Math.round(CS.yard ? (hasLantern() ? CS.after : CS.FG - 200) : P.x)); } location.replace(location.pathname + '?' + q); }, wait); }
+gpuMark(); document.addEventListener('visibilitychange', () => { if (!document.hidden) gpuCheck(600); });
 let L1READY = null, bootL1 = () => Promise.resolve();
 // BUILD 625 (memory, the Studio chat; owner: "Yes" to letting Level 1's street go while the other levels play): the street's far layers (cut into
 // tiles as they are drawn), the shopfronts' and the back row's tinted copies (about 80 MB) are let go while a 2100 level other than Level 1 runs
@@ -4299,9 +4316,9 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
   for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
-<script src="yard3d.js?v=11"></script>
-<script src="loader3d.js?v=1"></script>
-<script src="level1.js?v=140"></script>
+<script src="yard3d.js?v=12"></script>
+<script src="loader3d.js?v=2"></script>
+<script src="level1.js?v=141"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=258"></script>
 <script src="rooms.js?v=2"></script>
