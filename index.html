@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 908 · Dec 25 2026</div>
+  <div id="build">build 909 · Dec 25 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -842,6 +842,7 @@ function bake(Lr, q, col) {
   Lr.top = Math.max(0, row * 4 - 16);
 }
 function buildScenery() { buildScenery0(); for (const Lr of SCN) for (const k of ['cool', 'warm']) { const im = Lr[k]; if (!im || im.width < 600) continue; const f = .48, c = mk(Math.ceil(im.width * f), Math.ceil(im.height * f)); c.getContext('2d').drawImage(im, 0, 0, im.width * f, im.height * f); im.width = im.height = 1; Lr[k] = c; if (k === 'warm') Lr.q *= f; } }      /* build 905: they lie in the mist under the painted city: 35 MB -> 8 */
+const FAR_P = .04;      // build 909 (owner: "all objects need correct size given vanishing pt"): the far towers slid at .21, the pace of a thing 14 m tall; now at the pace of towers of their real size
 function buildScenery0() {
   SCN.length = 0;
   for (let i = 0; i < 3; i++) {
@@ -883,7 +884,7 @@ function buildScenery0() {
       const lift = near ? 1 - smooth(field - 420, field - 40, x) : 0;      // the field rises gently behind the wheat
       return base - amp * v * cityFlat - woods * cityFlat * (1 - portK(x)) - lift * (62 + 26 * v);
     };
-    L = { d, par, W, base, s, gy, field, shapes: [], wins: [], dwins: [], steeples: [], trees: [] };
+    L = { d, par: i === 1 ? FAR_P : par, W, base, s, gy, field, shapes: [], wins: [], dwins: [], steeples: [], trees: [] };
     if (first && SHOW_RAINIER) { const rx = 300, rw = 420, rh = 158; poly([[rx - rw, VH + 20], [rx - rw, base - 10], ...Array.from({ length: 161 }, (_, k) => { k /= 4; const u = k / 20 - 1, a = Math.min(1, Math.sqrt(u * u + .006) - .077); return [rx + u * rw, base - 10 - rh * Math.min(Math.pow(1 - a, 1.9) / Math.pow(1 - (Math.sqrt(.006) - .077), 1.9), rainierRim(u))]; }), [rx + rw, base - 10], [rx + rw, VH + 20]]); }      // build 13: a great lone volcano far off, Mount Rainier; build 222: blown out (it blew in 2075), see rainierRim
     if (first) { const bp = [[-30, VH + 20]]; for (let x = -30; x <= W + 6; x += 2.5) bp.push([x, base - 34 - amp * 1.25 * range(x * .8 + 4321, 1000, 1.5)]); bp.push([W + 6, VH + 20]); poly(bp); L.back = L.shapes.pop(); }
     const hp = [[-30, VH + 20]]; for (let x = -30; x <= W + 6; x += 2.5) hp.push([x, gy(x)]); hp.push([W + 6, VH + 20]);
@@ -1862,7 +1863,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 178;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 179;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2506,7 +2507,7 @@ const FARLIT = new Set();
 // A-frame's apex, the boom's tip, the portal beam's ends, the machinery house, part way up a leg. One lamp per note, ahead of him.
 const PLAMP_N = 7, PORTLIT = new Set();
 function portLampAt(key) {      // where lamp [crane, spot] is on the screen now (the same numbers as the crane's own drawing)
-  const [ci, si] = key, [a, up, sz] = PORT.cranes[ci], p = .12, base = HORIZON + 140 * p, x = lineUp(a, p) - G.cam * p;
+  const [ci, si] = key, [a, up, sz] = PORT.cranes[ci], p = CRANE_P, base = HORIZON + 140 * p, x = lineUp(portA(a, .12, p), p) - G.cam * p;
   const h = 240 * sz, lw = h * .34, cy = base - h * .62, lx = x - lw / 2, rx = x + lw / 2, L = h * .95;
   const S = [[x - lw * .04, cy - h * .3], up ? [lx - h * .1, cy - h * .66] : [lx - L * .9, cy - 3], [lx - 3, cy + 3], [rx + 3, cy + 3],
     [x + lw * .22, cy - 9], [lx, cy + (base - cy) * .5], up ? [lx - h * .05, cy - h * .33] : [lx - L * .5, cy - 3]];
@@ -2881,9 +2882,10 @@ function drawWorld() {
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); drawLight(); stormDraw(cam); ctx.setTransform(1, 0, 0, 1, 0, OYD);      // build 263: the thunderstorm's strikes and flash, behind the far layers
   // the layers, far to near, each one colour, with mist between
-  const vis = warm(SUN[0] / VW) * LOOK.gold, alpha = 1 - LOOK.thru * .62;
+  const vis = warm(SUN[0] / VW) * LOOK.gold, alpha0 = 1 - LOOK.thru * .62;
   for (let i = 0; i < (SKIP.layers ? 0 : 3); i++) {
-    const Lr = SCN[i], off = cam * Lr.par;
+    const Lr = SCN[i], off = cam * Lr.par, alpha = alpha0 * (i === 1 ? 1 - smooth(5500, 6700, cam) : 1),      /* build 909: far behind everything they hardly move, so past the shops they sink into the rain */ S = i === 2 ? rowSpan(cam) : null;
+    if (S) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); lowBlocks(cam, alpha, S); ctx.save(); ctx.beginPath(); ctx.rect(-10, -900, S[0] + 10, 2400); ctx.rect(S[1], -900, VW + 10 - S[1], 2400); ctx.clip(); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // build 909: behind the shops the low blocks go at their own true pace
     pair(Lr.cool, Lr.warm, off, Lr.q, alpha, Lr.top, GY + 2);
     if (i) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); cityPaint(i, cam, alpha); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // the painted skyline, blocks and bank (level1.js)
     if (i) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); drawTrees(i, cam); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // this layer's trees
@@ -2899,6 +2901,7 @@ function drawWorld() {
       }
       ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, OYD);
     }
+    if (S) ctx.restore();
     pair(Lr.mistC, Lr.mistW, 0, 1, Lr.mistA, Lr.mistTop, GY + 2);
     if (i === 1) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); cityPaint('mid', cam, alpha); underpass(cam, 'far'); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // build 151: the far piers, behind the embankment (SCN[2])
     if (i === 0) {
@@ -4331,7 +4334,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="yard3d.js?v=12"></script>
 <script src="loader3d.js?v=4"></script>
 <script src="lodge3d.js?v=2"></script>
-<script src="level1.js?v=147"></script>
+<script src="level1.js?v=148"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=258"></script>
 <script src="rooms.js?v=2"></script>

@@ -582,7 +582,7 @@ Object.assign(HOUSE_META, FRONTS.h);
 // THE OVERPASS AND THE CITY ARE PAINTED TOO (build 847; owner: "Sounds good!" to one more sheet): sources/city, every outline the game's own as before. The far
 // skyline, the low blocks and the highway's bank are pictures laid over their layers (cityPaint); the overpass keeps its drawn shapes and shading, and the painted
 // concrete's stains and seams are laid into them (stone, 'overlay': middle grey changes nothing).
-const CT = {}, CT_MID = .42,      /* the old interchange in the gap between the far city and the bank (make-ramps.py; owner: "Maybe a maze of highways and overpass") */
+const CT = {}, CT_MID = .15,      /* the old interchange in the gap between the far city and the bank (make-ramps.py; owner: "Maybe a maze of highways and overpass") */
   CT_AT = { mid: [['mid', -60, 224, 1540, 176]], 1: [['far', 0, -8.24, 1594, 300.2]], 2: [['near', 1175, 218.6, 3130, 178.4], ['bank', 0, 246, 1185, 166]] },
   CT_ST = { col: [4, 4, 92, 752], beam: [4, 764, 1000, 74], deck: [410, 4, 610, 330], dirt: [410, 344, 610, 130] }, CT_TH = { bin: [2, 2, 106, 176], news: [114, 2, 101, 184], mail: [221, 2, 117, 227] };
 // THE PORT, THE TRAIN, THE STREET'S IRON AND THE TELEVISIONS ARE PAINTED (build 849; owner: "let's do some painting of the stuff in the container yard, like the
@@ -605,10 +605,10 @@ function ptRuin(cam) {      /* in screen units: what stands along the kerb, behi
     { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(8,11,18,.5)'); g.addColorStop(1, 'rgba(8,11,18,0)'); c.save(); c.translate(x + w * .48, walkY); c.scale(w * (n === 'sunlamp' ? .1 : .56), 6); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }      /* its weight on the wet ground */
     c.save(); c.translate(x + sw + (lean ? w / 2 : 0), walkY + 1); if (lean) { c.rotate(lean); c.translate(-w / 2, 0); } if (RUIN_D[n]) ptSolid(c, n, 0, 0, K1, GD / WALK, RUIN_D[n]); pt(c, n, 0, 0, K1, 1, x + w / 2); c.restore(); if (snd) pkBox(id, snd, x, walkY - up, x + w, walkY + 3); } }
 function ptTrack(cam) {      /* THE RAILWAY, FINE AND IN PERSPECTIVE (owner: "The rails need to be much finer and done with perspective instead of being stretched"; do not bring back the painted strip pulled along): a standard track lying on the port's floor, 1.44 m between its rails, ties of 2.6 m every 60 cm running away from us to the same point as the road's lines */
-  const c = ctx, A0 = PORT_A - 300, p = .55, yc = HORIZON + 140 * p, al = x => css(ink, x), ink = mix(portCol(.8, VW / 2, 0), [58, 50, 48], .25), X = (a, y) => { const x = lineUp(a, p) - cam * p; return x + (x - gv()) * (y - yc) / (GE - GY + yc); }, xl = Math.max(0, X(A0, yc)), xr = Math.min(VW, X(PORT_B, yc)); if (xr <= xl) return;
-  { const g = c.createLinearGradient(0, yc - 9, 0, yc + 12); g.addColorStop(0, al(0)); g.addColorStop(.35, al(.2)); g.addColorStop(.7, al(.24)); g.addColorStop(1, al(0)); c.fillStyle = g; c.fillRect(xl, yc - 9, xr - xl, 21); }      /* the gravel */
-  const y0 = yc - 4.6, y1 = yc + 6.4; c.fillStyle = al(.6); c.beginPath(); for (let a = A0; a < PORT_B; a += 14) {      /* build 892 (owner: "should be closer together (more fine) and built using vanishing point"): a tie every 14 (they were 45 apart and three times as thick), each running to the point on the horizon */ const f = X(a, y0), n = X(a, y1); if (Math.max(f, n) < -12 || Math.min(f, n) > VW + 12) continue; c.moveTo(f, y0); c.lineTo(f + 2.5, y0); c.lineTo(n + 3, y1); c.lineTo(n, y1); } c.fill();
-  for (const [y, w] of [[yc - 2.6, .8], [yc + 3.2, 1.1]]) { c.fillStyle = al(.95); c.fillRect(xl, y, xr - xl, w); c.fillStyle = css(mix(portCol(.4, VW / 2, .2), [214, 220, 228], .35), .8); c.fillRect(xl, y - .35, xr - xl, .45); } }
+  const c = ctx, A0 = TRAIN_A, p = TRAIN_P, yc = HORIZON + 140 * p, al = x => css(ink, x), ink = mix(portCol(.8, VW / 2, 0), [58, 50, 48], .25), X = (a, y) => { const x = lineUp(a, p) - cam * p; return x + (x - gv()) * (y - yc) / (GE - GY + yc); }, xl = Math.max(0, X(A0, yc)), xr = Math.min(VW, X(PORT_B, yc)); if (xr <= xl) return;
+  { const g = c.createLinearGradient(0, yc - 4, 0, yc + 5); g.addColorStop(0, al(0)); g.addColorStop(.3, al(.42)); g.addColorStop(.65, al(.5)); g.addColorStop(1, al(0)); c.save(); c.beginPath(); c.moveTo(xl, yc - 4); c.lineTo(xr, yc - 4); c.lineTo(xr, yc + 5); c.lineTo(xl - 14, yc + 5); c.clip(); c.fillStyle = g; c.fillRect(xl - 14, yc - 4, xr - xl + 14, 9); c.restore(); const t0 = lineUp(PORT.train[0], p) - cam * p, t1 = t0 + (PORT.train[1].length * 15.3 + 22.6) * 75 * p; if (t1 > 0 && t0 < VW) { const q = c.createLinearGradient(0, yc - 2.5, 0, yc + 3); q.addColorStop(0, 'rgba(12,14,20,0)'); q.addColorStop(.5, 'rgba(12,14,20,.5)'); q.addColorStop(1, 'rgba(12,14,20,0)'); c.fillStyle = q; c.fillRect(Math.max(0, t0 + 6), yc - 2.5, Math.min(VW, t1) - Math.max(0, t0 + 6), 5.5); } }      /* the gravel, and the train's own shadow on it */
+  const y0 = yc - 1.1, y1 = yc + 1.2; c.fillStyle = al(.6); c.beginPath(); for (let a = A0; a < PORT_B; a += 14) {      /* build 892 (owner: "should be closer together (more fine) and built using vanishing point"): a tie every 14 (they were 45 apart and three times as thick), each running to the point on the horizon */ const f = X(a, y0), n = X(a, y1); if (Math.max(f, n) < -12 || Math.min(f, n) > VW + 12) continue; c.moveTo(f, y0); c.lineTo(f + 2.5, y0); c.lineTo(n + 3, y1); c.lineTo(n, y1); } c.fill();
+  for (const [y, w] of [[yc - .8, .4], [yc + .5, .5]]) { c.fillStyle = al(.95); c.fillRect(xl, y, xr - xl, w); c.fillStyle = css(mix(portCol(.4, VW / 2, .2), [214, 220, 228], .35), .8); c.fillRect(xl, y - .35, xr - xl, .45); } }
 function ptGate(c, GT, x, xr, a, b, base, cam, p) {      /* the painted gate: a slice of fence each side, its frame, and its leaf swung in on its hinges, drawn slice by slice at each one's own depth */
   if (!CT.pr) return false; const h = 211.6 * p, y0 = base - 209.8 * p + 2, T0 = 1.309 * GT.open, hx = xr - 3, W0 = (xr - x - 4) / p, mx = (GT.L + GT.R) / 2 - cam * p, N = 18, at = t => { const k = 757 / (757 + W0 * t * Math.sin(T0)); return [mx + ((hx - mx) / p - W0 * t * Math.cos(T0)) * p * k, k]; }, H1 = h * .87;      /* build 853 (owner: "Door needs to blend into surrounding fence better"): one bay of the fence itself, as wide and as high as its neighbours and in their tone, that swings; its rail and its wires run on over it */
   const col = portCol(.82, VW / 2, 0), dk = css(mix(col, [8, 11, 18], .3)), yb = k => HORIZON + (base - 1 - HORIZON) * k, line = (hh, w) => { c.lineWidth = w; c.strokeStyle = dk; c.beginPath(); for (const t of [0, .25, .5, .75, 1]) { const [X, k] = at(t); t ? c.lineTo(X, yb(k) - hh * p * k) : c.moveTo(X, yb(k) - hh * p * k); } c.stroke(); };
@@ -621,10 +621,11 @@ function ptIn() { return !!CT.pt; }
 const PDK = {}; function propDk(key, im, sx, sy, sw, sh, bare = 0) { const o = PDK[key]; if (o && o.im === im) return o.c; const c = mk(Math.ceil(sw / 2), Math.ceil(sh / 2)), q = c.getContext('2d'); q.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(10,13,22,.5)'; q.fillRect(0, 0, c.width, c.height); if (bare) q.clearRect(0, 0, c.width, c.height * bare); PDK[key] = { im, c }; return c; }
 function solidT(c, z, d, x, y, w, h, fn) { const t = c.getTransform(), ox = gv() * DPR, oy = HORIZON * DPR + OYD, cx = [x, x + w].map(v => Math.abs(t.a * v + t.e - ox)), cy = [y, y + h].map(v => Math.abs(t.d * v + t.f - oy)), N = Math.max(1, Math.min(24, Math.ceil(Math.max(...cx, ...cy) * (1 - z / (z + d)) / 1.7)));
   c.save(); for (let i = N; i > 0; i--) { const k = z / (z + d * i / N); c.setTransform(t.a * k, t.b * k, t.c * k, t.d * k, ox + (t.e - ox) * k, oy + (t.f - oy) * k); fn(); } c.restore(); }
-function ptSolid(c, n, x, foot, k, z, d) { const R = PR_AT[n], B = R ? CT.pr : CT.pt; if (!B) return; const [sx, sy, sw, sh, x0, up, w, h] = R || PT_AT[n], X = x + x0 * k, Y = foot - up * k, D = propDk(n, B.cool, sx, sy, sw, sh, n === 'cart' ? .3 : 0);      /* its aerial is a thin rod, not a fin */ solidT(c, z, d, X, Y, w * k, h * k, () => c.drawImage(D, X, Y, w * k, h * k)); }
+function ptSolid(c, n, x, foot, k, z, d) { const R = TR_AT[n] || PR_AT[n], B = TR_AT[n] ? CT.tr : R ? CT.pr : CT.pt; if (!B) return; const [sx, sy, sw, sh, x0, up, w, h] = R || PT_AT[n], X = x + x0 * k, Y = foot - up * k, D = propDk(n, B.cool, sx, sy, sw, sh, n === 'cart' ? .3 : 0);      /* its aerial is a thin rod, not a fin */ solidT(c, z, d, X, Y, w * k, h * k, () => c.drawImage(D, X, Y, w * k, h * k)); }
 const RUIN_D = { pillar: 22, cart: 62, flood: 10 };
+const TR_AT = {"loco":[2,2,1206,270,-0.5,5.1,23.19,5.19],"tankcar":[2,278,803,205,-4.43,77.43,308.93,78.93]};      /* build 909: cut finer from the same sheet (sources/port/bake-train.py) */
 function pt(c, n, x, foot, k, al = 1, wx = x) {      /* one painted thing: its own 0 at x, its foot at foot, k screen units to one of its own */
-  const R = PR_AT[n], B = R ? CT.pr : CT.pt; if (!B) return false; const [sx, sy, sw, sh, x0, up, w, h] = R || PT_AT[n], X = x + x0 * k, Y = foot - up * k, wm = warm(clamp(wx / VW)), ga = c.globalAlpha;
+  const R = TR_AT[n] || PR_AT[n], B = TR_AT[n] ? CT.tr : R ? CT.pr : CT.pt; if (!B) return false; const [sx, sy, sw, sh, x0, up, w, h] = R || PT_AT[n], X = x + x0 * k, Y = foot - up * k, wm = warm(clamp(wx / VW)), ga = c.globalAlpha;
   c.globalAlpha = ga * al; c.drawImage(B.cool, sx, sy, sw, sh, X, Y, w * k, h * k); if (wm > .01) { const q = B.warm.width / B.cool.width; c.globalAlpha = ga * al * wm; c.drawImage(B.warm, sx * q, sy * q, sw * q, sh * q, X, Y, w * k, h * k); } c.globalAlpha = ga; return true; }
 function ptPic(c, n, x, y, w, h, al, op) { const B = CT.pt; if (!B) return false; const [sx, sy, sw, sh] = PT_AT[n], ga = c.globalAlpha, go = c.globalCompositeOperation; c.globalAlpha = ga * al; if (op) c.globalCompositeOperation = op; c.drawImage(B.cool, sx + 1, sy + 1, sw - 2, sh - 2, x, y, w, h); c.globalAlpha = ga; c.globalCompositeOperation = go; return true; }
 function ptMark(c, n, x, y, w, h, al, flip) { const R = PR_MK[n], M = R ? CT.prm : CT.marks; if (!M) return false; const [sx, sy, sw, sh] = R || PT_MK[n], ga = c.globalAlpha, go = c.globalCompositeOperation; c.globalAlpha = ga * al; c.globalCompositeOperation = 'overlay'; if (flip) { c.save(); c.translate(2 * x + w, 0); c.scale(-1, 1); } c.drawImage(M, sx, sy, sw, sh, x, y, w, h); if (flip) c.restore(); c.globalAlpha = ga; c.globalCompositeOperation = go; return true; }
@@ -711,10 +712,15 @@ function towerLights(c, cam, off) { if (levelNo() !== 1 || CS.yard) return; if (
   const pH = LEVELS.home.par, solid = [...ROW.map(it => [it.x - cam * pH, rowMeta(it.key).w * pH * HOUSE_K]), [doorX(cam) - (HOUSE_META.door[0] + HOUSE_META.door[2] / 2) * pH * HOUSE_K, HOUSE_META.w * pH * HOUSE_K]];
   TWB.forEach((b, i) => { let x0 = b[0] - off, x1 = b[2] - off; if (x1 < 0 || x0 > VW || solid.some(([x, w]) => x1 > x && x0 < x + w)) return; pkBox('tw' + i, 'tower', x0, b[1], x1, b[3], { off }); }); }
 function towerTouch(sx, sy, off) { const N = PANES.filter(p => !TWL.lit.has(p)).map(p => [Math.hypot(p[0] + p[2] / 2 - off - sx, p[1] + p[3] / 2 - sy), p]).filter(q => q[0] < 46).sort((a, b) => a[0] - b[0]).slice(0, 6); N.forEach((q, i) => TWL.lit.set(q[1], G.t + i * 11)); pkSnd('flick'); }
-function cityPaint(i, cam, al) { const c = ctx, par = i === 'mid' ? CT_MID : SCN[i].par;
-  for (const [n, x0, y, w, h] of CT_AT[i] || []) { const B = CT[n]; if (!B) continue; const x = x0 - cam * par, a = Math.max(0, x), b = Math.min(VW, x + w); if (b <= a) continue;
+// THE LOW BLOCKS BEHIND THE BACK STREET (build 909, owner: "the third layer of bulldings slides in a way it should not"): they slid at .62, faster than the back street in front of them (.34), as if they stood nearer. Behind
+// the shops they now have the pace of their own size (a storey about 18 units high: .08), and the haze of that distance; elsewhere (the bank by the underpass, the port) the layer is as it was. rowSpan: the shops' two ends on the screen
+const LOW_P = .08, LOW_X = 80; function rowSpan(cam) { const a = ROW[0], b = ROW[ROW.length - 1], p = LEVELS.home.par; if (!a || !BROW.pics || !SCN.length) return null; const x0 = a.x - cam * p + 3, x1 = b.x - cam * p + rowMeta(b.key).w * p * HOUSE_K - 3; return x1 < 0 || x0 > VW ? null : [x0, x1]; }
+function lowBlocks(cam, al, S) { const B = CT.near; if (!B) return; if (!B.far) B.far = ['cool', 'warm'].map((k, i) => { const im = B[k], o = mk(Math.ceil(im.width * .6), Math.ceil(im.height * .6)), q = o.getContext('2d'); q.drawImage(im, 0, 0, o.width, o.height); q.globalCompositeOperation = 'source-atop'; q.fillStyle = css(i ? PAL.hazeW : PAL.hazeC, .36); q.fillRect(0, 0, o.width, o.height); return o; });
+  const c = ctx, [, , y, w, h] = CT_AT[2][0], x = LOW_X - cam * LOW_P, a = Math.max(0, S[0], x), b = Math.min(VW, S[1], x + w); if (b <= a) return; const cut = (im, p, q) => { const k = im.width / w; c.drawImage(im, (p - x) * k, 0, (q - p) * k, im.height, p, y, q - p, h); }; c.globalAlpha = al; cut(B.far[0], a, b); for (const s of SEG) if (s[2] > .004) { const p = Math.max(a, s[0] / DPR), q = Math.min(b, s[1] / DPR); if (q > p) { c.globalAlpha = al * s[2]; cut(B.far[1], p, q); } } c.globalAlpha = 1; }
+function cityPaint(i, cam, al) { const c = ctx, mid = i === 'mid', par = mid ? CT_MID : SCN[i].par, LE = mid && ROW[0] ? ROW[0].x - cam * LEVELS.home.par + 3 : VW; if (LE <= 0 || al < .01) return;      /* the old interchange: only left of the shops */
+  for (const [n, x0, y, w, h] of CT_AT[i] || []) { const B = CT[n]; if (!B) continue; const x = x0 - cam * par, a = Math.max(0, x), b = Math.min(VW, LE, x + w); if (b <= a) continue;
     const cut = (im, p, q) => { const k = im.width / w; c.drawImage(im, (p - x) * k, 0, (q - p) * k, im.height, p, y, q - p, h); }; c.globalAlpha = al; cut(B.cool, a, b);
-    for (const s of SEG) if (s[2] > .004) { const p = Math.max(a, s[0] / DPR), q = Math.min(b, s[1] / DPR); if (q > p) { c.globalAlpha = al * s[2]; cut(B.warm, p, q); } } } if (i === 1 && CT.far) { c.globalAlpha = al; towerLights(c, cam, cam * par); } c.globalAlpha = 1; }
+    for (const s of SEG) if (s[2] > .004) { const p = Math.max(a, s[0] / DPR), q = Math.min(b, s[1] / DPR); if (q > p) { c.globalAlpha = al * s[2]; cut(B.warm, p, q); } } } if (i === 1 && CT.far && al > .3) { c.globalAlpha = al; towerLights(c, cam, cam * par); } c.globalAlpha = 1; }
 function stone(c, n, x, y, w, h, al = 1, i = 0) { const T = CT.stone; if (!T || w <= 0 || h <= 0) return; const [sx, sy, sw, sh] = CT_ST[n], go = c.globalCompositeOperation, ga = c.globalAlpha; c.globalCompositeOperation = 'overlay'; c.globalAlpha = ga * al; c.drawImage(T.cool, sx + i * 100, sy, sw, sh, x, y, w, h); c.globalCompositeOperation = go; c.globalAlpha = ga; }
 function stoneRun(c, n, x0, x1, off, y, w, h, al) { for (let x = x0 - (((x0 - off) % w) + w) % w; x < x1; x += w) stone(c, n, x, y, w + .5, h, al); }      /* the same piece on and on, sliding with off */
 function thing(c, n, x, foot, k) { const T = CT.things; if (!T) return; const [sx, sy, sw, sh] = CT_TH[n], q = k / 2.4; c.drawImage(T.cool, sx, sy, sw, sh, x, foot - (sh - 3 * 2.4) * q, sw * q, sh * q); }
@@ -726,7 +732,7 @@ async function shopPics() { if (shopPics.on) return; shopPics.on = true; const t
 function shopFree() { shopPics.on = false; const shut = o => { if (o) for (const k in o) if (o[k] && o[k].close) o[k].close(); }; shut(HOUSE); HOUSE = null; for (const k in NB) { shut(NB[k]); delete NB[k]; } for (const b of BROW.pics || []) shut(b); BROW.pics = null; for (const k of ['glass', 'rooms', 'solid', 'side']) { if (CT[k] && CT[k].close) CT[k].close(); CT[k] = null; } CT.things = null; SOL_DK = null; for (const k in SIDES) delete SIDES[k]; }
 function shopTick() { if (levelNo() !== 1 || CS.yard || !SCN.length || streetPics.off) return; if (shopPics.on && !shopNeed()) { if (P.x > SHOP_X + 60) shopFree(); } else if (!shopPics.on && shopNeed()) shopPics(); }
 async function streetPics() {      /* the ten, fetched before the street is first seen, and again when Level 1 comes back */
-  const two = async n => { const [cool, warm] = await Promise.all([loadImg(n + '.webp'), loadImg(n + '-w.webp')]); return cool && { cool, warm: warm || cool }; }, more = await Promise.all([shopNeed() ? shopPics() : null, two('ct-far'), two('ct-near'), two('ct-bank'), loadImg('ct-stone.webp'), null, two('ct-mid'), two('pt-things'), loadImg('pt-marks.webp'), two('pr-things'), loadImg('pr-marks.webp'), loadImg('l1-ground.webp'), null, null, loadImg('l1-floor.webp'), loadImg('gate-yard.webp'), loadImg('roof-panels.webp'), null, loadImg('loader.webp'), loadImg('lot.webp')]); more.shift();
+  const two = async n => { const [cool, warm] = await Promise.all([loadImg(n + '.webp'), loadImg(n + '-w.webp')]); return cool && { cool, warm: warm || cool }; }, more = await Promise.all([shopNeed() ? shopPics() : null, two('ct-far'), two('ct-near'), two('ct-bank'), loadImg('ct-stone.webp'), null, two('ct-mid'), two('pt-things'), loadImg('pt-marks.webp'), two('pr-things'), loadImg('pr-marks.webp'), loadImg('l1-ground.webp'), null, null, loadImg('l1-floor.webp'), loadImg('gate-yard.webp'), loadImg('roof-panels.webp'), null, loadImg('loader.webp'), loadImg('lot.webp'), two('train'), loadImg('pier-feet.webp')]); more.shift(); CT.tr = more[19]; CT.feet = more[20];
   if (streetPics.off) return; ['far', 'near', 'bank'].forEach((n, i) => { CT[n] = more[i]; }); CT.stone = more[3] && { cool: more[3] }; CT.mid = more[5]; CT.pt = more[6] && { cool: small(more[6].cool, 2040, 1346), warm: small(more[6].warm, 1020, 673) }; CT.marks = more[7]; CT.pr = more[8] && { cool: small(more[8].cool, 1900, 1468), warm: small(more[8].warm, 950, 734) }; CT.prm = more[9]; CT.floor = more[13]; CT.gate = more[14] && sceneLit2(more[14]); ld3Init(more[17], more[18]); CT.panels = more[15] && sceneLit2(more[15]); gkInit(more[10]); CT.floor = null; for (const i of [10, 13, 17, 18]) if (more[i] && more[i].close) more[i].close();      /* build 903: 45 MB closed at once, not whenever the browser gets to it */      /* the picture itself is let go: the graphics card has it */ }
 function frontPic(c, B, M, x, y, k, wm) { const q = M.pad || 0, w = (M.w + 2 * q) * k, h = M.h * k; c.drawImage(B.cool, x - q * k, y, w, h); if (wm > .01) { c.globalAlpha = wm; c.drawImage(B.warm, x - q * k, y, w, h); c.globalAlpha = 1; } }
 const rowMeta = key => key === 'h' ? HOUSE_META : NB_META[key], rowPic = key => key === 'h' ? HOUSE : NB[key];      // ROW: { key, x (left edge on the level), flip, lit: which windows show a lit room }
@@ -984,6 +990,11 @@ function portCol(d, x, haze = 0) { const c = layerCol(d), m = mix(c[0], c[1], wa
 // maroon) held far back toward the layer's tone by the rain and the haze (colour is kept for grace: a breath of it only); a reach stacker
 // parked with a container lifted on its mast; on the rails, flatcars carrying containers (two short or one long) and a tank car with its
 // ladder, each on two bogies of two wheels. Nothing lit, nothing moving: the yard is stopped.
+// EVERY THING IN THE PORT AT THE SIZE AND THE PACE OF ONE DISTANCE (build 909, owner: "all objects need correct size given vanishing pt: tank , train, cranes, other buildings"): a thing that slides at the pace p stands at
+// 900 / p, its foot at 300 + 140 p, and a metre on it is 75 p units. The cranes (85 m with the boom up) and the far stacks at CRANE_P, the stacks and the shed at STACK_P, the train at TRAIN_P (it had been a quarter of its
+// true size), and its track only from TRAIN_A on, past the yard he wanders in, and so far off (60 m) that it needs no 3D model: its side hardly shifts (owner: "we can put the train far enough away that we don't need 3d model") (owner: "don't put track in part of yard he wanders, just introduce them after on the right"). portA: a road place kept where it stood on the
+// screen as he meets the two men (7850), at another pace.
+const CRANE_P = .05, STACK_P = .16, TRAIN_P = .2, TRAIN_A = 10230, portA = (a, was, p) => 7850 + (a - 7850) * was / p;
 const PORT = {
   cranes: [[7150, 1, .9], [8250, 0, 1], [9250, 1, .82]],      // ship-to-shore: [road place, boom raised?, size]
   portal: [10900, .85],      /* build 849: clear of the three, where its arm tangled with theirs */      // one portal crane (luffing jib): [road place, size]
@@ -991,7 +1002,7 @@ const PORT = {
   boxes: [[7600, [2, 3, 1, 2, 2]], [8000, [3, 4, 2, 1]], [8750, [1, 2, 3, 3, 2, 1]], [9450, [2, 1, 2]]],      // stacks: each a column's height
   stacker: 8560,      // a reach stacker parked, a container lifted on its mast
   shed: [8350, 640],      // a long low warehouse: [road place, length in its own units]
-  train: [6950, ['F2', 'F1', 'T', 'F2', 'F1']],      // the rail string: F2 two short containers, F1 one long, T a tank car
+  train: [TRAIN_A + 60, ['T']],      // the rail string: F2 two short containers, F1 one long, T a tank car
 };
 // the photographs' container colours, faded
 const BOXC = [[150, 62, 48], [56, 92, 140], [190, 150, 52], [58, 126, 122], [176, 98, 50], [196, 196, 188], [112, 48, 58], [70, 104, 150]];
@@ -1013,11 +1024,11 @@ function drawPort(cam) {
   if (cam + VW < PORT_A - 900 || cam > PORT_B + 200) return;
   const c = ctx;
   // far (p .12): a broken skyline of stacked boxes, the cranes over them, all pale in the mist
-  { const p = .12, base = HORIZON + 140 * p, k = p * 2.6, cw = 120 * k * .9, chh = 26 * k * .9;
-    for (const [a, cols] of PORT.far) { const x0 = lineUp(a, p) - cam * p, al = portIn(a); if (x0 > VW + 40 || x0 + cols.length * cw < -40 || al < .01) continue;
+  { const p = CRANE_P, base = HORIZON + 140 * p, cw = 12.2 * 75 * p, chh = 2.6 * 75 * p;
+    for (const [a, cols] of PORT.far) { const x0 = lineUp(portA(a, .12, p), p) - cam * p, al = portIn(a); if (x0 > VW + 40 || x0 + cols.length * cw < -40 || al < .01) continue;
       cols.forEach((n, i) => { for (let j = 0; j < n; j++) cbox(c, x0 + i * cw, base - (j + 1) * chh, cw - 1, chh - .5, boxCol(.22, x0, a + i * 7 + j, .1), al, 0); }); }
     for (const [a, up, sz] of PORT.cranes) {
-      const x = lineUp(a, p) - cam * p, al = portIn(a); if (x < -320 || x > VW + 320 || al < .01) continue;
+      const x = lineUp(portA(a, .12, p), p) - cam * p, al = portIn(a); if (x < -320 || x > VW + 320 || al < .01) continue;
       const h = 240 * sz, lw = h * .34, cy = base - h * .62, col = portCol(.2, x, .45), lx = x - lw / 2, rx = x + lw / 2;
       c.fillStyle = css(col, al); c.strokeStyle = css(col, al);
       if (!pt(c, up ? 'craneUp' : 'craneOut', x, base, sz, al)) {
@@ -1043,7 +1054,7 @@ function drawPort(cam) {
       ptMist(c, x, base + 4, lw * 1.5 + 30, h * .34, .8 * al);      /* mist over the feet, soft on every side (build 851: it was a box, and its edge showed) */
     }
     // the portal crane: four-legged portal, a pedestal, the slewing house, its jib angled up, a container on the hook
-    { const [a, sz] = PORT.portal, x = lineUp(a, p) - cam * p + 0, al = portIn(a);
+    { const [a, sz] = PORT.portal, x = lineUp(portA(a, .12, p), p) - cam * p, al = portIn(a);
       if (x > -200 && x < VW + 200 && al > .01) { const h = 200 * sz, col = portCol(.24, x, .4); c.fillStyle = css(col, al); c.strokeStyle = css(col, al);
         const pw = h * .3, py = base - h * .26;
         if (!pt(c, 'portal', x, base, sz, al)) {
@@ -1058,11 +1069,11 @@ function drawPort(cam) {
         ptMist(c, x, base + 4, h * .55, h * .27, .7 * al); } }
   }
   // middle (p .3): stacks of containers in faded colours, the warehouse, a reach stacker
-  { const p = .3, base = HORIZON + 140 * p, k = p, cw = 120 * k * 3.2, chh = 26 * k * 3.2;      // one container: about 2.6 m high, 12 m long
-    const [sa, slen] = PORT.shed, sx = lineUp(sa, p) - cam * p, sw = slen * k * 3.2, sh = 60 * k * 3.2, sal = portIn(sa);
+  { const p = STACK_P, base = HORIZON + 140 * p, k = p * 7.5 / 3.2, cw = 12.2 * 75 * p, chh = 2.6 * 75 * p;      // one container: about 2.6 m high, 12 m long
+    const [sa, slen] = PORT.shed, sx = lineUp(portA(sa, .3, p), p) - cam * p, sw = slen * k * 3.2, sh = 60 * k * 3.2, sal = portIn(sa);
     if (sx < VW + 40 && sx + sw > -40 && !pt(c, 'shed', sx, base, k * 3.2, sal, sx + sw / 2)) { c.fillStyle = css(portCol(.42, sx, .18), sal); c.beginPath(); c.moveTo(sx, base); c.lineTo(sx, base - sh); c.lineTo(sx + sw * .5, base - sh - sh * .12); c.lineTo(sx + sw, base - sh); c.lineTo(sx + sw, base); c.fill();
       c.fillStyle = css(portCol(.55, sx, .1), sal * .5); for (let r = 0; r < 7; r++) c.fillRect(sx + sw * (.08 + r * .13), base - sh * .55, sw * .07, sh * .45); }      // its loading doors
-    for (const [a, cols] of PORT.boxes) { const x0 = lineUp(a, p) - cam * p, al = portIn(a); if (x0 > VW + 40 || x0 + cols.length * cw < -40 || al < .01) continue;
+    for (const [a, cols] of PORT.boxes) { const x0 = lineUp(portA(a, .3, p), p) - cam * p, al = portIn(a); if (x0 > VW + 40 || x0 + cols.length * cw < -40 || al < .01) continue;
       pkBox('box' + a, 'boom', x0, base - Math.max(...cols) * chh, x0 + cols.length * cw, base, { floor: base, par: p });      /* build 661: a stack of containers, touched: a deep steel boom, rain shaken off its top */
       cols.forEach((n, i) => { const x = x0 + i * cw; for (let j = 0; j < n; j++) {
         const short = portHash(a + i * 13 + j * 5) < .3, door = i === 0 ? -1 : i === cols.length - 1 ? 1 : 0;      // some are 20-foot boxes, two to a slot
@@ -1070,7 +1081,7 @@ function drawPort(cam) {
         else cbox(c, x, base - (j + 1) * chh, cw - 2, chh - 1.5, boxCol(.4, x, a + i * 11 + j * 3, .2), al, door, a + i * 17 + j * 5); } });
     }
     // the reach stacker: a low body and cab, a long boom leaning up, a container held high on its spreader
-    { const a = PORT.stacker, x = lineUp(a, p) - cam * p, al = portIn(a); if (x > -200 && x < VW + 200 && al > .01) {
+    { const a = PORT.stacker, x = lineUp(portA(a, .3, p), p) - cam * p, al = portIn(a); if (x > -200 && x < VW + 200 && al > .01) {
       const col = portCol(.46, x, .14), u = k * 3.2, sd = pkSway('stack', 90, .23) * 2.2 * u; c.fillStyle = css(col, al);      /* build 661: touched, its boom creaks and gives a little (sd) */
       pkBox('stack', 'creak', x - 95 * u, base - 106 * u, x + 26 * u, base);
       if (!pt(c, 'stacker', x, base, u, al)) {
@@ -1081,7 +1092,7 @@ function drawPort(cam) {
       cbox(c, x - 92 * u, base - 104 * u + sd * 1.2, 60 * u, 24 * u, boxCol(.44, x, a + 5, .2), al, -1, 7); } }
   }
   // the rail line (p .55): two rails and their ties, a string of flatcars with containers and a tank car on it
-  { const p = .55, base = HORIZON + 140 * p, k = p, x0 = lineUp(PORT_A - 300, p) - cam * p, x1 = lineUp(PORT_B, p) - cam * p;
+  { const p = TRAIN_P, base = HORIZON + 140 * p, k = p * 75 / 20, x0 = lineUp(TRAIN_A, p) - cam * p, x1 = lineUp(PORT_B, p) - cam * p;
     if (x1 > 0 && x0 < VW && CT.pr) ptTrack(cam); else if (x1 > 0 && x0 < VW) { const col = portCol(.6, VW / 2, .05), g = c.createLinearGradient(x0, 0, x0 + 500, 0); g.addColorStop(0, css(col, 0)); g.addColorStop(1, css(col, .9));
       c.fillStyle = g; c.fillRect(Math.max(0, x0), base - 1, Math.min(VW, x1) - Math.max(0, x0), 2); c.fillRect(Math.max(0, x0), base + 3, Math.min(VW, x1) - Math.max(0, x0), 1.5);
       for (let t = Math.ceil(Math.max(x0, 0) / 9) * 9; t < Math.min(x1, VW); t += 9) c.fillRect(t, base - 1, 2.4, 6); }      // the ties
@@ -1231,7 +1242,7 @@ const WD_AT = GATE_STOP - 90, WD_HIT = GATE_STOP + 420, WD_Z = .46, WD_K = .25, 
 const WD_BOOM = { n: 70, tw: 224, th: 210, cols: 10, w: 330, h: 309, ox: .5, oy: .9, fps: 12 };      // build 357: the paid clip (sources/explosion/g-boom.mp4, make-sheet-g.py): 70 pictures, 12 a second, about 5.9 s; it stays inside its picture and burns down by itself
 const WD_LAMP2 = [GATE_STOP + 925, -60], WD_CAM = BAR_END - VW0 / WD_Z;      // the camera's left edge when drawn right back
 // the top of the far container crane it bursts against (PORT.cranes[2], drawn by drawPort on the far level p .12), in the picture, for a camera at cam
-function wdCrane(cam) { const p = .12, [a, , sz] = PORT.cranes[2], h = 240 * sz, lw = h * .34; return [lineUp(a, p) - cam * p + lw * .22, HORIZON + 140 * p - h * .62 - 8.5]; }      /* build 352 (owner, circling it on a still: "can we make it hit that tank like structure"): the middle of the crane's machinery house, the box on its portal beam (was the A-frame's top) */
+function wdCrane(cam) { const p = CRANE_P, [a, , sz] = PORT.cranes[2], h = 240 * sz, lw = h * .34; return [lineUp(portA(a, .12, p), p) - cam * p + lw * .22, HORIZON + 140 * p - h * .62 - 8.5]; }      /* build 352 (owner, circling it on a still: "can we make it hit that tank like structure"): the middle of the crane's machinery house, the box on its portal beam (was the A-frame's top) */
 // the far burst's sound, a second and a half after its flash: one low soft boom and its long roll
 function wdBoom() {
   if (!audio() || !NOISE) return; try {
@@ -1482,7 +1493,7 @@ const TANK = { a: 9650, p: .95, k: .289, gnd: 869, deck: [60, 330, 405], go: 930
 // settles. The tracks clank (tankClank(): a metallic clank made in code for each link that comes round, a heavier one every few).
 // build 162 (owner: "scale tank to the exact right size"): TRUE size at its depth: he stands 147 px at p 1 (283 px of picture at CHR_K .52) for
 // 1.8 m, 82 px a metre; the painted tank is 250 of its pixels a metre (9.7 m long with the gun, 2399 px), so TANK.k * TANK_BIG / TANK.p = 82 / 250
-const TANK_LP = .95,      /* build 879 (owner: "the tank can be redone and put in front of fence instead of behind"): on the road's far edge, in front of the lane fence (was .86, behind it: do not bring back) */ TANK_BIG = (82 / 248) / (.289 / .95);      /* build 163: the Abrams, 248 of its pixels a metre (TK.pxm) */
+const TANK_LP = .95,      /* build 879 (owner: "the tank can be redone and put in front of fence instead of behind"): on the road's far edge, in front of the lane fence (was .86, behind it: do not bring back) */ TANK_BIG = (75 / 248) / (.289 / .95);      /* build 163: the Abrams, 248 of its pixels a metre (TK.pxm) */
 // build 163 (owner: "tanks should be M1A2 SEPv3"; "yes make the abrams painting"): the picture is now an M1A2 SEPv3 Abrams (sources/tank:
 // gen-abrams.py, cut-abrams.py; assets/abrams.webp; the Leopard 2 of build 52 kept as sources/tank/tank.png). Its measures: 248 of its pixels
 // a metre (hull 7.9 m, 9.8 m with the gun), ground row 869; the turret is cut above its bustle and hull deck (y < 391 to x 502, y < 447 to
@@ -1924,14 +1935,9 @@ function underpass(cam, part) {
         c.fillStyle = gr; c.fillRect(x - w * .5, tide - 6, w, base - tide + 6);
         const st = c.createLinearGradient(0, DY + 26, 0, DY + 130); st.addColorStop(0, 'rgba(10,12,18,.12)'); st.addColorStop(1, 'rgba(10,12,18,0)'); c.fillStyle = st; c.fillRect(x - w * (.1 + r(2) * .2), DY + 26, w * .16, 104);      // a water stain down from the deck
         c.save(); c.translate(x, base + 1); c.scale(w * 1.5, 6); const sh = c.createRadialGradient(0, 0, 0, 0, 0, 1); sh.addColorStop(0, 'rgba(6,8,12,.45)'); sh.addColorStop(1, 'rgba(6,8,12,0)'); c.fillStyle = sh; c.fillRect(-1, -1, 2, 2); c.restore();      // its shadow on the ground
-        const mh = 9 + r(3) * 4, mw = w * (1.5 + r(4) * .5), mA = x - w * .5 - mw * .55, mB = x + w * .5 + mw * .45, sl = (r(5) - .5) * 3;      // the earth heaped against its foot: a broad low mound, a little lopsided
-        const mound = u => base + 2 - (mh + sl * (u - .5)) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), .7);
+        const mh = 9 + r(3) * 4, mw = w * (1.7 + r(4) * .6), mA = x - w * .5 - mw * .55, mB = x + w * .5 + mw * .45;      // the earth heaped against its foot: a broad low mound, a little lopsided
         pkBox('mound' + a, 'trickle', mA, base - mh - 4, mB, base + 4, { floor: base + 3 });      /* build 661: the heaped earth, touched: a little dirt runs down */
-        c.fillStyle = col(.95); c.beginPath(); c.moveTo(mA, base + 3); for (let i = 0; i <= 24; i++) { const u = i / 24; c.lineTo(lerp(mA, mB, u), mound(u)); } c.lineTo(mB, base + 3); c.closePath(); c.fill();
-        c.strokeStyle = col(1.04); c.lineWidth = 1.1; c.beginPath();      // a few dry weeds on it
-        for (let i = 0; i < 4; i++) { const u = .1 + r(10 + i) * .8, gx = lerp(mA, mB, u), gy = mound(u) + 1, gh = 4 + r(20 + i) * 5; if (Math.abs(gx - x) < w * .55) continue;      // small clumps, three blades fanning out
-          for (const f of [-1, 0, 1]) { const h = gh * (f ? .75 : 1), lean = f * 2.6 + (r(30 + i) - .5) * 1.5; c.moveTo(gx + f * .8, gy); c.quadraticCurveTo(gx + lean * .2, gy - h * .6, gx + lean, gy - h); } }
-        c.stroke();
+        if (CT.feet) { const n = Math.floor(r(6) * 2.999), fh = (mB - mA) * 104 / 360 * 1.1; c.save(); c.translate(x, 0); if (r(7) < .5) c.scale(-1, 1); c.drawImage(CT.feet, n * 360 + .5, 0, 359, 104, -(mB - mA) / 2, base + 3 - fh, mB - mA, fh); c.restore(); }      /* build 909 (owner: "the grass under overpass pillars can be painted layer"): earth and grass cut from the painted bank (sources/underpass-feet); do not bring back the drawn heap and its little weeds */
       }
       c.globalAlpha = 1; upCaps(c, lipY, far ? lerp(DY, yL, rk) : DY + 2, far ? rk : .035, TOPY, wm, far ? undefined : upNearEnd(cam));      // each row's beam drawn with its own columns, so a nearer row's columns stand in front of a farther row's beam
     }
@@ -2135,7 +2141,9 @@ const ROOM_AT = {"grocer":[2,2,885,295],"coats":[891,2,885,295],"noodle":[2,301,
 // screen), so what is seen in one window goes on in the next. b4 batteries and bicycles, h televisions and radios, c1 a greengrocer, b2 a bodega, c2 rain gear, b3 books, b1 a bakery, c3 noodles; the two flats upstairs
 // are homes. WHAT HAS DEPTH IS A SOLID (owner: "when we have non flat picture we need small 3d model"): S, the shop's furniture: [its picture, metres from the room's left end, its width, its height, metres from the far
 // wall to its front, its depth]. Do not bring back rooms that do not belong together in one building (bunks, clinic, drone bench, water store).
-const shop = (B, L, R, F, S) => ({ B: [B], L: [L], R: [R], F, C: 'ceil', w: 3, d: 3.2, S, shop: 1 });
+// build 909 (owner: "they are also zoomed in too much (look at relative size, given vanishing pt)", "much more subtle and blurry as through a real window"): a shop is 4.4 m deep, its shelves SHELF m high on a plain wall (a book
+// is a book's size beside the traveler), the pictures dim (build.py) and behind a veil of glass. Do not bring back shallow rooms, big goods, or a blur put on by code ("need to be painted in").
+const SHELF = 1.95, shop = (B, L, R, F, S) => ({ B: [B], L: [L, 2], R: [R, 2], F, C: 'ceil', w: 3, d: 4.4, S: S.map(([n, x, w, h, o, d]) => { const k = /tvs|produce|bread|cans|booktable/.test(n) ? .8 : .94; return [n, x + w * (1 - k) / 2, w * k, h * k, o * 1.25, d * k]; }), shop: 1 });
 const ROOMS = { battery: shop('battery', 'sideA', 'sideA', 'floorA', [['bike', 2.0, 1.8, 1.1, 2.75, .06]]), tvshop: shop('tv', 'sideA', 'sideB', 'floorB', [['tvs', 3.2, 1.7, 1.22, 2.3, .5], ['tvs', .35, 1.7, 1.22, 1.2, .5]]),
   grocer: shop('grocer', 'sideC', 'sideC', 'floorB', [['produce', .4, 2.67, 1.05, 2.3, .7], ['produce', 5.35, 2.67, 1.05, 2.3, .7]]), bodega: shop('bodega', 'sideC', 'sideB', 'floorA', [['bodegabar', 1.55, 2.48, 1.43, 1.2, .6], ['cans', .02, 1.31, .84, 2.6, .5]]),
   coats: shop('coats', 'sideB', 'sideC', 'floorB', [['rail', 2.0, 1.77, 1.77, 1.7, .4], ['form', 4.85, .86, 1.79, 2.7, .3]]), books: shop('books', 'sideC', 'sideC', 'floorB', [['booktable', 1.95, 2.16, 1.04, 2.1, .6]]),
@@ -2157,11 +2165,11 @@ function roomBox(c, x, y, w, h, n, floor) {      /* x, y, w, h: the opening, in 
   const img = (nm, rep, u0, v0, u1, v1, dx, dy, dw, dh, mir) => { const [ax, ay, aw, ah] = ROOM_AT[nm]; for (let r = Math.floor(u0 * rep + 1e-6); r < u1 * rep - 1e-6; r++) { const p0 = Math.max(u0 * rep, r) - r, p1 = Math.min(u1 * rep, r + 1) - r, f0 = (r + p0 - u0 * rep) / ((u1 - u0) * rep), f1 = (r + p1 - u0 * rep) / ((u1 - u0) * rep), sx = ax + 1 + (mir ? 1 - p1 : p0) * (aw - 2), sw = Math.max(.6, (p1 - p0) * (aw - 2));
       const X0 = dx + dw * f0, W = dw * (f1 - f0); if (mir) { c.save(); c.translate(2 * X0 + W, 0); c.scale(-1, 1); } c.drawImage(T, sx, ay + 1 + v0 * (ah - 2), sw, Math.max(.6, (v1 - v0) * (ah - 2)), X0 - .15, dy - .15, W + .3, dh + .3); if (mir) c.restore(); } };
   c.save(); c.setTransform(DPR, 0, 0, DPR, 0, t.f); c.beginPath(); c.rect(x0, y, x1 - x0, h); c.clip(); c.fillStyle = 'rgb(30,22,18)'; c.fillRect(x0, y, x1 - x0, h); 
-  const zAt = i => Z + (zb - Z) * i / 14, shade = (z, al) => { c.fillStyle = D.mist ? `rgba(20,26,30,${(al * .8).toFixed(3)})` : `rgba(16,10,8,${al.toFixed(3)})`; };
-  for (let i = 0; i < 14; i++) { const z0 = zAt(i), z1 = zAt(i + 1), dk = .5 * (1 - i / 14) ** 1.3;
-    for (const [nm, V, al] of [[D.C, YC, .22], [D.F, YF, .05]]) { const ya = Y(V, z0), yb = Y(V, z1), top = Math.min(ya, yb), hh = Math.abs(ya - yb); if (hh < .05 || (V === YC ? yb < ya : yb > ya) || top > y + h || top + hh < y) continue; const zm = (z0 + z1) / 2, l = X(XL, zm), r = X(XR, zm), v0 = V === YC ? i / 14 : 1 - (i + 1) / 14, v1 = V === YC ? (i + 1) / 14 : 1 - i / 14; img(nm, FR, 0, v0, 1, v1, l, top, r - l, hh, false); shade(zm, dk + al); c.fillRect(l, top, r - l, hh + .3); }
-    for (const [[nm, rep = 1], V, sd] of [[D.L, XL, 0], [D.R, XR, 1]]) { const xa = X(V, z0), xb = X(V, z1); if (sd ? xb >= xa - .02 : xb <= xa + .02) continue; const l = Math.min(xa, xb), ww = Math.abs(xa - xb), zm = (z0 + z1) / 2, u0 = sd ? 1 - (i + 1) / 14 : i / 14, u1 = sd ? 1 - i / 14 : (i + 1) / 14; img(nm, rep, u0, 0, u1, 1, l, Y(YC, zm), ww, Y(YF, zm) - Y(YC, zm), false); shade(zm, dk + .16); c.fillRect(l, y - 2, ww + .3, h + 4); } }
-  { const l = X(XL, zb), r = X(XR, zb), yt = Y(YC, zb), yb = Y(YB, zb); img(D.B[0], D.B[1] || 1, 0, 0, 1, 1, l, yt, r - l, yb - yt, false); if (D.stair) { c.fillStyle = 'rgba(14,10,10,.5)'; c.fillRect(l, yt, r - l, yb - yt); } }
+  const NS = D.shop ? 20 : 14, zAt = i => Z + (zb - Z) * i / NS, shade = (z, al) => { c.fillStyle = D.mist ? `rgba(20,26,30,${(al * .8).toFixed(3)})` : `rgba(16,10,8,${al.toFixed(3)})`; };
+  for (let i = 0; i < NS; i++) { const z0 = zAt(i), z1 = zAt(i + 1), dk = .5 * (1 - i / NS) ** 1.3;
+    for (const [nm, V, al] of [[D.C, YC, .22], [D.F, YF, .05]]) { const ya = Y(V, z0), yb = Y(V, z1), top = Math.min(ya, yb), hh = Math.abs(ya - yb); if (hh < .05 || (V === YC ? yb < ya : yb > ya) || top > y + h || top + hh < y) continue; const zm = (z0 + z1) / 2, l = X(XL, zm), r = X(XR, zm), q = D.shop ? 10 : 14, iq = i % q, v0 = V === YC ? iq / q : 1 - (iq + 1) / q, v1 = V === YC ? (iq + 1) / q : 1 - iq / q; img(nm, FR, 0, v0, 1, v1, l, top, r - l, hh, false); shade(zm, dk + al); c.fillRect(l, top, r - l, hh + .3); }
+    for (const [[nm, rep = 1], V, sd] of [[D.L, XL, 0], [D.R, XR, 1]]) { const xa = X(V, z0), xb = X(V, z1); if (sd ? xb >= xa - .02 : xb <= xa + .02) continue; const l = Math.min(xa, xb), ww = Math.abs(xa - xb), zm = (z0 + z1) / 2, u0 = sd ? 1 - (i + 1) / NS : i / NS, u1 = sd ? 1 - i / NS : (i + 1) / NS; img(nm, rep, u0, 0, u1, 1, l, Y(YC, zm), ww, Y(YF, zm) - Y(YC, zm), false); shade(zm, dk + .16); c.fillRect(l, y - 2, ww + .3, h + 4); } }
+  { const l = X(XL, zb), r = X(XR, zb), yt = Y(YC, zb), yb = Y(YB, zb); if (D.shop) { const R = ROOM_AT[D.B[0]], ys = Y(YB - SHELF * M, zb); img(D.L[0], Math.max(1, Math.round(RW / M / 2.4)), 0, 0, 1, 1, l, yt, r - l, yb - yt, false); img(D.B[0], RW / (SHELF * M * R[2] / R[3]), 0, 0, 1, 1, l, ys, r - l, yb - ys, false); c.fillStyle = 'rgba(16,11,10,.2)'; c.fillRect(l, yt, r - l, yb - yt); } else img(D.B[0], D.B[1] || 1, 0, 0, 1, 1, l, yt, r - l, yb - yt, false); if (D.stair) { c.fillStyle = 'rgba(14,10,10,.5)'; c.fillRect(l, yt, r - l, yb - yt); } }
   if (CT.solid) { const dk = [solidDark(), .5], put = (n, X0, Y0, W, H, z, d) => solid3(c, CT.solid, dk, SOLID_AT[n], X0, Y0, W, H, z, d, Z);
     if (D.stair) { const n = 14, ri = .185 * M, tr = .27 * 75, z0 = Z + 1.0 * 75, xs = XL + RW * .1, ws = XR - xs; for (let i = n; i--;) { const zi = z0 + i * tr, yt = floor - (i + 1) * ri; if (Y(yt, zi) > HORIZON + 1) { const a = Y(yt, zi + tr), b = Y(yt, zi), R = SOLID_AT.tread, m = zi + tr / 2; c.drawImage(CT.solid, R[0] + 1, R[1] + 1, R[2] - 2, R[3] - 2, X(xs, m), a, X(xs + ws, m) - X(xs, m), b - a + .3); }      /* its tread, while it lies below the eye */
         { const R = SOLID_AT.step, xa = X(xs, zi), xb = X(xs + ws, zi), ya = Y(yt, zi), yb = Y(floor, zi); c.drawImage(CT.solid, R[0] + 1, R[1] + 1, R[2] - 2, R[3] - 2, xa, ya, xb - xa, Y(yt + ri, zi) - ya + .4); c.fillStyle = `rgba(14,9,7,${(.16 + .5 * i / n).toFixed(3)})`; c.fillRect(xa, ya, xb - xa, yb - ya);
@@ -2170,7 +2178,9 @@ function roomBox(c, x, y, w, h, n, floor) {      /* x, y, w, h: the opening, in 
     if (D.T) for (const [n, a, b, a1, b1, lie, out, dp] of [...D.T].sort((p, q) => p[6] - q[6])) { const X0 = XL + a * RW, W = (a1 - a) * RW, HT = YB - YC, Y0 = YC + b * HT, H = (b1 - b) * HT, z = zb - out * 75; if (!lie) { put(n, X0, Y0, W, H, z, dp * 75); continue; }
         const Yp = Y0 + H, R = SOLID_AT[n], N = 12; if (Yp > HORIZON) for (let i = N; i--;) { const za = z + dp * 75 * i / N, zc = z + dp * 75 * (i + 1) / N, m = (za + zc) / 2, t = Y(Yp, zc); c.drawImage(CT.solid, R[0] + 1, R[1] + 1 + (R[3] - 2) * (1 - (i + 1) / N), R[2] - 2, (R[3] - 2) / N, X(X0, m), t, X(X0 + W, m) - X(X0, m), Y(Yp, za) - t + .4); } } }
   if (!D.mist) { const zl = lerp(Z, zb, .6), lx = X(xc, zl), ly = Y(YC + .5 * M, zl), R = 1.9 * M, g = c.createRadialGradient(lx, ly, 0, lx, ly, R); c.globalCompositeOperation = 'lighter'; g.addColorStop(0, `rgba(255,190,112,${D.out ? .1 : .3})`); g.addColorStop(.4, `rgba(220,140,70,${D.out ? .05 : .13})`); g.addColorStop(1, 'rgba(160,90,40,0)'); c.fillStyle = g; c.fillRect(x0, y, x1 - x0, h); c.globalCompositeOperation = 'source-over'; } if (D.cool) { c.fillStyle = 'rgba(150,180,210,.08)'; c.fillRect(x0, y, x1 - x0, h); }      /* the lamp's warmth, from the middle of the room */
-  { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(8,8,12,.34)'); g.addColorStop(.14, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(x0, y, x1 - x0, h); } c.restore(); return true; }
+  { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(8,8,12,.34)'); g.addColorStop(.14, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(x0, y, x1 - x0, h); }
+  if (!D.stair) { const wm = warm(xc / VW), v = mix(mix(PAL.hazeC, PAL.hazeW, wm), [58, 60, 70], .5), g = c.createLinearGradient(x0, y, x0 + (x1 - x0) * .6, y + h); g.addColorStop(0, css(v, .34)); g.addColorStop(.45, css(v, .17)); g.addColorStop(1, css(v, .24)); c.fillStyle = g; c.fillRect(x0, y, x1 - x0, h); }      /* the wet glass: the dusk lying thinly on it */
+  c.restore(); return true; }
 function room(c, x, y, w, h, a, dark, v, st = 0, side = 0, name) {
   const boxed = name && st <= 10 && roomBox(c, x, y, w, h, name, LEVELS.home.base + 3); if (boxed && st < 10) return;
   const r = n => { const t = Math.sin(v * 127.1 + n * 311.7) * 43758.5453; return t - Math.floor(t); };
