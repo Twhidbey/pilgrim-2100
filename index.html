@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 930 · Dec 25 2026</div>
+  <div id="build">build 931 · Dec 25 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -4288,7 +4288,8 @@ let L1FREED = false;
 const emptyPack = a => { if (!a.length) return; a.length = 0; a.ready = false; L1FREED = true; };
 function l1Past() { if (levelNo() !== 1 || typeof P === 'undefined' || !P) return;
   if (loadLate.goWall && P.x > NEIGH_X - 100) { loadLate.goWall(); loadLate.goWall = null; }      /* build 880: the wall's zone, once he is at the two men */
-  if (P.x > NEIGH_X) { emptyPack(PHS); emptyPack(PHP); for (const w of CROWD) emptyPack(w.pk); }
+  if ((G.phFade || 0) >= 1 && P.x > EVAN_X + 260 || P.x > 3000) { emptyPack(PHS); emptyPack(PHP); }      /* build 931: Phillip let go as soon as he has faded away (17 MB carried the length of the street) */
+  if (P.x > NEIGH_X) {  for (const w of CROWD) emptyPack(w.pk); }
   const away = o => !o || o.mode === 'gone' || o.x < P.x - 1500;
   if (P.x > NEIGH_X + 1700 && G.nchose && away(G.obst) && away(G.pli)) for (const a of [BMT, BMG, YMG, YMT, BMW, YMW, BMS, YMS, BMP]) emptyPack(a); }
 function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done = false;
@@ -4348,8 +4349,8 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=6"></script>
 <script src="lodge3d.js?v=11"></script>
 <script src="dream-scene.js?v=2"></script>
-<script src="level1.js?v=155"></script>
-<script src="openings.js?v=2"></script>
+<script src="level1.js?v=157"></script>
+<script src="openings.js?v=3"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
 <script src="rooms.js?v=2"></script>
