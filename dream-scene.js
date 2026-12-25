@@ -53,7 +53,7 @@ const DS = (() => {
       r.globalAlpha = .34 + .3 * lit; r.save(); r.translate(0, rh); r.scale(1, -1); const part = Math.min(1, wh * 2.6 / hz); r.drawImage(S.up, 0, uh * (1 - part), uw, uh * part, 0, 0, rw, rh); r.restore(); r.globalAlpha = 1;
       const g2 = r.createLinearGradient(0, 0, 0, rh); g2.addColorStop(0, 'rgba(17,21,30,0)'); g2.addColorStop(1, 'rgba(12,15,22,.72)'); r.fillStyle = g2; r.fillRect(0, 0, rw, rh);
       c.drawImage(S.rf, 0, hz, BW, wh);
-      const pw = wh * 4 * 1.6, dx = -((t * .006 * sc) % pw); c.globalAlpha = .8; for (let x = dx; x < BW; x += pw) c.drawImage(S.rip, x, hz, pw, wh); c.globalAlpha = 1;
+      const pw = wh * 4 * 1.6, dx = -((t * .006 * sc) % pw); c.globalAlpha = .8 * (1 - .65 * F); for (let x = dx; x < BW; x += pw) c.drawImage(S.rip, x, hz, pw, wh); c.globalAlpha = 1;
       const m = c.createLinearGradient(0, hz - 14 * sc, 0, hz + 30 * sc); m.addColorStop(0, 'rgba(70,80,96,0)'); m.addColorStop(.35, `rgba(70,80,96,${.34 * (1 - lit)})`); m.addColorStop(1, 'rgba(70,80,96,0)'); c.fillStyle = m; c.fillRect(0, hz - 14 * sc, BW, 44 * sc); }      // the far water's mist in the calm
     // the far shore and the level's own skyline, small on it
     { const w = BW * CITY_W, h = w * S.city.height / S.city.width, x = fx - w * .47, y = hz - h * .955; c.fillStyle = `rgba(${Math.round(34 - 22 * lit)},${Math.round(40 - 26 * lit)},${Math.round(52 - 34 * lit)},1)`; c.fillRect(0, hz - 2.5 * sc, BW, 4.5 * sc);
