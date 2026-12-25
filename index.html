@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 919 · Dec 25 2026</div>
+  <div id="build">build 920 · Dec 25 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -811,7 +811,7 @@ function buildFog() {
   }
 }
 // drawn straight onto the screen in the weather's strips, like the layers (call with the plain pixel transform)
-function drawFog(front) { if (SKIP.fog) return;
+function drawFog(front) { if (SKIP.fog || levelNo() === 1) return;      /* build 920: Level 1's mist lies at places (AIR, level1.js) */
   for (const f of FOG) {
     if (f.front !== front) continue;
     const off = (((G.cam * f.par + G.t * f.drift) % FOG_T) + FOG_T) % FOG_T;
@@ -1863,7 +1863,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 185;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 186;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2055,10 +2055,11 @@ function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.pe
     c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
   c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0, W, H);
+  if (!FIG_LOOK && levelNo() === 1 && !CS.yard && !(SL.on || SL.show)) figRim(c, im, W, H, face, x);      // build 920
   // FEET_SINK: everyone stands a little into the road, not on its edge
   // Where feet meet the ground (owner, build 73: "all the people float too much - where feet meet ground need to be
   // solid"): a soft dark patch lies under every figure, flat on the ground, so nobody hovers.
-  if (!NO_PATCH) { const rx = Math.max(10, w * .3), g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(6,8,14,.55)'); g.addColorStop(.6, 'rgba(6,8,14,.3)'); g.addColorStop(1, 'rgba(6,8,14,0)');
+  const L1F = !NO_PATCH && levelNo() === 1 && !CS.yard && !(SL.on || SL.show); if (L1F) figGround(im, meta, x, y, face, alpha, w, h, K); else if (!NO_PATCH) { const rx = Math.max(10, w * .3), g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(6,8,14,.55)'); g.addColorStop(.6, 'rgba(6,8,14,.3)'); g.addColorStop(1, 'rgba(6,8,14,0)');
     ctx.save(); ctx.translate(x, y + FEET_SINK - 1); ctx.scale(rx, Math.max(2.5, rx * .16)); ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); }
   ctx.save(); ctx.translate(x, y + FEET_SINK); if (TALKM) { ctx.transform(1, 0, TALKM.sh, 1, 0, 0); sy *= TALKM.sy; } ctx.scale(face, sy); ctx.globalAlpha = alpha;
   const tilt = meta === STD_META && P.lookA > .01 && !SL.on && !HL.on ? -.1 * P.lookA : 0;
@@ -2902,7 +2903,7 @@ function drawWorld() {
       ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, OYD);
     }
     if (S) ctx.restore();
-    pair(Lr.mistC, Lr.mistW, 0, 1, Lr.mistA, Lr.mistTop, GY + 2);
+    if (i < 2 || levelNo() !== 1) pair(Lr.mistC, Lr.mistW, 0, 1, Lr.mistA, Lr.mistTop, GY + 2);
     if (i === 1) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); cityPaint('mid', cam, alpha); underpass(cam, 'far'); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // build 151: the far piers, behind the embankment (SCN[2])
     if (i === 0) {
       fade(veilC, 0, .1, w => (1 - w) * LOOK.rain * .9, 0, GY + 2);
@@ -2915,10 +2916,11 @@ function drawWorld() {
   // the road and everything on it
   const gcol = layerCol(1), wAt = x => warm((x - cam) / VW), on = (x, w = 0, m = 80) => x < cam + VW + m && x + w > cam - m;
   // the lane just behind the road: a low bank a little paler than the road, with his house and a few things on it
-  ctx.fillStyle = hGrad(ctx, ...layerCol(.93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2);
-  farLamps(cam, 'win'); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawBackRow(cam); drawRow(cam); home(cam); drawSmoke(cam); drawWatchers(cam); drawWheat(false); drawDrone(cam); drawWallDrone(cam);          // the wheat behind him
+  ctx.fillStyle = hGrad(ctx, ...layerCol(levelNo() === 1 ? .74 : .93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2);
+  if (levelNo() === 1) { const l7 = layerCol(.7); ctx.fillStyle = hGrad(ctx, mix(gcol[0], l7[0], ROAD_LIFT), mix(gcol[1], l7[1], ROAD_LIFT)); ctx.fillRect(0, kerbY, VW, GY - kerbY + 2); }      // the road's own tone up to the kerb
+  farLamps(cam, 'win'); airAt('deck', cam); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawBackRow(cam); drawRow(cam); home(cam); drawSmoke(cam); drawWatchers(cam); drawWheat(false); drawDrone(cam); drawWallDrone(cam);          // the wheat behind him
   ctx.setTransform(1, 0, 0, 1, 0, OYD); drawFog('lane'); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
-  ptGround(cam, 'walk');      /* the walk's floor, over the lane's mist (level1.js) */
+  ptGround(cam, 'walk'); windowGlow();      /* the walk's floor, over the lane's mist (level1.js) */
   laneFront(cam); drawStoop(); drawLevel('mid', cam); drawPoles(cam); busStop(cam); drawCrowd(cam);      /* build 889 (owner: "feet shouldn't be faded like that"): they stand ON the pavement, the mist behind them; the floor and the mist were laid over their shoes: do not bring back */
   drawTank(cam, 'lane');      /* build 879: in front of the lane fence, on the road's far edge */
   lightThrough();      // build 79: the far light's glow, seen through the rain over the rooftops where the buildings hide it      // mist lying along the lane, round the houses' feet and in the wheat
@@ -4334,7 +4336,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="yard3d.js?v=12"></script>
 <script src="loader3d.js?v=6"></script>
 <script src="lodge3d.js?v=9"></script>
-<script src="level1.js?v=151"></script>
+<script src="level1.js?v=152"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=258"></script>
 <script src="rooms.js?v=2"></script>
