@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 912 · Dec 25 2026</div>
+  <div id="build">build 913 · Dec 25 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1863,7 +1863,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 181;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 182;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2218,7 +2218,7 @@ function touchExtra(sx, sy, wx) {
       if (it.lit[i]) {      // build 399: a lit upstairs window (not a shop's, not the TV's) has its curtains drawn by someone unseen
         if (typeof curtain === 'function' && it.tv !== i && v[1] < M.h - 200 && !(it.cur && it.cur[i] != null) && sx > wx0 - 10 && sx < wx0 + v[2] * k + 10 && sy > wy0 - 10 && sy < wy0 + v[3] * k + 10) { (it.cur = it.cur || {})[i] = G.t; curtainSound(); touched(); return true; }
         continue; }
-      if (sx > wx0 - 10 && sx < wx0 + v[2] * k + 10 && sy > wy0 - 10 && sy < wy0 + v[3] * k + 10) { it.lit[i] = 1; it.lt[i] = G.t; pkSnd('flick'); sfx.window(); free(wx0 + v[2] * k / 2 + G.cam, wy0 + 10); touched(); return true; }
+      if (sx > wx0 - 10 && sx < wx0 + v[2] * k + 10 && sy > wy0 - 10 && sy < wy0 + v[3] * k + 10) { it.lit[i] = 1; it.lt[i] = G.t; if (it.key !== 'c2' && v[1] > M.h - 200) M.wins.forEach((q, j) => { if (q[1] > M.h - 200 && !it.lit[j]) { it.lit[j] = 1; it.lt[j] = G.t; } });      /* build 913: one shop, one lamp: all its windows light together */ pkSnd('flick'); sfx.window(); free(wx0 + v[2] * k / 2 + G.cam, wy0 + 10); touched(); return true; }
     }
   }
   // build 178: a touch on a cottage's roof (above its windows) sends a curl of smoke up out of its chimney, drifting
@@ -4253,7 +4253,7 @@ let L1READY = null, bootL1 = () => Promise.resolve();
 // tiles as they are drawn), the shopfronts' and the back row's tinted copies (about 80 MB) are let go while a 2100 level other than Level 1 runs
 // (streetFree, from the loop) and built again, the same way and from the same fixed seeds, before Level 1 is drawn or started again (streetUp:
 // from the loop once no level runs, and at the top of start()). The trees' and props' bakes are kept (they come from fetched paintings).
-function streetFree() { shopPics.on = false; SCN.length = 0; for (const k in SIDES) delete SIDES[k]; for (const k in CT) delete CT[k]; gkFree(); ld3Free(); streetPics.off = true; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
+function streetFree() { picDrop(); shopPics.on = false; SCN.length = 0; for (const k in SIDES) delete SIDES[k]; for (const k in CT) delete CT[k]; gkFree(); ld3Free(); streetPics.off = true; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
 function streetUp() { buildScenery(); buildRow(); bakeBack(); streetPics.off = false; streetPics(); }
 function loadLate(at) {      /* build 523: a jump or link names where he will land (at), so ITS zones come first, not those round his start (all at once, and on a slow line the two men were not in when the jump walked past them) */
   if (loadLate.p) return loadLate.p;
@@ -4334,7 +4334,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="yard3d.js?v=12"></script>
 <script src="loader3d.js?v=4"></script>
 <script src="lodge3d.js?v=5"></script>
-<script src="level1.js?v=148"></script>
+<script src="level1.js?v=149"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=258"></script>
 <script src="rooms.js?v=2"></script>
