@@ -708,7 +708,7 @@ const L3 = (() => {
     drawLayers(c, ['walk', 'mid'], a); ribSnags(c, a); drawLayers(c, ['near'], a); drawFlow(c, a); drawLayers(c, ['slope', 'cloud'], a); cloudDrift(c, a); drawLodge(c, a);      // the walk up's burnt forest first, its right end behind the rib's toe; the lahar on the rib only, the cliff and the lodge's slope standing in front of it
     const g = c.createLinearGradient(0, GY - 125, 0, GY + 8); g.addColorStop(0, 'rgba(189,164,143,0)'); g.addColorStop(1, `rgba(189,164,143,${.42 * a})`);      // peach-ash mist at its foot (behind the people)
     c.fillStyle = g; c.fillRect(-10, GY - 125, VW + 20, 125 + VH + UPX - Math.min(0, sy(WALL_X) - GY));      // down to the frame's foot: on the walk up the meadow's frame is high, and a short band ended in a hard line across the hill
-    LAMP3 = { x: hillX('lodge') + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .3 * a * door.lamp }; if (LG3.gl) { const q = lg3Pt(lodgeP(a), ...lg3World(14, 6.4, 2.6)); LAMP3.x = q[0]; LAMP3.y = q[1]; }      // (the model's own lamp, by its door)      // its small cold lamp still catches a falling flake or two
+    LAMP3 = { x: hillX('lodge') + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .3 * a * door.lamp }; if (LG3.gl) { const q = lg3Pt(lodgeP(a), ...lg3World(11, 4.4, 2.0)); LAMP3.x = q[0]; LAMP3.y = q[1]; }      // (the model's own lamp, by its door)      // its small cold lamp still catches a falling flake or two
   }
   function hillFree() { for (const k in hillIm) delete hillIm[k]; for (const k in HILL_MIST) delete HILL_MIST[k]; FGC = null; ribA = null; lahpFree(); lahcFree(); lg3Free(); }      // on the ride the hillside is behind him: let its pictures go (they load again if he comes back)
   let FGC = null;
