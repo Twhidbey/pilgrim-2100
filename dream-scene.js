@@ -39,7 +39,7 @@ const DS = (() => {
     g.globalCompositeOperation = 'lighter';
     if (F > 0) { g.fillStyle = `rgba(96,116,150,${F * .8})`; g.fillRect(0, 0, w, h); const r = h * (.5 + .5 * F), q = g.createRadialGradient(fx, h, 0, fx, h, r); q.addColorStop(0, `rgba(255,250,238,${F})`); q.addColorStop(.3, `rgba(190,205,225,${F * .6})`); q.addColorStop(1, 'rgba(120,140,170,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }
     if (E > 0) { const cy = h * .52, r = h * 1.25, q = g.createRadialGradient(fx, cy, h * .1, fx, cy, r); q.addColorStop(0, `rgba(150,92,54,${E * .5})`); q.addColorStop(.4, `rgba(112,66,44,${E * .3})`); q.addColorStop(1, 'rgba(60,40,40,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }
-    if (cloud && vt > FL - .05) { const cw = cloud.videoWidth || cloud.width, ch = cloud.videoHeight || cloud.height; if (cw) { const k = K * sc * 640 / cw, f = cw / 640;      /* a clip of any size, laid out as the 640 one */ g.globalCompositeOperation = 'screen'; g.globalAlpha = soft ? .8 : .92; g.drawImage(cloud, fx - FOOT[0] * f * k, h - FOOT[1] * f * k + 6 * sc, cw * k, ch * k); g.globalAlpha = 1; } }
+    if (cloud && vt > FL - .05) { const cw = cloud.videoWidth || cloud.width, ch = cloud.videoHeight || cloud.height; if (cw) { const f = ch / 640, k = K * sc / f;      /* a clip of any size: its height is the cut's 640 units, the foot at the middle of its width and 610 units down */ g.globalCompositeOperation = 'screen'; g.globalAlpha = soft ? .8 : .92; g.drawImage(cloud, fx - cw / 2 * k, h - FOOT[1] * f * k + 6 * sc, cw * k, ch * k); g.globalAlpha = 1; } }
     g.globalCompositeOperation = 'source-over';
   }
   function draw(c, X0, Y0, BW, BH, t, vt, cloud) {
