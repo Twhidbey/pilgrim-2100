@@ -84,3 +84,8 @@ l2-heron.mp3 (build 640: Level 2, the heron lifting off ahead of the boat)
   By Sharadapte (https://commons.wikimedia.org/wiki/User:Sharadapte), own work, November 2009, Sangli; used under the free licence
   stated on its Commons page (https://commons.wikimedia.org/wiki/File:Purple_heron_flight_call_recorded_in_November_2009_at_Sangli.wav).
   Changes: the rumble below 250 Hz cut, lifted a little round 1.2 kHz, levelled, short fades (sources/level2/heron-sound/make-heron.py).
+
+gate-swing.mp3, fence-shake.mp3 (build 898: Level 1, the yard's chain-link gate and fence)
+  "Shaking chain link fence vibration" (94438) from the freesound_community collection, Pixabay (pixabay.com), given by the game's owner.
+  Pixabay Content License (https://pixabay.com/service/license-summary/)
+  Changes: two stretches (0.7 to 3.2 s; 4.6 to 6.1 s) mixed to mono, the rumble below 170 Hz cut, levelled, faded (sources/gate/sound/make-gate.sh).
