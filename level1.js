@@ -230,7 +230,7 @@ const climbX = i => CLB_META.x0;      // build 174 (owner: "transition between w
 const CLB_FEET = [91.7, 87.7, 79.2, 67.7, 59.2, 51.2, 43.3, 35.1, 27.3, 19.3, 10.9, 3.0, 1.4], FALL = [-1, -1, 24];      // build 169: the drop is in the new climb's own pictures (true speed), so this is off
 const CLB_END = Infinity, PTN_FROM = 11;      // build 169: off: the new climb ends side on, facing right, his head whole      // build 168: where the climb hands over to his turn (see climbTick)
 const climbLift = i => 0, climbLiftOld = i => { const C = P.climb; if (!C || !C.top || !CLB[i]) return 0; const L = -(CLB_META.off[i][1] + CLB[i].height - 4) * CHR_K; return C.top * clamp(L / 147); };      // build 175: the climb was cut for a top 218 high; lifted (or lowered) to the heap's own top there, in step with his own lift
-const climbMeta = i => ({ ax: (P.x - CLB_META.x0) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1] });
+const climbMeta = i => ({ ax: (P.x - CLB_META.x0) / CHR_K - CLB_META.off[i][0], ground: -CLB_META.off[i][1], s: TCOL ? 1 : 0 });
 const fenceBehind = () => P.climb ? Math.floor(P.climb.i) >= CLB_META.behind : !!P.overFence;
 const climbFar = () => P.climb ? clamp((P.climb.i - CLB_META.far) / 4) : P.overFence ? 1 : 0;      // 0 between the two paintings, 1 behind the back one
 function fenceRun() {
@@ -2558,7 +2558,7 @@ function pkReact(kind, sx, sy, b) {
   if (kind === 'csfence') { if (!csFence()) pkSnd('rattle'); return; }      /* the torn gap in the fence: in to the yard */
   if (kind === 'tower') { towerTouch(sx, sy, ref.off); return; }
   if (kind === 'passer') { ref.w.boost = 1.6; sfxPlay('step-gravel', 4, .35); return; }      /* Dec 20 2026: touched, a passer-by hurries on faster */
-  if (kind === 'trav') { if (!P.rx && P.stand) { P.rx = rxStart('pilgrim-idle', (P.rxN = (P.rxN || 0) + 1)); P.stillT = -300; } return; }
+  if (kind === 'trav') { if (!P.rx && P.stand) { P.rx = rxStart('pilgrim-idle' + TCOL, (P.rxN = (P.rxN || 0) + 1)); P.stillT = -300; } return; }
   if (kind === 'wood') knockWood(0, .55); else if (kind === 'scuff') sfxPlay('step-gravel', 4, .5); else if (id === 'fence' && sfxPlay('fence-shake', 1, .5)) {} else pkSnd(kind);
   const P = (x, y, vx, vy, o) => PK.p.push(Object.assign({ x: x + (G.cam + (ZCAM || 0)) * par, y, vx, vy, par, g: .18, life: 60, n: 60, r: 1.2, col: [20, 22, 26], a: .8, floor: GY + 2 }, o));
   if (kind === 'creak' && ref && ref.drip) for (let i = 0; i < 4; i++) P(x0 + Math.random() * (x1 - x0), y1, 0, 0, { g: .22, r: 1, col: [190, 200, 215], a: .6, drip: 1, delay: i * 9 + Math.random() * 6, floor: ref.floor || GY + 2 });
@@ -2615,7 +2615,7 @@ function pkSnd(kind) { if (!audio() || !PK_V[kind]) return; fxPlay(pkBuf(kind, M
 // The onlookers: a touch plays his next small move (two each, the hooded one a single longer one), dissolving in and out of his loop.
 // The traveler: standing still a while (or touched), he looks up into the rain, or hitches his pack. Phillip, waiting under the lamp,
 // now and then shows an open hand to the cold and looks off into the distance.
-const RX_META = { 'crowd-react-1': { m: [0, 40, 82], ax: 84, ground: 293 }, 'crowd-react-2': { m: [0, 44, 79], ax: 84, ground: 297 }, 'crowd-react-3': { m: [0, 82], ax: 85, ground: 295 }, 'crowd-react-4': { m: [0, 45, 68], ax: 84, ground: 293 }, 'pilgrim-idle': { m: [0, 45, 81], ax: 84, ground: 294 }, 'phillip-idle': { m: [0, 64], ax: 86, ground: 314 } };
+const RX_META = { 'crowd-react-1': { m: [0, 40, 82], ax: 84, ground: 293 }, 'crowd-react-2': { m: [0, 44, 79], ax: 84, ground: 297 }, 'crowd-react-3': { m: [0, 82], ax: 85, ground: 295 }, 'crowd-react-4': { m: [0, 45, 68], ax: 84, ground: 293 }, 'pilgrim-idle': { m: [0, 45, 81], ax: 84, ground: 294 }, 'pilgrim-idle-i': { m: [0, 45, 81], ax: 84 * 1.4, ground: 294 * 1.4, s: 1.4 }, 'phillip-idle': { m: [0, 64], ax: 86, ground: 314 } };
 const RX = {};
 function rxPack(name) { let p = RX[name]; if (!p) { p = RX[name] = []; loadPack(name, p).catch(() => {}); } p.used = G.t; return p.ready ? p : null; }
 function rxFree() { for (const n in RX) if (G.t - (RX[n].used || 0) > 900 && RX[n].ready) { for (const im of RX[n]) if (im && im.close) im.close(); delete RX[n]; } }
@@ -2623,14 +2623,14 @@ function rxFree() { for (const n in RX) if (G.t - (RX[n].used || 0) > 900 && RX[
 function rxFrame(mv) {
   if (!mv) return null; const p = rxPack(mv.name); if (!p) return (G.t - mv.asked > 240) ? (mv.dead = 1, null) : null;
   if (mv.s == null) mv.s = G.t; const M = RX_META[mv.name], a = M.m[mv.k], b = M.m[mv.k + 1], i = a + Math.floor((G.t - mv.s) * .2);
-  if (i >= b) { mv.dead = 1; return null; } const meta = M.meta || (M.meta = { ax: M.ax, ground: M.ground, frames: p.length });
+  if (i >= b) { mv.dead = 1; return null; } const meta = M.meta || (M.meta = { ax: M.ax, ground: M.ground, frames: p.length, s: M.s });
   return [p[i], meta, Math.min(1, (G.t - mv.s) / 6, (b - i) / 1.4)];
 }
 function rxStart(name, n) { return { name, k: n % (RX_META[name].m.length - 1), asked: G.t }; }
 // the traveler's idle: after about 7 s standing still in free play, or a touch on him while he stands
 function travTick() {      // (in the update, so the waiting is counted once a tick)
   if (levelNo() !== 1 || !P.stand || P.run || P.climb || G.state !== 'play') { P.rx = null; P.stillT = 0; return; }
-  if (!P.rx) { P.stillT = (P.stillT || 0) + 1; if (P.stillT > 420 && !saying()) { P.rx = rxStart('pilgrim-idle', (P.rxN = (P.rxN || 0) + 1)); P.stillT = -300; } }
+  if (!P.rx) { P.stillT = (P.stillT || 0) + 1; if (P.stillT > 420 && !saying()) { P.rx = rxStart('pilgrim-idle' + TCOL, (P.rxN = (P.rxN || 0) + 1)); P.stillT = -300; } }
 }
 function travIdle() {
   if (levelNo() !== 1) return null;
@@ -2679,10 +2679,10 @@ function csLo() { return csYard() ? P.x : -1e9; }
 function csA() { return CS.yard || CS.in || CS.walk ? 0 : CS.fade; }
 function csTick() {
   if (levelNo() !== 1) return;
-  if (CS.yard) { rxPack('pilgrim-out'); mzTick(); return; }
+  if (CS.yard) { rxPack('pilgrim-out' + TCOL); mzTick(); return; }
   if (P.x < 5000 && (CS.push || CS.ran)) { CS.st = null; CS.in = null; CS.walk = false; CS.fade = 1; CS.ran = false; CS.push = 0; CS.gates[0].open = 0; }
   if (CS.push && CS.gates[0].open < 1) { CS.gates[0].open = smooth(6, 92, G.t - CS.push); if (G.t - CS.push > 92) CS.gates[0].open = 1; }
-  const near = P.x > CS.FG - 620 && P.x < CS.FG + 700; if (near) rxPack('pilgrim-in'); else if (MZP.roofs && !CS.st) mzPicsFree();      /* the yard's own pictures are fetched only when the gate is pushed (build 899: csFence), let go once he has walked by */
+  const near = P.x > CS.FG - 620 && P.x < CS.FG + 700; if (near) rxPack('pilgrim-in' + TCOL); else if (MZP.roofs && !CS.st) mzPicsFree();      /* the yard's own pictures are fetched only when the gate is pushed (build 899: csFence), let go once he has walked by */
   if (P.x > CS.FG - 330 && P.x < CS.FG + 200) { if (G.runZone) { G.runZone = false; CS.ran = true; } } else if (CS.ran && P.x >= CS.FG + 200 && P.x < RUN_END && G.state === 'play') { CS.ran = false; G.runZone = true; }      /* he walks by the gate, and runs again after */
   CS.atPile = G.state === 'play' && !CS.st && P.x > CS.FG - 300 && P.x < CS.FG + 330;
       /* no words about the gate: he slows as he passes it, and the player finds out (owner, Dec 23 2026: "remove any suggestions about clicking gate - let player discover"; do not bring back) */
@@ -2690,10 +2690,10 @@ function csTick() {
     if (P.sp != null) { if (left < 13 - P.sp + 16) P.sp = Math.min(PST_END - .2, P.sp + mv * (Math.max(.2, PST_END - .4 - P.sp) / Math.max(1, left) - 1)); }
     else if (left > .5) { let r = ((PST_JOIN + .3 - P.anim) % PW.length + PW.length) % PW.length; while (r + PW.length / 2 < left) r += PW.length; P.anim += mv * (clamp(r / left, .5, 1.7) - 1); } }
   if (CS.st === 'out' && CS.hold) { const v = document.getElementById('veil'); if (v && v.style.pointerEvents === 'none' || G.t - CS.out > 3600) CS.hold = false; else CS.t0 = CS.t1 = G.t; }      /* build 899: the street is being set up again behind the dark: he walks out once it lifts */
-  if (CS.st === 'out') { const t = G.t - CS.t0, pk = CS.walk && rxPack('pilgrim-out'), T = pk ? 2 * pk.length : 0; if (CS.walk) { if (pk && t % 36 === 20 && t < T - 16) sfxPlay('step-gravel', 4, .16 + t * .0014); if (pk ? t >= T + 10 : t > 90) { CS.walk = false; CS.t1 = G.t; if (PTN.ready) { P.turnV = { t: CSO, n: 1 }; poseChange(6, true); } } }
+  if (CS.st === 'out') { const t = G.t - CS.t0, pk = CS.walk && rxPack('pilgrim-out' + TCOL), T = pk ? 2 * pk.length : 0; if (CS.walk) { if (pk && t % 36 === 20 && t < T - 16) sfxPlay('step-gravel', 4, .16 + t * .0014); if (pk ? t >= T + 10 : t > 90) { CS.walk = false; CS.t1 = G.t; if (PTN.ready) { P.turnV = { t: CSO, n: 1 }; poseChange(6, true); } } }
     else { if (P.turnV && G.t - CS.t1 < 8) P.turnV.t = CSO; if (!P.turnV) { CS.st = null; G.state = 'play'; G.idle = 0; } } }      /* he walks out to the road, stands, and turns to the way on */
   if (CS.st === 'enter') { const go = () => veil(() => { CS.st = null; CS.in = null; CS.walk = false; CS.yard = true; CS.fade = 0; G.state = 'maze'; mzStart(); }, 420, 600), t = G.t - CS.t0;
-    if (!CS.in && !CS.old) { if (!rxPack('pilgrim-in')) CS.old = t > 30; else if (P.stand && !(P.stand.st > 0) || t > 50) CS.in = { t: 0, f: P.face < 0 ? -1 : 1 }; }      /* he comes to a stand first */
+    if (!CS.in && !CS.old) { if (!rxPack('pilgrim-in' + TCOL)) CS.old = t > 30; else if (P.stand && !(P.stand.st > 0) || t > 50) CS.in = { t: 0, f: P.face < 0 ? -1 : 1 }; }      /* he comes to a stand first */
     if (CS.in) { const I = CS.in, w = ++I.t - CSI.turn; if (w > 0 && w % 36 === 14) sfxPlay('step-gravel', 4, .34 - w * .0014); CS.fade = 1 - clamp(w / 90); if (w === 74) go(); }
     else if (CS.old) { CS.fade = Math.max(0, 1 - (t - 30) / 40); if (t === 71) { CS.old = false; go(); } } }
   else if (CS.fade < 1) CS.fade = Math.min(1, CS.fade + 1 / 45);      /* back on the road, he comes in softly */
@@ -2820,7 +2820,7 @@ function mzTick() {
 }
 function mzLeave() {      /* out to the road: by the gate, or straight from the camp once he has the lantern (build 899, owner: "when you get lattern you are transported outside gate (don't have to wander way back)") */
   if (MZ.out) return; MZ.out = true; clearHint('mz'); clearHint('lan');
-  veil(() => { CS.yard = false; CS.out = G.t; CS.hold = true; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: QUIET[0] }; CS.fade = 1; G.state = 'wait'; CS.st = 'out'; CS.t0 = CS.t1 = G.t; CS.walk = true;      /* back on the road, further along (csTick brings him in, and he runs again) */  G.idle = 0; }, 420, 600); }
+  veil(() => { CS.yard = false; if (!SCN.length) streetUp(); CS.out = G.t; CS.hold = true; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: QUIET[0] }; CS.fade = 1; G.state = 'wait'; CS.st = 'out'; CS.t0 = CS.t1 = G.t; CS.walk = true;      /* back on the road, further along (csTick brings him in, and he runs again) */  G.idle = 0; }, 420, 600); }
 function mzW(sx, sy) { const V = mzView(); return [sx - V.w / 2 + MZ.cx, sy - (V.top + V.h / 2) + MZ.cy]; }      /* a point on the screen, in the yard */
 function mzCells(from, to) {      /* the shortest way over the cells, from one to another (the way in counts) */
   const k = (r, c) => r * 1000 + c, prev = { [k(...from)]: null }, q = [from];
@@ -2901,9 +2901,9 @@ function csGate1(cam, GT) {      /* over the fence: the leaf ajar, swung in, a f
 // to us (29 pictures, half a picture a tick, a second), then walks away, a step of each boot by turns. How small he grows is worked out, not guessed: from
 // about 8 m off he walks at a metre a second, his feet on the ground that runs up to the horizon, his way running to the lane's own point.
 const CSO = 15;      /* where in his turn (PTN, played last to first) he faces us */
-const CSI = { turn: 58, off: 10, meta: { ax: 120, ground: 300 } };
+const CSI = { turn: 58, off: 10, meta: TCOL ? { ax: 168, ground: 420, s: 1.4 } : { ax: 120, ground: 300 } };
 function csIn(cam) {      /* drawn where he is drawn (index.html) */
-  const I = CS.in, pk = I && rxPack('pilgrim-in'); if (!pk || CS.yard) return; const w = Math.max(0, I.t - CSI.turn), n = w ? Math.min(pk.length - 1, 29 + Math.floor(w * .5)) : Math.min(28, Math.floor(I.t * .5)), k = 1 / (1 + .0023 * w), m = (CS.L + CS.R) / 2 - cam * .88;
+  const I = CS.in, pk = I && rxPack('pilgrim-in' + TCOL); if (!pk || CS.yard) return; const w = Math.max(0, I.t - CSI.turn), n = w ? Math.min(pk.length - 1, 29 + Math.floor(w * .5)) : Math.min(28, Math.floor(I.t * .5)), k = 1 / (1 + .0023 * w), m = (CS.L + CS.R) / 2 - cam * .88;
   const x0 = P.x - cam, x1 = m + (-12 - CSI.off * I.f) * k, u = smooth(0, 60, w), x = lerp(x0, x1, u), y = HORIZON + 140 * k, a = 1, c = ctx; if (a <= 0) return;
   csFoot(x + CSI.off * I.f * (.4 + .6 * smooth(0, 16, I.t)) * k, y + 8 * k, k);
   const np = NO_PATCH; NO_PATCH = true; drawFrame(pk[n], CSI.meta, x, y + 1 - 9 * (1 - k), I.f, a, CHR_K * k); NO_PATCH = np; }      /* (his own shadow, above, under his boots) */
@@ -2911,7 +2911,7 @@ function csFoot(x, y, k) { const c = ctx, g = c.createRadialGradient(0, 0, 0, 0,
 function csSink() { return CS.st === 'out' && P.turnV ? 3.5 * (1 - smooth(CSO, CSO + 7, P.turnV.t)) : 0; }      /* the turn's front-facing pictures stand 3 px higher than the walk's last one: he must not hop */
 function csOut(cam) {      /* AND COMING OUT (owner, Dec 23 2026: "Now animate him walking out of the yard"): assets/pilgrim-out.pack, from the same clip, seen from the front: out through the gate toward us, growing as he comes, to a stand on the road; then he turns to the way on (CSO) */
   if (CS.st === 'out' && !CS.walk) csFoot(P.x - cam - 2, P.y + 8, 1);
-  const pk = CS.st === 'out' && CS.walk ? rxPack('pilgrim-out') : null; if (!pk) return; const t = G.t - CS.t0, n = Math.min(pk.length - 1, Math.floor(t * .5)), end = 2 * pk.length - 14, u = Math.min(1, t / end), W = end * (1 - u - .06 * Math.sin(Math.PI * u) * u), k = 1 / (1 + .0021 * Math.max(0, W)), m = (CS.L + CS.R) / 2 - cam * .88, x = m + (P.x - cam - 3 - m) * k, y = HORIZON + 140 * k;
+  const pk = CS.st === 'out' && CS.walk ? rxPack('pilgrim-out' + TCOL) : null; if (!pk) return; const t = G.t - CS.t0, n = Math.min(pk.length - 1, Math.floor(t * .5)), end = 2 * pk.length - 14, u = Math.min(1, t / end), W = end * (1 - u - .06 * Math.sin(Math.PI * u) * u), k = 1 / (1 + .0021 * Math.max(0, W)), m = (CS.L + CS.R) / 2 - cam * .88, x = m + (P.x - cam - 3 - m) * k, y = HORIZON + 140 * k;
   csFoot(x, y + 8 * k, k); const np = NO_PATCH; NO_PATCH = true; drawFrame(pk[n], CSI.meta, x, y + 1 - 9 * (1 - k), 1, 1, CHR_K * k); NO_PATCH = np; }
 function csThread(cam) { if (levelNo() !== 1 || CS.yard) return; for (const q of CS.gates) csThread1(cam, q); }
 function csThread1(cam, GT) {      /* the thread of light over the threshold and out on the wet road, under his feet (index.html, before drawClimber) */

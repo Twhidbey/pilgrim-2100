@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 900 · Dec 25 2026</div>
+  <div id="build">build 901 · Dec 25 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1861,7 +1861,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 174;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 175;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -1972,7 +1972,7 @@ const figC = mk(8, 8), shC = mk(8, 8), FEET_SINK = 9;
 // build 150 (owner: "turning around when someone points should look slightly different. like he should turn his head pretty quick first then change his body positiion"): pilgrim-turn.pack from sources/pilgrim/turn2.mp4 (video-turn2.py, facing left to right, head first), cut in REVERSE order (the game plays the last picture first): his head turns quickly (video 12..24), a short hold (30..54 thinned, about .4 s instead of 1.4), his body comes round (58..86); at the video's own pace, 12 pictures a second (step .2), about 2.2 s; build 129's whole-body turn kept as sources/pilgrim/pilgrim-turn-whole-body.pack
 const PTN = [], PTN_META = {"ax": 134, "ground": 304, "frames": 26, "step": .2};      // build 129 (owner: "His turn around should be a little slower"): about 1 s (was .35, about .7 s)      // build 119 (owner: "turns a little too fast"): about .7 s (was .55 a tick, about half a second)      // build 107 (owner: "Should be super quick, as requested"): only the turn itself (video 8..36, every 2nd frame), played in about half a second
 const PW = [], PW_META = {"ax": 132, "ground": 299, "frames": 37, "vpx": 5.1, "rest": [10, 28]}, PW_STAND = 6, PW_STEP = PW_META.vpx * CHR_K;
-const TCOL = /[?&]colou?r=1/.test(location.search) ? '-i' : '';      /* A TEST (owner: "redo Christian's sprites now that we are painting everything ... one animation to see how it looks - in color"): ?colour=1 gives him his painted colour walk, start, run and turn (build 886, sources/pilgrim/painted/moves); his other moves are still the grey ones */
+const TCOL = /[?&]colou?r=0/.test(location.search) ? '' : '-i';      /* HIS PAINTED COLOUR FIGURE, LEVEL 1 (build 901, owner: "Buy the two videos"; "till his sprite is in"): every move he makes there is the painted one (packs '-i', sources/pilgrim/painted/moves); the other levels keep the grey ones or their own (heroTick). ?colour=0 shows the grey man */
 const pwOn = () => PW.ready && !SL.on && !HL.on && !CR.on;
 const pwFrame = () => ((Math.floor(P.anim) % PW.length) + PW.length) % PW.length;
 // build 50 (owner: "When pilgrim stops can we make it go to a natural standing pose, if it take one more step to transition allow it"): the walk video's
@@ -1987,7 +1987,7 @@ const CLB = [], CLB_META = {"frames":231,"join":96,"down":217,"behind":189,"x0":
 const CRH = [], CRH_META = {"ax": 225, "ground": 345, "frames": 97}, MNT = [], MNT_META = {"ax": 531, "ground": 417, "frames": 99};
 const MNT_OX = (648.5 - 820) * 288 / 347.25, MNT_DECK = (646 - 370) * 288 / 347.25, MNT_IN = 190, MNT_LIE = { lx: 149, by: 253 }, MNT_GROW = .8, MNT_CORNER = [673, 188];      // MNT_CORNER: the block's near top corner in pack units (820 in the video, 229 above the ground)      // MNT_LIE (build 124): the lying frames' boots (x) and underside (y), their width, and the length he should lie (1.3 times his 288 standing)      // MNT_IN: he grabs the hull a little in from its rear end, so he lies along it, not off its back
 const pstOn = () => pwOn() && PST.ready;
-const chrPose = () => P.trick && trickPose() || (P.climb && CLB.ready ? [CLB[Math.floor(P.climb.i)], climbMeta(Math.floor(P.climb.i))] : P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? ((!TCOL && typeof travIdle === 'function' && travIdle()) || (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META])) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META]);
+const chrPose = () => P.trick && trickPose() || (P.climb && CLB.ready ? [CLB[Math.floor(P.climb.i)], climbMeta(Math.floor(P.climb.i))] : P.crouch && CRH.ready ? [CRH[Math.min(CRH.length - 1, Math.floor(P.crouch.i))], CRH_META] : P.turnV && P.turnV.n && PTN.ready ? [PTN[Math.max(0, PTN.length - 1 - Math.floor(P.turnV.t))], PTN_META] : pwOn() && !P.turnV && !P.weep && !P.run ? (P.stand ? ((typeof travIdle === 'function' && travIdle()) || (PST.ready && P.stand.pf == null ? [PST[Math.round(P.stand.st || 0)], PST_META] : [PW[P.stand.pf ?? PW_STAND], PW_META])) : P.sp != null && PST.ready ? [PST[Math.min(PST_END, Math.floor(P.sp))], PST_META] : [PW[pwFrame()], PW_META]) : P.turnV && TURN.ready ? [TURN[Math.min(TURN.length - 1, Math.floor(P.turnV.t))], TURN_META] : P.weep && WEEP.ready ? [WEEP[Math.min(WEEP.length - 1, Math.floor(P.weep.t))], WEEP_META] : P.run ? (([set, meta]) => [set[((Math.floor(P.ranim) % set.length) + set.length) % set.length], meta])(runNow()) : P.stand ? [STD[stdFrame()], STD_META] : [CHR[chrFrame()], CHR_META]);
 // Walking and standing join frame to frame. Running does not, so going into or out of the run the old picture dissolves
 // into the new one over a fifth of a second (the new one comes in on top, then the old one goes: nothing shows through).
 // n = ticks; quick = the new picture is there at once and the old one fades off it (used into and out of the run:
@@ -2013,6 +2013,12 @@ function drawChristian(x, y, face, alpha) {
   drawFrame(b.im, b.meta, x, y, b.face, alpha * (k < .5 ? 1 : 2 * (1 - k))); drawFrame(im, meta, x, y, face, alpha * (k < .5 ? 2 * k : 1));
 }
 // one video frame: the grey painting multiplied by the weather's tint on a small canvas, cut back to the figure's shape
+const HERO_M = [PW_META, PST_META, PTN_META, PR_META].map(M => [M, M.ax, M.ground]);
+function heroMeta(n) { for (const [M, ax, g] of HERO_M) { const s = n ? 1.4 : 1; M.ax = ax * s; M.ground = g * s; if (n) M.s = 1.4; else delete M.s; } }
+function heroTick() {      /* build 901: his walk, start, turn and run in the engine's own arrays are the painted ones while Level 1 runs, the grey ones in the levels that share them (2 and 4); Levels 3 and 5 have their own */
+  if (G.state === 'title' || heroTick.busy) return; const n = levelNo(); if (n === 3 || n === 5) return; const want = n === 1 ? TCOL : ''; if (want === heroTick.cur) return; heroTick.busy = true;
+  const T = [[], [], [], []]; Promise.all(['walk', 'start', 'turn', 'run'].map((k, i) => loadPack('pilgrim-' + k + want, T[i]))).then(() => { heroTick.busy = false; if (!T.every(a => a.ready)) return; const m = levelNo(); if (m === 3 || m === 5 || (m === 1 ? TCOL : '') !== want) return;
+    [PW, PST, PTN, PR].forEach((A, i) => A.splice(0, A.length, ...T[i])); delete PTN.dxc; heroMeta(want); heroTick.cur = want; P.blend = null; }).catch(() => { heroTick.busy = false; }); }
 let TCOL_LOOK = [.26, .5];      /* his colours: how much soft dusk light is let in (the rest is the night tint of the grey figure), how much one flat dark tone is laid over */
 let NO_PATCH = false, FIG_TINT = null, FIG_LOOK = null;      // FIG_LOOK (build 481, Level 3 only): { rim: [r, g, b, a], side: 1 }: the figure's own picture laid over itself once more (his darks deeper, his lights kept) and a warm edge on the side toward the light; set by a level round its own drawing, null everywhere else
       // FIG_TINT (build 233): set by a level that lights its figures itself (runner.js); null keeps Level 1's light      // build 124: no ground patch under a figure that is off the ground (him on the tank)
@@ -2155,7 +2161,7 @@ function lightWindow(i, w, quiet) {
   if (!quiet) { sfx.window(); touched(); if (++G.wins % 3 === 1) free(w[0] - G.cam * SCN[i].par + G.cam, w[1]); }
 }
 function nearWindow(i, sx, sy, rad) {
-  const Lr = SCN[i], off = G.cam * Lr.par; let best = null, bd = rad;
+  const Lr = SCN[i]; if (!Lr) return null;      /* build 901: in the container yard the street is let go (a window still to light by itself froze the game) */ const off = G.cam * Lr.par; let best = null, bd = rad;
   for (const w of Lr.wins) {
     if (w[5] || w[4] <= LOOK.win * .34 || w[1] > GY - 8) continue;
     const d = Math.hypot(w[0] - off - sx, w[1] - sy); if (d < bd) { bd = d; best = w; }
@@ -2287,6 +2293,7 @@ function update() {
   trickTick();
   G.t++;
   if (typeof L3 !== 'undefined' && !L3.on && L3.colourOff) L3.colourOff();
+  heroTick();
   if (loadLate.p && levelNo() !== 1) freeLate();
   if (!SL.on && SL.freeAll) SL.freeAll();      // build 607: Level 2's figures and the fields' pictures let go while another level runs
   if (PHS.length && levelNo() !== 1) { PHS.length = PHP.length = 0; PHS.ready = PHP.ready = false; }      // build 611: Phillip let go while another level runs      // build 600: Level 1's second half let go while another level runs      // build 493: Level 3's colour traveler handed back when another level runs
@@ -2987,7 +2994,7 @@ function drawWorld() {
       // forward like hers.
       const DZ = (GY - LEVELS.home.base) * 1.5, nrm = Math.hypot(dxs, DZ), tx = 112 * dxs / nrm, ty = Math.min(.42 * h, 112 * DZ / nrm);
       ctx.save(); ctx.translate(P.x, P.y + FEET_SINK - 1); ctx.transform(face, 0, -tx / h, -ty / h, 0, 0);
-      ctx.globalAlpha = .8 * near; ctx.drawImage(shC, -meta.ax * CHR_K, -meta.ground * CHR_K, w, h); ctx.restore();
+      ctx.globalAlpha = .8 * near; ctx.drawImage(shC, -meta.ax * CHR_K / (meta.s || 1), -meta.ground * CHR_K / (meta.s || 1), w, h); ctx.restore();
     }
   }
   // Light from the open gate lies on the road as a low, wide, flat pool at the gateway's foot, like the door's light
@@ -3176,11 +3183,11 @@ function whistleBlow() { if (!audio() || typeof SFXG === 'undefined') return; tr
 // lantern he can pull on out and hold it up for a couple seconds then put it away"): sources/whistle-lantern, one clip, two packs. Asked for by a touch on the
 // tray; he does it as soon as he stands still and is himself in the picture (drawChristian marks P.seen); a hold to walk, a crouch, a scene ends it at once.
 const LAN_AT = [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[150,207,0.0],[155,206,0.0],[161,204,0.0],[166,203,0.0],[172,202,0.18],[177,201,0.43],[182,200,0.68],[189,198,1.0],[196,195,1.0],[201,192,1.0],[204,189,1.0],[206,186,1.0],[207,184,1.0],[206,182,1.0],[204,181,1.0],[203,180,1.0],[202,180,1.0],[201,179,1.0],[202,176,1.0],[203,171,1.0],[206,165,1.0],[209,158,1.0],[213,151,1.0],[218,142,1.0],[223,134,1.0],[228,125,1.0],[232,117,1.0],[236,109,1.0],[238,103,1.0],[240,99,1.0],[240,97,1.0],[238,95,1.0],[235,95,1.0],[232,96,1.0],[229,96,1.0],[226,96,1.0],[224,95,1.0],[224,95,1.0],[224,94,1.0],[225,94,1.0],[227,94,1.0],[229,94,1.0],[231,94,1.0],[233,95,1.0],[234,95,1.0],[235,96,1.0],[234,96,1.0],[233,97,1.0],[232,97,1.0],[231,98,1.0],[230,98,1.0],[229,98,1.0],[229,98,1.0],[229,98,1.0],[229,100,1.0],[230,102,1.0],[231,104,1.0],[231,108,1.0],[232,114,1.0],[232,121,1.0],[231,129,1.0],[229,138,1.0],[227,148,1.0],[223,158,1.0],[217,168,1.0],[211,177,1.0],[203,185,1.0],[194,192,1.0],[184,197,0.76],[175,198,0.36],[167,198,0.0],[158,199,0.0],[149,199,0.0],[0,0,0],[0,0,0],[0,0,0]],      /* where the lantern's glass is in each picture of pilgrim-lantern.pack, and how much of it shows (cut-two-moves.py) */
-  TRICK_META = { ax: 132, ground: 300 };
-const trickPack = k => rxPack('pilgrim-' + k + (PST_META.ground === 359 ? '-c' : ''));      /* Level 3's traveler is in colour (colour-packs.py) */
+  TRICK_META = { ax: 132, ground: 300 }, TRICK_I = { ax: 132 * 1.4, ground: 420, s: 1.4 };
+const trickPack = k => rxPack('pilgrim-' + k + (PST_META.ground === 359 ? '-c' : levelNo() === 1 ? TCOL : ''));      /* Level 3's traveler is in colour (colour-packs.py) */
 const trickStill = () => SL.on ? SL.still() : !!P.stand && !P.crouch && !P.climb && !P.turnV && !P.ptn && !P.weep && !P.turn && !P.turnTo;
 function trickAsk(k) { P.trick = null; P.trickQ = { k, t: G.t }; trickPack(k); }
-function trickPose() { const q = P.trick && trickPack(P.trick.k); return q ? [q[Math.min(q.length - 1, Math.floor(P.trick.i))], TRICK_META] : null; }
+function trickPose() { const q = P.trick && trickPack(P.trick.k); return q ? [q[Math.min(q.length - 1, Math.floor(P.trick.i))], TCOL && levelNo() === 1 ? TRICK_I : TRICK_META] : null; }
 function trickTick() {      /* once a tick, in every level */
   if (G.t % 120 === 7) rxFree(); const still = G.state === 'play' && trickStill() && PST.ready && G.t - (P.seen || -99) < 6;
   if (P.trickQ) { const Q = P.trickQ; if (still && trickPack(Q.k)) { P.trickQ = null; P.trick = { k: Q.k, i: 0 }; } else if (G.t - Q.t > (still ? 600 : 90)) { P.trickQ = null; if (Q.k === 'whistle') whistleBlow(); } }      /* he cannot now (in the boat, on the climb): the whistle only sounds */
@@ -3892,7 +3899,7 @@ function wakeEyes(then) {
   requestAnimationFrame(frame);
 }
 let entered = false;
-for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const first = ev && !entered && !navigator.webdriver && +b.dataset.lv === 1; entered = true; const go = () => bootL1().then(() => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev && !first, start())); if (ev && !first) veil(go); else if (first) { primeVids(); veil(go, 120, 600); } else go(); }; }      /* build 255 (owner: "Music from opening book to opening scene needs transition"): the first pick dims the open book over .6 s, the cello playing on (the videos are primed by the touch itself, as a phone needs) */      /* build 195: the first pick of the city on the note (the book just opened from its cover) plays the whole opening, the dream and his waking; later picks go in quickly */      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
+for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const first = ev && !entered && !navigator.webdriver && +b.dataset.lv === 1; entered = true; heroTick.pick = +b.dataset.lv; const go = () => bootL1().then(() => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev && !first, start())); if (ev && !first) veil(go); else if (first) { primeVids(); veil(go, 120, 600); } else go(); }; }      /* build 255 (owner: "Music from opening book to opening scene needs transition"): the first pick dims the open book over .6 s, the cello playing on (the videos are primed by the touch itself, as a phone needs) */      /* build 195: the first pick of the city on the note (the book just opened from its cover) plays the whole opening, the dream and his waking; later picks go in quickly */      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
 // THE GAME'S RETURNING PICTURE AT NIGHT (build 663), for the opening screen and the cover's window: a great dusk-blue
 // sky with a few stars, six misty ridges going back (pale far, dark near), the far light low on the right third behind
 // the second ridge, made to glow by the dark round it (Kuindzhi), and the pilgrim small on a near ridge at the left
@@ -4245,7 +4252,7 @@ function loadLate(at) {      /* build 523: a jump or link names where he will la
   const needNow = at == null ? zoneNeed() : [...new Set([].concat(at).flatMap(x => zoneNeed(x)))],      /* build 550: at may list several places: every zone a jump walks through comes first */ firstList = []; let go; const first = new Promise(r => { go = r; });      /* build 455: the zones needed where he is are fetched FIRST, the rest only once they are in, so they do not share the line */
   let goWall; const wallP = new Promise(r => { goWall = r; }); loadLate.goWall = goWall;      /* build 880: the wall's zone (the climb, the sentry, the barricade's paintings, about 85 MB, first drawn at about x 9080) waits until he reaches the two men (l1Past), unless he lands near it */
   const Z = (z, f) => { const run = () => { LZ = z; try { return f(); } finally { LZ = null; } }; if (needNow.includes(z) || (!needNow.length && z !== 'wall')) { const q = run(); firstList.push(q); return q; } return (z === 'wall' ? Promise.all([first, wallP]) : first).then(run); };      /* each load counted in its zone */
-  loadLate.p = Promise.all([Z('wall', () => loadPack('pilgrim-climb', CLB)).catch(() => {}), Z('friends', () => loadPack('bigman-talk', BMT)).catch(() => {}), Z('friends', () => loadPack('bigman-talk3', BMG)).catch(() => {}), Z('friends', () => loadPack('youngman-talk3', YMG)).catch(() => {}),      /* build 307: the friends' gestures */ Z('friends', () => loadPack('youngman-talk', YMT)).catch(() => {}),      /* build 263: the friends talking moves */ Z('wall', () => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeHeap(im, .16); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeHeap(im, .27); BB_P.top = BB.top; } }); bakeFlags(); }), Z('friends', () => loadPack('bigman-walk', BMW)), ...CROWD.map((w, i) => Z('crowd', () => loadPack('crowd-' + (i + 1), w.pk)).catch(() => {})), Z('wall', () => loadImg('barrier.webp').then(im => { if (im) BAR_IM = bakeBar(im); })), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), Z('friends', () => loadPack('youngman-walk', YMW)), Z('friends', () => loadPack('bigman-stand', BMS)), Z('friends', () => loadPack('bigman-push', BMP)).catch(() => {}), Z('wall', () => loadPack('sentry-stand', SNT)).catch(() => {}), Z('wall', () => loadPack('sentry-aim', SNA)).catch(() => {}), Z('friends', () => loadPack('youngman-stand', YMS))]).catch(() => {}).then(() => { loadLate.done = true; });
+  loadLate.p = Promise.all([Z('wall', () => loadPack('pilgrim-climb' + TCOL, CLB)).catch(() => {}), Z('friends', () => loadPack('bigman-talk', BMT)).catch(() => {}), Z('friends', () => loadPack('bigman-talk3', BMG)).catch(() => {}), Z('friends', () => loadPack('youngman-talk3', YMG)).catch(() => {}),      /* build 307: the friends' gestures */ Z('friends', () => loadPack('youngman-talk', YMT)).catch(() => {}),      /* build 263: the friends talking moves */ Z('wall', () => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeHeap(im, .16); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeHeap(im, .27); BB_P.top = BB.top; } }); bakeFlags(); }), Z('friends', () => loadPack('bigman-walk', BMW)), ...CROWD.map((w, i) => Z('crowd', () => loadPack('crowd-' + (i + 1), w.pk)).catch(() => {})), Z('wall', () => loadImg('barrier.webp').then(im => { if (im) BAR_IM = bakeBar(im); })), loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }), Z('friends', () => loadPack('youngman-walk', YMW)), Z('friends', () => loadPack('bigman-stand', BMS)), Z('friends', () => loadPack('bigman-push', BMP)).catch(() => {}), Z('wall', () => loadPack('sentry-stand', SNT)).catch(() => {}), Z('wall', () => loadPack('sentry-aim', SNA)).catch(() => {}), Z('friends', () => loadPack('youngman-stand', YMS))]).catch(() => {}).then(() => { loadLate.done = true; });
   Promise.allSettled(firstList).then(() => go());
   return loadLate.p;
 }
@@ -4276,8 +4283,8 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
   await new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());      // build 229: every script on the page has run (Level 1's own lives in level1.js, loaded after this one)
   await new Promise(r => setTimeout(r, 30));
   bootL1 = () => L1READY || (L1READY = (async () => {
-  if (TCOL) for (const M of [PW_META, PST_META, PTN_META, PR_META]) Object.assign(M, { ax: M.ax * 1.4, ground: M.ground * 1.4, s: 1.4 });      /* the painted moves (sources/pilgrim/painted/moves: cut-moves.py): the grey ones' own pictures, one for one, 1.4 times finer */
-  const chr = Promise.all([loadPack('pilgrim-walk' + TCOL, PW), loadPack('pilgrim-run' + TCOL, PR), loadPack('pilgrim-start' + TCOL, PST), loadPack('pilgrim-turn' + TCOL, PTN),      /* build 248 (owner: "There some left over stuff from pilgrims progress in the levels 1 and 2 - can you remove this"): the 2100 traveler's own pictures are waited for, so the old 1678 figure never stands in; the old ones load only for the hidden Levels 3 and 5 (oldFigures) */ 
+  const HQ = new URLSearchParams(location.search), HL_ = heroTick.pick || (HQ.get('lay') ? 9 : +HQ.get('level') || LV), HN = TCOL && HL_ === 1 ? TCOL : ''; heroMeta(HN); heroTick.cur = HN;
+  const chr = Promise.all([loadPack('pilgrim-walk' + HN, PW), loadPack('pilgrim-run' + HN, PR), loadPack('pilgrim-start' + HN, PST), loadPack('pilgrim-turn' + HN, PTN),      /* build 248 (owner: "There some left over stuff from pilgrims progress in the levels 1 and 2 - can you remove this"): the 2100 traveler's own pictures are waited for, so the old 1678 figure never stands in; the old ones load only for the hidden Levels 3 and 5 (oldFigures) */ 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
     // house and its row, the trees, his wife in the door) now loads before "Open the book" appears, not after
     Promise.resolve().then(() => { buildRow(); bakeBack(); return streetPics(); }),      // build 13: city buildings drawn in code, not the cottage paintings
@@ -4318,7 +4325,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 </script>
 <script src="yard3d.js?v=12"></script>
 <script src="loader3d.js?v=2"></script>
-<script src="level1.js?v=141"></script>
+<script src="level1.js?v=142"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=258"></script>
 <script src="rooms.js?v=2"></script>
