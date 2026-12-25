@@ -2,7 +2,7 @@
 // "Yes" to building it as a solid). Plain walls and roofs in metres (u along its length toward the gable end, v across it, away from its long front, z up), wearing the flat painted faces of
 // assets/l3-lodge3d.webp (sources/level3/lodge3d), drawn live with WebGL to the level's ONE vanishing point: on the horizon, at the traveler's eye level, in the middle of the frame. Its near foot corner
 // stands where the hillside's painting puts it (P.xa, P.ya), at the hillside's own distance (the layer slides at .40, so it is 2.5 times as far as the road). With no WebGL the painted lodge is drawn instead.
-const LG3 = { gl: null, bad: false, cv: null, n: 0, key: '', SC: .85, PHI: 24 * Math.PI / 180, Z0: 2250, U: 80 * .4,
+const LG3 = { gl: null, bad: false, cv: null, n: 0, key: '', SC: .8, PHI: 30 * Math.PI / 180, Z0: 6400, U: 80 * .4,
   AT: {"gable": [2, 2, 493, 538], "roof": [499, 2, 806, 366], "tower": [1309, 2, 152, 331], "dormer": [1465, 2, 160, 180], "base": [2, 544, 735, 167], "porch": [741, 544, 734, 146], "stairside": [1479, 544, 312, 169], "steps": [1795, 544, 83, 246], "soffit": [2, 794, 336, 92], "stone": [342, 794, 158, 156], "timber": [504, 794, 153, 159]} };
 function lg3World(u, v, z) { const s = LG3.SC, a = (u - 14) * s, b = v * s, S = Math.sin(LG3.PHI), C = Math.cos(LG3.PHI); return [S * a + C * b, -C * a + S * b, z * s]; }      /* metres: across, away, up, from the near foot corner */
 function lg3Mesh() {
