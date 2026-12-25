@@ -1933,7 +1933,7 @@ function underpass(cam, part) {
   if (part === 'pool') {      // Dec 17 2026 (the reviewer: Phillip's legs faded away into the lamp's pool while the traveler's boots stood solid): the flat pool of lamplight on the road is laid BEFORE the figures, so it lights the ground they stand on and never washes through their feet
     const lx = UP.lamp - cam, fl = .9 + .1 * Math.sin(G.t * .07) * Math.sin(G.t * .013), on = upBlink() * pkLampK(); if (lx < -200 || lx > VW + 200) return;
     c.globalCompositeOperation = 'screen';
-    c.save(); c.translate(lx, GY + 6); c.scale(190, 16); const pool = c.createRadialGradient(0, 0, 0, 0, 0, 1); pool.addColorStop(0, `rgba(255,190,110,${.24 * fl * on})`); pool.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = pool; c.fillRect(-1, -1, 2, 2); c.restore();
+    c.save(); c.translate(lx, GY + 6); c.scale(190, 16); const pool = c.createRadialGradient(0, 0, 0, 0, 0, 1); pool.addColorStop(0, `rgba(255,196,122,${.88 * fl * on})`); pool.addColorStop(.35, `rgba(255,192,114,${.56 * fl * on})`); pool.addColorStop(.7, `rgba(255,190,110,${.16 * fl * on})`); pool.addColorStop(1, 'rgba(255,190,110,0)'); c.fillStyle = pool; c.fillRect(-1, -1, 2, 2); c.restore();
     c.globalCompositeOperation = 'source-over'; return;
   }
   // build 151 (owner: "make underpass supports more realistic esp how they interact with ground"): the far rows stand behind the
