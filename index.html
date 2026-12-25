@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 925 · Dec 25 2026</div>
+  <div id="build">build 926 · Dec 25 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3439,7 +3439,7 @@ const END1 = [...document.querySelectorAll('#endc h1, #endc p')].map(e => e.text
 // level, a moment) skips the dream and the waking (QUICK; only the touch on the closed Bible plays the whole opening), and is made under
 // a short soft veil of the page's dark (veil(): in a fifth of a second, out in under half a second) instead of a hard cut
 let QUICK = false;
-function veil(fn, hold = 120, inMs = 200) {      // build 255: inMs, how slowly the dark comes up (the first pick of the city: 600, the book dimming softly)
+function veil(fn, hold = 120, inMs = 200, outMs = 450) {      // build 255: inMs, how slowly the dark comes up (the first pick of the city: 600, the book dimming softly)
   let v = document.getElementById('veil');
   if (!v) { v = document.createElement('div'); v.id = 'veil'; v.style.cssText = 'position:fixed;inset:0;z-index:62;background:#0f0f13;opacity:0;pointer-events:none;transition:opacity .2s ease'; document.body.appendChild(v); }
   v.style.transition = `opacity ${inMs / 1000}s ease`; v.style.opacity = 1; v.style.pointerEvents = 'auto';
@@ -3447,7 +3447,19 @@ function veil(fn, hold = 120, inMs = 200) {      // build 255: inMs, how slowly 
     // build 193 (owner: "when the scene first loads it flashes an open bible in the background"): the book is put away under the veil
     // at once; its own slow fade (900 ms) outlasted the veil, so the open Bible showed through over the street for half a second
     const t = document.getElementById('title'); if (t && t.style.opacity === '0') { t.style.transition = 'none'; t.style.display = 'none'; setTimeout(() => { t.style.transition = ''; }, 60); }
-    setTimeout(() => { const dot = setTimeout(() => waitDot(v, true), 2000); whenIdle().then(() => { clearTimeout(dot); waitDot(v, false); v.style.transition = 'opacity .45s ease'; v.style.opacity = 0; v.style.pointerEvents = 'none'; }); }, hold); }, inMs + 10);      /* build 406: the dark lifts only once what the new scene fetches is in */
+    setTimeout(() => { const dot = setTimeout(() => waitDot(v, true), 2000); whenIdle().then(() => { clearTimeout(dot); waitDot(v, false); v.style.transition = `opacity ${outMs / 1000}s ease`; v.style.opacity = 0; v.style.pointerEvents = 'none'; }); }, hold); }, inMs + 10);      /* build 406: the dark lifts only once what the new scene fetches is in */
+}
+// BUILD 926, THE LONG GAP (owner, Dec 25 2026, of the clock in notes/story.md: "clock is good idea with length of transition also consider"; shown two ways in motion, chose the
+// one quiet line: "A definitely"): where a day passes between two levels (1 to 2, 2 to 3), "Go on" on the end card fades slowly to the dark (1.5 s), the next level starts under it so its
+// own sounds come up, one small line says when and where (the side messages' quiet italic, low), and the new place comes up slowly (2 s). Only from the card: a pick on the note or a link
+// goes in as before. The short gaps (3 to 4, 4 to 5: the same night) are to be a quick cut with no line when those levels are offered.
+const GAP_LINE = { 2: 'That evening, in the fields.', 3: 'The next evening, on the road east.' };
+function gapVeil(text, fn) {
+  let v = document.getElementById('veil'); if (!v) { veil(() => {}, 0, 0, 0); v = document.getElementById('veil'); }
+  let l = v.querySelector('.gapline');
+  if (!l) { l = document.createElement('div'); l.className = 'gapline'; l.style.cssText = 'position:absolute;left:0;right:0;top:78%;padding:0 6%;text-align:center;font:italic clamp(12px,1.85vw,19px) Georgia,serif;color:rgba(244,236,220,.85);opacity:0;transition:opacity .8s ease'; v.appendChild(l); }
+  l.textContent = text; l.style.opacity = 0; clearTimeout(gapVeil.a); clearTimeout(gapVeil.b);
+  veil(() => { fn(); gapVeil.a = setTimeout(() => { l.style.opacity = 1; }, 250); gapVeil.b = setTimeout(() => { l.style.opacity = 0; }, 2650); }, 3400, 1500, 2000);      /* the line is timed from when the new level has started: starting a level can hold the page for two seconds or more, and a line timed from the touch came and went inside that pause */
 }
 function start() {
   const quick = QUICK; QUICK = false;
@@ -4215,7 +4227,7 @@ function openBook() {
   if (new URLSearchParams(location.search).has('room')) { RM.preload(); setTimeout(goRoom, 1300); }
 }
 document.getElementById('again').onclick = () => newLevelOn() ? newLevelOn().start() : CR.on ? CR.start() : RM.on ? RM.start() : HL.on ? HL.start() : SL.on ? SL.start() : start();
-document.getElementById('on2').onclick = () => newLevelOn() && newLevelOn().next ? newLevelOn().next() : SL.on ? go3() : HL.on ? go5() : go2();
+document.getElementById('on2').onclick = () => newLevelOn() && newLevelOn().next ? newLevelOn().next() : SL.on ? gapVeil(GAP_LINE[3], go3) : HL.on ? go5() : gapVeil(GAP_LINE[2], go2);      // build 926: the long gaps
 // the darker rooms of the Interpreter's House (6 and 7) are shewn only when this line is marked (kept on the device)
 { const a = document.getElementById('autoWalk'); a.classList.toggle('on', AUTOW); a.onclick = e => { e.stopPropagation(); setAuto(!AUTOW); }; a.addEventListener('pointerdown', e => e.stopPropagation()); }
 { const d = document.getElementById('darkRooms'), on = () => { try { return localStorage.getItem('pp-dark') === '1'; } catch (e) { return false; } }, set = () => d.classList.toggle('on', on()); set(); d.onclick = () => { try { localStorage.setItem('pp-dark', on() ? '0' : '1'); } catch (e) {} set(); }; }

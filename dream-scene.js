@@ -8,8 +8,8 @@
 const DS = (() => {
   const mk = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; }, cl = v => Math.max(0, Math.min(1, v)), ease = u => u * u * (3 - 2 * u);
   const rng = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
-  const FL = 1.08, HZ = .787, CXF = .615, K = 2.5, CITY_W = .40, FOOT = [320, 610], V = 1;      // the flash (film s); the horizon (of the height); the fire's place (of the width); the cloud's size (film px to a 1080 picture); the city's width (of the picture's); the foot in the cloud's cut
-  const S = { city: null, citySil: null, him: null, bands: null, grain: null, rip: null, rf: mk(320, 96), up: mk(480, 216) };
+  const FL = 1.08, HZ = .787, CXF = .615, K = 2.5, CITY_W = .40, FOOT = [320, 610], V = 1, WV0 = 2.3, WVD = 3.6;      // the flash (film s); the horizon (of the height); the fire's place (of the width); the cloud's size (film px to a 1080 picture); the city's width (of the picture's); the foot in the cloud's cut
+  const S = { city: null, citySil: null, him: null, bands: null, grain: null, rip: null, rf: mk(320, 96), up: mk(480, 216), wv: mk(240, 40) };
   const img = src => { const i = new Image(); i.src = src; return i; };
   let asked = false;
   function load() { if (asked) return; asked = true; S.cityI = img('assets/ct-far.webp?v=' + V); S.himI = img('assets/dream-him.webp?v=' + V); bake(); }
@@ -39,7 +39,7 @@ const DS = (() => {
     g.globalCompositeOperation = 'lighter';
     if (F > 0) { g.fillStyle = `rgba(96,116,150,${F * .8})`; g.fillRect(0, 0, w, h); const r = h * (.5 + .5 * F), q = g.createRadialGradient(fx, h, 0, fx, h, r); q.addColorStop(0, `rgba(255,250,238,${F})`); q.addColorStop(.3, `rgba(190,205,225,${F * .6})`); q.addColorStop(1, 'rgba(120,140,170,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }
     if (E > 0) { const cy = h * .52, r = h * 1.25, q = g.createRadialGradient(fx, cy, h * .1, fx, cy, r); q.addColorStop(0, `rgba(150,92,54,${E * .5})`); q.addColorStop(.4, `rgba(112,66,44,${E * .3})`); q.addColorStop(1, 'rgba(60,40,40,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }
-    if (cloud && vt > FL - .05) { const cw = cloud.videoWidth || cloud.width, ch = cloud.videoHeight || cloud.height; if (cw) { const k = K * sc; g.globalCompositeOperation = 'screen'; g.globalAlpha = soft ? .8 : .92; g.drawImage(cloud, fx - FOOT[0] * k, h - FOOT[1] * k + 6 * sc, cw * k, ch * k); g.globalAlpha = 1; } }
+    if (cloud && vt > FL - .05) { const cw = cloud.videoWidth || cloud.width, ch = cloud.videoHeight || cloud.height; if (cw) { const k = K * sc * 640 / cw, f = cw / 640;      /* a clip of any size, laid out as the 640 one */ g.globalCompositeOperation = 'screen'; g.globalAlpha = soft ? .8 : .92; g.drawImage(cloud, fx - FOOT[0] * f * k, h - FOOT[1] * f * k + 6 * sc, cw * k, ch * k); g.globalAlpha = 1; } }
     g.globalCompositeOperation = 'source-over';
   }
   function draw(c, X0, Y0, BW, BH, t, vt, cloud) {
@@ -55,6 +55,12 @@ const DS = (() => {
       c.drawImage(S.rf, 0, hz, BW, wh);
       const pw = wh * 4 * 1.6, dx = -((t * .006 * sc) % pw); c.globalAlpha = .8 * (1 - .65 * F); for (let x = dx; x < BW; x += pw) c.drawImage(S.rip, x, hz, pw, wh); c.globalAlpha = 1;
       const m = c.createLinearGradient(0, hz - 14 * sc, 0, hz + 30 * sc); m.addColorStop(0, 'rgba(70,80,96,0)'); m.addColorStop(.35, `rgba(70,80,96,${.34 * (1 - lit)})`); m.addColorStop(1, 'rgba(70,80,96,0)'); c.fillStyle = m; c.fillRect(0, hz - 14 * sc, BW, 44 * sc); }      // the far water's mist in the calm
+    // the wave on the water (owner, Dec 25 2026: "it need waves like in my current video", "blast wave and wave in ocean"): a ring that runs out from the far shore toward him, flat on the water: a dark trough, a lit crest behind it, the water inside it roughened and paler
+    { const p = cl((vt - WV0) / WVD); if (p > 0 && p < 1) { const wh = BH - hz, q = S.wv, qw = q.width, qh = q.height, g = q.getContext('2d'), kx = qw / BW, ky = qh / wh, d = p * p * (wh * 1.3), rx = d * 5.2 + BW * .1, a = Math.min(1, p * 5) * (1 - cl((p - .8) / .2)), th = (3 + 34 * p * p) * sc;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, qw, qh); g.setTransform(kx, 0, 0, ky, 0, 0);      // drawn small and stretched up, so it is soft: spray and swell, never a line
+        const gr = g.createRadialGradient(fx, 0, 0, fx, 0, 1); gr.addColorStop(0, `rgba(150,130,116,${.26 * a})`); gr.addColorStop(.85, `rgba(150,130,116,${.16 * a})`); gr.addColorStop(1, 'rgba(150,130,116,0)'); g.save(); g.translate(fx, 0); g.scale(rx, d); g.translate(-fx, 0); g.fillStyle = gr; g.fillRect(fx - 1, 0, 2, 1); g.restore();
+        for (const [dy, col, lw] of [[th * 1.1, `rgba(8,10,15,${.6 * a})`, th * 1.2], [0, `rgba(214,184,150,${.5 * a})`, th], [-th * .9, `rgba(170,146,128,${.3 * a})`, th * 1.4]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.ellipse(fx, 0, rx, Math.max(1, d + dy), 0, 0, Math.PI); g.stroke(); }
+        c.drawImage(q, 0, hz + 1, BW, wh); } }
     // the far shore and the level's own skyline, small on it
     { const w = BW * CITY_W, h = w * S.city.height / S.city.width, x = fx - w * .47, y = hz - h * .955; c.fillStyle = `rgba(${Math.round(34 - 22 * lit)},${Math.round(40 - 26 * lit)},${Math.round(52 - 34 * lit)},1)`; c.fillRect(0, hz - 2.5 * sc, BW, 4.5 * sc);
       if (lit < 1) { c.globalAlpha = 1 - lit; c.drawImage(S.city, x, y, w, h); } if (lit > 0) { c.globalAlpha = lit; c.drawImage(S.citySil, x, y, w, h); } c.globalAlpha = 1;
