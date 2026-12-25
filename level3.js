@@ -529,15 +529,15 @@ const L3 = (() => {
   // the camera is held at the stop and goes before the ride (FG_DARK grades it in code).
   // Out (do not bring back): the code-baked, red-tinted hill (bake-hill.py, l3-hill.webp), the lodge close and filling the frame.
   // HILL.L: each layer's box in units [x from the frame's left at the stop, y from the ground (negative up), w, h]; HILL.lamp the lodge lamp.
-  const HILL = {"L":{"far":[2.1,-652.1,1507.9,707.9],"mid":[1.4,-710.0,1770.0,742.9],"near":[12.9,-182.9,777.1,238.6],"slope":[1055.4,-985.6,740.8,1000.0],"cloud":[340.4,-1175.6,1470.0,900.0],"sky":[-548.4,-985.9,2520.0,1080.0],"lodge":[270.7,-506.4,1500.0,561.4],"fg":[0,-416.8,1371.4,581.8],"walk":[-1142.9,-390.0,1392.9,700.0]},"lamp":[1155.7,-280.7],"sky":[0,0,0,37,44,48,55,64,81,86,90,99,116,143,152,156,163,179,208,229,231,233,237,245,252,260,261,262,264,265,274,277,278,280,287,293,299,306,314,319,326,335,338,347,349,351,366,384,394,393,398,399,403,406,412,411,414,422,427,429,431,441,448,456,461,465,472,479,480,477,473,476,483,478,484,483,489,491,496,499,501,506,510,513,518,521,526,532,536,541,547,556,565,569,574,580,581,583,589,593,596,598,600,605,605,616,623,628,632,635,641,645,650,656,664,666,670,676,683,691,697,703,708,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,704,699,693,685,678,671,667,665,658,651,646,642,643,649,654,663,666,669,675,681,689,696,702,707,710]};
-  const HILL_P = { far: .30, mid: .38, slope: .40, cloud: .40, near: .40, lodge: .40, fg: 1.1, walk: .38 }, HILL_BACK = ['far'], HILL_FRONT = ['mid', 'near', 'slope', 'lodge'], FG_DARK = .62;
+  const HILL = {"L":{"far":[2.1,-652.1,1507.9,707.9],"mid":[1.4,-710.0,1770.0,742.9],"near":[12.9,-182.9,777.1,238.6],"slope":[1055.4,-985.6,740.8,1000.0],"cloud":[340.4,-1175.6,1470.0,900.0],"sky":[-548.4,-985.9,2520.0,1080.0],"lodge":[270.7,-506.4,1500.0,561.4],"mound":[270.7,-506.4,1500.0,561.4],"fg":[0,-416.8,1371.4,581.8],"walk":[-1142.9,-390.0,1392.9,700.0]},"lamp":[1155.7,-280.7],"sky":[0,0,0,37,44,48,55,64,81,86,90,99,116,143,152,156,163,179,208,229,231,233,237,245,252,260,261,262,264,265,274,277,278,280,287,293,299,306,314,319,326,335,338,347,349,351,366,384,394,393,398,399,403,406,412,411,414,422,427,429,431,441,448,456,461,465,472,479,480,477,473,476,483,478,484,483,489,491,496,499,501,506,510,513,518,521,526,532,536,541,547,556,565,569,574,580,581,583,589,593,596,598,600,605,605,616,623,628,632,635,641,645,650,656,664,666,670,676,683,691,697,703,708,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,710,704,699,693,685,678,671,667,665,658,651,646,642,643,649,654,663,666,669,675,681,689,696,702,707,710]};
+  const HILL_P = { far: .30, mid: .38, slope: .40, cloud: .40, near: .40, lodge: .40, mound: .40, fg: 1.1, walk: .38 }, HILL_BACK = ['far'], HILL_FRONT = ['mid', 'near', 'slope', 'lodge'], FG_DARK = .62;
   const hillIm = {};
   const hillRef = () => PLACE.south.len - VW0 / .7;      // the drawn camera's x at the stop (it is held at the place's end)
   const hillX = k => -(cam - hillRef()) * HILL_P[k];      // a layer's frame on the screen: its left edge
   function hillSky(sx) {      // the middle rib's skyline at screen x, in units above the meadow (0 where it has nothing)
     const u = (sx - hillX('mid')) / 10, s = HILL.sky; if (u < 0) return 0; if (u >= s.length - 1) return s[s.length - 1];
     const i = Math.floor(u); return s[i] + (s[i + 1] - s[i]) * (u - i); }
-  function hillPic(k) { if (!hillIm[k]) hillIm[k] = img('assets/l3-hill-' + k + '.webp'); const im = hillIm[k]; return im.complete && im.naturalWidth ? im : null; }
+  function hillPic(k) { if (!hillIm[k]) hillIm[k] = img(k === 'lodge3d' ? 'assets/l3-lodge3d.webp' : 'assets/l3-hill-' + k + '.webp'); const im = hillIm[k]; return im.complete && im.naturalWidth ? im : null; }
   // THE WALK UP (owner, after build 729: "As he walks up we need similar landscape - the transition is rough"): the painted hillside is there
   // from the first step of the walk up, far off in mist and low behind the rise of the track, coming up out of the mist and rising into its
   // place as he climbs (hillRise), never fading in as a see-through block. HILL_MIST: each layer once as a soft silhouette in the mist's colour.
@@ -696,14 +696,21 @@ const L3 = (() => {
   // few units to and fro over half a minute so it is never quite still.
   function cloudDrift(c, a) { const im = hillPic('cloud'); if (!im) return; const [bx, by, bw, bh] = HILL.L.cloud, t = performance.now() / 1000;
     c.globalAlpha = a * .4 * (1 - hillHaze()); c.drawImage(im, hillX('cloud') + bx + 26 * Math.sin(t / 5.3), GY + 6 + by + hillSink() + 9 * Math.sin(t / 7.1 + 1), bw * 1.03, bh); c.globalAlpha = 1; }
+  // THE LODGE IS A SOLID (lodge3d.js; owner, Dec 25 2026: "We need to do a vanishing point analysis"): its mound stays the painting, the building is a model drawn to the one vanishing point, on the horizon at
+  // the traveler's eye level, in the middle of the frame. With no WebGL the whole painted lodge is drawn as before.
+  const LODGE_AT = [1119, -190], lodgeP = a => { const [bx, by] = HILL.L.lodge, hz = hillHaze() * .92, dy0 = sy(WALL_X) - GY, r = ctx.getTransform().a;
+    return { xa: hillX('lodge') + LODGE_AT[0], ya: GY + 6 + LODGE_AT[1] + hillSink(), vx: VW / 2, ey: sy(P.x) - 1.65 * M - dy0, a, haze: [166, 160, 160], hz, k: Math.min(3, r * 1.5) }; };
+  function drawLodge(c, a) { const im = LG3.bad ? null : hillPic('lodge3d'); if (LG3.bad) return drawLayers(c, ['lodge'], a);
+    if (!im || !hillPic('mound')) return;      // nothing stands in while it loads
+    if (!lg3Draw(c, im, lodgeP(a))) return drawLayers(c, ['lodge'], a); drawLayers(c, ['mound'], a); }      // the mound last: its painted ground lies over the model's foot
   function drawHill(c) {      // in front of the lahar, before the road; in the meadow's frame (translated by its rise)
     const a = place === 'south' && !RIDING() ? 1 : 0; if (a <= .01) return;
-    drawLayers(c, ['walk', 'mid'], a); ribSnags(c, a); drawLayers(c, ['near'], a); drawFlow(c, a); drawLayers(c, ['slope', 'cloud'], a); cloudDrift(c, a); drawLayers(c, ['lodge'], a);      // the walk up's burnt forest first, its right end behind the rib's toe; the lahar on the rib only, the cliff and the lodge's slope standing in front of it
+    drawLayers(c, ['walk', 'mid'], a); ribSnags(c, a); drawLayers(c, ['near'], a); drawFlow(c, a); drawLayers(c, ['slope', 'cloud'], a); cloudDrift(c, a); drawLodge(c, a);      // the walk up's burnt forest first, its right end behind the rib's toe; the lahar on the rib only, the cliff and the lodge's slope standing in front of it
     const g = c.createLinearGradient(0, GY - 125, 0, GY + 8); g.addColorStop(0, 'rgba(189,164,143,0)'); g.addColorStop(1, `rgba(189,164,143,${.42 * a})`);      // peach-ash mist at its foot (behind the people)
     c.fillStyle = g; c.fillRect(-10, GY - 125, VW + 20, 125 + VH + UPX - Math.min(0, sy(WALL_X) - GY));      // down to the frame's foot: on the walk up the meadow's frame is high, and a short band ended in a hard line across the hill
-    LAMP3 = { x: hillX('lodge') + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .3 * a * door.lamp };      // its small cold lamp still catches a falling flake or two
+    LAMP3 = { x: hillX('lodge') + HILL.lamp[0], y: GY + 6 + HILL.lamp[1], a: .3 * a * door.lamp }; if (LG3.gl) { const q = lg3Pt(lodgeP(a), ...lg3World(14, 6.4, 2.6)); LAMP3.x = q[0]; LAMP3.y = q[1]; }      // (the model's own lamp, by its door)      // its small cold lamp still catches a falling flake or two
   }
-  function hillFree() { for (const k in hillIm) delete hillIm[k]; for (const k in HILL_MIST) delete HILL_MIST[k]; FGC = null; ribA = null; lahpFree(); lahcFree(); }      // on the ride the hillside is behind him: let its pictures go (they load again if he comes back)
+  function hillFree() { for (const k in hillIm) delete hillIm[k]; for (const k in HILL_MIST) delete HILL_MIST[k]; FGC = null; ribA = null; lahpFree(); lahcFree(); lg3Free(); }      // on the ride the hillside is behind him: let its pictures go (they load again if he comes back)
   let FGC = null;
   function fgPic() {      // the strip in colour, darkened once toward a near-silhouette (FG_DARK), so it can be graded again in one place
     if (FGC) return FGC; const im = hillPic('fg'); if (!im) return null;
