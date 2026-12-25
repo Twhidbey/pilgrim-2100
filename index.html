@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 904 · Dec 25 2026</div>
+  <div id="build">build 905 · Dec 25 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -841,7 +841,8 @@ function bake(Lr, q, col) {
   search: for (; row < 135; row++) for (let x = 0; x < TW; x++) if (px[(row * TW + x) * 4 + 3] > 0) break search;
   Lr.top = Math.max(0, row * 4 - 16);
 }
-function buildScenery() {
+function buildScenery() { buildScenery0(); for (const Lr of SCN) for (const k of ['cool', 'warm']) { const im = Lr[k]; if (!im || im.width < 600) continue; const f = .48, c = mk(Math.ceil(im.width * f), Math.ceil(im.height * f)); c.getContext('2d').drawImage(im, 0, 0, im.width * f, im.height * f); im.width = im.height = 1; Lr[k] = c; if (k === 'warm') Lr.q *= f; } }      /* build 905: they lie in the mist under the painted city: 35 MB -> 8 */
+function buildScenery0() {
   SCN.length = 0;
   for (let i = 0; i < 3; i++) {
     const d = i / 3, first = i === 0;
@@ -1920,8 +1921,12 @@ async function loadPack(name, into) { const z = LZ; pendUp(z); try { return awai
 // drawImage is patched so a PackCrop is drawn back at exactly its old place, so nothing on the screen changes. The Level 2 water packs keep
 // their own crop (slough.js cropPack) and are not in this table. Packs' pictures: about 2140 MB if all were held -> 810.
 class PackCrop { constructor(bm, x, y, W, H) { this.bm = bm; this.x = x; this.y = y; this.width = W; this.height = H; } close() { if (this.bm.close) this.bm.close(); } }
+// BUILD 905: a sheet stored smaller than its table of places was measured on: it still gives its old width and height, and every place on it is found at its true, smaller one
+class Small { constructor(bm, W, H) { this.bm = bm; this.width = W; this.height = H; } close() { if (this.bm.close) this.bm.close(); } }
+const small = (im, W, H) => im && new Small(im, W, H);
 for (const P of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D]) { if (!P) continue; const DI = P.prototype.drawImage;
-  P.prototype.drawImage = function (im, a, b, c, d, e, f, g, h) { if (!(im instanceof PackCrop)) return DI.apply(this, arguments);
+  P.prototype.drawImage = function (im, a, b, c, d, e, f, g, h) { if (im instanceof Small) { const n = arguments.length, k = im.bm.width / im.width, q = im.bm.height / im.height; return n < 5 ? DI.call(this, im.bm, a, b, im.width, im.height) : n < 9 ? DI.call(this, im.bm, a, b, c, d) : DI.call(this, im.bm, a * k, b * q, c * k, d * q, e, f, g, h); }
+    if (!(im instanceof PackCrop)) return DI.apply(this, arguments);
     const n = arguments.length, bm = im.bm, x = im.x, y = im.y, w = bm.width, hh = bm.height;
     if (n < 5) return DI.call(this, bm, a + x, b + y);
     if (n < 9) { if (c < 0) { a += c; c = -c; } if (d < 0) { b += d; d = -d; } const kx = c / im.width, ky = d / im.height; return DI.call(this, bm, a + x * kx, b + y * ky, w * kx, hh * ky); }
@@ -2014,7 +2019,7 @@ function drawChristian(x, y, face, alpha) {
 }
 // one video frame: the grey painting multiplied by the weather's tint on a small canvas, cut back to the figure's shape
 const HERO_M = [PW_META, PST_META, PTN_META, PR_META].map(M => [M, M.ax, M.ground]);
-function heroMeta(n) { for (const [M, ax, g] of HERO_M) { const s = n ? 1.4 : 1; M.ax = ax * s; M.ground = g * s; if (n) M.s = 1.4; else delete M.s; } }
+function heroMeta(n) { for (const [M, ax, g] of HERO_M) { M.ax = ax; M.ground = g; if (n) M.s = 1;      /* build 905: his painted pictures at the grey ones' size (1.4 times finer before: finer than a phone shows) */ else delete M.s; } }
 function heroTick() {      /* build 901: his walk, start, turn and run in the engine's own arrays are the painted ones while Level 1 runs, the grey ones in the levels that share them (2 and 4); Levels 3 and 5 have their own */
   if (G.state === 'title' || heroTick.busy) return; const n = levelNo(); if (n === 3 || n === 5) return; const want = n === 1 ? TCOL : ''; if (want === heroTick.cur) return; heroTick.busy = true;
   const T = [[], [], [], []]; Promise.all(['walk', 'start', 'turn', 'run'].map((k, i) => loadPack('pilgrim-' + k + want, T[i]))).then(() => { heroTick.busy = false; if (!T.every(a => a.ready)) return; const m = levelNo(); if (m === 3 || m === 5 || (m === 1 ? TCOL : '') !== want) return;
@@ -3183,7 +3188,7 @@ function whistleBlow() { if (!audio() || typeof SFXG === 'undefined') return; tr
 // lantern he can pull on out and hold it up for a couple seconds then put it away"): sources/whistle-lantern, one clip, two packs. Asked for by a touch on the
 // tray; he does it as soon as he stands still and is himself in the picture (drawChristian marks P.seen); a hold to walk, a crouch, a scene ends it at once.
 const LAN_AT = [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[150,207,0.0],[155,206,0.0],[161,204,0.0],[166,203,0.0],[172,202,0.18],[177,201,0.43],[182,200,0.68],[189,198,1.0],[196,195,1.0],[201,192,1.0],[204,189,1.0],[206,186,1.0],[207,184,1.0],[206,182,1.0],[204,181,1.0],[203,180,1.0],[202,180,1.0],[201,179,1.0],[202,176,1.0],[203,171,1.0],[206,165,1.0],[209,158,1.0],[213,151,1.0],[218,142,1.0],[223,134,1.0],[228,125,1.0],[232,117,1.0],[236,109,1.0],[238,103,1.0],[240,99,1.0],[240,97,1.0],[238,95,1.0],[235,95,1.0],[232,96,1.0],[229,96,1.0],[226,96,1.0],[224,95,1.0],[224,95,1.0],[224,94,1.0],[225,94,1.0],[227,94,1.0],[229,94,1.0],[231,94,1.0],[233,95,1.0],[234,95,1.0],[235,96,1.0],[234,96,1.0],[233,97,1.0],[232,97,1.0],[231,98,1.0],[230,98,1.0],[229,98,1.0],[229,98,1.0],[229,98,1.0],[229,100,1.0],[230,102,1.0],[231,104,1.0],[231,108,1.0],[232,114,1.0],[232,121,1.0],[231,129,1.0],[229,138,1.0],[227,148,1.0],[223,158,1.0],[217,168,1.0],[211,177,1.0],[203,185,1.0],[194,192,1.0],[184,197,0.76],[175,198,0.36],[167,198,0.0],[158,199,0.0],[149,199,0.0],[0,0,0],[0,0,0],[0,0,0]],      /* where the lantern's glass is in each picture of pilgrim-lantern.pack, and how much of it shows (cut-two-moves.py) */
-  TRICK_META = { ax: 132, ground: 300 }, TRICK_I = { ax: 132 * 1.4, ground: 420, s: 1.4 };
+  TRICK_META = { ax: 132, ground: 300 }, TRICK_I = { ax: 132, ground: 300, s: 1 };
 const trickPack = k => rxPack('pilgrim-' + k + (PST_META.ground === 359 ? '-c' : levelNo() === 1 ? TCOL : ''));      /* Level 3's traveler is in colour (colour-packs.py) */
 const trickStill = () => SL.on ? SL.still() : !!P.stand && !P.crouch && !P.climb && !P.turnV && !P.ptn && !P.weep && !P.turn && !P.turnTo;
 function trickAsk(k) { P.trick = null; P.trickQ = { k, t: G.t }; trickPack(k); }
@@ -4245,7 +4250,7 @@ let L1READY = null, bootL1 = () => Promise.resolve();
 // tiles as they are drawn), the shopfronts' and the back row's tinted copies (about 80 MB) are let go while a 2100 level other than Level 1 runs
 // (streetFree, from the loop) and built again, the same way and from the same fixed seeds, before Level 1 is drawn or started again (streetUp:
 // from the loop once no level runs, and at the top of start()). The trees' and props' bakes are kept (they come from fetched paintings).
-function streetFree() { SCN.length = 0; for (const k in SIDES) delete SIDES[k]; for (const k in CT) delete CT[k]; gkFree(); ld3Free(); streetPics.off = true; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
+function streetFree() { shopPics.on = false; SCN.length = 0; for (const k in SIDES) delete SIDES[k]; for (const k in CT) delete CT[k]; gkFree(); ld3Free(); streetPics.off = true; BROW.length = 0; BROW.pics = null; HOUSE = null; for (const k in NB) delete NB[k]; ROW.length = 0; if (typeof UP !== 'undefined') UP.lipY = UP.lipX = null; }      // (the underpass's edge functions, set as it is drawn, held the near layer: as at the first frame, they are set again before they are used)
 function streetUp() { buildScenery(); buildRow(); bakeBack(); streetPics.off = false; streetPics(); }
 function loadLate(at) {      /* build 523: a jump or link names where he will land (at), so ITS zones come first, not those round his start (all at once, and on a slow line the two men were not in when the jump walked past them) */
   if (loadLate.p) return loadLate.p;
@@ -4326,7 +4331,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="yard3d.js?v=12"></script>
 <script src="loader3d.js?v=2"></script>
 <script src="lodge3d.js?v=1"></script>
-<script src="level1.js?v=144"></script>
+<script src="level1.js?v=145"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=258"></script>
 <script src="rooms.js?v=2"></script>
