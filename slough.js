@@ -1191,8 +1191,8 @@ const SL = (() => {
     const e = document.getElementById('endc');
     e.querySelector('h1').textContent = 'Across the flood';
     e.querySelectorAll('p')[0].textContent = 'He went on toward the light.';
-    e.querySelectorAll('p')[1].textContent = 'More of his way is still to come.';
-    document.getElementById('on2').style.display = 'none';      // build 85: Level 3 is not redone yet, so the card does not go on to it
+    e.querySelectorAll('p')[1].textContent = 'Next: The mountain';
+    document.getElementById('on2').style.display = '';      /* build 921 (owner: "fix level 2 card"): Level 3 is on the note, so the card goes on to it as Level 1's goes on to the fields (it had only "Walk again" since build 85) */
   }
   // a touch: on the water it makes rings; in the act, Help's hand takes his
   const handPt = () => NEWR() ? [HX + MIR * HAND[0], HAND[1]] : [HX - 82 * CHR_K, HY() - 55 * CHR_K];
