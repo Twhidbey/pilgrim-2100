@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 939 · Dec 26 2026</div>
+  <div id="build">build 940 · Dec 26 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1090,7 +1090,8 @@ const TOWN_END = { 1: 5600, 2: 6600 }, FIELD2 = [6700, 9000];
 // build 108 (owner: "put some space between two bad guys and barricade"): 500 sooner again (RUN_END was 7400, NEIGH_X 8050), so about 1900 of clear road lie between them and the barricade
 // build 120 (owner: "a little further down path. Drone should have been gone a few seconds before he sees them"): NEIGH_X 7850 (was 7550): the drone
 // leaves the screen about 3.5 s before the two men come into view
-const EVAN_X = 420, HOME_X = 2150, NEIGH_X = 7850, RUN_END = NEIGH_X,      /* build 230 (owner: "Can you make him run till he gets to two guys"): the run lasts until the two men stop him (was 6900) */ GATE_STOP = 8909 + 960,      /* build 244: he stops on the road at the foot of the painted heap's left end, where the new climb begins (was 9300 + 960, at its face) */ DOOR0 = 9855 + 960, DOOR1 = 10085 + 960, DOORM = 9970 + 960;      /* build 209: the barricade a screen further on */      // build 494 (owner: "run a little farther before he stops (no houses in view) ... path thru a field indicating outskirts of town"): everything from his stop on is 1400 further      // build 110: the street after his house is 900 longer, so each line is said where it belongs while he runs, and the road from the neighbours to the gate 600 longer (owner: "need more space here for obstinate and pliable to catch up and narration to read")      // build 100: a 2.6 m gateway (88 units to a metre)      // build 91: the gateway is wider (was 7006 to 7120), so the painted gatehouse is bigger
+const SIDE_D = 720, camLo = () => levelNo() === 1 ? -SIDE_D : 0;      /* build 940 (owner: "Overpass is so close to that first building ... should there be a road he crosses?"): the overpass, its hill, wall and lamp, and Phillip stand SIDE_D further left, and a side street runs back into the picture before the first shop (sideStreet, level1.js); so the city's road begins at -SIDE_D */
+const EVAN_X = 420 - SIDE_D, HOME_X = 2150, NEIGH_X = 7850, RUN_END = NEIGH_X,      /* build 230 (owner: "Can you make him run till he gets to two guys"): the run lasts until the two men stop him (was 6900) */ GATE_STOP = 8909 + 960,      /* build 244: he stops on the road at the foot of the painted heap's left end, where the new climb begins (was 9300 + 960, at its face) */ DOOR0 = 9855 + 960, DOOR1 = 10085 + 960, DOORM = 9970 + 960;      /* build 209: the barricade a screen further on */      // build 494 (owner: "run a little farther before he stops (no houses in view) ... path thru a field indicating outskirts of town"): everything from his stop on is 1400 further      // build 110: the street after his house is 900 longer, so each line is said where it belongs while he runs, and the road from the neighbours to the gate 600 longer (owner: "need more space here for obstinate and pliable to catch up and narration to read")      // build 100: a 2.6 m gateway (88 units to a metre)      // build 91: the gateway is wider (was 7006 to 7120), so the painted gatehouse is bigger
 // SKIP AHEAD (owner, build 89: "is there a way to skip ahead to a moment?"): add ?at=NAME to the link. Each name starts
 // the level just before that moment, after Evangelist. (?x=N still works for any place on the road; ?level=2 starts
 // at the Slough of Despond.)
@@ -1113,8 +1114,8 @@ const BEAT = 58, NOTE = { D: 62, E: 64, G: 67, A: 69, B: 71, d: 74 };
 const PHRASES = [
   // build 81 (owner: "Build 1": the lights on his way to Phillip are the underpass's dead tube lights, coming on one by one as he
   // passes, each humming its note, then dying again): both phrases now lie under the deck, a little closer together (bt, road per beat)
-  { x: 1300, bt: 40, tube: true, back: true, at: 0, n: [[0, 'D'], [1, 'G'], [3, 'B'], [3.5, 'G'], [4, 'B'], [6, 'A'], [7, 'G'], [9, 'E'], [10, 'D']] },
-  { x: 880, bt: 30, tube: true, back: true, at: 12, n: [[0, 'D'], [1, 'G'], [3, 'B'], [3.5, 'G'], [4, 'B'], [6, 'A'], [7, 'd']] },
+  { x: 1300 - SIDE_D * .6, bt: 40, tube: true, back: true, at: 0, n: [[0, 'D'], [1, 'G'], [3, 'B'], [3.5, 'G'], [4, 'B'], [6, 'A'], [7, 'G'], [9, 'E'], [10, 'D']] },
+  { x: 880 - SIDE_D, bt: 30, tube: true, back: true, at: 12, n: [[0, 'D'], [1, 'G'], [3, 'B'], [3.5, 'G'], [4, 'B'], [6, 'A'], [7, 'd']] },
   { x: 8400, at: 24, wait: true, port: true, n: [[0, 'B'], [1, 'd'], [2.5, 'B'], [3, 'd'], [3.5, 'B'], [4, 'G'], [6, 'D'], [7, 'E'], [8.5, 'G'], [9, 'G'], [9.5, 'E'], [10, 'D']] },
   { x: 9000, at: 36, port: true, n: [[0, 'D'], [1, 'G'], [3, 'B'], [3.5, 'G'], [4, 'B'], [6, 'A'], [7, 'G']] },
 ];
@@ -2119,7 +2120,7 @@ function walkTick(dir, max) {
   }
   if (!P.vx) return;
   // the way is shut until the gate opens; and wait for Evangelist's pictures if the phone is still fetching them
-  const lim = G.gateOpen >= 1 ? (G.through ? outX() : OLD_W - 30) : !P.overFence ? GATE_STOP : DOOR0 - 44,      /* build 145: he stops at the fence (GATE_STOP); build 174: and is held there until he is over (his stopping steps carried him 86 on, and the climb walked him back) */ lo = !(EVA.ready || PHN()) && !G.evanDone ? EVAN_X + 205 : 30;
+  const lim = G.gateOpen >= 1 ? (G.through ? outX() : OLD_W - 30) : !P.overFence ? GATE_STOP : DOOR0 - 44,      /* build 145: he stops at the fence (GATE_STOP); build 174: and is held there until he is over (his stopping steps carried him 86 on, and the climb walked him back) */ lo = !(EVA.ready || PHN()) && !G.evanDone ? EVAN_X + 205 : EVAN_X - 390;
   const ns = narrStop(), lo2 = ns && ns.lo != null ? Math.max(lo, Math.min(P.x, ns.lo)) : lo, lim2 = ns && ns.hi != null ? Math.min(lim, Math.max(P.x, ns.hi)) : lim;
   const nx = clamp(P.x + P.vx, Math.max(lo2, G.blo != null ? G.blo : -1e9, typeof csLo === "function" ? csLo() : -1e9), Math.min(lim2, typeof csLim === "function" ? csLim() : 1e9)), moved = Math.abs(nx - P.x), f0 = pwOn() ? pwFrame() : chrFrame();
   P.x = nx; let down = false;
@@ -2379,7 +2380,7 @@ function update() {
   // build 108 (owner: "When turn after Philip points, screen jumps ... make it smooth"): the room kept in front of him follows the way he
   // faces through an eased value (G.lf), which starts moving as his turn begins, so the camera glides instead of setting off at full pace
   G.lf = G.lf == null ? P.face : G.lf + ((P.turnV && P.turnV.n ? 1 : P.face) - G.lf) * .03;
-  const target = Math.max(0, Math.min(camMax(), P.x - VW * (G.evanDone ? .38 : .62) + G.lf * 40));      // room in front of him, whichever way he is going
+  const target = Math.max(camLo(), Math.min(camMax(), P.x - VW * (G.evanDone ? .38 : .62) + G.lf * 40));      // room in front of him, whichever way he is going
   G.cam += (target - G.cam) * .05;
   if (G.gateOpen >= 1) G.sunUp = Math.min(1, (G.sunUp || 0) + .0012);      // the light climbs as they go through the gate (about 14 s)
   // build 351 (owner: "after attack camera should smoothly shift back to pilgrim (not jerkily ...)"): the drawing back for the drones over the wall and the coming back in are ONE eased blend (G.wdS, a smoothstep of a steady count: no sudden start, no kink), of the zoom here and of the camera's place in draw()
@@ -2811,7 +2812,7 @@ function draw() {
   if (Z > .999) { OYD = 0; ZCAM = 0; drawWorld(); return; }
   const dpr = DPR, cam = G.cam;
   VW = VW0 / Z; DPR = dpr * Z; OYD = VH * (1 - Z) * dpr;
-  G.cam = Math.max(0, Math.min(camMax(), cam - (VW - VW0) * .3));
+  G.cam = Math.max(camLo(), Math.min(camMax(), cam - (VW - VW0) * .3));
   if (G.wdS > 0 && G.zb) { const vb = VW0 / G.zb, ca = Math.max(0, Math.min(BAR_END - vb, cam - (vb - VW0) * .3)); G.cam = Math.max(0, Math.min(camMax(), ca + (WD_CAM - ca) * G.wdS)); }      /* build 351: from where the camera rests to right back, by the same eased blend as the zoom */
   ZCAM = G.cam - cam;
   try {
@@ -2916,9 +2917,9 @@ function drawWorld() {
   // the lane just behind the road: a low bank a little paler than the road, with his house and a few things on it
   ctx.fillStyle = hGrad(ctx, ...layerCol(levelNo() === 1 ? .74 : .93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2);
   if (levelNo() === 1) { const l7 = layerCol(.7); ctx.fillStyle = hGrad(ctx, mix(gcol[0], l7[0], ROAD_LIFT), mix(gcol[1], l7[1], ROAD_LIFT)); ctx.fillRect(0, kerbY, VW, GY - kerbY + 2); }      // the road's own tone up to the kerb
-  farLamps(cam, 'win'); airAt('deck', cam); hillWall(cam); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawBackRow(cam); drawRow(cam); home(cam); drawSmoke(cam); drawWatchers(cam); drawWheat(false); drawDrone(cam); drawWallDrone(cam);          // the wheat behind him
+  farLamps(cam, 'win'); airAt('deck', cam + SIDE_D); hillWall(cam); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawBackRow(cam); drawRow(cam); home(cam); drawSmoke(cam); drawWatchers(cam); drawWheat(false); drawDrone(cam); drawWallDrone(cam);          // the wheat behind him
   ctx.setTransform(1, 0, 0, 1, 0, OYD); drawFog('lane'); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
-  ptGround(cam, 'walk'); windowGlow();      /* the walk's floor, over the lane's mist (level1.js) */
+  sideStreet(cam, 'near'); ptGround(cam, 'walk'); windowGlow();      /* the walk's floor, over the lane's mist (level1.js) */
   laneFront(cam); drawStoop(); drawLevel('mid', cam); drawPoles(cam); busStop(cam); drawCrowd(cam);      /* build 889 (owner: "feet shouldn't be faded like that"): they stand ON the pavement, the mist behind them; the floor and the mist were laid over their shoes: do not bring back */
   drawTank(cam, 'lane');      /* build 879: in front of the lane fence, on the road's far edge */
   lightThrough();      // build 79: the far light's glow, seen through the rain over the rooftops where the buildings hide it      // mist lying along the lane, round the houses' feet and in the wheat
@@ -3074,7 +3075,7 @@ function drawWorld() {
     const y = s.y + Math.sin(G.t / 26 + s.ph) * 4, tw = .82 + .18 * Math.sin(G.t / 11 + s.ph * 3);
     glow(x, y, 54, .5 * tw * s.a); glow(x, y, 17, s.a);
   }
-  if (G.state !== 'title' && !(G.train && G.train.pOn) && !(G.tank && G.tank.pOn) && !(typeof csYard === 'function' && csYard())) glow(P.x - cam, GY - 84, 210 + G.got * 2.2, (.1 + Math.min(.2, G.got * .0045)) * dim * (1 - intoGate(P.x)) * (1 - .55 * smooth(UP.a - 40, UP.a + 160, P.x) * (1 - smooth(UP.b - 160, UP.b + 40, P.x))) * (G.carryK = (G.carryK ?? 1) + ((P.climb || P.overFence ? 0 : 1) - (G.carryK ?? 1)) * .03));   // the warmth he carries; Dec 17 2026: under the underpass's deck it is not half as strong (the reviewer: it read as him glowing in the dark, art rule 6); and (the reviewer: a pale oval was left on the heap where he started up): it fades out as he climbs and is gone once he is over
+  if (G.state !== 'title' && !(G.train && G.train.pOn) && !(G.tank && G.tank.pOn) && !(typeof csYard === 'function' && csYard())) glow(P.x - cam, GY - 84, 210 + G.got * 2.2, (.1 + Math.min(.2, G.got * .0045)) * dim * (1 - intoGate(P.x)) * (1 - .55 * smooth(UP.a - 40, UP.a + 160, P.x + SIDE_D) * (1 - smooth(UP.b - 160, UP.b + 40, P.x + SIDE_D))) * (G.carryK = (G.carryK ?? 1) + ((P.climb || P.overFence ? 0 : 1) - (G.carryK ?? 1)) * .03));   // the warmth he carries; Dec 17 2026: under the underpass's deck it is not half as strong (the reviewer: it read as him glowing in the dark, art rule 6); and (the reviewer: a pale oval was left on the heap where he started up): it fades out as he climbs and is gone once he is over
   for (const m of G.motes) { const x = m.x - cam, tw = (.75 + .25 * Math.sin(G.t / 9 + m.tw)) * (m.a ?? 1); glow(x, m.y, 26, .5 * tw * dim); glow(x, m.y, 8.5, tw * dim); }
   for (const g of G.glints) { const x = g.x - cam * g.par, a = Math.sin(Math.PI * g.t / 56); glow(x, g.y, 34, .6 * a); glow(x, g.y, 12, .8 * a); }      // build 102: a soft round glint only (its four-pointed star of lines read as a cross)
   for (const t of G.taps) { ctx.globalAlpha = .5 * (1 - t.t / 26); ctx.strokeStyle = '#fff3d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.x, t.y, 6 + t.t * 1.3, 0, 6.2832); ctx.stroke(); }
@@ -4350,7 +4351,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=6"></script>
 <script src="lodge3d.js?v=12"></script>
 <script src="dream-scene.js?v=2"></script>
-<script src="level1.js?v=161"></script>
+<script src="level1.js?v=162"></script>
 <script src="openings.js?v=5"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
