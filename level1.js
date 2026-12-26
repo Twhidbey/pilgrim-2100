@@ -1018,16 +1018,18 @@ function sideRelief(c, own, ex, z0, z1, yt, yf, wm, hz, key) { const RL = RELIEF
       fill('rgba(6,7,12,.34)', [a, v0, N], [b, v0, N], [b, v0 + 46, N], [a, v0 + 30, N]); fill(shade(brick, .1), [b, v0, 0], [b, v0, N], [b, v1, N], [b, v1, 0]); fill(shade(brick, .42), [a, v0, 0], [b, v0, 0], [b, v0, N], [a, v0, N]); c.restore();      /* back in the wall: the bricked panel under the head's shadow, the far jamb toward us, the head from below */
     const o = 11, h = 24, low = Y(v1 + h, sa) < HORIZON; fill('rgba(6,7,12,.38)', [sa + 6, v1 + h, 0], [sb + 6, v1 + h, 0], [sb + 6, v1 + h + 22, 0], [sa + 10, v1 + h + 22, 0]); if (low) fill(shade(stone, .36), [sa, v1 + h, 0], [sb, v1 + h, 0], [sb, v1 + h, o], [sa, v1 + h, o]); else fill(shade(stone, -.2), [sa, v1, 0], [sb, v1, 0], [sb, v1, o], [sa, v1, o]); fill(shade(stone, .04), [sa, v1, o], [sb, v1, o], [sb, v1 + h, o], [sa, v1 + h, o]); fill(shade(stone, -.1), [sa, v1, 0], [sa, v1, o], [sa, v1 + h, o], [sa, v1 + h, 0]); }      /* the sill: its shadow, underside or top, face, and end toward us */
   c.restore(); }
+const nearWarm = v => warm(v) * lerp(.35, 1, smooth(5000, 9000, G.cam));      /* build 957: the near walls take the dawn's gold only toward the port: with the haze off them it was a muddy khaki in the blue street */
 function rowSides(cam) { if (!ptIn() || !CT.side) return; const p = LEVELS.home.par, k = p * HOUSE_K, yf = LEVELS.home.base + 3, all = ROW.map(it => [it.key, it.x - cam * p, it.flip]); if (HOUSE) all.push(['h', doorX(cam) - (HOUSE_META.door[0] + HOUSE_META.door[2] / 2) * LEVELS.home.k * HOUSE_K, false]);
   { const B = all.map(([key, x]) => { const M = rowMeta(key); return [x, x + M.w * k, yf - (M.h - M.solid) * k + 3]; }).sort((a, b) => a[0] - b[0]), c = ctx; for (let i = 0; i < B.length - 1; i++) { const g0 = B[i][1] - 2, g1 = B[i + 1][0] + 2, t = Math.max(B[i][2], B[i + 1][2]); if (g1 - g0 < 4.5 || g1 - g0 > 44 || g1 < 0 || g0 > VW) continue; const l = layerCol(.98); c.fillStyle = css(mix(mix(l[0], l[1], warm(g0 / VW)), [10, 13, 22], .45)); c.fillRect(g0, t, g1 - g0, yf - t); } }      /* build 907: a gap too narrow to be an alley is only dark, no fog shows through it */
-  for (const [key, x] of all) { const M = rowMeta(key), w = M.w * k, yt = yf - (M.h - M.solid) * k + 3; if (x > VW + 300 || x + w < -300) continue; const wm = warm((x + w / 2) / VW), z1 = key === 'c3' ? 1420 : BSTREET;
+  for (const [key, x] of all) { const M = rowMeta(key), w = M.w * k, yt = yf - (M.h - M.solid) * k + 3; if (x > VW + 300 || x + w < -300) continue; const wm = nearWarm((x + w / 2) / VW), z1 = key === 'c3' ? 1420 : BSTREET;
     if (x > gv()) sideWall(c0(), key, x + 1, 1154, z1, yt, yf, wm); else if (x + w < gv()) sideWall(c0(), key, x + w - 1, 1154, z1, yt, yf, wm); } }
 const c0 = () => ctx;
 // THE AIR (build 920, owner: "let's rethink how we want mist /fog implemented in level - right now it reads as bands and not always feeling right locationally", then "Build fog and light"): the mist had been flat strips at one
 // height of the SCREEN, laid across near walls and far streets alike, and haze painted into the foot of every shop. Now distance decides: a far thing is paler by its own layer, a near wall is clear; and mist lies only where it
 // would, in soft uneven patches, each at a PLACE and a DISTANCE (AIR: road place, distance, width in metres, height in metres, strength), drifting slowly at that place's own pace. Do not bring back a strip of mist across the
 // picture, or mist over a shop's face. airPuff: three soft clouds, made once from round breaths of white, cool and warm.
-const AIR = { deck: [[-500, 3000, 26, 2.2, .4], [420, 3400, 30, 2.6, .42], [1300, 2800, 24, 2.2, .45]],
+const AIR = { bank: [[120, 1150, 9, 1.5, .5], [470, 1130, 10, 1.7, .55], [860, 1150, 9, 1.4, .42]],      /* build 957: low and thin before the bank's wall, behind the people, so the two of them stand clear of it */
+  deck: [[-500, 3000, 26, 2.2, .4], [420, 3400, 30, 2.6, .42], [1300, 2800, 24, 2.2, .45]],
   yard: [[6900, 2500, 22, 2, .4], [7700, 1700, 15, 1, .3], [8300, 3600, 34, 3, .55], [8700, 2100, 18, 1.3, .34], [9400, 4400, 38, 3.4, .55], [9750, 1900, 17, 1.1, .32], [10500, 3000, 30, 2.4, .5], [11300, 4200, 36, 3, .5]] };
 let PUFF = null; function airPuff() { if (PUFF) return PUFF; const R = rng(77); return PUFF = [0, 1, 2].map(() => { const m = mk(256, 72), c = m.getContext('2d'); for (let i = 0; i < 26; i++) { const u = R(), x = 34 + u * 188, y = 56 - Math.pow(R(), 1.6) * 34 * Math.sin(Math.PI * (.12 + .76 * u)), r = 13 + R() * 21 * Math.sin(Math.PI * (.1 + .8 * u)); c.save(); c.translate(x, y); c.scale(Math.min(r * 1.5, x - 1, 255 - x), Math.min(r * .62, y - 1, 71 - y)); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(255,255,255,${.16 + R() * .14})`); g.addColorStop(.5, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); } return [tinted(m, PAL.hazeC.map(v => v * .9)), tinted(m, PAL.hazeW)]; }); }
 function air(c, a, z, wm_, hm, al, cam, i) {      /* one patch: a its place on the road, z its distance */
@@ -2239,7 +2241,7 @@ function drawRow(cam) {
   rowFog(cam); rowSides(cam); alleyThings(cam);
   for (const it of ROW) {
     const B = rowPic(it.key), M = rowMeta(it.key), x = it.x - cam * p, w = M.w * k, h = M.h * k, y = L.base + 3 - h; if (!B || x > VW + 20 || x + w < -20) continue;
-    const wm = warm((x + w / 2) / VW), dark = css(mix(layerCol(.9)[0], layerCol(.9)[1], wm));
+    const wm = nearWarm((x + w / 2) / VW), dark = css(mix(layerCol(.9)[0], layerCol(.9)[1], wm));
     ROOMX = [x + 2, x + w - 2]; c.save(); if (it.flip) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0);
     if (CT.pr) { const ry = y + (M.solid + 5) * k; if (it.key === 'c3') { ptSolid(c, 'heat', 60 * k, ry, k, 1190, 34); pt(c, 'heat', 60 * k, ry, k, 1, x + w / 2); roofPanels(c, x, 318 * k, ry, wm); } if (it.key === 'c1') pt(c, 'tank', 40 * k, ry, k * .9, 1, x + 60); M.wins.forEach((v, i) => { if (it.lit[i] && v[1] > M.h - 200) LITX.push([it.flip ? x + w - (v[0] + v[2] / 2) * k : x + (v[0] + v[2] / 2) * k, v[2] * k]); }); }      /* build 852: on the low roofs, the dead machines of a newer city */
     frontPic(c, B, M, 0, y, k, wm);
@@ -2542,7 +2544,7 @@ function home(cam) {                       // drawn in screen units, before the 
   const c = ctx, M = HOUSE_META, L = LEVELS.home, k = L.k * HOUSE_K, [dx, dy, dw, dh] = M.door.map(v => v * k);
   const x = doorX(cam) - dx - dw / 2, y = L.base + 3 - M.h * k; G.hdo = doorEase(G.hdo || 0, G.hdr || 0); const o = Math.max(G.door, G.hdo), e = o * o * (3 - 2 * o);
   if (x > VW + 20 || x + M.w * k < -20) return;
-  const wm = warm(doorX(cam) / VW), dark = css(mix(layerCol(.9)[0], layerCol(.9)[1], wm)), cy = y + dy + dh * .5;
+  const wm = nearWarm(doorX(cam) / VW), dark = css(mix(layerCol(.9)[0], layerCol(.9)[1], wm)), cy = y + dy + dh * .5;
   // behind the painting: dim light in the windows, and the doorway (dark, then warm light as the door swings back to the left)
   TVR = null; const tvi = M.wins.findIndex(w => w[1] > M.h - 200);      // build 46: his building's first shop window holds the TV
   ROOMX = [x + 2, x + M.w * k - 2]; const hl = G.hlit || (G.hlit = {}), hc = G.hct || (G.hct = {}); M.pic = HOUSE; const OW = M.wins.map((w, i) => { if (i === tvi) return [1, 1]; if (hl[i] == null) return [0, 0]; const r = opAt('h', i, hl[i], hc[i]); if (r[2]) { hl[i] = null; hc[i] = null; return [0, 0]; } return r; });
