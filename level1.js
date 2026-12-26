@@ -2918,7 +2918,7 @@ function pkSnd(kind) { if (!audio() || !PK_V[kind]) return; fxPlay(pkBuf(kind, M
 // The onlookers: a touch plays his next small move (two each, the hooded one a single longer one), dissolving in and out of his loop.
 // The traveler: standing still a while (or touched), he looks up into the rain, or hitches his pack. Phillip, waiting under the lamp,
 // now and then shows an open hand to the cold and looks off into the distance.
-const RX_META = { 'crowd-react-1': { m: [0, 40, 82], ax: 84, ground: 293 }, 'crowd-react-2': { m: [0, 44, 79], ax: 84, ground: 297 }, 'crowd-react-3': { m: [0, 82], ax: 85, ground: 295 }, 'crowd-react-4': { m: [0, 45, 68], ax: 84, ground: 293 }, 'pilgrim-idle': { m: [0, 45, 81], ax: 84, ground: 294 }, 'pilgrim-idle-i': { m: [0, 45, 81], ax: 84, ground: 294, s: 1 }, 'phillip-idle': { m: [0, 64], ax: 86, ground: 314 } };
+const RX_META = { 'crowd-react-1': { m: [0, 40, 82], ax: 84, ground: 293 }, 'crowd-react-2': { m: [0, 44, 79], ax: 84, ground: 297 }, 'crowd-react-3': { m: [0, 82], ax: 85, ground: 295 }, 'crowd-react-4': { m: [0, 45, 68], ax: 84, ground: 293 }, 'pilgrim-idle': { m: [0, 45, 81], ax: 84, ground: 294 }, 'pilgrim-idle-i': { m: [0, 45, 81], ax: 84, ground: 294, s: 1 }, 'phillip-idle': { m: [0, 64], ax: 86, ground: 314 }, 'phillip-idle-c': { m: [0, 64], ax: 86, ground: 314, s: 1, lift: .2 } };
 const RX = {};
 function rxPack(name) { let p = RX[name]; if (!p) { p = RX[name] = []; loadPack(name, p).catch(() => {}); } p.used = G.t; return p.ready ? p : null; }
 const rxDrop = n => { const p = RX[n]; if (!p || !p.ready) return; for (const im of p) if (im && im.close) im.close(); delete RX[n]; };      /* build 903: let go at once, when it will not be needed again */
@@ -2927,7 +2927,7 @@ function rxFree() { for (const n in RX) if (G.t - (RX[n].used || 0) > 900 && RX[
 function rxFrame(mv) {
   if (!mv) return null; const p = rxPack(mv.name); if (!p) return (G.t - mv.asked > 240) ? (mv.dead = 1, null) : null;
   if (mv.s == null) mv.s = G.t; const M = RX_META[mv.name], a = M.m[mv.k], b = M.m[mv.k + 1], i = a + Math.floor((G.t - mv.s) * .2);
-  if (i >= b) { mv.dead = 1; return null; } const meta = M.meta || (M.meta = { ax: M.ax, ground: M.ground, frames: p.length, s: M.s });
+  if (i >= b) { mv.dead = 1; return null; } const meta = M.meta || (M.meta = { ax: M.ax, ground: M.ground, frames: p.length, s: M.s, lift: M.lift });
   return [p[i], meta, Math.min(1, (G.t - mv.s) / 6, (b - i) / 1.4)];
 }
 function rxStart(name, n) { return { name, k: n % (RX_META[name].m.length - 1), asked: G.t }; }
@@ -2943,7 +2943,7 @@ function travIdle() {
 }
 function philIdle() {
   if (G.evan.pt || !PHN()) { G.evan.rx = null; return null; }
-  if (!G.evan.rx) { if (!G.evan.warmed && !saying() && Math.floor(G.evan.st) % 48 === 0 && Math.abs(G.evan.x - G.cam - VW / 2) < VW / 2 - 40) { G.evan.warmed = true; G.evan.rx = rxStart('phillip-idle', 0); } return null; }      /* once only, as he first comes into the picture (owner, Dec 22 2026: "phillip can warm hands when he first appear but not again after that... mostly still") */
+  if (!G.evan.rx) { if (!G.evan.warmed && !saying() && Math.floor(G.evan.st) % 48 === 0 && Math.abs(G.evan.x - G.cam - VW / 2) < VW / 2 - 40) { G.evan.warmed = true; G.evan.rx = rxStart('phillip-idle' + PHC, 0); } return null; }      /* once only, as he first comes into the picture (owner, Dec 22 2026: "phillip can warm hands when he first appear but not again after that... mostly still") */
   const f = rxFrame(G.evan.rx); if (G.evan.rx.dead) { G.evan.rx = null; G.evan.st = Math.ceil(G.evan.st / 48) * 48; } return f && [f[0], f[1]];
 }
 // THE PASSER-BY (Dec 20 2026, owner: "animate a few people rushing past (no kids though)"; Dec 22 2026, owner: "the one person rushing past at

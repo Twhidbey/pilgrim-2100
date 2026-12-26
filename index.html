@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 955 · Dec 26 2026</div>
+  <div id="build">build 956 · Dec 26 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1864,7 +1864,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 202;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 203;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -1993,6 +1993,7 @@ const figC = mk(8, 8), shC = mk(8, 8), FEET_SINK = 9;
 const PTN = [], PTN_META = {"ax": 134, "ground": 304, "frames": 26, "step": .2};      // build 129 (owner: "His turn around should be a little slower"): about 1 s (was .35, about .7 s)      // build 119 (owner: "turns a little too fast"): about .7 s (was .55 a tick, about half a second)      // build 107 (owner: "Should be super quick, as requested"): only the turn itself (video 8..36, every 2nd frame), played in about half a second
 const PW = [], PW_META = {"ax": 132, "ground": 299, "frames": 37, "vpx": 5.1, "rest": [10, 28]}, PW_STAND = 6, PW_STEP = PW_META.vpx * CHR_K;
 const TCOL = /[?&]colou?r=0/.test(location.search) ? '' : '-i';      /* HIS PAINTED COLOUR FIGURE, LEVEL 1 (build 901, owner: "Buy the two videos"; "till his sprite is in"): every move he makes there is the painted one (packs '-i', sources/pilgrim/painted/moves); the other levels keep the grey ones or their own (heroTick). ?colour=0 shows the grey man */
+const PHC = TCOL ? '-c' : ''; if (PHC) { Object.assign(PHS_META, { ax: 133, ground: 390, s: 1.02, lift: .2 }); Object.assign(PHP_META, { ax: 132, ground: 390, frames: 67, s: 1.02, lift: .2, src: Array.from({ length: 67 }, (_, i) => i > 54 ? 1e4 + i : i > 18 ? 90 + (i - 18) * 4.1 : i ? 44 + i * 2.5 : 0) }); }      /* build 956: Phillip in his painted colours in Level 1 too (owner: "I thought we have painted Phillip form level 3"): Level 3's colour clips, standing and pointing (sources/level3/colour); warming his hands, the grey pictures given the same colours (sources/phillip/colour-idle.py) */
 const pwOn = () => PW.ready && !SL.on && !HL.on && !CR.on;
 const pwFrame = () => ((Math.floor(P.anim) % PW.length) + PW.length) % PW.length;
 // build 50 (owner: "When pilgrim stops can we make it go to a natural standing pose, if it take one more step to transition allow it"): the walk video's
@@ -2054,6 +2055,7 @@ function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.pe
   if (FIG_LOOK && FIG_LOOK.desat) { c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${FIG_LOOK.desat})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; }      // build 493: a colour figure's colour held back toward the level's near-monochrome
   c.fillStyle = css(tint); c.fillRect(0, 0, W, H);
   if (meta.s) { c.globalCompositeOperation = 'source-over'; c.fillStyle = css(tint0.map(v => v * .62), TCOL_LOOK[1]); c.fillRect(0, 0, W, H); }      /* his lights and darks drawn together, so he reads as one dark flat shape in the wet dusk (owner: "more like before. Dark and flatter") */
+  if (meta.lift) { c.globalAlpha = meta.lift; c.drawImage(im, 0, 0, W, H); c.globalAlpha = 1; }      /* build 956: a figure in a near-black coat (Phillip, under his lamp) keeps some of his own paint, or he sinks into the dark */
   if (FIG_LOOK && FIG_LOOK.rim) {           // build 481: the light ahead catches his edge on that side (the picture is not yet turned: face decides which side)
     const [r, gg, bb, ra] = FIG_LOOK.rim, side = FIG_LOOK.side * face > 0 ? W : 0, g = c.createLinearGradient(side, 0, side ? W * .66 : W * .34, 0);
     g.addColorStop(0, `rgba(${r},${gg},${bb},${ra})`); g.addColorStop(.45, `rgba(${r},${gg},${bb},${ra * .25})`); g.addColorStop(1, `rgba(${r},${gg},${bb},0)`);
@@ -3480,7 +3482,7 @@ function start() {
   for (const m of PLUGS) m.on = false;      // build 625: a level that plugs in (3, 4) is switched off when Level 1 starts (picked from its in-play note it stayed on, and Level 1 never showed); it tidies up after itself (L3.colourOff, Level 4's stop)
   if (!SCN.length) streetUp();      // build 625
   if (L1FREED) { L1FREED = false; freeLate(); }      // build 643: a new walk fetches what the last one let go
-  if (!PHS.length) { loadPack('phillip-stand', PHS).catch(() => {}); loadPack('phillip-point', PHP).catch(() => {}); }      // build 611: Phillip only for Level 1 (was fetched before the book for every level); let go in the others (update)
+  if (!PHS.length) { loadPack('phillip-stand' + PHC, PHS).catch(() => {}); loadPack('phillip-point' + PHC, PHP).catch(() => {}); }      // build 611: Phillip only for Level 1 (was fetched before the book for every level); let go in the others (update)
   bookless(false);
   store.set(1); CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; document.body.classList.remove('slough');
   document.querySelectorAll('#endc h1, #endc p').forEach((e, i) => { e.textContent = END1[i]; }); document.getElementById('on2').style.display = '';
@@ -4370,7 +4372,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=7"></script>
 <script src="lodge3d.js?v=12"></script>
 <script src="dream-scene.js?v=2"></script>
-<script src="level1.js?v=172"></script>
+<script src="level1.js?v=173"></script>
 <script src="openings.js?v=8"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
