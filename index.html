@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 963 · Dec 26 2026</div>
+  <div id="build">build 964 · Dec 26 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3348,6 +3348,7 @@ function loop(ts) {
   if (KS.paused || (typeof MO !== 'undefined' && MO.hold)) { lastT = ts; acc = 0; requestAnimationFrame(loop); return; }      // build 653: also while a jump's place is still loading (moments.js hold)      // the pause menu, the book or the roll is open (keepsakes.js)
   keepUp(ts - lastT); acc += Math.min(100, ts - lastT); lastT = ts; STEPS = 0;
   const inYard = typeof csYard === 'function' && csYard();      /* build 899: the street is let go while he is in the container yard too (an iPhone ran out of picture memory with both, and wiped every picture), and set up again behind the dark on the way out */
+  if ((SL.on || newLevelOn()) && typeof UPT !== 'undefined' && typeof OPT !== 'undefined' && (Object.keys(UPT).length || OPT.im)) { upFree(); opFree(); }      /* build 964: the underpass things and the doors' sheet (about 17 MB) let go in the other levels too; shopPics fetches them again in Level 1 */
   if (SCN.length) { if (SL.on || newLevelOn() || inYard) streetFree(); } else if (!(inYard || SL.on || SL.show || newLevelOn() || HL.on || HL.show || CR.on || RM.on)) streetUp();      // build 625: Level 1's street let go in the other levels, built again before it is seen
   const u0 = FPS ? performance.now() : 0;
   while (acc >= 16.6 && STEPS < 5) { update(); acc -= 16.667; STEPS++; }

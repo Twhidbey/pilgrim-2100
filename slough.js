@@ -431,8 +431,8 @@ const SL = (() => {
   const BUSHPIC = {}, BUSH_FX = { before: 479.5, after: 400.9 }, BUSH_H = { before: 1, after: .93 }, BUSH_INK = .72;
   ['before', 'after'].forEach(n => { const im = new Image(); im.onload = () => { BUSHPIC[n] = im; }; l2Later(() => { im.src = 'assets/l2-bush-' + n + '.webp?v=1'; }); });
   // build 710 (owner: "the fire on bush needs work", 56 cents spent on a clip): the bush's fire is a REAL filmed flame loop (sources/burning-bush/: a generated still of the bush alight, then a video of it; build 712 replaced the first, flames-on-black clip), the flames keyed out, 40 pictures at 12 a second, looped. FIRE_BOX: where the pictures sit on the tree's own 742 x 640 picture.
-  const FIRE_BOX = { u: -20.6, v: -27.8, w: 783.5, h: 668 }, FIRE_N = 40; let FIREC = null, FIRE_T = null;
-  l2Later(() => { const im = new Image(); im.onload = () => { const w = 380, h = 324, fs = []; let f = 0; const step = () => { for (let n = 0; n < 3 && f < FIRE_N; n++, f++) { const c = mk(w, h), k = c.getContext('2d'); k.drawImage(im, (f % 8) * w, Math.floor(f / 8) * h, w, h, 0, 0, w, h);
+  const FIRE_BOX = { u: -20.6, v: -27.8, w: 783.5, h: 668 }, FIRE_N = 40; let FIREC = null, FIRE_T = null, fireLoader = null, fireGone = false;      /* build 964: the fire's 40 pictures (19 MB) are let go once the bush is behind him for good (fieldsBehind, fieldFree) and fetched again on a restart */
+  l2Later(fireLoader = () => { const im = new Image(); im.onload = () => { const w = 380, h = 324, fs = []; let f = 0; const step = () => { for (let n = 0; n < 3 && f < FIRE_N; n++, f++) { const c = mk(w, h), k = c.getContext('2d'); k.drawImage(im, (f % 8) * w, Math.floor(f / 8) * h, w, h, 0, 0, w, h);
         fs.push(c); }      /* build 712: the pictures carry their own see-through (keyed from the filmed flames, sources/burning-bush/) */
       if (f < FIRE_N) setTimeout(step, 16); else FIREC = fs; }; setTimeout(step, 0); }; im.src = 'assets/l2-bush-fire.webp?v=3'; });
   function bushBake(n, code, col) { const im = BUSHPIC[n]; if (!im || !code) return null; const Hw = -code.y0 * BUSH_H[n], k = im.height / Hw, c = mk(im.width, im.height), g = c.getContext('2d');
@@ -839,6 +839,7 @@ const SL = (() => {
     const barn = COVERS.find(q => q.kind === 'barn').x, mech = COVERS.find(q => q.kind === 'mech').x;
     if (TBK.length && !C2.hg && F.lastCover != null && F.lastCover >= barn) { TBK.length = 0; TBK.ready = false; }
     if (NSHED && F.lastCover != null && F.lastCover >= mech && C2.x > mech) { NSHED = NSHED_IN = null; shedGone = true; }
+    if (FIREC && F.lastCover != null && F.lastCover >= barn && COVERS[0].x + 900 < cam.cx - VW / (2 * Math.min(cam.z || 1, .6)) - 200) { FIREC = FIRE_T = null; fireGone = true; }      /* build 964: the burning bush (drawn only in the fields) once he cannot walk back to it and it is well off the picture's left */
     if (C2.x >= FD_END && G.state === 'auto' && !F.pose) fieldFree(); }
   const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, SITP, SUPP, WHIS, BOARD];
   function waterFree() { for (const a of WATER_PACKS) { a.length = 0; a.ready = false; } loadingW = null; loadingW2 = null; W2 = false; haulSlim = false; }
@@ -846,6 +847,7 @@ const SL = (() => {
   function freeAll() { if (allGone) return; allGone = true; BACK = SKYP = null; backGone = true; waterFree(); fieldGone = false; fieldFree(true); }
   function fieldFree(all) {
     if (!fieldGone) { fieldGone = true; for (const a of [UPP, KNOCKP, WAKEP, TBK]) { a.length = 0; a.ready = false; } loading = null; }
+    if (FIREC) { FIREC = FIRE_T = null; fireGone = true; }      /* build 964: out of the fields the bush is never drawn again (bushFlames runs only while ph is 'plain') */
     if (DROPP.length && (all || (ph !== 'plain' && ph !== 'fall'))) { DROPP.length = 0; DROPP.ready = false; }      /* build 781: his throw-down is ALSO his fall into the water (build 743), so it is kept until he is in; build 768 let it go on the last run and the fall turned back into a plain tip (owner: "the transition into water was better before, we had an animation for it") */
     const camL = cam.cx - VW / (2 * Math.min(cam.z || 1, .6)) - 200, far = x => all || x < Math.max(C2.x - 3000, camL);      // well off the picture's left (build 768: also once left of even the widest view), and he only goes on to the right from here
     if ((BOOM.sliced || all) && !BOOM.slicing && (!FLD || ph !== 'plain' && ph !== 'fall' || FLD.blasts.every(b => far(b.x + 700)))) {      /* build 836: once he is in the water no strike is drawn again (drawBlasts and drawFieldDrones run only in the fields; a restart fetches them again) */ BOOM.fs = BOOM.fg = null; BOOM.im = []; BOOM.glow = null; BOOM.sliced = false; BOOM.asked = false; }
@@ -984,7 +986,8 @@ const SL = (() => {
   }
   function start() { if (typeof whenIdle === 'function') whenIdle().then(() => { burstLoad(); setTimeout(flameFrames, 400); tbkLoad(); }); else burstLoad();      /* build 473: the strike's pictures fetched as soon as the level is in (after its veil, so the start is not held back) */
     if (backGone) { backGone = false; if (!L2Q.includes(backLoad)) L2Q.push(backLoad); }
-    if (shedGone) { shedGone = false; if (!L2Q.includes(shedLoader)) L2Q.push(shedLoader); }      // build 768
+    if (shedGone) { shedGone = false; if (!L2Q.includes(shedLoader)) L2Q.push(shedLoader); }
+    if (fireGone) { fireGone = false; if (!L2Q.includes(fireLoader)) L2Q.push(fireLoader); }      // build 946      // build 768
     SL.on = true; SL.show = false; if (!allGone) waterFree(); fieldGone = false; allGone = false; build(); preload();
     document.getElementById('title').style.display = 'none';
     document.getElementById('endc').className = 'card';
