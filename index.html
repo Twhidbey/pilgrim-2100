@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 947 · Dec 26 2026</div>
+  <div id="build">build 948 · Dec 26 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1716,7 +1716,7 @@ async function fetchVoices() {
   for (const [who, txt] of all) { if (who === TIP) continue; const v = vox(who, txt); await v.raw; await voxBuf(v); }
 }
 function caption(arr) { for (const l of arr) G.capQ.push(l); }
-function hint(key, txt) { if (G.state !== 'play' || G.cap > 0 || G.capQ.length) return; G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
+function hint(key, txt) { if (G.state !== 'play' || G.cap > 0 || G.capQ.length || key === 'walk' && G.hint && G.hint.startsWith('yard')) return; G.hint = key; words('', txt, 'cap hint'); document.body.classList.add('capped'); }
 function clearHint(key) { if (G.hint === key) { G.hint = null; dlg.className = ''; document.body.classList.remove('capped'); } }
 function capTick() {
   if (G.state !== 'play' && G.state !== 'auto' && G.state !== 'end' && !G.capGo) return;      /* build 328: G.capGo: the climb at the barricade runs in the 'wait' state, and the sentry's "Get down." lines waited in the queue until he was gone */
@@ -2110,13 +2110,15 @@ function walkTick(dir, max) {
   // the run: from Evangelist he runs, past his own door with his fingers in his ears, until the burden tires him (G.runZone)
   // (build 107 dropped him to a walk near the next place while words were still being said; build 110 gave the street
   // room instead, owner: "maybe we should put more space between things so timing works out")
-  const run = !!(((G.runZone && dir > 0) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0) || (G.runZone && dir < 0 && G.blo != null)) && (pwOn() ? PR.ready : RUN.ready));      // build 248: the 2100 run needs only its own pictures (the old run is no longer fetched for Level 1)      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
+  // build 948 (owner: "let's have him start by walking but when you hold he starts to run like level 2"): from standing he sets off at a walk; held on for two thirds of a second he breaks into the run. A short touch is a few steps
+  if (G.runZone && dir > 0) P.held = (P.held || 0) + 1; else if (!dir || dir < 0) P.held = 0; if (P.stand && P.held > 1 && !P.run) P.held = 1;
+  const run = !!(((G.runZone && dir > 0 && (P.run || P.held > 40 || G.autoRun)) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0) || (G.runZone && dir < 0 && G.blo != null)) && (pwOn() ? PR.ready : RUN.ready));      // build 248: the 2100 run needs only its own pictures (the old run is no longer fetched for Level 1)      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
   if (run !== P.run) {
     poseChange(6, true); P.run = run;
-    if (run) P.ranim = runNow()[1].start || 0;      // he sets off from the run's narrowest stride, the frame nearest a standing figure
+    P.rv = 0; if (run) P.ranim = runNow()[1].start || 0;      // he sets off from the run's narrowest stride, the frame nearest a standing figure
     if (!run) { P.sp = null; if (dir) { P.stand = null; P.anim = pstOn() ? PST_JOIN : 1; } else P.stand = { t: QUIET[0] }; }      // out of the run: into a walk, or standing quietly
   }
-  if (P.run) { const rd = dir < 0 ? -1 : 1; P.stand = null; P.face = rd; P.vx = rd * runNow()[1].vpx * CHR_K * .4; }      // each run at its own video's speed
+  if (P.run) { const rd = dir < 0 ? -1 : 1; P.stand = null; P.face = rd; const v1 = runNow()[1].vpx * CHR_K * .4; P.rv = Math.min(1, (P.rv || 0) + 1 / 26); P.vx = rd * lerp(Math.min(v1, Math.max(max, Math.abs(P.vx) * .5)), v1, P.rv * P.rv * (3 - 2 * P.rv)); }      // each run at its own video's speed
   else if (dir) {
     if (P.stand) { if (pstOn() && P.stand.pf == null) P.sp = P.stand.st || 0; else P.anim = P.stand.pf != null ? P.stand.pf + .5 : 1; P.stand = null; }
     P.face = dir; P.vx = dir * max;
@@ -4368,7 +4370,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=7"></script>
 <script src="lodge3d.js?v=12"></script>
 <script src="dream-scene.js?v=2"></script>
-<script src="level1.js?v=166"></script>
+<script src="level1.js?v=167"></script>
 <script src="openings.js?v=7"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
