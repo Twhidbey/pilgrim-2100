@@ -8,12 +8,12 @@
 // face, simulated; ONE unseen voice (no figure, no light); a clean coat he puts on; a sealed letter to the tray; the first light on his face;
 // the camera draws back to the wide frame at SUNRISE, the sun still under the horizon. No force of nature yet (owner: "not just yet").
 // HOW IT IS DRAWN: each place is a painting filling the frame (baked into assets/ at 2560 x 1440 from sources/level5/), and he walks a path
-// traced on it. The night and the forest are drawn in their own 1280 x 720 picture's coordinates; the whole summit in the WIDE summit
-// painting's (assets/l5-haystack.webp), with the sharper close painting (assets/l5-summit.webp) laid over its own place in it (x 630..890,
-// y 270..416) and a camera rectangle that eases between the close view, the fall and the draw-back. He is his colour traveler
+// traced on it. The night and the forest are drawn in their own 1280 x 720 picture's coordinates; the summit too, in its own painting
+// (assets/l5-top.webp, build 939: the summit rethought as the craggy real Si, sources/level5/crag/), with a camera rectangle that eases between
+// the climb, the close view at the cross, the fall and the draw-back. The night and sunrise wide frames are the new wide painting (bake-l5.py). He is his colour traveler
 // (pilgrim-walk-c, -turn-c) dimmed almost to monochrome (owner: "use dimmed colored one"); after the pack falls he stands in the turn's
-// first picture with the pack cut away (the same cut as the storyboard). Stand-ins until they are painted: the coat put on (his jacket
-// paler), the coat and the letter on the stones (drawn in code), the leaps (left out: owner, "we'll have to animate that much later").
+// painted figure without the pack (assets/l5-nopack.webp), the pack tumbling in its painted poses. Stand-ins until they are painted: the coat put on (his jacket
+// paler), the leaps (left out: owner, "we'll have to animate that much later").
 // Opened by ?lay=l5 (and ?lay=l5&m=forest / summit / cross for a quick jump); not offered on the note yet.
 const L5 = (() => {
   const VC = 'Voice';      // the book's Shining Ones: one voice, never seen (owner chose sample C, voice_hv91t5qw1srm)
@@ -32,8 +32,8 @@ const L5 = (() => {
   const L = { n: 5, key: 'l5', name: 'The Cross', on: false };
   const remember = (k, v) => { try { localStorage.setItem('pp-l5-' + k, v); } catch (e) {} };
   // ---------- the pictures (loaded as each place is reached, let go once it is behind him) ----------
-  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', hay: 'l5-haystack', close: 'l5-summit', coat: 'l5-coat', letter: 'l5-letter', letterUp: 'l5-letter-up', sun: 'l5-sunrise' }, IMG = {};
-  function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=5'; IMG[k] = im; } }
+  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', top: 'l5-top', pack: 'l5-pack', nopack: 'l5-nopack', coat: 'l5-coat', letter: 'l5-letter', letterUp: 'l5-letter-up', sun: 'l5-sunrise' }, IMG = {};
+  function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=6'; IMG[k] = im; } }
   function drop(...ks) { for (const k of ks) delete IMG[k]; }
   const ok = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
   // his colour pictures (Level 3's): the walk (46), and the turn whose first picture is him standing
@@ -57,17 +57,13 @@ const L5 = (() => {
   // only where its foot stands lower on the slope than his
   const F_TRUNKS = [[18, 96, 720], [400, 432, 548], [498, 540, 402], [640, 668, 396], [742, 764, 472], [800, 842, 720], [868, 892, 562], [1040, 1066, 432], [1158, 1216, 720]];
   const forestMan = y => 192 - (650 - y) * .288;      // (owner, Dec 24 2026: "he has to start about twice as tall"): 192 at the foot (was 96), about 100 on the leg above      // farther up the slope, farther off
-  // the summit: traced on the close painting (its own 1280 x 720), turned into the wide painting's coordinates
-  const CL = { x: 630, y: 270, k: 260 / 1280 };      // where the close painting lies in the wide one
-  const c2h = ([x, y]) => [CL.x + x * CL.k, CL.y + y * CL.k];
-  const S_PATH = [[110, 600], [150, 566], [230, 553], [400, 546], [440, 505], [500, 470], [560, 425], [620, 380], [700, 310], [790, 292], [830, 265], [868, 246]].map(c2h);
-  // (owner: "after forest we went right to zoomed picture of top"): he comes up the long left ridge of the wide summit painting first, and the
-  // camera closes in on the top as he climbs (V_RIDGE to V_CLOSE)
-  const R_PATH = [[300, 540], [330, 532], [390, 515], [455, 472], [490, 437], [520, 427], [590, 417], [640, 400]], SUM_PATH = R_PATH.concat(S_PATH), V_RIDGE = [180, 250, 760];
-  const S_MAN = 26, CROSS = [822, 320], AT = c2h([868, 246]), EDGE = c2h([1040, 238]), BRINK = c2h([1075, 233]);
-  const V_CLOSE = [822 - .64 * 560, 320 - .42 * 560 * .5625, 560], V_WIDE = [0, 0, 1280];      // build 866 (owner: "maybe we zoomed in too much"; chose a step back): at the cross the camera stops 560 wide (build 876, owner: "let's do full step back"), the cross near the right third, the sky round him
-  // the sheer face's edge, traced by hand on the wide painting (as the storyboard's fall)
-  const FACE = [[830, 325], [865, 330], [905, 338], [935, 355], [965, 380], [990, 415], [1010, 450], [1025, 480], [1038, 515], [1050, 550], [1062, 580], [1080, 595], [1095, 630], [1105, 670], [1112, 714], [1116, 760]].map(([x, y]) => [x, y * 720 / 714]);
+  // the summit (build 939, owner: "let's rethink top entirely"; "Craggy real Si"; the settled painting, "Like that one a lot"): its own picture filling
+  // the summit scene, 1280 x 720 picture units (assets/l5-top.webp from sources/level5/crag/crag-summit-final.png); paths traced on its rock's skyline
+  // (sources/level5/crag/: the rock = the darker grey joined to the bottom, its lit top edge from the peak layer): along the saddle, up the slab to the flat top
+  const SUM_PATH = [[60, 512], [200, 515], [330, 514], [440, 500], [520, 470], [580, 447], [640, 372], [670, 328], [700, 301], [740, 256], [780, 218], [820, 196], [860, 172], [900, 140], [925, 129], [960, 125], [985, 125]];
+  const S_MAN = 22, CROSS = [1040, 124], AT = [985, 125], EDGE = [1056, 124], BRINK = [1068, 126], S_SEE = 560;      // about a quarter of a small fir (the scale it was painted to)
+  const V_RIDGE = [0, 150, 1000], V_CLOSE = [1040 - .64 * 560, 0, 560], V_WIDE = [0, 0, 1280];      // the climb seen wide, then the camera stops 560 wide at the cross (build 876's step back)
+  const FACE = [[1068, 128], [1086, 160], [1090, 200], [1088, 260], [1099, 300], [1108, 340], [1110, 400], [1114, 440], [1131, 480], [1157, 500], [1164, 560], [1168, 620], [1183, 640], [1197, 700], [1205, 760]];      // the sheer cliff's edge, traced
   // ---------- state ----------
   let st = null, prevNoWords = null;
   const fresh = () => ({ t: 0, mode: 'night', path: NIGHT_PATH, s: 0, face: 1, anim: 20, moving: false, man: NIGHT_MAN, said: {}, ph: 'walk', fade: { a: 1, to: 0, then: null }, view: V_CLOSE.slice(), viewTo: V_CLOSE.slice(),
@@ -95,7 +91,7 @@ const L5 = (() => {
   function fadeTo(then, speed = .035) { st.fade = { a: st.fade.a, to: 1, then, sp: speed }; }
   function fadeTick() { const F = st.fade, sp = F.sp || .035; if (F.to > F.a) { F.a = Math.min(1, F.a + sp); if (F.a >= 1 && F.then) { const f = F.then; F.then = null; f(); F.to = 0; } } else F.a = Math.max(0, F.a - sp); }
   // ---------- the places, one after another ----------
-  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('hay', 'close', 'coat', 'letter', 'letterUp'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
+  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
   function toSummit() { st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
   // the gully (Choice 1): he climbs the loose stones a little; they give under the pack and he slides back onto the trail
   function gullyTick() {
@@ -113,7 +109,7 @@ const L5 = (() => {
     const p = st.pack; if (!p) return; p.t++;
     if (p.k === 'roll') {      // along the top to the brink, slowly at first
       const u = clamp(p.t / 110, 0, 1), e = u * u; p.x = lerp(AT[0] - 3, BRINK[0], e); p.y = lerp(AT[1] - 14, BRINK[1] - 4, e); p.a = e * 4.2;
-      if (p.t === 1) knock(.5); if (u >= 1) { p.k = 'fall'; p.t = 0; p.x = 912; p.y = 336; p.vx = 30; p.vy = 0; p.w = 1.5; st.viewTo = [p.x - 280, p.y - 158, 560]; }
+      if (p.t === 1) knock(.5); if (u >= 1) { p.k = 'fall'; p.t = 0; p.x = BRINK[0] + 3; p.y = BRINK[1] - 2; p.vx = 30; p.vy = 0; p.w = 1.5; st.viewTo = [p.x - 280, p.y - 158, 560]; }
       return;
     }
     if (p.k !== 'fall') return;
@@ -148,8 +144,8 @@ const L5 = (() => {
     want('night', 'forest', 'front', 'band1', 'band2');
     const mq = new URLSearchParams(location.search).get('m') || '';      // quick jumps for testing and links
     if (/^(forest|switchbacks)$/.test(mq)) { toForest(); st.fade.a = 1; }
-    else if (/^(summit|haystack)$/.test(mq)) { want('hay', 'close', 'coat', 'letter', 'letterUp'); toSummit(); }
-    else if (/^(cross|the-cross)$/.test(mq)) { want('hay', 'close', 'coat', 'letter', 'letterUp'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
+    else if (/^(summit|haystack)$/.test(mq)) { want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack'); toSummit(); }
+    else if (/^(cross|the-cross)$/.test(mq)) { want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
     if (st.ph !== 'arrive') hint('l5', 'Hold anywhere to walk.');
   }
   function stop() { L.on = false; for (const k in IMG) delete IMG[k]; st = null; }
@@ -160,6 +156,7 @@ const L5 = (() => {
     const want5 = G.state === 'play' && (keys.r || held());
     st.dawn += (st.dawnTo - st.dawn) * .01;
     for (let i = 0; i < 4; i++) st.view[i] += (st.viewTo[i] - st.view[i]) * (st.ph === 'back' ? .006 : .045);
+    if (st.mode === 'summit') { const v = st.view; v[2] = Math.min(1280, v[2]); v[0] = clamp(v[0], 0, 1280 - v[2]); v[1] = clamp(v[1], 0, 720 - v[2] * .5625); }      // build 939: the camera stays inside the summit painting
     st.pebbles = st.pebbles.filter(q => { q.vy += .12; q.x += q.vx; q.y += q.vy; q.a += q.vx * .2; if (q.y > here()[1] + 60 && q.vy > 0) { q.vy *= -.35; q.vx *= .7; } return --q.life > 0; });
     if (st.mode === 'night') {
       if (want5) clearHint('l5');
@@ -191,7 +188,7 @@ const L5 = (() => {
       walk(want5 ? 1 : 0, 1.5);      // a little quicker than life on the long ridge (his legs keep pace with the ground)
       { const u = clamp((st.s / plen(SUM_PATH) - .12) / .6), e = u * u * (3 - 2 * u); st.viewTo = V_RIDGE.map((v, i) => lerp(v, V_CLOSE[i], e)); }
       const x = here()[0];
-      if (!st.said.there && x >= c2h([300, 0])[0]) { st.said.there = 1; st.ph = 'see'; G.state = 'wait'; st.timer = 40; }
+      if (!st.said.there && x >= S_SEE) { st.said.there = 1; st.ph = 'see'; G.state = 'wait'; st.timer = 40; }
       if (pathEnd() && !st.moving) { st.ph = 'arrive'; G.state = 'wait'; st.timer = 0; st.face = 1; }
     } else if (st.ph === 'see') { walk(0, 1); if (!st.moving && --st.timer <= 0) { st.ph = 'seeing'; st.dawnTo = .15; talk(L5_WORDS.there, () => { st.ph = 'climb'; G.state = 'play'; G.calm = G.t + 20; }); } }
     else if (st.ph === 'arrive') { walk(0, 1); if (++st.timer === 70) { st.ph = 'pack'; packLoose(); } }
@@ -243,7 +240,8 @@ const L5 = (() => {
   // him: his colour picture held back toward the night's monochrome, darkened to the place's light, warmer and lighter as the dawn comes; a
   // warm edge on the side toward the light behind the summit; his feet sunk a little into the ground (cut at it)
   function man(c, x, y, h, o) {
-    const walking = st.moving && PW5.ready && st.turnT == null, im = walking ? PW5[Math.floor(st.anim) % 46] : PS5.ready ? PS5[st.turnT != null ? Math.min(34, Math.floor(st.turnT)) : 0] : null; if (!im) return;
+    const walking = st.moving && PW5.ready && st.turnT == null; let im = walking ? PW5[Math.floor(st.anim) % 46] : PS5.ready ? PS5[st.turnT != null ? Math.min(34, Math.floor(st.turnT)) : 0] : null; if (!im) return;
+    const bare = o.noPack && !walking && ok('nopack'); if (bare) im = IMG.nopack;      // build 939: him without the pack, painted (sources/level5/props/), in the turn pack's first frame's layout
     const meta = walking ? PW5_META : PS5_META, K = h / (meta.ground - TOP), W = im.width, H = im.height, R = 2;
     if (fc.width !== W * R || fc.height !== H * R) { fc.width = W * R; fc.height = H * R; }
     fq.setTransform(R, 0, 0, R, 0, 0); fq.globalCompositeOperation = 'source-over'; fq.globalAlpha = 1; fq.clearRect(0, 0, W, H); fq.drawImage(im, 0, 0, W, H);
@@ -254,7 +252,7 @@ const L5 = (() => {
     if (o.rim) { const g = fq.createLinearGradient(W * .45, 0, W * .8, 0); g.addColorStop(0, 'rgba(255,190,140,0)'); g.addColorStop(1, `rgba(255,190,140,${o.rim})`); fq.fillStyle = g; fq.fillRect(0, 0, W, H); }
     if (o.face) { const g = fq.createRadialGradient(198, 98, 0, 198, 98, 46); g.addColorStop(0, `rgba(255,200,150,${.75 * o.face})`); g.addColorStop(1, 'rgba(255,200,150,0)'); fq.fillStyle = g; fq.fillRect(0, 0, W, H); }
     fq.globalCompositeOperation = 'destination-in'; fq.drawImage(im, 0, 0, W, H); fq.globalCompositeOperation = 'source-over';      // cut back to his own shape
-    if (o.noPack && !walking) fq.clearRect(PACK[0], PACK[1], PACK[2] - PACK[0], PACK[3] - PACK[1]);
+    if (o.noPack && !walking && !bare) fq.clearRect(PACK[0], PACK[1], PACK[2] - PACK[0], PACK[3] - PACK[1]);
     const f = st.turnT != null ? 1 : o.face0 || st.face, sink = h * (o.sink || .06);
     c.save(); c.beginPath(); c.rect(x - h * 2, y - h * 3, h * 4, h * 3 + sink - .5); c.clip(); c.translate(x, y + sink); c.scale(f, 1); c.drawImage(fc, -meta.ax * K, -meta.ground * K, W * K, H * K); c.restore();
   }
@@ -276,11 +274,13 @@ const L5 = (() => {
     const base = y + .1 * m; for (let i = 0; i < 5; i++) stone(x + (i - 2) * .2 * m + (rnd() - .5) * .05 * m, base, (.24 + rnd() * .1) * m, (.13 + rnd() * .06) * m);
     for (let i = 0; i < 3; i++) stone(x + (i - 1) * .2 * m + (rnd() - .5) * .05 * m, base - .12 * m, (.2 + rnd() * .08) * m, (.11 + rnd() * .05) * m);
     c.restore(); }
-  function packPic(c, x, y, rot, h) {      // the pack, cut from his own standing picture
-    if (!PS5.ready) return; const im = PS5[0], pw = PACK[2] - PACK[0], ph = PACK[3] - PACK[1], k = h / (PS5_META.ground - TOP);
-    if (!packPic.c) { const cv = mk(im.width * 2, im.height * 2), q = cv.getContext('2d'); q.scale(2, 2); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'destination-in'; q.fillRect(PACK[0], PACK[1], pw, ph); const out = mk(pw * 2, ph * 2), o = out.getContext('2d'); o.drawImage(cv, -PACK[0] * 2, -PACK[1] * 2, im.width * 2, im.height * 2);
-      o.globalCompositeOperation = 'saturation'; o.fillStyle = 'rgba(128,128,128,.5)'; o.fillRect(0, 0, pw * 2, ph * 2); o.globalCompositeOperation = 'multiply'; o.fillStyle = 'rgb(150,140,140)'; o.fillRect(0, 0, pw * 2, ph * 2); o.globalCompositeOperation = 'destination-in'; o.drawImage(cv, -PACK[0] * 2, -PACK[1] * 2, im.width * 2, im.height * 2); packPic.c = out; }
-    c.save(); c.translate(x, y); c.rotate(rot); c.drawImage(packPic.c, -pw * k / 2, -ph * k / 2, pw * k, ph * k); c.restore(); }
+  const PACK_CELLS = [[0, 0, 133, 180], [141, 0, 183, 142], [332, 0, 179, 121], [519, 0, 134, 172], [661, 0, 167, 179], [836, 0, 176, 159], [1020, 0, 174, 148]];
+  const PACK_POSE = [[0, 0], [90, 1], [135, 5], [180, 3], [270, 2]];      // the way each painted pose's top points, in degrees, and its cell (pose 5, its back, on odd turns)
+  function packPic(c, x, y, rot, h) {      // build 939 (owner: "pack in different positions for tumble"): the painted pose nearest the simulated spin, turned by what is left over
+    if (!ok('pack')) return; const d = ((rot * 180 / Math.PI) % 360 + 360) % 360, turn = Math.floor(rot / (2 * Math.PI));
+    let best = PACK_POSE[0], bd = 1e9; for (const q of PACK_POSE.concat([[360, 0]])) { const dd = Math.abs(d - q[0]); if (dd < bd) { bd = dd; best = q; } }
+    let cell = best[1]; if (cell === 0 && turn % 2) cell = 4; const [sx, sy, sw, sh] = PACK_CELLS[cell], k = h * .42 / 180;
+    c.save(); c.translate(x, y); c.rotate((d - best[0]) * Math.PI / 180); c.drawImage(IMG.pack, sx, sy, sw, sh, -sw * k / 2, -sh * k / 2, sw * k, sh * k); c.restore(); }
   function coatPic(c, x, y, a) { if (!ok('coat')) return; const w = 9, h = w * IMG.coat.height / IMG.coat.width; c.save(); c.globalAlpha = a; c.drawImage(IMG.coat, x - w / 2, y + .5 - h, w, h); c.restore(); }      // the new coat, painted (sources/level5/props/; build 895), folded on the stones
   function letterPic(c, x, y, s, a, rot = -.08, up = 0) {      // the sealed letter, painted (build 895): lying on the stones, then turned to face us as it is held up
     c.save(); c.translate(x, y); c.rotate(rot);
@@ -288,7 +288,7 @@ const L5 = (() => {
     if (up > 0 && ok('letterUp')) { const w = 22 * s, h = w * IMG.letterUp.height / IMG.letterUp.width; c.globalAlpha = a * up; c.drawImage(IMG.letterUp, -w / 2, -h / 2, w, h); }
     c.restore(); }
   function dawnLight(c) {      // one warm glow behind the summit, stronger as the dawn comes (one hue; only its strength changes); the dark of night lifting
-    const t = st.dawn, g = c.createRadialGradient(833, 321, 0, 833, 321, 183); g.addColorStop(0, `rgba(255,190,130,${.32 * t})`); g.addColorStop(1, 'rgba(255,190,130,0)');
+    const t = st.dawn, g = c.createRadialGradient(1010, 112, 0, 1010, 112, 220); g.addColorStop(0, `rgba(255,190,130,${.32 * t})`); g.addColorStop(1, 'rgba(255,190,130,0)');
     c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = g; c.fillRect(0, 0, 1280, 720); c.restore();
     c.save(); c.fillStyle = `rgba(20,22,48,${.22 * (1 - t)})`; c.fillRect(0, 0, 1280, 720); c.restore(); }
   function draw() {
@@ -306,8 +306,7 @@ const L5 = (() => {
       for (const q of st.pebbles) { c.fillStyle = '#1c1d28'; c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * .7, q.a, 0, 7); c.fill(); }
     } else {
       inView(c);
-      if (ok('hay')) c.drawImage(IMG.hay, 0, 0, 1280, 720);
-      if (ok('close') && st.closeA > 0) { c.globalAlpha = st.closeA; c.drawImage(IMG.close, CL.x, CL.y, 1280 * CL.k, 720 * CL.k); c.globalAlpha = 1; }
+      if (ok('top')) c.drawImage(IMG.top, 0, 0, 1280, 720);      // build 939: the settled summit painting
       dawnLight(c);
       drawCross(c, CROSS[0], CROSS[1], S_MAN);
       if (st.coatShown > 0 && !st.coat) coatPic(c, CROSS[0] + .4, CROSS[1] + 1.6, st.coatShown);
