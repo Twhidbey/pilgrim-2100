@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 936 · Dec 26 2026</div>
+  <div id="build">build 937 · Dec 26 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2882,8 +2882,9 @@ function drawWorld() {
   // the layers, far to near, each one colour, with mist between
   const vis = warm(SUN[0] / VW) * LOOK.gold, alpha0 = 1 - LOOK.thru * .62;
   for (let i = 0; i < (SKIP.layers ? 0 : 3); i++) {
-    const Lr = SCN[i], off = cam * Lr.par, alpha = alpha0 * (i === 1 ? 1 - smooth(5500, 6700, cam) : 1),      /* build 909: far behind everything they hardly move, so past the shops they sink into the rain */ S = i === 2 ? rowSpan(cam) : null;
-    if (S) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); lowBlocks(cam, alpha, S); ctx.save(); ctx.beginPath(); ctx.rect(-10, -900, S[0] + 10, 2400); ctx.rect(S[1], -900, VW + 10 - S[1], 2400); ctx.clip(); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // build 909: behind the shops the low blocks go at their own true pace
+    const Lr = SCN[i], off = cam * Lr.par, alpha = alpha0 * (i === 1 ? 1 - smooth(5500, 6700, cam) : 1),      /* build 909: far behind everything they hardly move, so past the shops they sink into the rain */ S = i === 2 ? rowSpan(cam) : null, NOLAND = i === 2 && levelNo() === 1 && !!UPT.cool && !!ROW[0];      /* build 937: left of the shops this layer's old code hill and trees are not drawn: the painted hill, its wall and the wet yard are there (hillWall, midGround) */
+    if (NOLAND && !S && ROW[0].x - cam * LEVELS.home.par > 0) continue;
+    if (S) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); lowBlocks(cam, alpha, S); ctx.save(); ctx.beginPath(); if (!NOLAND) ctx.rect(-10, -900, S[0] + 10, 2400); ctx.rect(S[1], -900, VW + 10 - S[1], 2400); ctx.clip(); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // build 909: behind the shops the low blocks go at their own true pace
     pair(Lr.cool, Lr.warm, off, Lr.q, alpha, Lr.top, GY + 2);
     if (i) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); cityPaint(i, cam, alpha); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // the painted skyline, blocks and bank (level1.js)
     if (i) { ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); drawTrees(i, cam); ctx.setTransform(1, 0, 0, 1, 0, OYD); }      // this layer's trees
@@ -2915,7 +2916,7 @@ function drawWorld() {
   // the lane just behind the road: a low bank a little paler than the road, with his house and a few things on it
   ctx.fillStyle = hGrad(ctx, ...layerCol(levelNo() === 1 ? .74 : .93)); ctx.fillRect(0, LEVELS.home.base, VW, GY - LEVELS.home.base + 2);
   if (levelNo() === 1) { const l7 = layerCol(.7); ctx.fillStyle = hGrad(ctx, mix(gcol[0], l7[0], ROAD_LIFT), mix(gcol[1], l7[1], ROAD_LIFT)); ctx.fillRect(0, kerbY, VW, GY - kerbY + 2); }      // the road's own tone up to the kerb
-  farLamps(cam, 'win'); airAt('deck', cam); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawBackRow(cam); drawRow(cam); home(cam); drawSmoke(cam); drawWatchers(cam); drawWheat(false); drawDrone(cam); drawWallDrone(cam);          // the wheat behind him
+  farLamps(cam, 'win'); airAt('deck', cam); hillWall(cam); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawBackRow(cam); drawRow(cam); home(cam); drawSmoke(cam); drawWatchers(cam); drawWheat(false); drawDrone(cam); drawWallDrone(cam);          // the wheat behind him
   ctx.setTransform(1, 0, 0, 1, 0, OYD); drawFog('lane'); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
   ptGround(cam, 'walk'); windowGlow();      /* the walk's floor, over the lane's mist (level1.js) */
   laneFront(cam); drawStoop(); drawLevel('mid', cam); drawPoles(cam); busStop(cam); drawCrowd(cam);      /* build 889 (owner: "feet shouldn't be faded like that"): they stand ON the pavement, the mist behind them; the floor and the mist were laid over their shoes: do not bring back */
@@ -4349,7 +4350,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=6"></script>
 <script src="lodge3d.js?v=11"></script>
 <script src="dream-scene.js?v=2"></script>
-<script src="level1.js?v=160"></script>
+<script src="level1.js?v=161"></script>
 <script src="openings.js?v=5"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
