@@ -121,7 +121,7 @@ const XM = (() => {
      else begins, with the song or without. In play: no menu button, no Bible, no slip (body.xmas). The small box of the song's seconds shows only with &song=1. */
   function songAsk() {
     if (Q.get('lay') !== 'xmas' || navigator.webdriver || document.getElementById('xmstart')) return; document.title = 'The Christmas Story'; document.documentElement.classList.add('xmlink');
-    const css = document.createElement('style'); css.textContent = 'body.xmas #ribbon,body.xmas #trBook,body.xmas #trRoll,body.xmas #trWhistle,body.xmas #trLantern,body.xmas #trLetter,body.xmas #snd,body.xmas #autoWalk{display:none!important}html.linked.xmlink #sub{visibility:hidden}#xmstart{position:fixed;left:0;right:0;top:38%;z-index:70;text-align:center;font:italic clamp(15px,2.4vw,22px) Georgia,serif;color:#cfc7b4}#xmstart label{display:inline-block;position:relative;overflow:hidden;padding:14px 18px;cursor:pointer}#xmstart span{display:inline-block;padding:.7em 1.2em;border:1px solid rgba(207,199,180,.4);border-radius:2em}#xmstart input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px;cursor:pointer}#xmstart p{margin:.2em auto 0;max-width:26em;padding:0 1em;font-size:.8em;opacity:.7}'; document.head.appendChild(css);
+    const css = document.createElement('style'); css.textContent = 'body.xmas #ribbon,body.xmas #trBook,body.xmas #trRoll,body.xmas #trWhistle,body.xmas #trLantern,body.xmas #trLetter,body.xmas #snd,body.xmas #autoWalk{display:none!important}html.linked.xmlink #sub{visibility:hidden}#xmstart{position:fixed;left:0;right:0;top:38%;z-index:70;text-align:center;font:italic clamp(15px,2.4vw,22px) Georgia,serif;color:#cfc7b4}#xmstart>label{display:inline-block;position:relative;overflow:hidden;padding:14px 18px;cursor:pointer}#xmstart span{display:inline-block;padding:.7em 1.2em;border:1px solid rgba(207,199,180,.4);border-radius:2em}#xmstart>label input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px;cursor:pointer}#xmstart p{margin:.2em auto 0;max-width:26em;padding:0 1em;font-size:.8em;opacity:.7}'; document.head.appendChild(css);
     const d = document.createElement('div'); d.id = 'xmstart'; d.innerHTML = '<label><span>Choose your song</span><input type="file"></label><p></p>'; document.body.appendChild(d);
     const lab = d.querySelector('span'), note = d.querySelector('p'), has = r => { lab.textContent = SONG.blob ? 'Choose another song' : 'Choose your song'; note.textContent = SONG_SAY[r] + ' Touch anywhere to begin.'; };
     note.textContent = 'or touch anywhere to begin without one'; songGet().then(b => { if (b && !SONG.blob) { SONG.blob = b; has('kept'); } });
@@ -131,7 +131,15 @@ const XM = (() => {
     for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'click']) box.addEventListener(ev, e => e.stopPropagation());
     inp.addEventListener('click', opening); inp.addEventListener('cancel', () => { note.textContent = was.t; });
     box.addEventListener('touchend', () => { const t0 = performance.now(); setTimeout(() => { if (was.c < t0 && !inp.disabled) inp.click(); }, 400); });
-    d.querySelector('input').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; note.textContent = 'One moment'; e.target.disabled = true; songChoose(f).then(r => { e.target.disabled = false; e.target.value = ''; if (r) has(r); }); });
+    /* A PLAIN CHOOSER FOR A PHONE THE BUTTON FAILS ON (Christmas 4; owner: "Button not responding to touch"): with &song=1 the phone's own plain file control shows under the button, and a line
+       that names each touch the page hears, so the owner can say what the phone did. */
+    if (Q.get('song') === '1') {
+      const pl = document.createElement('div'); pl.style.cssText = 'margin-top:1.4em;font:14px Georgia,serif;color:#cfc7b4'; pl.innerHTML = '<label><input type="file" style="font:16px Georgia,serif;color:#cfc7b4;max-width:90vw"></label><div style="margin-top:.8em;font-size:12px;opacity:.7;min-height:1.2em"></div>'; d.appendChild(pl);
+      const heard = pl.lastChild, log = [];
+      for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) { pl.addEventListener(ev, e => e.stopPropagation()); document.addEventListener(ev, e => { log.push(ev + ' ' + (e.target.tagName || '?').toLowerCase()); heard.textContent = 'heard: ' + log.slice(-5).join(', '); }, true); }
+      pl.querySelector('input').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; note.textContent = 'One moment'; songChoose(f).then(r => { if (r) has(r); }); });
+    }
+    inp.addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; note.textContent = 'One moment'; e.target.disabled = true; songChoose(f).then(r => { e.target.disabled = false; e.target.value = ''; if (r) has(r); }); });
   }
   songAsk();
   /* ONE <audio> FOR THE WHOLE VISIT, OPENED BY A FINGER LIFTED. An iPhone lets an <audio> play from a timer only once play() was called on that very element inside a touch that counts, and a finger
