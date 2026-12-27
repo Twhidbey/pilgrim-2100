@@ -1,0 +1,15 @@
+{
+ "name": "The Christmas Story",
+ "id": "christmas.html",
+ "short_name": "The Christmas Story",
+ "start_url": "christmas.html",
+ "scope": "christmas.html",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#1b1c22",
+ "theme_color": "#1b1c22",
+ "icons": [
+  { "src": "assets/icon-180.png?v=75", "sizes": "180x180", "type": "image/png" },
+  { "src": "assets/icon-512.png?v=75", "sizes": "512x512", "type": "image/png" }
+ ]
+}

@@ -30,7 +30,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 17, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
+  const V = 18, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
@@ -49,7 +49,7 @@ const XM = (() => {
     if (u) { if (!u.shown) { if (G.capQ.length) return; u.shown = G.t; }
       const w = XMAS_WORDS[u.k], voiced = w[0] !== XM_B && HAS[u.k] !== false && !!AC; let end;
       if (voiced && isFinite(G.capEnd)) end = G.capEnd + GAP; else if (voiced && G.t - u.shown < 300) return; else end = u.shown + Math.max(60, Math.round(w[1].length * READ)) + GAP;
-      if (L.quick && G.t - u.shown > 12) { end = 0; hush(); }      /* for the playtest only: lines cut short */
+      if (L.quick && G.t - u.shown > 12 || u.skip) { end = 0; hush(); }      /* for the playtest only: lines cut short */
       if (G.t < end) return; SEQ.cur = null; if (u.then) u.then(); }
     if (SEQ.cur) return; const n = SEQ.q.shift();
     if (!n) { if (u && G.cap > 40) G.cap = 40; return; }
@@ -77,7 +77,7 @@ const XM = (() => {
     for (const k of ['boy', 'old', 'young']) if (!PK[k]) { PK[k] = []; jobs.push(loadPack('xmas-' + k + (k === 'old' ? '-walk2' : '-walk'), PK[k]).catch(() => {})); }
     await Promise.all(jobs);
   }
-  function free(scene, keep) { for (const k in IMG) if (k.startsWith(scene) && k !== keep) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; for (const k in RX) RX[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; if (scene === 'walk') { for (const k in WK_TC) delete WK_TC[k]; WK_R = null; } }
+  function free(scene, keep) { for (const k in IMG) if (k.startsWith(scene) && k !== keep) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; HX = {}; for (const k in RX) RX[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; if (scene === 'walk') { for (const k in WK_TC) delete WK_TC[k]; WK_R = null; } }
   // ---------- the owner's own song: kept in this browser only ----------
   const SONG = { blob: null, el: null, g: null, part: null, primed: false, done: {} };
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open('pp-xmas', 1); r.onupgradeneeded = () => r.result.createObjectStore('song'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -124,7 +124,7 @@ const XM = (() => {
     if (v <= 0 && P.out != null || a.ended) { a.pause(); songVol(0); SONG.part = null; return; } songVol(v); }
   const songOn = () => !!SONG.part, songAt = () => SONG.el ? SONG.el.currentTime : 0;
   // ---------- drawing the baked pieces ----------
-  let c = null, GLO = null, SHD = null, MSK = null, RIM = null;
+  let c = null, GLO = null, SHD = null, MSK = null, RIM = null, HX = {};
   function view(Z, hz) { c.setTransform(DPR * Z, 0, 0, DPR * Z, DPR * 480, DPR * hz); }
   function pieces(scene, s, CAM, Z, o) {
     const S = MAP[scene][s], sp = S.sp, hw = 480 / Z + 4; o = o || {};
@@ -163,7 +163,20 @@ const XM = (() => {
   /* THE OPENING SHOT (owner, Dec 27 2026: "Can we make opening scene similarly cinematic ?", "Build the short one", then "No need for camera to move a whole lot, maybe just the stars and down to shepherds"):
      the level opens on the stars alone, the horizon just under the frame's foot (HZ_OPEN), holds OPEN_HOLD ticks, then ONE eased move down in OPEN_TILT ticks, the far ridges, the dark valley and last
      the fire coming up, settling on the play frame (HILL_HZ). Only the horizon moves (S.hz); the zoom stays HILL_Z. Not on the ?m= jumps. Do not bring back a push-in or any further drift. */
-  const HZ_OPEN = 584, OPEN_HOLD = 120, OPEN_TILT = 360, HUSH = 80;
+  const HZ_OPEN = 584, OPEN_HOLD = 120, OPEN_TILT = 360, HUSH = 150, DARK_IN = 100, DARK_OUT = 45;
+  /* THE DARK BEAT (owner's yes to the idea, Dec 27 2026): in the hush before the great light the stars dim and the fire sinks (S.dk rises in DARK_IN ticks and is held to HUSH), then the light comes
+     and S.dk goes in DARK_OUT ticks. STAR_DK, FIRE_DK: how far the stars and the fire's glow go down in it. */
+  const STAR_DK = .5, FIRE_DK = .55;
+  /* THE HEAVENLY HOST (owner, Dec 27 2026: "When heavenly host come should [be] even brighter and more majestic"): from the narrator's n06 ("a multitude of the heavenly host") the light rises a SECOND
+     time, S.H, 0 to 1 in HOST_UP ticks, is held at least HOST_HOLD (and as long as the chorus), and falls in HOST_DOWN when n07 is read, the first light after it (the whole fall FALL ticks). No angels
+     are seen. S.host is the tick (S.t) n06 began, and S.ht counts ticks from then, as S.rt does from the first light: THE HOOK FOR THE MEN'S SECOND REACTION (packs not made yet).
+     What the host's light does (all by S.H): the sky fills from the top down and the stars wash out; the valley and the far ridges are LIT for the first time, silver-blue, the far ridges'
+     top edges rim-lit (the furthest most; never the valley's rises: lines on every rise read as waves on water); five wide soft shafts fan down from above the frame's top (drawn once, HX.sh; they come slowly, H squared, and NEVER move or turn: do not animate them); the pool on the hill
+     wider and whiter, the shadows longer and darker; the frame's corners and foot kept deep (the light glows by the dark round it). One light, one hue family: silver-white, blue at its edges. */
+  const HOST_UP = 220, HOST_HOLD = 150, HOST_DOWN = 200, FALL = 250, HOST_SKY = [[228, 236, 255], [150, 174, 234], [92, 124, 204]], HOST_VAL = 'rgb(104,110,128)', HOST_RIM = '#dfe8ff';
+  /* TESTING FAST (owner: "Need to test playing fast - is there a way to skip to next line"): with &quick=1 on the link every line is cut short (L.quick, the playtest's switch), a TAP skips the line
+     being read, the opening or the chorus's hold, and the walk down is hurried while held. Nothing of it without the switch. Jumps: &m=light, host (a moment before n06), descent, lane, stable, inside, out. */
+  const QK = Q.get('quick') === '1', HOST_SHAFT = .55, HOST_VIG = .78, FIRE_DARK = .26;
   /* THE VALLEY IS DARK AT NIGHT TOO (owner, of the higher camera: "The ground beyond and below should be dark too"). Since the hills were baked again in the walk down's colour script C
      (hills-layers.html, CN: the valley, its rises and its mist already a dark indigo, one family with the sky) the darkness is IN the baked pictures: VAL_NIGHT is 0 and the mist is drawn whole
      (VAL_MIST 1). Do not darken the valley twice; it must never read as a pale lake of water. */
@@ -172,7 +185,7 @@ const XM = (() => {
   /* the boy's way off the hill from his place by the fire, to the right along its near face, in front of the others: HWAY [units right of his place, feet under the hill's crest there, pace]; HP is worked out from it and the baked hill (need): [world x, feet under the horizon, pace] */
   const HWAY = [[55, 15, .925], [240, 30, .945], [700, 62, .97]], HP = [[-88.8, 150, .9], [0, 0, .925], [0, 0, .945], [0, 0, .97]], HLEN = [0, 60, 250, 720];
   function hillAt(d) { d = clamp(d, 0, HLEN[3]); let i = 0; while (i < 2 && d > HLEN[i + 1]) i++; const t = (d - HLEN[i]) / (HLEN[i + 1] - HLEN[i]), a = HP[i], b = HP[i + 1]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
-  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, walked: false, L: 0, Z: HILL_Z, hz: HILL_HZ, rt: 0, up: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0, wd: 0, bw: 0, mk: -1, bs: -1, bk: -1 });
+  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, walked: false, L: 0, H: 0, host: 0, ht: 0, dk: 0, Z: HILL_Z, hz: HILL_HZ, rt: 0, up: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0, wd: 0, bw: 0, mk: -1, bs: -1, bk: -1 });
   /* the third pass's times, each in ticks (60 a second): a hand-over between scenes is about a quarter second down to the dark and a quarter up; the great light comes and goes in two seconds */
   const DOOR_STAY = 170, DOOR_IN = 10, DOOR_WAIT = 150, DOOR_OPEN = 80;      /* the woman in her doorway; the beat at the stable's door before going in, and when he waits there (ticks) */
   const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 1200, DOOR_T = 100, LANE_X0 = 300, LANE_C0 = 495, LANE_CL = 112;      /* THE LANE, walked whole and without a stop (owner: "just remove inn door and stoppage there"): where the boy and the camera start in it, and the camera's left end on the run back; from town/town-model.js by paste-lane.py */
@@ -194,12 +207,13 @@ const XM = (() => {
       /* NO SHEPHERD SPEAKS ON THE HILL (owner, Dec 27 2026: "you can remove all the words of the shepherds"): only the narrator reads; where their lines were, a short hush (HUSH ticks). Their words and
          recordings are kept, unused (old01, boy01, boy02, old02, boy03, old03, old04): do not bring them back without the owner's word */
       if (S.ph === 'intro') { S.hz = lerp(HZ_OPEN, HILL_HZ, ease((S.timer - OPEN_HOLD) / OPEN_TILT)); if (S.timer >= OPEN_HOLD + OPEN_TILT) { S.hz = HILL_HZ; S.ph = 'fire'; seq(['n01'], () => { if (S.ph === 'fire') { S.ph = 'hush'; S.timer = 0; } }); } }
-      else if (S.ph === 'hush') { if (S.timer > HUSH) { S.ph = 'light'; S.timer = 0; } }
-      else if (S.ph === 'light') { S.L = ease(S.timer / LIGHT_UP); if (S.timer === 30) seq(['n02', ['n03', chorusIn], 'n06'], () => { S.ph = 'chorus'; S.timer = 0; chorus(); }); }
-      else if (S.ph === 'chorus') { S.L = 1; if (S.timer > (S.chorusLen || 45)) { S.ph = 'fadeL'; S.timer = 0; chorusOut(); seq(['n07']); } }
-      else if (S.ph === 'fadeL') { S.L = 1 - ease(S.timer / LIGHT_DOWN); if (S.timer >= LIGHT_DOWN) { S.L = 0; S.ph = 'leave'; S.after = true; S.d = 0; S.face = 1; S.timer = 0; G.state = 'play'; } }
+      else if (S.ph === 'hush') { S.dk = ease(S.timer / DARK_IN); if (S.timer > HUSH) { S.ph = 'light'; S.timer = 0; } }
+      else if (S.ph === 'light') { S.L = ease(S.timer / LIGHT_UP); S.dk = Math.max(0, S.dk - 1 / DARK_OUT); const toCh = () => { S.ph = 'chorus'; S.timer = 0; chorus(); }; if (S.timer === 30) seq(['n02', ['n03', chorusIn], ['n06', hostIn]], toCh); if (S.mh && S.timer === LIGHT_UP + 60) seq([['n06', hostIn]], toCh); }
+      else if (S.ph === 'chorus') { S.L = 1; if (S.timer > (S.chorusLen || 45) && (!S.host || S.t - S.host > HOST_UP + HOST_HOLD)) { S.ph = 'fadeL'; S.timer = 0; chorusOut(); seq(['n07']); } }
+      else if (S.ph === 'fadeL') { /* the host's light falls first, slowly, and the first light after it */ S.H = S.host ? 1 - ease(S.timer / HOST_DOWN) : 0; S.L = 1 - ease((S.timer - (FALL - LIGHT_DOWN)) / LIGHT_DOWN); if (S.timer >= FALL) { S.L = 0; S.H = 0; S.ph = 'leave'; S.after = true; S.d = 0; S.face = 1; S.timer = 0; G.state = 'play'; } }
       else if (S.ph === 'leave') { if (w) { S.walked = true; S.d += WSP; S.wd += WSP / hillAt(S.d)[2]; step(30); hintOff(); } else if (!S.walked) hintOn('Hold to walk.'); if (S.walked) S.up = Math.min(1, S.up + 1 / 18); if (S.d > 200 && !S.gone) { S.gone = 1; hintOff(); fadeTo(() => { scene('descent', 'walk'); S.d = 0; }); } }
-      if (S.ph === 'light' || S.ph === 'chorus' || S.ph === 'fadeL' || S.after) S.rt++;
+      if (S.ph === 'light' || S.ph === 'chorus' || S.ph === 'fadeL' || S.after) S.rt++; if (S.host) { S.ht++; if (S.ph === 'light' || S.ph === 'chorus') S.H = ease((S.t - S.host) / HOST_UP); }
+      if (QK && S.ph === 'chorus') S.timer += 4;
       S.Z = HILL_Z - (HILL_Z - HILL_ZL) * S.L; const b = hillAt(S.d); const tc = clamp(b[0] + 80 / b[2], 0, 540) * (1 - S.L); S.cam += (tc - S.cam) * .05;
     } else if (S.scene === 'descent') {
       /* THE WALK DOWN IS WALKED AT A WALKING PACE, never quicker legs: with the owner's song it lasts the song's first part, and the whole way (WK_TRAVEL) is made for about 58 s of it;
@@ -207,7 +221,7 @@ const XM = (() => {
          song is carrying it"): do not bring back the three lines (boy04, yng02, old05; their words and recordings are kept, unused) */
       const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.w0 = Math.max(0, 1 - T * WSP / WK_TRAVEL);
       if (S.ph === 'walk') { if (S.timer === 2) { if (songPlay(1)) S.song1 = 1; G.state = 'play'; }
-        if (w && S.d < 1) { S.d += 1 / T; step(30); hintOff(); S.dw = 1; } else if (!S.dw) hintOn('Hold to walk.');
+        if (w && S.d < 1) { S.d += 1 / T + (QK ? .003 : 0); step(30); hintOff(); S.dw = 1; } else if (!S.dw) hintOn('Hold to walk.');
         if (S.d >= 1 && !S.gone2) { if (songOn() && !S.outAt) { S.outAt = S.timer; songOut(); } if (!songOn() || S.timer - S.outAt > 250) { S.gone2 = 1; fadeTo(() => { scene('lane', 'walk'); S.x = LANE_X0; S.cam = LANE_C0; }); } } }
     } else if (S.scene === 'lane') {
       const D = TWN.info, SX = (D.stable.x0 + (D.stable.door.u0 + D.stable.door.u1) / 2) * 75;
@@ -245,6 +259,8 @@ const XM = (() => {
   /* build 972 (owner: the "Fear not" to be the Hallelujah chorus): it comes in soft under the narrator as he reads "Fear not" (chorusIn), swells when he has done (chorus), holds ten seconds, and goes with the light (chorusOut) */
   function chorusIn() { if (CH.s || !CH.p) return; CH.p.then(b => { if (!b || !audio() || !st || CH.s) return; AC.decodeAudioData(b.slice(0), buf => { if (!st || CH.s || (st.ph !== 'light' && st.ph !== 'chorus')) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = buf; g.gain.value = st.ph === 'chorus' ? .55 : .13; s.connect(g); g.connect(OUT); s.start(); CH.s = s; CH.g = g; s.onended = () => { if (CH.s === s) CH.s = CH.g = null; }; }, () => {}); }); }
   function chorus() { st.chorusLen = CH.done && !CH.b ? 45 : 600; if (CH.g) { try { const t = AC.currentTime; CH.g.gain.cancelScheduledValues(t); CH.g.gain.setValueAtTime(CH.g.gain.value, t); CH.g.gain.linearRampToValueAtTime(.55, t + 1.5); } catch (e) {} } else chorusIn(); }
+  /* n06 begins: the host. The chorus, soft under the narrator till now, comes up a little with the second light (its full swell still when he has done, chorus()) */
+  function hostIn() { if (!st || st.host) return; st.host = st.t || 1; st.ht = 0; if (CH.g) { try { const t = AC.currentTime; CH.g.gain.cancelScheduledValues(t); CH.g.gain.setValueAtTime(CH.g.gain.value, t); CH.g.gain.linearRampToValueAtTime(.26, t + 3); } catch (e) {} } else chorusIn(); }
   function chorusOut() { const s = CH.s, g = CH.g; CH.s = CH.g = null; if (!s) return; try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 2.2); s.stop(t + 2.3); } catch (e) {} }
   /* a baby's far cry: two thin falling notes, high enough for a phone */
   function cry() { if (!audio()) return; try { for (const [d, f] of [[0, 620], [.55, 560]]) { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + d; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * .8, t + .4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.018, t + .08); g.gain.linearRampToValueAtTime(0, t + .45); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + .5); } } catch (e) {} }
@@ -260,20 +276,20 @@ const XM = (() => {
      tree and rock on the hill throws a HARD dark shadow straight away from the place on the ground under the light (gx, gy), longer the further off it stands: its own
      outline laid flat on the ground, all the shadows one layer (they never double), cut to the hill. cast: [{ fx, fy (its foot), h (its height), draw(q) }]. */
   function hillLight(S, hz, cast, hillDraw, gx, gy) {
-    const W = Math.round(VW * DPR), H = Math.round(VH * DPR), L = S.L, sh = 1 + .025 * Math.sin(S.t * .045) + .012 * Math.sin(S.t * .13), keep = c;
+    const W = Math.round(VW * DPR), H = Math.round(VH * DPR), L = S.L, HH = S.H || 0, sh = 1 + .025 * Math.sin(S.t * .045) + .012 * Math.sin(S.t * .13), keep = c;
     if (!GLO || GLO.width !== W) { GLO = mk(W, H); SHD = mk(W, H); MSK = mk(W, H); }
     c = MSK.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); view(S.Z, hz); hillDraw();      /* the hill's own shape: the light's pool and the shadows are cut to it */
     c = GLO.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); view(S.Z, hz);
-    c.save(); c.translate(gx, gy); c.scale(1, .52); const R = 660 * sh, g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(250,252,255,1)'); g.addColorStop(.17, 'rgba(242,247,255,.97)'); g.addColorStop(.34, 'rgba(218,228,250,.62)'); g.addColorStop(.6, 'rgba(170,188,232,.2)'); g.addColorStop(1, 'rgba(150,170,226,0)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
+    c.save(); c.translate(gx, gy); c.scale(1, .52); const R = 660 * sh * (1 + .4 * HH), g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(250,252,255,1)'); g.addColorStop(.17 + .07 * HH, 'rgba(242,247,255,.97)'); g.addColorStop(.34 + .08 * HH, 'rgba(218,228,250,' + (.62 + .12 * HH) + ')'); g.addColorStop(.6 + .06 * HH, 'rgba(170,188,232,' + (.2 + .1 * HH) + ')'); g.addColorStop(1, 'rgba(150,170,226,0)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.drawImage(MSK, 0, 0); c.globalCompositeOperation = 'source-over';
     c = SHD.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
     for (const k of cast) { const dx = k.fx - gx, dy = k.fy - gy, d = Math.hypot(dx, dy) || 1; let ux = dx / d, uy = dy / d; if (uy < .34) { uy = .34; ux = (ux < 0 ? -1 : 1) * Math.sqrt(1 - uy * uy); }
-      const len = k.h * clamp(.75 + d / 280, .75, 3.2), a = ux * len / k.h, b = uy * len * .6 / k.h;
+      const len = k.h * clamp(.75 + d / 280, .75, 3.2) * (1 + .7 * HH), a = ux * len / k.h, b = uy * len * .6 / k.h;
       view(S.Z, hz); c.transform(1, 0, -a, -b, k.fy * a, k.fy + k.fy * b); k.draw(c); }
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = 'rgb(3,4,10)'; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'destination-in'; c.drawImage(MSK, 0, 0); c.globalCompositeOperation = 'source-over';
     c = keep; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'color-dodge'; c.globalAlpha = L; c.drawImage(GLO, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = L * .8 * (.96 + .04 * Math.sin(S.t * .11)); c.drawImage(GLO, 0, 0);
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = .66 * Math.min(1, L * 1.5); c.drawImage(SHD, 0, 0); c.restore();
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = (.66 + .26 * HH) * Math.min(1, L * 1.5); c.drawImage(SHD, 0, 0); c.restore();
   }
   /* a thing in the great light: its own painting added to itself (brighter the nearer the light), and a pale edge along its top, where the light from above falls */
   function litUp(im, sx, sy, sw, sh, x, y, w, h, L, gx, gy) {
@@ -293,32 +309,65 @@ const XM = (() => {
   const REACT_TICKS = 5, REACT_AX = 216, REACT_GROUND = 488, REACT_PX = { boy: 300 / 1.4, old: 406 / 1.8, young: 406 / 1.8, watch: 406 / 1.8 };
   function react(S, e) { const pk = RX[e.name], im = pk[Math.min(pk.length - 1, Math.floor(S.rt / REACT_TICKS))]; if (!im) return null; const s = 75 * e.p / REACT_PX[e.name]; return { im, x: e.cx - S.cam * e.p - REACT_AX * s, y: e.cy - REACT_GROUND * s, w: im.width * s, h: im.height * s }; }
   const FIRE_T = 9, FIRE_ORD = [0, 1, 2, 0, 2, 1, 2];
+  /* a far thing's TOP EDGE lit from above (the host's light on the ridges and the valley's rises): its own outline, pale, less itself moved down a little; made once for each and kept (HX.rt) */
+  function rimTop(im, e, x, a) { if (a <= .01) return; if (!HX.rt) HX.rt = new Map(); let o = HX.rt.get(e);
+    if (!o) { const f = Math.min(2, 1020 / e.w), rw = Math.ceil(e.w * f), rh = Math.ceil(e.h * f), q = (o = mk(rw, rh)).getContext('2d'); q.drawImage(im, e.sx, e.sy, e.sw, e.sh, 0, 0, rw, rh); q.globalCompositeOperation = 'source-in'; q.fillStyle = HOST_RIM; q.fillRect(0, 0, rw, rh);
+      q.globalCompositeOperation = 'destination-out'; for (let j = 0; j < 4; j++) q.drawImage(im, e.sx, e.sy, e.sw, e.sh, 0, 1.5 * f, rw, rh);      /* four times: a far thing's paint is not quite solid, and once would leave a film of light over all of it */
+      q.clearRect(0, 0, rw, 2 * f + 1);      /* and never the piece's own top row (its mist begins there: a level line) */ HX.rt.set(e, o); }
+    const ga = c.globalAlpha, op = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a); c.drawImage(o, x, e.y, e.w, e.h); c.globalAlpha = ga; c.globalCompositeOperation = op; }
+  /* THE FIRE'S WARM RIM on the side of a man or a near sheep that faces it (FIRE_RIM, the fire's one hue): from his own picture, made once and kept (HX.fr) */
+  const FIRE_RIM = '#ff9848';
+  function fireRim(im, e, x, fx, a) { if (a <= .02) return; if (!HX.fr) HX.fr = new Map(); let o = HX.fr.get(e);
+    if (!o) { const f = 2, rw = Math.ceil(e.w * f), rh = Math.ceil(e.h * f), q = (o = mk(rw, rh)).getContext('2d'), sd = e.x + e.w / 2 > fx ? 1 : -1; q.drawImage(im, e.sx, e.sy, e.sw, e.sh, 0, 0, rw, rh); q.globalCompositeOperation = 'source-in'; q.fillStyle = FIRE_RIM; q.fillRect(0, 0, rw, rh);
+      q.globalCompositeOperation = 'destination-out'; q.drawImage(im, e.sx, e.sy, e.sw, e.sh, sd * 2.2, -.6, rw, rh); /* the light is low: the rim dies toward his head */ const g = q.createLinearGradient(0, 0, 0, rh); g.addColorStop(0, 'rgba(0,0,0,.7)'); g.addColorStop(.6, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, rw, rh); HX.fr.set(e, o); }
+    const ga = c.globalAlpha, op = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a) * ga; c.drawImage(o, x, e.y, e.w, e.h); c.globalAlpha = ga; c.globalCompositeOperation = op; }
+  /* ONE THIN THREAD OF SMOKE from the fire: soft, widening and thinning as it goes, warm where the fire lights it and blue-grey above, gone before the far ridges' line (SMOKE_H: a taller one read as a pale straight beam, and a line up through the horizon; do not bring it back), made once (HX.sm) and laid in slices with a slow sway that climbs (it is nearly still) */
+  const SMOKE_H = 175, SMOKE_A = .16;
+  function smoke(fx, y0, t, a) { if (a <= .01) return; if (!HX.sm) { const o = HX.sm = mk(64, 400), q = o.getContext('2d'); for (let y = 0; y < 400; y++) { const u = 1 - y / 400, w = 4 + 26 * Math.pow(u, 1.1), al = Math.min(1, u / .08) * Math.pow(1 - u, 1.6), g = q.createLinearGradient(32 - w, 0, 32 + w, 0); cl = Math.round(190 - 60 * Math.min(1, u * 2.2)) + ',' + Math.round(150 - 8 * Math.min(1, u * 2.2)) + ',' + Math.round(124 + 62 * Math.min(1, u * 2.2)); g.addColorStop(0, 'rgba(' + cl + ',0)'); g.addColorStop(.5, 'rgba(' + cl + ',' + al + ')'); g.addColorStop(1, 'rgba(' + cl + ',0)'); q.fillStyle = g; q.fillRect(32 - w, y, w * 2, 1); } }
+    const N = 40, sl = 400 / N, ga = c.globalAlpha; c.globalAlpha = a * ga; for (let i = 0; i < N; i++) { const u = 1 - (i + .5) / N, h = u * SMOKE_H, dx = 20 * Math.pow(u, 1.5) + Math.pow(u, .8) * (7 * Math.sin(h * .034 - t * .0035) + 3.5 * Math.sin(h * .077 - t * .006 + 2)), wisp = .62 + .38 * Math.sin(h * .031 - t * .0045 + 1); c.globalAlpha = a * ga * wisp; c.drawImage(HX.sm, 0, i * sl, 64, sl, fx - 16 + dx, y0 - SMOKE_H + i * sl * SMOKE_H / 400, 32, sl * SMOKE_H / 400 + .4); } c.globalAlpha = ga; }
+  /* THE HOST'S SHAFTS: five wide soft shafts fanning down from one place above the frame's top, uneven in angle, width and length (nothing level, nothing paired: never a cross or a star of four), drawn
+     ONCE, small, and laid large so they are soft; they never move */
+  function shafts() { if (HX.sh) return HX.sh; const o = HX.sh = mk(240, 150), q = o.getContext('2d'); q.globalCompositeOperation = 'lighter';
+    for (const [an, wd, ln, al] of [[-58, 6, 150, .5], [-31, 10, 178, .8], [-9, 5.5, 150, .62], [15, 12, 186, .9], [44, 7, 160, .55]]) for (let j = 0; j < 5; j++) { const hw = wd * (1 - j * .19) * Math.PI / 180, a = an * Math.PI / 180, x1 = 120 + Math.sin(a - hw) * ln, y1 = -22 + Math.cos(a - hw) * ln, x2 = 120 + Math.sin(a + hw) * ln, y2 = -22 + Math.cos(a + hw) * ln;
+      const g = q.createRadialGradient(120, -22, 14, 120, -22, ln); g.addColorStop(0, 'rgba(214,226,255,' + al * .2 + ')'); g.addColorStop(.45, 'rgba(190,206,250,' + al * .11 + ')'); g.addColorStop(1, 'rgba(160,182,240,0)'); q.fillStyle = g; q.beginPath(); q.moveTo(120, -22); q.lineTo(x1, y1); q.lineTo(x2, y2); q.closePath(); q.fill(); }
+    return o; }
   function drawHills(S) {
-    const hz = S.hz || HILL_HZ, N = MAP.hills.n, I = N.info, sp = N.sp, b = hillAt(S.d), L = S.L, up = S.up;
+    const hz = S.hz || HILL_HZ, N = MAP.hills.n, I = N.info, sp = N.sp, b = hillAt(S.d), L = S.L, up = S.up, HH = S.H || 0, dk = S.dk || 0, warm = (1 - L) * (1 - FIRE_DK * dk);
     /* k: how far the men have changed to their poses in the light (sitting up, kneeling, an arm over the face); they keep them after it. up: the boy getting to his feet to go, his painted pose giving way to his walk */
     const k = S.after || S.ph === 'chorus' || S.ph === 'fadeL' ? 1 : clamp((L - .06) / .14, 0, 1), fl = .5 + .5 * Math.sin(S.t * .37) * Math.sin(S.t * .23 + 1), COLB = '#3c405a';
     if (!N.ix) { let hl = 0; sp.forEach((e, i) => { if (e.t === 'hill') hl = i; }); N.ix = { hill0: sp.findIndex(e => e.t === 'hill'), lip: sp.findIndex(e => e.t === 'lip'), fog: sp.findIndex(e => e.t === 'fog'), man: sp.findIndex(e => e.t === 'man'), hill: hl }; }
     const ix = N.ix, at = {}, gx = I.fire[0] - S.cam * .9, gy = I.fire[1] - 30, bx = (b[0] - S.cam) * b[2], rx = n => !!(RX[n] && RX[n].ready && RX[n].length), mine = e => e.name === 'boy' || e.man === 'boy';
     const hidden = e => !!e.extra;      /* the stray sheep is out of the level (owner; do not bring back) */
-    const lit = L > 0 ? (e, im, x) => { if (e.t === 'lip' || e.cy != null && e.p >= .9) litUp(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h, L, gx, gy); } : null;
+    const fxr = I.fire[0] - S.cam * .9, lit = (e, im, x) => { if (L > 0 && (e.t === 'lip' || e.cy != null && e.p >= .9)) litUp(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h, L, gx, gy);
+      if (HH > 0 && (e.t === 'band' || e.t === 'town')) rimTop(im, e, x, HH * (e.t === 'town' ? .22 : e.p < .02 ? .42 : .16));
+      if (warm > .02 && e.cy != null && e.p >= .9 && (e.t === 'man' || e.t === 'piece' && e.name !== 'thistle')) fireRim(im, e, x, fxr, warm * (.85 + .15 * fl) * clamp(1.3 - Math.hypot(x + e.w / 2 - fxr, (e.cy - I.fire[1]) * 2) / 210, 0, 1)); };
     const boy = () => { if (up <= 0) return; c.globalAlpha = up; fig('boy', 'boy', wf('boy', S.wd), bx, b[1], b[2], { col: COLB }); c.globalAlpha = 1; };
-    sky(I.sky, H_STOPS, hz); view(S.Z, hz);
+    sky(I.sky, H_STOPS, hz);
+    /* the host: the sky fills from the top down (its lower edge comes down as S.H rises) */
+    if (HH > 0) { const r = .3 + .7 * HH, g = c.createLinearGradient(0, 0, 0, hz + 4); g.addColorStop(0, rgb(HOST_SKY[0], .7 * HH)); g.addColorStop(r * .45, rgb(HOST_SKY[1], .46 * HH)); g.addColorStop(r, rgb(HOST_SKY[2], .3 * HH * HH)); g.addColorStop(1, rgb(HOST_SKY[2], .3 * HH * HH)); c.fillStyle = g; c.fillRect(0, 0, VW, hz + 4); }
+    view(S.Z, hz);
     /* in the great light the valley and the far ridges go DARKER, one night blue (the light glows by the dark round it; it falls on the hilltop, not on the land a kilometre off), so the lit men read against them */
-    at[ix.hill0] = () => { valNight(1); /* the men are dark on a dark land: a thin paler haze low behind their heads, in the valley's own blue (it replaces the old grey one), no more than tells them from it */ if (L < 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(gx + 60, gy - 44); c.scale(1, .2); glow(0, 0, 560, HEAD_HAZE, .5 * (1 - L)); c.restore(); } if (L <= 0) return; const hw = 480 / S.Z + 4, g = c.createLinearGradient(0, -70, 0, 0); g.addColorStop(0, 'rgba(' + VAL_DIMC + ',0)'); g.addColorStop(1, 'rgba(' + VAL_DIMC + ',' + VAL_DIM * L + ')'); c.fillStyle = g; c.fillRect(-hw, -70, hw * 2, 71); c.fillStyle = 'rgba(' + VAL_DIMC + ',' + VAL_DIM * L + ')'; c.fillRect(-hw, 0, hw * 2, 340); };
+    at[ix.hill0] = () => { valNight(1); /* the men are dark on a dark land: a thin paler haze low behind their heads, in the valley's own blue (it replaces the old grey one), no more than tells them from it */ if (L < 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(gx + 60, gy - 44); c.scale(1, .2); glow(0, 0, 560, HEAD_HAZE, .58 * (1 - L)); c.restore(); } if (L <= 0) return; const hw = 480 / S.Z + 4, vd = VAL_DIM * L * (1 - HH), g = c.createLinearGradient(0, -70, 0, 0); g.addColorStop(0, 'rgba(' + VAL_DIMC + ',0)'); g.addColorStop(1, 'rgba(' + VAL_DIMC + ',' + vd + ')'); c.fillStyle = g; c.fillRect(-hw, -70, hw * 2, 71); c.fillStyle = 'rgba(' + VAL_DIMC + ',' + vd + ')'; c.fillRect(-hw, 0, hw * 2, 340);
+      /* the host's light reaches the whole valley, out to the far ridges: the land's own painting brought up (the fields and the far flocks show for the first time), silver-blue */
+      if (HH > 0) { c.save(); c.globalCompositeOperation = 'color-dodge'; c.globalAlpha = HH; const d = c.createLinearGradient(0, -60, 0, -30); d.addColorStop(0, 'rgba(104,110,128,0)'); d.addColorStop(1, HOST_VAL); c.fillStyle = d; c.fillRect(-hw, -60, hw * 2, 31); c.fillStyle = HOST_VAL; c.fillRect(-hw, -29.5, hw * 2, 370); c.restore(); } };
     at[ix.man] = () => {
       if (L > 0) { const cast = [], A = MAP.hills.a, add = (e, im) => { const x = e.x - S.cam * e.p; cast.push({ fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, e.cy - e.y), draw: q => q.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h) }); };
         for (let i = ix.hill + 1; i < sp.length; i++) { const e = sp[i]; if (e.t === 'piece' && e.cy != null && e.name !== 'thistle' && !hidden(e)) { const im = IMG['hills-n-' + e.pg]; if (im) add(e, im); } }
         for (const e of (k >= .5 ? A.sp : sp)) if (e.t === 'man' && !rx(e.name)) { const im = IMG['hills-' + (k >= .5 ? 'a' : 'n') + '-' + e.pg]; if (im) add(e, im); }
         for (const e of sp) if (e.t === 'man' && rx(e.name)) { const r = react(S, e); if (r) cast.push({ fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, r.h * .8), draw: q => q.drawImage(r.im, r.x, r.y, r.w, r.h) }); }
         hillLight(S, hz, cast, () => pieces('hills', 'n', S.cam, S.Z, { skip: e => e.t !== 'hill' }), gx, gy); view(S.Z, hz); }
-      const fx = I.fire[0] - S.cam * .9, fy = I.fire[1]; c.save(); c.globalCompositeOperation = 'lighter'; /* the fire on the ground: one very flat pool, ten times wider than tall (owner, build 973) */ c.save(); c.translate(fx, fy + 9); c.scale(1, .1); glow(0, 0, 180, [255, 152, 72], (.42 + .06 * fl) * (1 - L)); c.restore(); glow(fx, fy - 6, 130, [255, 152, 72], (.13 + .04 * fl) * (1 - L)); c.restore();
+      const fx = I.fire[0] - S.cam * .9, fy = I.fire[1];
+      /* THE FIRE IS THE ONE WARM LIGHT: it glows by the dark round it, not by being brighter: a soft dark ring lying flat on the hilltop about it (clear at the fire, deepest some 220 units out, clear again far off; FIRE_DARK), kept LOW, under the men's heads: over the valley behind them it took their lightness step away */
+      if (L < 1) { c.save(); c.translate(fx, fy + 30); c.scale(1, .17); const g = c.createRadialGradient(0, 0, 70, 0, 0, 640), a = FIRE_DARK * (1 - L); g.addColorStop(0, 'rgba(3,4,13,0)'); g.addColorStop(.34, 'rgba(3,4,13,' + a + ')'); g.addColorStop(.62, 'rgba(3,4,13,' + a * .8 + ')'); g.addColorStop(1, 'rgba(3,4,13,0)'); c.fillStyle = g; c.fillRect(-640, -640, 1280, 1280); c.restore(); }
+      c.save(); c.globalCompositeOperation = 'lighter'; /* the fire on the ground: one very flat pool, ten times wider than tall (owner, build 973) */ c.save(); c.translate(fx, fy + 9); c.scale(1, .1); glow(0, 0, 180, [255, 152, 72], (.42 + .06 * fl) * warm); c.restore(); glow(fx, fy - 6, 130, [255, 152, 72], (.13 + .04 * fl) * warm); c.restore();
+      smoke(fx, fy - 14, S.t, SMOKE_A * (1 - L));
       /* THE FIRE ITSELF IS PAINTED (owner: "We should get Painted trees and fire"): the painted hearth, small and dark, a ring about 0.9 m across lying on the ground (seen nearly edge on, as the
          ground is here), and over it the three painted flames, one melting into the next every FIRE_T ticks (never a pop), with a small glow of their own; in the great light it stays, outshone */
       { const F = MAP.fire, fim = IMG['hills-fire']; if (F && fim) { const q = 75 * .9 / F.px, hh = F.hearth, hw = hh.sw * q, hv = hh.sh * q * .42, by = fy + 3;
           c.drawImage(fim, hh.sx, hh.sy, hh.sw, hh.sh, fx - hw / 2, by - hv * .8, hw, hv);
-          const u = S.t / FIRE_T, i = Math.floor(u), a = ease(u - i), put = (f, al) => { if (al <= .01) return; c.globalAlpha = al; c.drawImage(fim, f.sx, f.sy, f.sw, f.sh, fx - f.ax * q, by - hv * .42 - f.sh * q, f.sw * q, f.sh * q); c.globalAlpha = 1; };
+          const u = S.t / FIRE_T, i = Math.floor(u), a = ease(u - i), qf = q * (1 - .38 * dk), put = (f, al) => { if (al <= .01) return; c.globalAlpha = al; c.drawImage(fim, f.sx, f.sy, f.sw, f.sh, fx - f.ax * qf, by - hv * .42 - f.sh * qf, f.sw * qf, f.sh * qf); c.globalAlpha = 1; };
           const A = F.flames[FIRE_ORD[i % FIRE_ORD.length]], B = F.flames[FIRE_ORD[(i + 1) % FIRE_ORD.length]]; put(A, 1 - a * a); put(B, 1 - (1 - a) * (1 - a));
-          c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, by - hv * .42 - 12, 30 + 3 * fl, [255, 152, 72], .5); c.restore(); }
+          c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, by - hv * .42 - 12 * (1 - .38 * dk), (30 + 3 * fl) * (1 - .3 * dk), [255, 152, 72], .5 * (1 - .4 * dk)); c.restore(); }
         else { c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, fy - 5, 16 + 3 * fl, [255, 152, 72], .85); glow(fx, fy - 9, 7, [255, 214, 176], .9); c.restore(); } }
       /* each man: his reaction's own frames if its pack is there (react), else the cross-fade between his two painted poses */
       if (k < 1) pieces('hills', 'n', S.cam, S.Z, { skip: e => e.t !== 'man' || rx(e.name), al: () => 1 - k, lit });
@@ -327,9 +376,12 @@ const XM = (() => {
     /* the grass lips over the men's feet: a man with a reaction pack keeps his first one, the others' change with their poses */
     at[ix.lip] = () => { if (k > 0) pieces('hills', 'a', S.cam, S.Z, { skip: e => e.t !== 'lip' || rx(e.man) || mine(e) && up >= 1, al: e => mine(e) ? k * (1 - up) : k, lit }); if (b[2] < .935) boy(); };
     at[ix.fog] = () => { if (b[2] >= .935) boy(); };
-    pieces('hills', 'n', S.cam, S.Z, { at, lit, al: e => e.t === 'lip' ? (rx(e.man) ? (mine(e) ? 1 - up : 1) : 1 - k) : e.t === 'vmist' ? VAL_MIST : 1, skip: e => e.t === 'man' || e.t === 'lip' && (rx(e.man) ? mine(e) && up >= 1 : k >= 1) || hidden(e) });
+    pieces('hills', 'n', S.cam, S.Z, { at, lit, al: e => e.t === 'lip' ? (rx(e.man) ? (mine(e) ? 1 - up : 1) : 1 - k) : e.t === 'vmist' ? VAL_MIST : e.t === 'stars' ? (1 - .93 * HH) * (1 - STAR_DK * dk) : 1, skip: e => e.t === 'man' || e.t === 'lip' && (rx(e.man) ? mine(e) && up >= 1 : k >= 1) || hidden(e) });
     /* the light itself: a blaze at the top of the frame over the hilltop, with a slow gentle shimmer; no beams, no edges */
-    if (L > 0) { const sh = 1 + .03 * Math.sin(S.t * .045) + .015 * Math.sin(S.t * .13), lx = 480 + gx * S.Z; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(lx, -50, 820 * sh, [214, 226, 255], .62 * L); glow(lx, -50, 330 * sh, [244, 248, 255], .95 * L); glow(lx, hz + (gy - 6) * S.Z, 240 * S.Z, [236, 242, 255], .3 * L); c.restore(); }
+    if (L > 0) { const sh = 1 + .03 * Math.sin(S.t * .045) + .015 * Math.sin(S.t * .13), lx = 480 + gx * S.Z; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(lx, -50, 820 * sh * (1 + .12 * HH), [214, 226, 255], .62 * L); glow(lx, -50, 330 * sh * (1 + .3 * HH), [244, 248, 255], .95 * L); glow(lx, hz + (gy - 6) * S.Z, 240 * S.Z * (1 + .1 * HH), [236, 242, 255], .3 * L);
+      if (HH > 0) { c.globalAlpha = HOST_SHAFT * HH * HH; c.drawImage(shafts(), lx - 960, 0, 1920, 1200); c.globalAlpha = 1; } c.restore();
+      /* the corners and the frame's foot kept deep, so the middle blazes */
+      if (HH > 0) { const g = c.createRadialGradient(lx, 250, 330, lx, 250, 760); g.addColorStop(0, 'rgba(3,4,16,0)'); g.addColorStop(1, 'rgba(3,4,16,' + HOST_VIG * HH + ')'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); const f = c.createLinearGradient(0, VH - 110, 0, VH); f.addColorStop(0, 'rgba(3,4,16,0)'); f.addColorStop(1, 'rgba(3,4,16,' + .5 * HH + ')'); c.fillStyle = f; c.fillRect(0, VH - 110, VW, 110); } }
     if (S.after) { view(S.Z, hz); const tw = sp.find(e => e.t === 'town'); star((tw ? tw.x + tw.w / 2 : 250) - S.cam * .05, -128, Math.min(1, S.ph === 'leave' ? S.timer / 120 : 1)); }
   }
   /* THE WALK DOWN: begin (copied from sources/bonus-christmas/descent/walk-draw.js by paste-walk.py: change it THERE) */
@@ -559,12 +611,14 @@ function drawDescent(S) {
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card'; document.body.classList.add('playing'); document.body.classList.remove('slough'); document.body.classList.add('xmas'); { const x = document.getElementById('xmstart'); if (x) x.remove(); }
     wordsOff = document.body.classList.contains('nowords'); document.body.classList.remove('nowords');      /* no voices are recorded for the people yet: every line is shown */
     G.opening = null; hush(); Object.assign(G, { t: 0, state: 'wait', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null }); downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null;
-    st = fresh(); SEQ.q.length = 0; SEQ.cur = null; fade.a = 1; fade.to = 0; fade.then = null; fade.sp = .05; SONG.done = {}; SONG.part = null; songSetup();
+    st = fresh(); if (QK) L.quick = true; SEQ.q.length = 0; SEQ.cur = null; fade.a = 1; fade.to = 0; fade.then = null; fade.sp = .05; SONG.done = {}; SONG.part = null; songSetup();
     const m = Q.get('m'); if (m === 'descent') scene('descent', 'walk'); else if (m === 'lane') { scene('lane', 'walk'); st.x = LANE_X0; st.cam = LANE_C0; } else if (m === 'stable') { scene('lane', 'walk'); st.x = 1900; st.cam = 2000; st.said.c1 = 1; st.route1 = 'knock'; } else if (m === 'inside') scene('inside', 'in'); else if (m === 'out') { scene('lane', 'out'); st.x = 2160; st.cam = 2230; st._ox1 = 2040; st._ox2 = 2100; } else { scene('hills', 'intro'); st.hz = HZ_OPEN; }
-    if (m === 'light') { st.ph = 'light'; st.hz = HILL_HZ; }
+    if (m === 'light') { st.ph = 'light'; st.hz = HILL_HZ; } if (m === 'host') { st.ph = 'light'; st.hz = HILL_HZ; st.timer = LIGHT_UP; st.L = 1; st.rt = 999; st.mh = 1; }
   }
-  function stop() { L.on = false; document.body.classList.remove('xmas'); SEQ.q.length = 0; SEQ.cur = null; G.capGo = false; if (wordsOff) document.body.classList.add('nowords'); wordsOff = false; if (SONG.el) { try { SONG.el.pause(); } catch (e) {} } SONG.part = null; for (const k in IMG) delete IMG[k]; GLO = SHD = MSK = RIM = null; st = null; }
+  function stop() { L.on = false; document.body.classList.remove('xmas'); SEQ.q.length = 0; SEQ.cur = null; G.capGo = false; if (wordsOff) document.body.classList.add('nowords'); wordsOff = false; if (SONG.el) { try { SONG.el.pause(); } catch (e) {} } SONG.part = null; for (const k in IMG) delete IMG[k]; GLO = SHD = MSK = RIM = null; HX = {}; st = null; }
   window.addEventListener('pointerdown', () => { if (L.on) songPrime(); }, true);
+  /* &quick=1: a TAP (down and up within 300 ms; a hold walks, as ever) skips the line being read, the opening, or the chorus's hold */
+  if (QK) { let dn = 0; window.addEventListener('pointerdown', () => { dn = performance.now(); }, true); window.addEventListener('pointerup', () => { if (!L.on || !st || !st.ready || performance.now() - dn > 300) return; if (SEQ.cur) SEQ.cur.skip = 1; if (st.scene === 'hills' && st.ph === 'intro') st.timer = Math.max(st.timer, OPEN_HOLD + OPEN_TILT); if (st.ph === 'chorus') st.timer += 600; }, true); }
   Object.assign(L, { dbg: () => st, go, start, stop, update, draw, touch, pick, music, next: null, words: XMAS_WORDS, song: SONG, quick: false, busy: seqBusy });
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
   setInterval(() => { if (st && !L.on) stop(); else if (L.on && others()) stop(); }, 1000);
