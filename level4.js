@@ -458,7 +458,7 @@ const L4 = (() => {
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
-    wood3(c, false);
+    wood3(c, false); brush(c, 0); brush(c, 1);
     rockShadows(c); stones(c);
     // the traveler
     const a = 1 - st.door.fade;
@@ -467,11 +467,15 @@ const L4 = (() => {
       // build 714 (owner: "pilgrim shouldn't have bottom shadow just maybe a gradient of darkness (tinted like base color of dark blue) up from his legs to blend him in from below"):
       // no dark patch under him, no shadow of his own in the glare; his legs darken into the ground's night blue instead
       const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [16, 18, 32, .9, .42] };
+      // his own long shadow in the glare, thrown toward us as the trees' are (owner: "pilgrim should have long shadow"; build 711's quadrilateral was turned down): his moving figure itself, laid over on the ground from his feet
+      if (st.glare > .02 && !st.lie && GUNSIL) { const fx = P.x - cam, fy = sy(P.x) - 3, lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0], Vy = Math.min(sy(st.beam.x) - 60, fy - 150), LN = 1.7, k = clamp((fx - lx) / (fy - Vy), -2.4, 2.4) * LN, t0 = FIG_TINT;
+        c.save(); c.beginPath(); c.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, gtop(x + cam)); c.lineTo(VW + 2, VH + 2); c.clip(); c.transform(1, 0, -k, -LN, k * fy, fy + LN * fy); FIG_TINT = [10, 11, 18]; drawChristian(fx, sy(P.x) + 2, P.face, a * .72 * st.glare); FIG_TINT = t0; c.restore(); }
       if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a);
       NO_PATCH = np0; FIG_LOOK = fl0; }
     keeperAtDoor(c);
     // build 711 (owner: "he should go behind them"): the wood's near trunks now stand in front of him, as the treeline trunk does
     if (!wood3(c, true)) { for (const [tx, w, bx] of NEARS) trunk(c, tx - cam, sy(bx), w, '#0d0e15'); }
+    brush(c, 2);
     for (const x of CPS.slice(1)) boulder(c, x + 46);
     rain(c);
   }
@@ -490,6 +494,21 @@ const L4 = (() => {
   const BROW = 5.5, fall = d => .021 * Math.max(0, d - 1) ** 2;
   const NEARS = [2380, 2520, 2700, 2860, 3050].map(x => [x, 30 + (x % 7) * 3, x]).concat([[TREE + 40, 46, TREE]]), BACKS = (() => { const r = rng(87), o = []; for (let i = 0; i < 12; i++) { const d = 2.4 + 10.5 * Math.pow((i + .5) / 12, 1.15), u = (i * .618 + .13) % 1; o.push([2330 - d * 26 + u * (860 + d * 30), d, 17 + r() * 8, r() * 6.28, d > 8 ? 5 : 3 + i % 2, (r() - .5) * .03]); } return o.sort((a, b) => b[1] - a[1]); })();
   let FEET = [];
+  // UNDERBRUSH, on trial (?brush=1; owner: "Should there be several layers of underbrush in forest?"): sword ferns, salal and huckleberry in ink, six clumps drawn once, set in three low ranks: along the hill's brow, among the
+  // trunks just behind his path, and a few before him, never above his knee. BR: each rank's metres beyond the path, its spacing, its size and its ink.
+  const BRUSH = /[?&]brush=1/.test(location.search), BR = [{ d: 5.2, step: 46, h: .62, ink: '#141623' }, { d: 1.1, step: 88, h: .6, ink: '#0f111a' }, { d: -1.7, step: 210, h: .58, ink: '#0a0b11' }];
+  let CLUMPS = null;
+  function clumps() { CLUMPS = BR.map((b, bi) => Array.from({ length: 6 }, (_, i) => { const n = mk(300, 170), q = n.getContext('2d'), r = rng(300 + bi * 17 + i * 7); q.fillStyle = q.strokeStyle = b.ink; q.lineCap = 'round'; q.translate(150, 163);
+    { q.beginPath(); q.moveTo(-88, 1); for (let x = -88; x <= 88; x += 8) q.lineTo(x, 1 - 13 * Math.pow(Math.cos(x / 88 * 1.57), .8) * (.6 + r() * .6)); q.quadraticCurveTo(60, 6, 24, 6); q.lineTo(-30, 7); q.quadraticCurveTo(-66, 6, -88, 1); q.fill(); for (let f = 0; f < 46; f++) { const x = (r() - .5) * 164, h = 6 + 16 * r() * Math.cos(x / 88 * 1.5); q.lineWidth = 1.3; q.beginPath(); q.moveTo(x, 2); q.quadraticCurveTo(x + (r() - .5) * 6, -h * .7, x + (r() - .5) * 16, -h - 4); q.stroke(); } }      // each grows out of a low tuft of moss and grass, so it is rooted
+    if (i < 3) { const N = 15 + (r() * 5 | 0); for (let f = 0; f < N; f++) { const u = f / (N - 1) * 2 - 1, L = 92 + r() * 44, a = u * 1.3 + (r() - .5) * .16, ex = Math.sin(a) * L * 1.12, ey = -Math.cos(a) * L * .62 + Math.abs(u) * 22, cx = ex * .42, cy = -L * (.86 - .3 * Math.abs(u)); let px = u * 9, py = 0;      // a sword fern: fronds arching out of one root, each a spine with leaflets shortening to its tip
+        for (let t = 1; t <= 24; t++) { const v = t / 24, x = 2 * (1 - v) * v * cx + v * v * ex, y = 2 * (1 - v) * v * cy + v * v * ey; q.lineWidth = 2.6 - 1.6 * v; q.beginPath(); q.moveTo(px, py); q.lineTo(x, y); q.stroke(); if (t > 3) { const an = Math.atan2(y - py, x - px), l = 13 * Math.sin(Math.min(1, (1.03 - v) * 1.7) * 1.57) * (.8 + r() * .4); q.lineWidth = 2.1; for (const m of [1, -1]) { q.beginPath(); q.moveTo(x, y); q.lineTo(x + Math.cos(an + m * 1.15) * l, y + Math.sin(an + m * 1.15) * l); q.stroke(); } } px = x; py = y; } } }
+    else if (i < 5) for (let f = 0; f < 15; f++) { const a = (r() - .5) * 1.7, L = 50 + r() * 62; let x = (r() - .5) * 60, y = 0, an = a * .5; for (let t = 0; t < 7; t++) { const nx = x + Math.sin(an) * L / 7, ny = y - Math.cos(an) * L / 7; q.lineWidth = 2; q.beginPath(); q.moveTo(x, y); q.lineTo(nx, ny); q.stroke(); x = nx; y = ny; an += a * .12 + (r() - .5) * .3; if (t > 1) { const m = t & 1 ? 1 : -1, la = an + m * (.9 + r() * .5); q.beginPath(); q.ellipse(x + Math.sin(la) * 8, y - Math.cos(la) * 8, 4.6, 8.6, la, 0, 7); q.fill(); } } }      // salal: leaning stems of oval leaves
+    else { const twig = (x, y, an, L, w) => { if (L < 5) { q.beginPath(); q.ellipse(x, y, 1.5, 3, an, 0, 7); q.fill(); return; } const nx = x + Math.sin(an) * L, ny = y - Math.cos(an) * L; q.lineWidth = w; q.beginPath(); q.moveTo(x, y); q.lineTo(nx, ny); q.stroke(); twig(nx, ny, an + .3 + r() * .4, L * (.62 + r() * .2), w * .7); twig(nx, ny, an - .3 - r() * .4, L * (.62 + r() * .2), w * .7); if (L < 22) { q.beginPath(); q.ellipse(nx + 3, ny, 1.5, 2.8, an + 1, 0, 7); q.fill(); } }; for (let f = 0; f < 9; f++) twig((r() - .5) * 70, 0, (r() - .5) * 1.5, 26 + r() * 14, 2.2); }      // huckleberry: fine forking twigs
+    return n; })); }
+  function brushAt(n) { const o = []; if (!BRUSH || cam + VW < WOOD - 400 || cam > CUT0 + 300) return o; const b = BR[n], x0 = cam + VW / 2, k = FL / (FL / TM + b.d), ey = EYE + camY / TM, hs = (i, m) => { const v = Math.sin(i * 91.7 + n * 47.3 + m * 311.7) * 43758.5; return v - Math.floor(v); }, sp = b.step;
+    for (let i = Math.floor((x0 - VW / 2 * TM / k - 200) / sp); i <= (x0 + VW / 2 * TM / k + 200) / sp; i++) { const wx = (i + hs(i, 1) * .8) * sp, e = clamp((wx - WOOD + 160) / 260) * clamp((CUT0 + 20 - wx) / 160); if (hs(i, 2) > .86 * e) continue; const x = VW / 2 + (wx - x0) / TM * k;
+      o.push([x, n ? GY - EYE * TM + ey * k + 4 : gtop(x + cam) + 7, b.h * k / 130 * (.65 + .6 * hs(i, 3)), hs(i, 4) * 6 | 0, hs(i, 5) < .5 ? -1 : 1, i]); } return o; }
+  function brush(c, n) { if (!BRUSH) return; if (!CLUMPS) clumps(); for (const [x, y, z, m, f, i] of brushAt(n)) { c.save(); c.translate(x, y); c.transform(1, 0, -(.02 + .05 * st.sq) * Math.sin(st.t * .05 + i * 1.7) - .07 * st.sq, 1, 0, 0); c.scale(f * z, z); c.drawImage(CLUMPS[n][m], -150, -168); c.restore(); } }
   function wood3(c, front) { const x0 = cam + VW / 2; if (cam + VW < WOOD - 500 || cam > CUT0 + 500) return true; const D = FL / TM, ey = EYE + camY / TM, W = { D, f: FL, eye: ey, cy: GY - EYE * TM }, gu = st.sq, L = [];
     if (front) NEARS.forEach(([x, w, bx], i) => { if (Math.abs(x - x0) < VW / 2 + 330) L.push([(x - x0) / TM, 0, w * .46 / TM / .0106, i * 1.9 + .4, i % 3, hAt(bx) / TM, 0, .054, .058, .086]); });
     else {
@@ -598,6 +617,7 @@ const L4 = (() => {
     // build 716 (owner: "quad shadow on trees need to start at their base corners"): from the trunk's own foot corners (its flare, .62 of its width each side, 18 px into the ground), level as the trunk's foot is
     for (const [tx, w, bx] of [[2380, 0, 2380], [2520, 0, 2520], [2700, 0, 2700], [2860, 0, 2860], [3050, 0, 3050], [TREE + 40, 46, TREE]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .62, 0, [13, 14, 21]); }
     if (cam + VW > WOOD - 500 && cam < CUT0 + 500) for (const [x, y, hw] of FEET) if (hw > .5) one(x, y, hw, 0, [14, 15, 23]);
+    if (BRUSH) for (const n of [0, 1, 2]) for (const [x, y, z] of brushAt(n)) one(x, y - 3, 66 * z, 0, [14, 15, 23], 26 + 70 * z);
     q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore();
     // build 720 (owner: "shadow should be as dark as object where it meets corners of object"): at its root each shadow is the thing's own ink, fading
     // into the shadow over its first stretch
