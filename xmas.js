@@ -30,7 +30,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 4, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, st = null, wordsOff = false;
+  const V = 5, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 215, ground: 489, n: 23, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   MUS.xmHills = 'xmas-carol-hills'; MUS.xmTown = 'xmas-carol-town'; MUS.xmStable = 'xmas-carol-stable'; MUSV.xmHills = .1; MUSV.xmTown = .1; MUSV.xmStable = .1;
@@ -143,7 +143,7 @@ const XM = (() => {
   const fade = { a: 1, to: 0, then: null, sp: .05 };
   function fadeTo(then, sp) { fade.to = 1; fade.then = then; fade.sp = sp || FADE; }
   function fadeTick() { if (fade.a < fade.to) { fade.a = Math.min(fade.to, fade.a + fade.sp); if (fade.a >= 1 && fade.then) { const f = fade.then; fade.then = null; f(); } } else if (fade.a > fade.to && st.ready) fade.a = Math.max(fade.to, fade.a - fade.sp); }
-  function scene(name, ph) { const old = st.scene; st.ready = false; st.scene = name; st.ph = ph; st.timer = 0; G.state = 'wait'; hintOff();
+  function scene(name, ph) { const old = st.scene; chorusOut(); st.ready = false; st.scene = name; st.ph = ph; st.timer = 0; G.state = 'wait'; hintOff();
     need(name).then(() => { if (!st || st.scene !== name) return; if (old === 'descent' && name === 'lane') free('hills'); st.ready = true; fade.to = 0; }); }
   const want = () => G.state === 'play' && (keys.r || held());
   function hintOn(txt) { if (G.state === 'play' && G.hint !== 'xm' + txt && !G.cap && !G.capQ.length) hint('xm' + txt, txt); }
@@ -155,8 +155,8 @@ const XM = (() => {
     if (S.scene === 'hills') {
       /* the hills open on the fire: the narrator's first passage and the few words by the fire, then the light at once. No errand before it (owner: "the going down and getting sheep thing unnecessary": do not bring back) */
       if (S.ph === 'intro') { if (S.timer > 30) { S.ph = 'fire'; seq(['n01', 'old01', 'boy01', 'boy02', 'old02'], () => { if (S.ph === 'fire') { S.ph = 'light'; S.timer = 0; } }); } }
-      else if (S.ph === 'light') { S.L = ease(S.timer / LIGHT_UP); if (S.timer === 30) seq(['n02', 'n03', 'n06'], () => { S.ph = 'chorus'; S.timer = 0; chorus(); }); }
-      else if (S.ph === 'chorus') { S.L = 1; if (S.timer > (S.chorusLen || 45)) { S.ph = 'fadeL'; S.timer = 0; seq(['n07', 'boy03', 'old03', 'old04']); } }
+      else if (S.ph === 'light') { S.L = ease(S.timer / LIGHT_UP); if (S.timer === 30) seq(['n02', ['n03', chorusIn], 'n06'], () => { S.ph = 'chorus'; S.timer = 0; chorus(); }); }
+      else if (S.ph === 'chorus') { S.L = 1; if (S.timer > (S.chorusLen || 45)) { S.ph = 'fadeL'; S.timer = 0; chorusOut(); seq(['n07', 'boy03', 'old03', 'old04']); } }
       else if (S.ph === 'fadeL') { S.L = 1 - ease(S.timer / LIGHT_DOWN); if (S.timer >= LIGHT_DOWN) { S.L = 0; S.ph = 'leave'; S.after = true; S.d = 0; S.face = 1; S.timer = 0; G.state = 'play'; } }
       else if (S.ph === 'leave') { if (w) { S.walked = true; S.d += 1.5; S.fr += .42; step(26); hintOff(); } else if (!S.walked) hintOn('Hold to walk.'); if (S.walked) S.up = Math.min(1, S.up + 1 / 18); if (S.d > 200 && !S.gone) { S.gone = 1; hintOff(); fadeTo(() => { scene('descent', 'walk'); S.d = 0; }); } }
       if (S.ph === 'light' || S.ph === 'chorus' || S.ph === 'fadeL' || S.after) S.rt++;
@@ -200,7 +200,10 @@ const XM = (() => {
     }
   }
   /* the Hallelujah chorus: its hook; silent until a recording we may use is put at assets/sfx/xmas-hallelujah.mp3 (asked for with the hills' pictures: with none, the light holds under a second and goes) */
-  function chorus() { st.chorusLen = CH.done && !CH.b ? 45 : 240; if (CH.p) CH.p.then(b => { if (!b || !audio() || !st) return; AC.decodeAudioData(b.slice(0), buf => { if (!st || st.ph !== 'chorus') return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = buf; g.gain.value = .5; s.connect(g); g.connect(OUT); s.start(); st.chorusLen = Math.max(st.timer + 60, Math.min(3600, buf.duration * 60 - 120)); }, () => {}); }); }
+  /* build 972 (owner: the "Fear not" to be the Hallelujah chorus): it comes in soft under the narrator as he reads "Fear not" (chorusIn), swells when he has done (chorus), holds ten seconds, and goes with the light (chorusOut) */
+  function chorusIn() { if (CH.s || !CH.p) return; CH.p.then(b => { if (!b || !audio() || !st || CH.s) return; AC.decodeAudioData(b.slice(0), buf => { if (!st || CH.s || (st.ph !== 'light' && st.ph !== 'chorus')) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = buf; g.gain.value = st.ph === 'chorus' ? .55 : .13; s.connect(g); g.connect(OUT); s.start(); CH.s = s; CH.g = g; s.onended = () => { if (CH.s === s) CH.s = CH.g = null; }; }, () => {}); }); }
+  function chorus() { st.chorusLen = CH.done && !CH.b ? 45 : 600; if (CH.g) { try { const t = AC.currentTime; CH.g.gain.cancelScheduledValues(t); CH.g.gain.setValueAtTime(CH.g.gain.value, t); CH.g.gain.linearRampToValueAtTime(.55, t + 1.5); } catch (e) {} } else chorusIn(); }
+  function chorusOut() { const s = CH.s, g = CH.g; CH.s = CH.g = null; if (!s) return; try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 2.2); s.stop(t + 2.3); } catch (e) {} }
   /* a baby's far cry: two thin falling notes, high enough for a phone */
   function cry() { if (!audio()) return; try { for (const [d, f] of [[0, 620], [.55, 560]]) { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + d; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * .8, t + .4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.018, t + .08); g.gain.linearRampToValueAtTime(0, t + .45); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + .5); } } catch (e) {} }
   function pick(home) {
