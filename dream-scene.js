@@ -75,5 +75,12 @@ const DS = (() => {
     c.restore();
     return { x: X0 + fx, y: Y0 + hz - BH * .36, ok: true };      // the fireball's heart, where the white-out blooms from
   }
-  return { draw, load, FL, flash, ember };
+  // build 1003 (owner, Dec 28 2026: the bomb is now FIRE FROM HEAVEN, a dreamlike night, the city glowing where the fireballs land; "The clip you had before is better"):
+  // the test link plays one painted film whole (assets/dream-glow.*, from sources/dream/scene/glow/glow1-calm.mp4), covering the picture; the white-out blooms from the middle of the city
+  function film(c, X0, Y0, BW, BH, v) {
+    const vw = v.videoWidth || 1280, vh = v.videoHeight || 720, sc = Math.max(BW / vw, BH / vh), x = X0 + (BW - vw * sc) / 2, y = Y0 + (BH - vh * sc) / 2;
+    c.drawImage(v, x, y, vw * sc, vh * sc);
+    return { x: x + 690 * sc * vw / 1280, y: y + 440 * sc * vh / 720, ok: true };
+  }
+  return { draw, film, load, FL, flash, ember };
 })();
