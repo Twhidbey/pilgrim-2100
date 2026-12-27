@@ -30,9 +30,13 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 12, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, st = null, wordsOff = false;
-  const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 215, ground: 489, n: 23, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
+  const V = 12, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, ST = null, st = null, wordsOff = false;
+  const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
+  /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
+     planted foot covers in one picture of his walk, measured on the packs (the boy 6.0 px, the young man 6.4, the old man 4.8; his walk is xmas-old-walk2, a whole stride of 46 pictures);
+     wf: the picture for a distance walked, for a man drawn m metres tall. WSP: the ground a tick when they walk (about a metre a second), RSP: when the boy runs. */
+  const STRIDE = { boy: 2.10, young: 2.13, old: 1.60 }, WSP = 1.2, LSP = 1.25, RSP = 2.3, wf = (who, d, m) => d / (STRIDE[who] * (m || META[who].m) / META[who].m);
   MUS.xmHills = 'xmas-carol-hills'; MUS.xmTown = 'xmas-carol-town'; MUS.xmStable = 'xmas-carol-stable'; MUSV.xmHills = .1; MUSV.xmTown = .1; MUSV.xmStable = .1;
   /* THE LINES (third pass, owner: "feels too slow"): every line of the level, the narrator's too, is said as words at the foot of the picture while the scene goes on; NOTHING here stops the child.
      One line at a time, in the order asked (a line never starts over another voice). A line's time on the screen is its RECORDING'S OWN LENGTH (the engine sets G.capEnd when it starts) and then GAP;
@@ -63,16 +67,19 @@ const XM = (() => {
       if (!IMG['hills-fire']) jobs.push(pic('assets/xmas-fire.webp?v=' + V).then(im => { IMG['hills-fire'] = im; }));
       for (const k in RX) if (!RX[k]) { RX[k] = []; jobs.push(loadPack('xmas-' + k + '-react', RX[k]).catch(() => {})); } }      /* THE HOOK for the men's animated reaction to the light: see react() */
     if ((scene === 'descent' || scene === 'lane') && !IMG.extra) jobs.push(pic('assets/xmas-extra.webp?v=' + V).then(im => { IMG.extra = im; }));
-    if (scene === 'inside') { if (!IMG.inside) jobs.push(pic('assets/xmas-inside.webp?v=' + V).then(im => { IMG.inside = im; })); }
+    if (scene === 'inside') { delete IMG.extra; delete PK.boyM; for (const k in IMG) if (k.startsWith('lane')) delete IMG[k];      /* the lane's pictures are let go while they are in the stable, and fetched again in the dark on the way out */
+      if (!ST) jobs.push(fetch('assets/xmas-stable.json?v=' + V).then(r => r.json()).then(j => { ST = j; }));
+      for (const [k, f] of [['stRoom', 'room'], ['stParts', 'parts'], ['stTop', 'top']]) if (!IMG[k]) jobs.push(pic('assets/xmas-stable-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; }));
+      for (const [k, f] of [['boy', 'boy-kneel'], ['old', 'old-kneel'], ['young', 'young-kneel'], ['mary', 'mary-idle'], ['joseph', 'joseph-idle'], ['ox', 'ox-idle'], ['donkey', 'donkey-idle']]) if (!PK['st_' + k]) { const a = PK['st_' + k] = []; jobs.push(loadPack('xmas-' + f, a).catch(() => {})); } }
     else { const sc = scene === 'descent' ? 'hills' : scene; for (const s in MAP[sc]) { const S = MAP[sc][s]; if (scene === 'descent' && s !== 'n') continue; for (let i = 0; i < S.pages; i++) { const k = sc + '-' + s + '-' + i; if (!IMG[k]) jobs.push(pic('assets/xmas-' + k + '.webp?v=' + V).then(im => { IMG[k] = im; })); } } }
-    for (const k of ['boy', 'old', 'young']) if (!PK[k]) { PK[k] = []; jobs.push(loadPack('xmas-' + k + '-walk', PK[k]).catch(() => {})); }
+    for (const k of ['boy', 'old', 'young']) if (!PK[k]) { PK[k] = []; jobs.push(loadPack('xmas-' + k + (k === 'old' ? '-walk2' : '-walk'), PK[k]).catch(() => {})); }
     if (scene === 'lane' && !PK.boyM) { PK.boyM = []; jobs.push(loadPack('xmas-boy-move', PK.boyM).catch(() => {})); }
     await Promise.all(jobs);
     if (scene === 'lane' && !MAP.lane.n.sorted) { const sp = MAP.lane.n.sp, rows = /^(near|r2|r3|tier\d+)$/, out = []; let i = 0;      /* a row's fronts go over its houses' side walls */
       while (i < sp.length) { const e = sp[i]; if (!rows.test(e.t)) { out.push(e); i++; continue; } const row = []; while (i < sp.length && sp[i].t === e.t) row.push(sp[i++]); while (i < sp.length && (sp[i].k === 's' || sp[i].k === 'g') && sp[i].t !== 'spill') out.push(sp[i++]); for (const r of row) out.push(r); }
       MAP.lane.n.sp = out; MAP.lane.n.sorted = 1; }
   }
-  function free(scene) { for (const k in IMG) if (k.startsWith(scene)) { delete IMG[k]; } if (scene === 'hills') GLO = SHD = MSK = RIM = null; }
+  function free(scene) { for (const k in IMG) if (k.startsWith(scene)) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; for (const k in RX) RX[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; }
   // ---------- the owner's own song: kept in this browser only ----------
   const SONG = { blob: null, el: null, g: null, part: null, primed: false, done: {} };
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open('pp-xmas', 1); r.onupgradeneeded = () => r.result.createObjectStore('song'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -139,31 +146,37 @@ const XM = (() => {
   /* the star: a round point and a soft halo, never arms */
   function star(x, y, a) { if (a <= 0) return; c.save(); c.globalCompositeOperation = 'lighter'; glow(x, y, 52, [150, 170, 220], .3 * a); glow(x, y, 9, [255, 250, 235], .9 * a); c.fillStyle = rgb([255, 252, 240], a); c.beginPath(); c.arc(x, y, 1.7, 0, 7); c.fill(); c.restore(); }
   /* a figure from its pack, in the colour of the night round it, feet a little into the ground, a soft contact shadow under him */
-  let FC = null;
+  let FC = null; const SINK = .055;      /* his feet this much of his height into the ground (never floating) */
+  /* a picture taken part of the way (a) to one dark colour, on the scratch canvas, its own shape and soft edge kept (no pale rim): used at once by the caller */
+  function shade(im, a) { if (!FC) FC = mk(520, 502); const q = FC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(9,8,13,' + a + ')'; q.fillRect(0, 0, 520, 502); q.globalCompositeOperation = 'source-over'; return FC; }
   function fig(who, pack, i, x, y, p, o) { const pk = PK[pack], me = META[pack], b = META[who]; o = o || {}; if (!pk || !pk.ready) return; const im = pk[((i | 0) % me.n + me.n) % me.n]; if (!im) return;
     if (!FC) FC = mk(520, 502); const q = FC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(im, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = o.col || '#6c7196'; q.fillRect(0, 0, 520, 502); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-over';
     const s = 75 * p / b.px * ((o.m || b.m) / b.m), h = (o.m || b.m) * 75 * p;
     c.save(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, y + 1, h * .17, h * .022, 0, 0, 7); c.fill();
-    c.translate(x, y + h * .03); c.scale(o.flip ? -s : s, s); c.drawImage(FC, 0, 0, im.width, im.height, -me.ax, -me.ground, im.width, im.height); if (o.lift) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, o.lift); c.drawImage(FC, 0, 0, im.width, im.height, -me.ax, -me.ground, im.width, im.height); } c.restore(); }
+    c.translate(x, y + h * (o.sink == null ? SINK : o.sink)); c.scale(o.flip ? -s : s, s); c.drawImage(FC, 0, 0, im.width, im.height, -me.ax, -me.ground, im.width, im.height); if (o.lift) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, o.lift); c.drawImage(FC, 0, 0, im.width, im.height, -me.ax, -me.ground, im.width, im.height); } c.restore(); }
   /* the same figure as a flat shape on another canvas (his shadow), with the transform already set there */
-  function figShape(q, who, pack, i, x, y, p, o) { const pk = PK[pack], me = META[pack], b = META[who]; o = o || {}; if (!pk || !pk.ready) return; const im = pk[((i | 0) % me.n + me.n) % me.n]; if (!im) return; const s = 75 * p / b.px * ((o.m || b.m) / b.m), h = (o.m || b.m) * 75 * p; q.translate(x, y + h * .03); q.scale(o.flip ? -s : s, s); q.drawImage(im, -me.ax, -me.ground); }
+  function figShape(q, who, pack, i, x, y, p, o) { const pk = PK[pack], me = META[pack], b = META[who]; o = o || {}; if (!pk || !pk.ready) return; const im = pk[((i | 0) % me.n + me.n) % me.n]; if (!im) return; const s = 75 * p / b.px * ((o.m || b.m) / b.m), h = (o.m || b.m) * 75 * p; q.translate(x, y + h * SINK); q.scale(o.flip ? -s : s, s); q.drawImage(im, -me.ax, -me.ground); }
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
   // ---------- the scenes ----------
   /* THE HIGHER CAMERA (Dec 27 2026; owner: "Maybe camera higher", "If camera is even higher we can see fields spread out in back ground with dots of sheep in the distance - more epic Frame", "Build it in"):
      the eye is 2.2 m above the hilltop, so the men sit below the horizon, against the valley of fields and its mist. HILL_HZ: the horizon's place down the 540 frame (60%); HILL_Z: the frame's size by the
      fire, HILL_ZL: drawn back in the great light. The hills' pictures are baked from that eye (hills-layers.html?high=1); do not bring back the eye-level frame with the men against the sky. */
   const HILL_HZ = 324, HILL_Z = .8, HILL_ZL = .68, VAL_DIM = .55;
+  /* THE VALLEY IS DARK AT NIGHT TOO (owner, of the higher camera: "The ground beyond and below should be dark too"): the valley beyond and below the hilltop (the pieces marked v) is taken VAL_NIGHT
+     of the way to a night blue-black as it is drawn, by the fire and on the walk down alike, and its mist far more (it must never read as a pale lake of water); the far ridges and the sky stay as they are */
+  const VAL_NIGHT = .62, VAL_COL = '6,9,22', VAL_MIST = (1 - VAL_NIGHT) * .5;
+  function valNight(k) { const g = c.createLinearGradient(0, -15, 0, -3); g.addColorStop(0, 'rgba(' + VAL_COL + ',0)'); g.addColorStop(1, 'rgba(' + VAL_COL + ',' + VAL_NIGHT * k + ')'); c.fillStyle = g; c.fillRect(-900, -15, 1800, 12.5); c.fillStyle = 'rgba(' + VAL_COL + ',' + VAL_NIGHT * k + ')'; c.fillRect(-900, -3, 1800, 700); }
   /* the boy's way off the hill from his place by the fire, to the right along its near face, in front of the others: HWAY [units right of his place, feet under the hill's crest there, pace]; HP is worked out from it and the baked hill (need): [world x, feet under the horizon, pace] */
   const HWAY = [[55, 15, .925], [240, 30, .945], [700, 62, .97]], HP = [[-88.8, 150, .9], [0, 0, .925], [0, 0, .945], [0, 0, .97]], HLEN = [0, 60, 250, 720];
   function hillAt(d) { d = clamp(d, 0, HLEN[3]); let i = 0; while (i < 2 && d > HLEN[i + 1]) i++; const t = (d - HLEN[i]) / (HLEN[i + 1] - HLEN[i]), a = HP[i], b = HP[i + 1]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
-  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, walked: false, L: 0, Z: HILL_Z, rt: 0, up: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0 });
+  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, walked: false, L: 0, Z: HILL_Z, rt: 0, up: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0, wd: 0, bw: 0, mk: -1, bs: -1, bk: -1 });
   /* the third pass's times, each in ticks (60 a second): a hand-over between scenes is about a quarter second down to the dark and a quarter up; the great light comes and goes in two seconds */
-  const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 900, LANE_CUT = [600, 1380];      /* LANE_CUT: the lane is long, so between these two places it dips to the dark for half a second and he is further on (null: he walks it all) */
+  const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 900, DOOR_T = 100, LANE_CUT = [600, 1380];      /* LANE_CUT: the lane is long, so between these two places it dips to the dark for half a second and he is further on (null: he walks it all) */
   const fade = { a: 1, to: 0, then: null, sp: .05 };
   function fadeTo(then, sp) { fade.to = 1; fade.then = then; fade.sp = sp || FADE; }
   function fadeTick() { if (fade.a < fade.to) { fade.a = Math.min(fade.to, fade.a + fade.sp); if (fade.a >= 1 && fade.then) { const f = fade.then; fade.then = null; f(); } } else if (fade.a > fade.to && st.ready) fade.a = Math.max(fade.to, fade.a - fade.sp); }
   function scene(name, ph) { const old = st.scene; chorusOut(); st.ready = false; st.scene = name; st.ph = ph; st.timer = 0; G.state = 'wait'; hintOff();
-    need(name).then(() => { if (!st || st.scene !== name) return; if (old === 'descent' && name === 'lane') free('hills'); st.ready = true; fade.to = 0; }); }
+    need(name).then(() => { if (!st || st.scene !== name) return; if (old === 'descent' && name === 'lane') free('hills'); if (old === 'inside') free('st'); st.ready = true; fade.to = 0; }); }
   const want = () => G.state === 'play' && (keys.r || held());
   function hintOn(txt) { if (G.state === 'play' && G.hint !== 'xm' + txt && !G.cap && !G.capQ.length) hint('xm' + txt, txt); }
   function hintOff() { if (G.hint && String(G.hint).startsWith('xm')) clearHint(G.hint); }
@@ -177,43 +190,48 @@ const XM = (() => {
       else if (S.ph === 'light') { S.L = ease(S.timer / LIGHT_UP); if (S.timer === 30) seq(['n02', ['n03', chorusIn], 'n06'], () => { S.ph = 'chorus'; S.timer = 0; chorus(); }); }
       else if (S.ph === 'chorus') { S.L = 1; if (S.timer > (S.chorusLen || 45)) { S.ph = 'fadeL'; S.timer = 0; chorusOut(); seq(['n07', 'boy03', 'old03', 'old04']); } }
       else if (S.ph === 'fadeL') { S.L = 1 - ease(S.timer / LIGHT_DOWN); if (S.timer >= LIGHT_DOWN) { S.L = 0; S.ph = 'leave'; S.after = true; S.d = 0; S.face = 1; S.timer = 0; G.state = 'play'; } }
-      else if (S.ph === 'leave') { if (w) { S.walked = true; S.d += 1.5; S.fr += .42; step(26); hintOff(); } else if (!S.walked) hintOn('Hold to walk.'); if (S.walked) S.up = Math.min(1, S.up + 1 / 18); if (S.d > 200 && !S.gone) { S.gone = 1; hintOff(); fadeTo(() => { scene('descent', 'walk'); S.d = 0; }); } }
+      else if (S.ph === 'leave') { if (w) { S.walked = true; S.d += WSP; S.wd += WSP / hillAt(S.d)[2]; step(30); hintOff(); } else if (!S.walked) hintOn('Hold to walk.'); if (S.walked) S.up = Math.min(1, S.up + 1 / 18); if (S.d > 200 && !S.gone) { S.gone = 1; hintOff(); fadeTo(() => { scene('descent', 'walk'); S.d = 0; }); } }
       if (S.ph === 'light' || S.ph === 'chorus' || S.ph === 'fadeL' || S.after) S.rt++;
       S.Z = HILL_Z - (HILL_Z - HILL_ZL) * S.L; const b = hillAt(S.d); const tc = clamp(b[0] + 80 / b[2], 0, 540) * (1 - S.L); S.cam += (tc - S.cam) * .05;
     } else if (S.scene === 'descent') {
       /* without the owner's song the walk down is about 15 s, and a shorter way (drawDescent), never quicker legs; with the song it is as long as its first part. If lines are still to be said at its end they walk on a little (the ground repeats) */
-      const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.long = T > 1600;
+      const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.long = T > 1600; S.way = T * WSP;      /* the way is as long as its time at a walking pace: the ground and its trees come round again */
       if (S.ph === 'walk') { if (S.timer === 2) { if (songPlay(1)) S.song1 = 1; G.state = 'play'; }
-        if (w && S.d < (seqBusy() ? 1.6 : 1)) { S.d += 1 / T; S.fr += S.long ? .3 : .42; step(S.long ? 34 : 26); hintOff(); S.dw = 1; } else if (!S.dw) hintOn('Hold to walk.');
+        if (w && S.d < (seqBusy() ? 1.6 : 1)) { S.d += 1 / T; step(30); hintOff(); S.dw = 1; } else if (!S.dw) hintOn('Hold to walk.');
         for (const [at, k] of [[.14, 'boy04'], [.3, 'yng02'], [.46, 'old05']]) if (S.d > at && !S.said[k]) { S.said[k] = 1; seq([k]); }
         if (S.d >= 1 && !seqBusy() && !S.gone2) { if (songOn() && !S.outAt) { S.outAt = S.timer; songOut(); } if (!songOn() || S.timer - S.outAt > 250) { S.gone2 = 1; fadeTo(() => { scene('lane', 'walk'); S.x = -60; S.cam = 135; }); } } }
     } else if (S.scene === 'lane') {
       const D = MAP.lane.n.info, SX = (D.stable.x0 + (D.stable.door.u0 + D.stable.door.u1) / 2) * 75, DX = (D.door.x0 + D.door.x1) / 2 * 75;
       if (S.ph === 'walk') { if (S.timer === 2) G.state = 'play'; let moving = false;
-        if (w && S.x < SX - 70) { S.x += 1.55; S.fr += .42; moving = true; step(24); hintOff(); } S.moving = moving;
+        if (w && S.x < SX - 70) { S.x += LSP; S.wd += LSP; moving = true; step(28); hintOff(); } S.moving = moving;
         if (S.x > DX - 60 && !S.said.c1) { S.said.c1 = 1; L.asking = 'knock'; offer('xmas', 'Knock at the lit door.', 'Follow the others.'); }
         if (LANE_CUT && S.x > LANE_CUT[0] && S.x < LANE_CUT[1] && !S.cut) { S.cut = 1; fadeTo(() => { const dx = LANE_CUT[1] - S.x; S.x += dx; S.cam += dx; fade.to = 0; }); }
         if (S.route1 === 'follow') { if (S.x > 420 && !S.said.y3) { S.said.y3 = 1; seq(['yng03']); } if (S.x > 1420 && !S.said.b7) { S.said.b7 = 1; seq([['boy07', cry]]); } }
         if (S.x > 1500 && !S.said.n8) { S.said.n8 = 1; seq(['n08'], () => { S.said.n8 = 2; }); }      /* read as they come to the stable, never a stop */
         if (S.x >= SX - 70 && S.said.n8 === 2 && !seqBusy() && !S.said.c2 && G.state === 'play') { S.said.c2 = 1; L.asking = 'door'; offer('xmas', 'Go in.', 'Wait at the door.'); } }
-      else if (S.ph === 'toDoor') { S.bz = Math.min(1, S.bz + 1 / 70); S.fr += .42; step(24); if (S.bz >= 1) { S.ph = 'knock'; S.knock = 0; S.timer = 0; } }      /* the boy WALKS to the door before he knocks */
+      else if (S.ph === 'toDoor') { S.bz = Math.min(1, S.bz + 1 / DOOR_T); S.bw += S.bzd / DOOR_T; step(28); if (S.bz >= 1) { S.ph = 'knock'; S.knock = 0; S.timer = 0; } }      /* the boy WALKS to the door before he knocks */
       else if (S.ph === 'knock') { S.knock = Math.min(34, S.knock + .5); if (S.knock >= 34 && !S.said.w) { S.said.w = 1; S.wom = 1; S.timer = 0; }      /* the door swings in, then she speaks; he turns to go as he thanks her and it shuts */
         if (S.said.w === 1 && S.timer >= 24) { S.said.w = 2; seq(['wom01', 'boy05', 'wom02', 'wom03', ['boy06', () => { S.wom = 0; S.knock = -1; S.ph = 'fromDoor'; }]]); } }
-      else if (S.ph === 'fromDoor') { S.bz = Math.max(0, S.bz - 1 / 70); S.fr += .42; step(24); if (S.bz <= 0) { S.ph = 'walk'; S.timer = 3; G.state = 'play'; } }
+      else if (S.ph === 'fromDoor') { S.bz = Math.max(0, S.bz - 1 / DOOR_T); S.bw += S.bzd / DOOR_T; step(28); if (S.bz <= 0) { S.ph = 'walk'; S.timer = 3; G.state = 'play'; } }
       /* the grey morning: the narrator reads while the boy may already start back along the lane; at "Then run, boy." he runs, and the end card comes soon after the last passage */
-      else if (S.ph === 'out') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (S.timer === 2) G.state = 'play'; if (S.timer === 20) seq(['n10', 'boy09', 'old08'], () => { S.ph = 'run'; }); if (w) { S.x -= 1.55; S.fr += .42; S.outW = 1; step(24); } S.moving = w; }
-      else if (S.ph === 'run') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (w) { S.x -= 3.1; S.fr += .75; S.run++; step(13); hintOff(); } else if (!S.run) hintOn('Hold to run.'); S.moving = w;
+      else if (S.ph === 'out') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (S.timer === 2) G.state = 'play'; if (S.timer === 20) seq(['n10', 'boy09', 'old08'], () => { S.ph = 'run'; }); if (w) { S.x -= LSP; S.wd += LSP; S.outW = 1; step(28); } S.moving = w; }
+      else if (S.ph === 'run') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (w) { S.x -= RSP; S.wd += RSP; S.run++; step(15); hintOff(); } else if (!S.run) hintOn('Hold to run.'); S.moving = w;
         if (S.run > 20 && !S.said.n11) { S.said.n11 = 1; S.n11 = S.t; hintOff(); seq(['n11'], () => { S.endAt = S.t + 30; }); }
         if (S.endAt && S.t >= S.endAt || S.said.n11 && S.t - S.n11 > 1500) finish(); }
       S.doorA = clamp(S.doorA + (S.wom ? 1 : -1) / 42, 0, 1);      /* the door's leaf swings in over about .7 s, and shut again after her last word */
       const tc = clamp(S.x + 195, 0, SX); S.cam += (tc - S.cam) * (S.ph === 'run' ? .08 : .06);
     } else if (S.scene === 'inside') {
-      /* WITHOUT a song: he kneels as soon as he reaches the manger, the three lines are said over the kneeling, and the scene moves on after the last of them.
-         WITH the owner's song (its timings stand): its second part plays from the moment the inside is shown; they kneel at the song's own moment (kneel), the people's words before it, the narrator after, in the quiet; the scene stays until the part has faded */
-      if (S.ph === 'in') { if (S.timer === 2) { G.state = 'play'; S.song2 = songPlay(2); } if (w) { S.inT = Math.min(.7, S.inT + 1 / 180); hintOff(); } else if (S.inT < .05) hintOn('Hold to walk.');
-        if (S.inT >= .7) { S.ph = S.song2 ? 'near' : 'kneel'; S.timer = 0; G.state = 'wait'; hintOff(); if (!S.song2) seq(['boy08', 'mar03', 'n09'], () => { S.said.done = 1; }); } }
-      else if (S.ph === 'near') { if (S.timer === 40) seq(['boy08', 'mar03'], () => { S.said.small = 1; }); if (S.said.small && (!songOn() || songAt() >= num('kneel'))) { S.ph = 'kneel'; S.timer = 0; } }
-      else if (S.ph === 'kneel') { const KN = S.song2 ? 200 : 120; S.inT = .7 + .3 * ease(S.timer / KN); if (S.timer >= KN) { S.ph = 'still'; S.timer = 0; } }
+      /* THE WALK IN (owner: "when they reach the stable they should walk in a kneel and assume the positions they are in"; "stand a moment then kneel"): the three are just inside, at the left in the dark.
+         The child holds: the boy walks to the manger (S.inT 0 to .7, over STB.walk ticks of holding) and the two men come with him, their own steps played by how far he has come. As he gets there
+         the men kneel (S.mk, their clip's own time) and he STANDS looking down (S.bs), then kneels (S.bk).
+         WITHOUT a song: he stands STB.stand ticks, then kneels; the three lines are said over it, and the scene moves on after the last of them.
+         WITH the owner's song (its timings stand): its second part plays from the moment the inside is shown; the people's words before the kneel, the narrator after, in the quiet; the boy's kneel
+         STARTS STB.kneel ticks before the song's own moment (kneel), so that he is down at it; the scene stays until the part has faded */
+      if (S.mk >= 0) S.mk++; if (S.bs >= 0) S.bs++; if (S.bk >= 0) S.bk++;
+      if (S.ph === 'in') { if (S.timer === 2) { G.state = 'play'; S.song2 = songPlay(2); } if (w) { S.inT = Math.min(.7, S.inT + .7 / STB.walk); step(34); hintOff(); } else if (S.inT < .05) hintOn('Hold to walk.');
+        if (S.inT >= .7) { S.ph = S.song2 ? 'near' : 'kneel'; S.timer = 0; S.mk = 0; S.bs = 0; G.state = 'wait'; hintOff(); if (!S.song2) seq(['boy08', 'mar03', 'n09'], () => { S.said.done = 1; }); } }
+      else if (S.ph === 'near') { if (S.timer === 40) seq(['boy08', 'mar03'], () => { S.said.small = 1; }); if (S.said.small && (!songOn() || songAt() >= num('kneel') - STB.kneel / 60)) { S.ph = 'kneel'; S.timer = 0; } }
+      else if (S.ph === 'kneel') { const lead = S.song2 ? 0 : STB.stand, KN = lead + (S.song2 ? 200 : STB.kneel + 20); if (S.timer >= lead && S.bk < 0) S.bk = 0; S.inT = .7 + .3 * ease(S.timer / KN); if (S.timer >= KN) { S.ph = 'still'; S.timer = 0; } }
       else if (S.ph === 'still') { if (S.song2 && S.timer === 50) seq(['n09'], () => { S.said.done = 1; }); if (S.said.done) { S.ph = 'hold'; S.timer = 0; } }
       else if (S.ph === 'hold') { if (S.timer > (S.song2 ? 200 : 30) && !songOn() && !S.gone3) { S.gone3 = 1; fadeTo(() => { scene('lane', 'out'); S.dawn = 0; }, S.song2 ? .012 : 0); } }
     }
@@ -227,7 +245,7 @@ const XM = (() => {
   function cry() { if (!audio()) return; try { for (const [d, f] of [[0, 620], [.55, 560]]) { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + d; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * .8, t + .4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.018, t + .08); g.gain.linearRampToValueAtTime(0, t + .45); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + .5); } } catch (e) {} }
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking'); G.state = 'play'; downs.clear(); keys.r = false;
-    if (kind === 'knock') { try { localStorage.setItem('pp-xmas-knock', home ? 'knock' : 'follow'); } catch (e) {} st.route1 = home ? 'knock' : 'follow'; if (home) { st.ph = 'toDoor'; st.bz = 0; G.state = 'wait'; } }
+    if (kind === 'knock') { try { localStorage.setItem('pp-xmas-knock', home ? 'knock' : 'follow'); } catch (e) {} st.route1 = home ? 'knock' : 'follow'; if (home) { st.ph = 'toDoor'; st.bz = 0; G.state = 'wait'; const D = MAP.lane.n.info; st.bzd = Math.hypot((D.door.x0 + D.door.x1) / 2 * 75 - 30 - st.x, (D.door.z - .95 - D.walk) * 75); } }      /* bzd: how far he walks to the door, so his steps are by distance there too */
     else if (kind === 'door') { try { localStorage.setItem('pp-xmas-door', home ? 'in' : 'wait'); } catch (e) {} st.route2 = home ? 'in' : 'wait';
       G.state = 'wait'; seq((home ? ['jos01'] : ['mar01', 'jos01']).concat(['old06', 'old07', 'mar02']), () => { fadeTo(() => { scene('inside', 'in'); st.inT = 0; }); }); }
   }
@@ -279,10 +297,10 @@ const XM = (() => {
     const ix = N.ix, at = {}, gx = I.fire[0] - S.cam * .9, gy = I.fire[1] - 30, bx = (b[0] - S.cam) * b[2], rx = n => !!(RX[n] && RX[n].ready && RX[n].length), mine = e => e.name === 'boy' || e.man === 'boy';
     const hidden = e => !!e.extra;      /* the stray sheep is out of the level (owner; do not bring back) */
     const lit = L > 0 ? (e, im, x) => { if (e.t === 'lip' || e.cy != null && e.p >= .9) litUp(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h, L, gx, gy); } : null;
-    const boy = () => { if (up <= 0) return; c.globalAlpha = up; fig('boy', 'boy', S.fr, bx, b[1], b[2], { col: COLB }); c.globalAlpha = 1; };
+    const boy = () => { if (up <= 0) return; c.globalAlpha = up; fig('boy', 'boy', wf('boy', S.wd), bx, b[1], b[2], { col: COLB }); c.globalAlpha = 1; };
     sky(I.sky, H_STOPS, hz); view(S.Z, hz);
     /* in the great light the valley and the far ridges go DARKER, one night blue (the light glows by the dark round it; it falls on the hilltop, not on the land a kilometre off), so the lit men read against them */
-    at[ix.hill0] = () => { if (L <= 0) return; const hw = 480 / S.Z + 4, g = c.createLinearGradient(0, -70, 0, 0); g.addColorStop(0, 'rgba(7,11,28,0)'); g.addColorStop(1, 'rgba(7,11,28,' + VAL_DIM * L + ')'); c.fillStyle = g; c.fillRect(-hw, -70, hw * 2, 71); c.fillStyle = 'rgba(7,11,28,' + VAL_DIM * L + ')'; c.fillRect(-hw, 0, hw * 2, 340); };
+    at[ix.hill0] = () => { valNight(1); /* the men are dark on a dark land now: a faint paler haze low behind their heads, no more than tells them from it */ if (L < 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(gx + 60, gy - 44); c.scale(1, .2); glow(0, 0, 560, [44, 56, 82], .42 * (1 - L)); c.restore(); } if (L <= 0) return; const hw = 480 / S.Z + 4, g = c.createLinearGradient(0, -70, 0, 0); g.addColorStop(0, 'rgba(7,11,28,0)'); g.addColorStop(1, 'rgba(7,11,28,' + VAL_DIM * L + ')'); c.fillStyle = g; c.fillRect(-hw, -70, hw * 2, 71); c.fillStyle = 'rgba(7,11,28,' + VAL_DIM * L + ')'; c.fillRect(-hw, 0, hw * 2, 340); };
     at[ix.man] = () => {
       if (L > 0) { const cast = [], A = MAP.hills.a, add = (e, im) => { const x = e.x - S.cam * e.p; cast.push({ fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, e.cy - e.y), draw: q => q.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h) }); };
         for (let i = ix.hill + 1; i < sp.length; i++) { const e = sp[i]; if (e.t === 'piece' && e.cy != null && e.name !== 'thistle' && !hidden(e)) { const im = IMG['hills-n-' + e.pg]; if (im) add(e, im); } }
@@ -305,7 +323,7 @@ const XM = (() => {
     /* the grass lips over the men's feet: a man with a reaction pack keeps his first one, the others' change with their poses */
     at[ix.lip] = () => { if (k > 0) pieces('hills', 'a', S.cam, S.Z, { skip: e => e.t !== 'lip' || rx(e.man) || mine(e) && up >= 1, al: e => mine(e) ? k * (1 - up) : k, lit }); if (b[2] < .935) boy(); };
     at[ix.fog] = () => { if (b[2] >= .935) boy(); };
-    pieces('hills', 'n', S.cam, S.Z, { at, lit, al: e => e.t === 'lip' ? (rx(e.man) ? (mine(e) ? 1 - up : 1) : 1 - k) : 1, skip: e => e.t === 'man' || e.t === 'lip' && (rx(e.man) ? mine(e) && up >= 1 : k >= 1) || hidden(e) });
+    pieces('hills', 'n', S.cam, S.Z, { at, lit, al: e => e.t === 'lip' ? (rx(e.man) ? (mine(e) ? 1 - up : 1) : 1 - k) : e.t === 'vmist' ? VAL_MIST : 1, skip: e => e.t === 'man' || e.t === 'lip' && (rx(e.man) ? mine(e) && up >= 1 : k >= 1) || hidden(e) });
     /* the light itself: a blaze at the top of the frame over the hilltop, with a slow gentle shimmer; no beams, no edges */
     if (L > 0) { const sh = 1 + .03 * Math.sin(S.t * .045) + .015 * Math.sin(S.t * .13), lx = 480 + gx * S.Z; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(lx, -50, 820 * sh, [255, 246, 224], .62 * L); glow(lx, -50, 330 * sh, [255, 252, 240], .95 * L); glow(lx, hz + (gy - 6) * S.Z, 240 * S.Z, [255, 250, 236], .3 * L); c.restore(); }
     if (S.after) { view(S.Z, hz); const tw = sp.find(e => e.t === 'town'); star((tw ? tw.x + tw.w / 2 : 250) - S.cam * .05, -128, Math.min(1, S.ph === 'leave' ? S.timer / 120 : 1)); }
@@ -322,24 +340,24 @@ const XM = (() => {
     front: [['grass', 300], ['sage', 700], ['rock-3', 1000], ['barley', 1250], ['stalks', 1700], ['burnet-2', 1930], ['thorn', 2250], ['grass', 2620], ['sage', 3050], ['rock-4', 3250], ['barley', 3500]], walls: [['wall0', 900], ['wall1', 2060], ['wall0', 3180]] };
   const VSQ = [.7, .45];
   function drawDescent(S) {
-    const N = MAP.hills.n, I = N.info, X = MAP.extra, im = IMG.extra, cam = S.d * 500, sc = S.d * (S.long ? 2600 : 1440), slope = .085, py = x => 96 + slope * x, COLB = '#3c405a';
+    const N = MAP.hills.n, I = N.info, X = MAP.extra, im = IMG.extra, cam = S.d * 500, sc = S.d * (S.way || DESCENT * WSP), PER = 4100, wr = v => ((v + 700) % PER + PER) % PER - 700, slope = .085, py = x => 96 + slope * x, COLB = '#3c405a';
     sky(I.sky, H_STOPS, 300); view(1, 300); pieces('hills', 'n', cam, 1, { skip: e => !(e.t === 'stars' || e.t === 'band') });
     /* the same valley as from the hilltop (its pieces, e.v), so the land does not change at the cut; seen from lower on the hill it lies flatter under the horizon, and flatter still as they go down (VSQ) */
-    c.save(); c.transform(1, 0, 0, lerp(VSQ[0], VSQ[1], clamp(S.d, 0, 1)), 0, 0); pieces('hills', 'n', cam, 1, { skip: e => !e.v }); c.restore();
+    c.save(); c.transform(1, 0, 0, lerp(VSQ[0], VSQ[1], clamp(S.d, 0, 1)), 0, 0); pieces('hills', 'n', cam, 1, { skip: e => !e.v, al: e => e.t === 'vmist' ? VAL_MIST : 1 }); valNight(1); c.restore();
     if (!im || !X) return;
     { const tw = X.town, w = 400, h = w * tw.sh / tw.sw, x = 215 - S.d * 70; c.drawImage(im, tw.sx, tw.sy, tw.sw, tw.sh, x - w / 2, 14 - h, w, h);
       c.fillStyle = 'rgba(255,176,100,.6)'; for (const [u, v] of [[.3, .5], [.43, .62], [.56, .46], [.68, .6]]) c.fillRect(x - w / 2 + w * u, 14 - h + h * v, 1.4, 1.4);
       star(x + 10, -150, 1); c.save(); c.globalCompositeOperation = 'lighter'; glow(x + 10, -150, 110, [170, 190, 235], .22); c.restore(); }
     const plant = (name, x, foot, k, flip) => { const e = X.plants[name]; if (!e) return; const h = e.m * 75 * k, w = h * e.sw / e.sh; if (x + w / 2 < -490 || x - w / 2 > 490) return; c.save(); c.translate(x, foot + h * .1); if (flip) c.scale(-1, 1); c.drawImage(im, e.sx, e.sy, e.sw, e.sh, -w / 2, -h, w, h); c.restore(); };
-    for (const [n, wx, k, fl] of WALK.far) { const x = (wx - 480 - sc) * FAR_Z; plant(n, x, py(x) - 8, .9 * k * FAR_Z, fl); }
-    for (const [n, wx, k, fl] of WALK.behind) { const x = wx - 480 - sc; plant(n, x, py(x) - 8, .9 * k, fl); }
+    for (const [n, wx, k, fl] of WALK.far) { const x = (wr(wx - sc) - 480) * FAR_Z; plant(n, x, py(x) - 8, .9 * k * FAR_Z, fl); }
+    for (const [n, wx, k, fl] of WALK.behind) { const x = wr(wx - sc) - 480; plant(n, x, py(x) - 8, .9 * k, fl); }
     c.save(); c.transform(1, slope, 0, 1, 0, 0);
-    for (const [n, wx] of WALK.walls) { const e = X.walls[n], w = 540, h = 52, x = wx - 480 - sc; if (x < 490 && x + w > -490) c.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, 96 - 6 - h * .78, w, h); }
+    for (const [n, wx] of WALK.walls) { const e = X.walls[n], w = 540, h = 52, x = wr(wx - sc) - 480; if (x < 490 && x + w > -490) c.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, 96 - 6 - h * .78, w, h); }
     { const sl = X.slope, TW = sl.sw * sl.u, TH = sl.sh * sl.u; for (let x = -480 - (sc % TW + TW) % TW; x < 482; x += TW) c.drawImage(im, sl.sx + .5, sl.sy, sl.sw - 1, sl.sh, x, 88, TW + .6, TH); }
     c.restore();
     { const pale = mixc(I.hill, I.sky[3], .5); c.lineCap = 'butt'; for (const [lw, a] of [[21, .06], [18, .07], [15, .08], [12, .09], [9, .09], [6, .09]]) { c.strokeStyle = rgb(pale, a); c.lineWidth = lw; c.beginPath(); c.moveTo(-490, py(-490) + 12); c.lineTo(490, py(490) + 12); c.stroke(); } }
-    for (const [who, x] of [['young', -250], ['old', -160], ['boy', -60]]) fig(who, who, S.d > 0 ? S.fr * (who === 'old' ? .68 : 1) + (who === 'young' ? 9 : 0) : 0, x, py(x) + 12, 1, { col: COLB });
-    for (const [n, wx] of WALK.front) { const x = (wx - sc) * 1.15 - 480; plant(n, x, 244, 1.7, 0); }      /* near plants: dark shapes standing up from the frame's foot */
+    for (const [who, x] of [['young', -250], ['old', -160], ['boy', -60]]) fig(who, who, S.d > 0 ? wf(who, sc) + (who === 'young' ? 9 : 0) : 0, x, py(x) + 12, 1, { col: COLB });
+    for (const [n, wx] of WALK.front) { const x = wr(wx - sc) * 1.15 - 480; plant(n, x, 244, 1.7, 0); }      /* near plants: dark shapes standing up from the frame's foot */
     c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = c.createLinearGradient(0, 440, 0, 540); g.addColorStop(0, 'rgba(3,4,10,0)'); g.addColorStop(1, 'rgba(3,4,10,.6)'); c.fillStyle = g; c.fillRect(0, 440, VW, 100);
   }
   /* THE LANE. Its road is darker (owner: "road in city can be darker too"), the warm pools at the lit door and the stable's mouth kept. THE LIT HOUSE (owner: "interior of town building can
@@ -377,15 +395,44 @@ const XM = (() => {
       c.restore(); };
     at[ix.f] = () => { const run = S.ph === 'run', bx = (S.x - S.cam) * p, col = '#5a5f82';
       if (S.ph === 'out' || run) { fig('young', 'young', 0, (S._ox1 - S.cam) * p, fy, p, { m: I.people.young, col }); fig('old', 'old', 0, (S._ox2 - S.cam) * p, fy - 2, p, { m: I.people.old, col }); }
-      else { S._ox1 = S.x - 176 / p; S._ox2 = S.x - 90 / p; const go = S.x > -190 && S.ph === 'walk'; fig('young', 'young', go ? S.fr + 9 : 0, bx - 176, fy, p, { m: I.people.young, col }); fig('old', 'old', go ? S.fr * .68 : 0, bx - 90, fy - 2, p, { m: I.people.old, col }); }
+      else { S._ox1 = S.x - 176 / p; S._ox2 = S.x - 90 / p; const go = S.x > -190 && S.ph === 'walk'; fig('young', 'young', go ? wf('young', S.wd, I.people.young) + 9 : 0, bx - 176, fy, p, { m: I.people.young, col }); fig('old', 'old', go ? wf('old', S.wd, I.people.old) : 0, bx - 90, fy - 2, p, { m: I.people.old, col }); }
       /* the boy: on the lane with the others, or gone up to the lit door (S.bz) to knock */
       const bz = ease(S.bz), pb = I.K / (I.walk + (D.z - .95 - I.walk) * bz), bxs = bz > 0 ? (S.x + ((D.x0 + D.x1) / 2 * 75 - 30 - S.x) * bz - S.cam) * pb : bx, by = I.EYE * 75 * pb;
-      if (S.knock >= 0) fig('boy', 'boyM', S.knock, bxs, by, pb, { m: I.people.boy, col }); else fig('boy', 'boy', S.fr, bxs, by, pb, { m: I.people.boy, col, flip: run || S.ph === 'fromDoor' || S.ph === 'out' && S.outW }); };
+      if (S.knock >= 0) fig('boy', 'boyM', S.knock, bxs, by, pb, { m: I.people.boy, col }); else fig('boy', 'boy', wf('boy', S.wd + S.bw, I.people.boy), bxs, by, pb, { m: I.people.boy, col, flip: run || S.ph === 'fromDoor' || S.ph === 'out' && S.outW }); };
     pieces('lane', 'n', S.cam, 1, { at, per: 2 * (1691 - 80) / 3.4, skip: e => e.t === 'door' || e.t === 'woman' && !(S.wom && S.doorA > .5), al: e => e.t === 'jamb' ? open : e.t === 'spill' && e.x < 800 ? .2 + .8 * open : 1 });
     c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = c.createLinearGradient(0, 400, 0, 540); g.addColorStop(0, 'rgba(3,4,10,0)'); g.addColorStop(1, 'rgba(3,4,10,' + (.8 - dn * .3) + ')'); c.fillStyle = g; c.fillRect(0, 400, VW, 140);
     if (dn > 0) { c.fillStyle = 'rgba(150,160,176,' + (dn * .1) + ')'; c.fillRect(0, 0, VW, VH); }
   }
-  function drawInside(S) { const im = IMG.inside; if (!im) return; c.setTransform(DPR, 0, 0, DPR, 0, 0); const e = ease(S.inT), k = 1.1 - .1 * e, w = VW * k, h = VH * k; c.drawImage(im, (VW - w) / 2 + (1 - e) * 30, (VH - h) * .6, w, h); c.fillStyle = 'rgba(2,2,6,' + (.45 * (1 - e)) + ')'; c.fillRect(0, 0, VW, VH); }
+  /* THE STABLE, DRAWN LIVE (owner: "there should be simple motion in both joseph and mary and the animals"; "the baby should be more in the manger... maybe paint manger and him together"):
+     the old stable's own painting, taken apart (sources/bonus-christmas/stable: bake-stable.py, cut-stable-packs.py): the room's far part, then its slabs in order with the living between them,
+     the lamp's and the child's light ADDED over all, the dark near posts last. The child lies IN the manger (one painted part, crib). Mary, Joseph, the ox and the donkey each play their own
+     few filmed pictures through, slowly, one melting into the next, then rest on the first a while (STB.pause), never in step with each other (STB.off). The three shepherds come from their filmed
+     pictures too (the men's steps and kneeling, the boy's standing and kneeling) and the boy's walk; every picture is already in the stable's dark and lamplight, at its own place (ST.packs: at, k),
+     so nothing is tinted but the dark by the door (dk). Feet on the floor's own line (base) with a contact shadow; each one's painted lamp shadow comes as he kneels. Do not bring back the one still. */
+  const STB = { walk: 150, stand: 90, kneel: 111, melt: 6, bx0: 700, back: 75, pause: { ox: 260, donkey: 420, mary: 600, joseph: 380 }, off: { ox: 380, donkey: 0, mary: 700, joseph: 200 } };
+  function drawInside(S) {
+    const T = ST, R = IMG.stRoom, PM = IMG.stParts, TP = IMG.stTop; if (!T || !R || !PM || !TP) return; for (const k in T.packs) if (!PK['st_' + k] || !PK['st_' + k].ready) return;
+    const e = ease(S.inT), k = 1.1 - .1 * e, w = VW * k, h = VH * k, q = w / 1920, pr = clamp(S.inT / .7, 0, 1);
+    c.setTransform(DPR * q, 0, 0, DPR * q, DPR * ((VW - w) / 2 + (1 - e) * 30), DPR * (VH - h) * .6); c.drawImage(R, 0, 0, 1920, 1080);
+    const part = (n, al) => { const a = T.parts[n]; if (al != null) c.globalAlpha = al; c.drawImage(PM, a[0], a[1], a[2], a[3], a[4], a[5], a[2], a[3]); c.globalAlpha = 1; };
+    const put = (who, j, al, col, dx) => { const E = T.packs[who], im = PK['st_' + who][j]; if (!im || al <= 0) return; c.globalAlpha = al; c.drawImage(col ? shade(im, col) : im, 0, 0, im.width, im.height, E.at[j][0] + (dx || 0), E.at[j][1], im.width * E.k, im.height * E.k); c.globalAlpha = 1; };
+    const idle = who => { const E = T.packs[who], n = E.n, f = (S.t + STB.off[who]) % (n * E.ticks + STB.pause[who]) / E.ticks; if (f >= n) return put(who, 0, 1); const i = f | 0; put(who, i, 1); put(who, (i + 1) % n, f - i); };
+    const dk = x => { const d = clamp((x - 560) / 330, 0, 1); return d > .98 ? 0 : (1 - d) * .55; };      /* by the door they are in the dark */
+    const foot = (x, y, wd, al) => { if (al <= .01) return; c.fillStyle = 'rgba(0,0,0,' + al + ')'; c.beginPath(); c.ellipse(x, y - 2, wd, wd * .13, 0, 0, 7); c.fill(); };
+    /* a man: his steps by how far the boy has come, then his kneeling by the clock; kp: how far down he is */
+    const man = who => { const E = T.packs[who], f = S.mk < 0 ? pr * E.walk[1] : Math.min(E.last, E.walk[1] + S.mk / E.ticks), i = Math.floor(f), im = PK['st_' + who][i], cx = E.at[i][0] + im.width * E.k / 2; return { who, E, f, i, cx, kp: clamp((f - E.walk[1]) / (E.kneel[1] - E.walk[1]), 0, 1) }; };
+    const drawMan = m => { const col = dk(m.cx); foot(m.cx, m.E.base, 62, .34 * (1 - m.kp)); put(m.who, m.i, 1, col); if (m.f > m.E.walk[1] && m.i < m.E.last) put(m.who, m.i + 1, m.f - m.i, col); };
+    const Y = man('young'), O = man('old'), B = T.packs.boy, bkp = S.bk < 0 ? 0 : clamp((S.bk - STB.melt) / (STB.kneel - STB.melt), 0, 1);
+    /* the boy: his walk by distance to where he stands, a little back from the manger (STB.back: clear of the donkey's head behind him); there he stands looking down, and as he goes down onto his knees he comes forward to his place (bdx) */
+    const boy = () => { const pk = PK.st_boy, x1 = B.at[6][0] + pk[6].width * B.k / 2 - STB.back, x = lerp(STB.bx0, x1, pr), pxm = 220 * B.k, m = S.bs < 0 ? 0 : clamp(S.bs / 12, 0, 1), col = rgb(mixc([0, 0, 0], T.boyCol, lerp(.5, 1, clamp((x - 620) / 300, 0, 1))));
+      const kf = S.bk < STB.melt ? B.kneel[0] : Math.min(B.last, B.kneel[0] + (S.bk - STB.melt) / B.ticks), bdx = -STB.back * (1 - ease((kf - B.kneel[0] - 3) / 8));
+      const walk = al => { c.globalAlpha = al; fig('boy', 'boy', wf('boy', (x - STB.bx0) / pxm * 75), x, B.base, pxm / 75, { col, sink: 0 }); c.globalAlpha = 1; };
+      const look = Math.min(B.look[1], Math.max(0, S.bs) / 10), stand = al => { if (S.bk < 0) { const i = look | 0; put('boy', i, al, 0, bdx); if (i < B.look[1]) put('boy', i + 1, al * (look - i), 0, bdx); }
+        else if (S.bk < STB.melt) { put('boy', look | 0, al, 0, bdx); put('boy', B.kneel[0], al * S.bk / STB.melt, 0, bdx); } else { const i = kf | 0; put('boy', i, al, 0, bdx); if (i < B.last) put('boy', i + 1, al * (kf - i), 0, bdx); } };
+      if (m <= 0) walk(1); else if (m < .5) { walk(1); stand(m * 2); } else if (m < 1) { walk((1 - m) * 2); foot(x1, B.base, 46, .3); stand(1); } else { foot(x1 + STB.back + bdx, B.base, 46, .3 * (1 - bkp)); stand(1); } };
+    idle('ox'); part('r1'); idle('donkey'); part('mid'); part('youngS', Y.kp); part('boyS', bkp); part('oldS', O.kp); idle('joseph'); part('r4'); drawMan(Y); part('crib'); idle('mary'); boy(); part('r6'); drawMan(O); part('r7');
+    { const g = T.glow; c.globalCompositeOperation = 'lighter'; c.drawImage(TP, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]); c.globalCompositeOperation = 'source-over'; const f = T.fore; c.drawImage(TP, f[0], f[1], f[2], f[3], 0, 0, 1920, 1080); }
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = 'rgba(2,2,6,' + (.45 * (1 - e)) + ')'; c.fillRect(0, 0, VW, VH); }
   function draw() {
     if (!st) return; c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#05060a'; c.fillRect(0, 0, VW, VH);
     if (st.ready && MAP) { if (st.scene === 'hills') drawHills(st); else if (st.scene === 'descent') drawDescent(st); else if (st.scene === 'lane') drawLane(st); else if (st.scene === 'inside') drawInside(st); }
