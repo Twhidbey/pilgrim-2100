@@ -1614,7 +1614,7 @@ function farCrack(thud) {      // a rifle crack from beyond the wall (a short ha
 // gen-drone.py, cut-drone.py): assets/drone-fly.webp (props a blur) and drone-still.webp, toned to the scene's colour; the code drawing
 // below stays only until they are in. Each picture 360 px wide drawn 66 units wide, its frame at DRONE_PIC[k].oy, its spool's rear cap at .cap.
 const DRONE_PIC = { fly: { cap: [40.6, 83.6], oy: 62 }, still: { cap: [50.1, 69.7], oy: 50 } }, DRONE_W = 66;
-for (const kd of ['fly', 'still']) { const im = new Image(); im.onload = () => { DRONE_PIC[kd].im = im; }; im.src = 'assets/drone-' + kd + '.webp?v=' + PACK_V; }
+if (!XMAS_ONLY) for (const kd of ['fly', 'still']) { const im = new Image(); im.onload = () => { DRONE_PIC[kd].im = im; }; im.src = 'assets/drone-' + kd + '.webp?v=' + PACK_V; }
 let droneTint = null;
 function fpvDrone(c, x, y, k, rot, dir, col, o = {}) {
   const P = DRONE_PIC[o.still ? 'still' : 'fly'];

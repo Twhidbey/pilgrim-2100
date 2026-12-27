@@ -20,8 +20,6 @@
 <link rel="manifest" href="manifest-christmas.json">
 <link rel="apple-touch-icon" href="assets/icon-180.png?v=75">
 <title>The Christmas Story</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Spectral:wght@200&family=EB+Garamond:ital@0;1&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=La+Belle+Aurore&family=Herr+Von+Muellerhoff&family=Nanum+Pen+Script&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#1b1c22;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -261,7 +259,7 @@ body.portrait.opened.tpview .tbook{transform:translateX(calc(var(--u,1) * 160px)
 body.portrait:not(.playing) #build{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 8px);font-size:11px}
 body.portrait:not(.playing) #rot{display:none}
 body.dreaming #rot,body.dreaming #ribbon,body.dreaming #autoWalk{display:none!important}      /* build 341 (art review): no "Turn your phone sideways" under the verse, and the menu and book buttons only once the face has gone */
-#title{background:#0f0f13}#title .tzoom{visibility:hidden}#ribbon,#trBook,#edjump,#edlist{display:none!important}
+#title{background:#0f0f13}#title .tzoom{display:none}#ribbon,#trBook,#edjump,#edlist{display:none!important}
 </style>
 </head>
 <body>
@@ -272,7 +270,7 @@ body.dreaming #rot,body.dreaming #ribbon,body.dreaming #autoWalk{display:none!im
   <div id="title" class="card">
     <!-- THE BOOK (build 187): the title page as first printed in 1678, alone on a dark ground; "Open the book" swings the
          contents page open beside it. Nothing of the world shows until a level is chosen. -->
-    <img src="assets/hand.webp" alt="" style="display:none"><div class="tzoom"><div class="tbook">
+    <div class="tzoom"><div class="tbook">
       <div class="tback"></div>
       <div class="tleaf"><div class="tslips"></div><div class="tpages"></div><div class="tribbon"></div><div class="tcover"></div><div class="tboard"></div><div class="tpage tin"></div><div class="tinw">
       <div class="tslipin"></div>
@@ -330,12 +328,15 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">Christmas 1 · Dec 27 2026</div>
+  <div id="build">Christmas 2 · Dec 27 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
 <div id="opening"><div class="ot">The Pilgrim&#8217;s Progress<div class="os">Touch to open the book</div></div></div>
 <script>
+// XMAS_ONLY: true only on the Christmas story's own page (christmas.html, whose link always carries lay=xmas): the engine then fetches and builds nothing of the game itself (the opening, the
+// book's music, the traveler, Level 1, its voices and sounds). Every guard is by this name; on every other link it is false and changes nothing.
+const XMAS_ONLY = new URLSearchParams(location.search).get('lay') === 'xmas';
 // STORY LAB: Level 1 as a story walk. No jumps, no obstacles, no score.
 //   Hold to walk toward the light. Lights on the road each sing one note of a hymn as Christian gathers them.
 //   Things answer a touch (lamps, windows, birds, the bell, puddles, the far light). Story moments ask for one simple act.
@@ -1324,7 +1325,7 @@ function sfxLoop(name, v) {
 function sfxTick() { if (AC && G.t % 8 === 0) for (const k in SFXL) if (G.t - SFXL[k].t > 40 || G.t < SFXL[k].t) SFXL[k].g.gain.setTargetAtTime(0, AC.currentTime, .4); }
 function sfxLoad() {
   if (!AC || sfxLoad.on) return; sfxLoad.on = true;
-  for (const n of SFX_FILES) fetch('assets/sfx/' + n + '.mp3?v=' + SFX_V).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { SFXB[n] = d; }).catch(() => {});
+  for (const n of SFX_FILES) if (!XMAS_ONLY || n.startsWith('step-dirt')) fetch('assets/sfx/' + n + '.mp3?v=' + SFX_V).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { SFXB[n] = d; }).catch(() => {});
 }
 // one touch on a door: one recording of three knocks (or two code raps until it loads)
 let doorN = 0;
@@ -1434,7 +1435,7 @@ const MUS_ONCE = { run: 1, mock: 1, heart: 1, choir: 1, hand: 1 }, MUS_XF = 3, M
 const musBuf = {}, musLoad = {}, musV = {};
 let musG = null, musCur = null;
 function musGet(k) {
-  if (musBuf[k] || musLoad[k] || !AC) return musBuf[k];
+  if (musBuf[k] || musLoad[k] || !AC || XMAS_ONLY && !k.startsWith('xm')) return musBuf[k];
   musLoad[k] = fetch('assets/music/' + MUS[k] + '.mp3?v=' + MUSIC_V).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).then(d => { musBuf[k] = d; }).catch(() => {});
   return null;
 }
@@ -1710,6 +1711,7 @@ async function say(who, txt) {
 }
 // fetch every line's recording quietly, in story order, while the child is already playing
 async function fetchVoices() {
+  if (XMAS_ONLY) return;
   const all = [...INTRO, ...WALLED, ...TV_NEWS, ...TV_UP, ...PARTY_NO, ...FIELDS, ...EVAN, ...ASK_GO, ...ASK_NO, ...EVAN2, ...EVAN2_NO, ...EVAN3, ...NAME_ASK, ...NAME_THANKS, ...GONE, ...GONE2, ...CALL_A, ...CALL_B, ...CALL_C, ...CALL_END, ...PACK_ASK, ...PACK_A, ...PACK_B, ...PACK_C, ...PACK_END, ...NEIGH_BURN, ...NEIGH_HOME, ...NEIGH_WALK, ...NEIGH_WORTH, ...NEIGH_GO, ...NEIGH_SHOVE, ...FR_OPEN, ...FR1_A, ...FR1_B, ...FR1_C, ...FR_WAR, ...FR2_A, ...FR2_B, ...FR2_B2, ...FR2_C, ...FR_FINE, ...FR3_A, ...FR3_B, ...FR3_C, ...FRIENDS_SHOVE, ...FRIENDS_GO, ...PLY_LUCK, ...YOUNG_ASK, ...YOUNG_LIGHT, ...YOUNG_AWAY, ...RUNS, ...DOOR_WORDS, ...FAMILY, ...LIFE, ...WATCH, ...FETCH, ...NEIGH_CALL]; for (const c of CAPS) all.push(...c.lines); all.push(...NEIGH, ...HOME, ...ONWARD, ...PART, ...GATEWORDS, ...GATE_ALL, ...END);
   for (const [who, txt] of all) { if (who === TIP) continue; const v = vox(who, txt); await v.raw; await voxBuf(v); }
 }
@@ -1862,7 +1864,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = '218c1';                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = '218c2';                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -3347,7 +3349,7 @@ function fpsShow(ts, drawMs, upMs) {
   if (ts - F.t0 >= 1000) { F.el.textContent = `${Math.round(F.n * 1000 / (ts - F.t0))} fps  worst ${Math.round(F.gap)} ms\ndraw ${F.dr.toFixed(1)} ms  update ${F.up.toFixed(1)} ms\nDPR ${DPR.toFixed(2)}  x ${Math.round(P.x)}${G.dreaming ? '  (dream)' : ''}` + (FTEST ? (FTS.done ? '\n— test done —\n' : FTS.i >= 0 ? `\ntesting: without ${FT_STEPS[FTS.i] || '(nothing)'}\n` : '\ntest starts 3 s into the street\n') + FTS.res.join('\n') : ''); F.n = 0; F.gap = 0; F.t0 = ts; }
 }
 function loop(ts) {
-  if (KS.paused || (typeof MO !== 'undefined' && MO.hold)) { lastT = ts; acc = 0; requestAnimationFrame(loop); return; }      // build 653: also while a jump's place is still loading (moments.js hold)      // the pause menu, the book or the roll is open (keepsakes.js)
+  if (KS.paused || (typeof MO !== 'undefined' && MO.hold) || XMAS_ONLY && !newLevelOn()) { lastT = ts; acc = 0; requestAnimationFrame(loop); return; }      // build 653: also while a jump's place is still loading (moments.js hold)      // the pause menu, the book or the roll is open (keepsakes.js)
   keepUp(ts - lastT); acc += Math.min(100, ts - lastT); lastT = ts; STEPS = 0;
   const inYard = typeof csYard === 'function' && csYard();      /* build 899: the street is let go while he is in the container yard too (an iPhone ran out of picture memory with both, and wiped every picture), and set up again behind the dark on the way out */
   if ((SL.on || newLevelOn()) && typeof UPT !== 'undefined' && typeof OPT !== 'undefined' && (Object.keys(UPT).length || OPT.im)) { upFree(); opFree(); }      /* build 964: the underpass things and the doors' sheet (about 17 MB) let go in the other levels too; shopPics fetches them again in Level 1 */
@@ -3597,17 +3599,17 @@ function drawDream(c, u, fire) {
 // THE DREAM IS A VIDEO TOO (build 21; owner: "The nuclear bomb needs an animation to make it realistic"): a photo-real dusk skyline after the
 // traced one (no Space Needle; sources/dream/skyline.png), then a video from it: the flash behind the towers at about 2 s, the fireball and
 // the cloud rising, the camera tilting up after it (sources/dream/blast.mp4, 10 s). Silent. The code-drawn dream stays as the fallback.
-const EYEBOMB = new Image(); EYEBOMB.src = 'assets/eye-bomb.webp?v=878';      // build 207: the bomb reflected in his eyes (wakeEyes)
+const EYEBOMB = new Image(); if (!XMAS_ONLY) EYEBOMB.src = 'assets/eye-bomb.webp?v=878';      // build 207: the bomb reflected in his eyes (wakeEyes)
 const BLAST_SCENE = /[?&]blast=scene/.test(location.search);      /* Dec 25 2026, a TEST link only (?blast=scene): the blast as a scene of the level, drawn by dream-scene.js (DS), its cloud a clip of light on black; the live opening is unchanged */
-const DREAMVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/dream' + (BLAST_SCENE ? '-glow.' : '.') + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=' + (BLAST_SCENE ? 1003 : 878);      /* build 862 (owner: "opening scene with explosion that same style we've been doing everything in", "match it shot for shot with old"): the same video painted in the game's ink and watercolour (sources/dream/painted/) */      /* build 362 (owner: "i'd like a tad more brightness around the mushroom", "put it in game"; the art director: the brownest sky was the far corners): the cooling now grows with distance from the cloud (STRENGTH .36 by it, FAR .65 at the corners, which come out a neutral dark grey) and the sky and dust round the cloud are lifted up to 18% (GLOW .18); build 358 (owner, of the art review's point 7: "maybe do something in between these two"): once the fireball rises the sky goes half way from brown-orange to a dark cool grey, the fire keeping its colour (sources/dream/cool-sky.py, STRENGTH=.36 ONLY_SKY=1); the fireball's detail and the leaning towers untouched (owner: "leave 2 and 3 alone") */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
-const EYEVID = (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=394';      /* build 340: the art director's waking face, cut by sources/eyes/cut-fable.py */      /* build 231: the creases between his brows steadied (sources/eyes/cut-street.py) */      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
+const DREAMVID = XMAS_ONLY ? null : (() => { try { const v = document.createElement('video'); v.src = 'assets/dream' + (BLAST_SCENE ? '-glow.' : '.') + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=' + (BLAST_SCENE ? 1003 : 878);      /* build 862 (owner: "opening scene with explosion that same style we've been doing everything in", "match it shot for shot with old"): the same video painted in the game's ink and watercolour (sources/dream/painted/) */      /* build 362 (owner: "i'd like a tad more brightness around the mushroom", "put it in game"; the art director: the brownest sky was the far corners): the cooling now grows with distance from the cloud (STRENGTH .36 by it, FAR .65 at the corners, which come out a neutral dark grey) and the sky and dust round the cloud are lifted up to 18% (GLOW .18); build 358 (owner, of the art review's point 7: "maybe do something in between these two"): once the fireball rises the sky goes half way from brown-orange to a dark cool grey, the fire keeping its colour (sources/dream/cool-sky.py, STRENGTH=.36 ONLY_SKY=1); the fireball's detail and the leaning towers untouched (owner: "leave 2 and 3 alone") */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
+const EYEVID = XMAS_ONLY ? null : (() => { try { const v = document.createElement('video'); v.src = 'assets/eyes-open.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=394';      /* build 340: the art director's waking face, cut by sources/eyes/cut-fable.py */      /* build 231: the creases between his brows steadied (sources/eyes/cut-street.py) */      /* H.264 where it plays, else VP9 */ v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; v.load(); return v; } catch (e) { return null; } })();
 // Build 37 (owner: "animation of eyes opening didn't work", on the iPhone): Safari may not load or play a video that is not in the
 // page, and plays one only after a touch. So both videos are put in the page (hidden, 1 px), and started and stopped once from the
 // touch that begins Level 1 (primeVids, called by start()); if the eyes still do not play, two stills cross-fade instead (EYESTILL:
 // the first and last frames of the clip, eyes shut and open).
 (() => { const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1'; for (const v of [DREAMVID, EYEVID]) if (v) { v.style.width = v.style.height = '1px'; box.appendChild(v); } (document.body || document.documentElement).appendChild(box); })();
 function primeVids() { for (const v of [DREAMVID, EYEVID]) if (v) { try { const pr = v.play(); if (pr && pr.then) pr.then(() => { if (!v.dataset.live) { v.pause(); v.currentTime = 0; } }).catch(() => {}); } catch (e) {} } }
-const EYESTILL = ['shut', 'open'].map(n => { const im = new Image(); im.src = 'assets/eyes-still-' + n + '.webp?v=340'; return im; });
+const EYESTILL = ['shut', 'open'].map(n => { const im = new Image(); if (!XMAS_ONLY) im.src = 'assets/eyes-still-' + n + '.webp?v=340'; return im; });
 const WARMDARK_RGB = [11, 14, 23], WARMDARK = 'rgb(11,14,23)';      // build 116: the dark between the dream and his face; build 195 (owner: "yes let's do color fix too"): his room's night blue (the face video's darkest tenth), was a warm brown [24, 13, 10] that tinted his face brown as it came up
 // THE SOUND OF THE OPENING (build 155, owner: "Can you add this sound to opening explosion and start low heartbeat rate thumping
 // drum music for the opening of book - deep ominous, chilling"; the explosion is the owner's file, assets/sfx/dream-blast.mp3, see
@@ -4333,6 +4335,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
   await new Promise(r => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r());      // build 229: every script on the page has run (Level 1's own lives in level1.js, loaded after this one)
   await new Promise(r => setTimeout(r, 30));
   bootL1 = () => L1READY || (L1READY = (async () => {
+  if (XMAS_ONLY) { heroTick.cur = ''; reset(); bookTick.off = true; requestAnimationFrame(t => { lastT = t; loop(t); }); return; }      /* the loop alone: it waits (loop) until the Christmas story runs */
   const HQ = new URLSearchParams(location.search), HL_ = heroTick.pick || (HQ.get('lay') ? 9 : +HQ.get('level') || LV), HN = TCOL && HL_ === 1 ? TCOL : ''; heroMeta(HN); heroTick.cur = HN;
   const chr = Promise.all([loadPack('pilgrim-walk' + HN, PW), loadPack('pilgrim-run' + HN, PR), loadPack('pilgrim-start' + HN, PST), loadPack('pilgrim-turn' + HN, PTN),      /* build 248 (owner: "There some left over stuff from pilgrims progress in the levels 1 and 2 - can you remove this"): the 2100 traveler's own pictures are waited for, so the old 1678 figure never stands in; the old ones load only for the hidden Levels 3 and 5 (oldFigures) */ 
     // build 89 (owner: "when I first open link house isn't there then flickers there"): what the first picture shows (his
@@ -4371,14 +4374,14 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
       if (plug) plug.go(); else if (!room && linkMoment()) {} else if (!room) { const n = +new URLSearchParams(location.search).get('level') || LV, b = document.querySelector('.lv[data-lv="' + n + '"]') || document.querySelector('.lv[data-lv="' + LV + '"]'); if (b) b.onclick(); } };
     }, true);
   }
-  for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
+  if (!XMAS_ONLY) for (const [who, txt] of INTRO) vox(who, txt);          // the first words, ready before Begin is pressed
 })();
 </script>
 <script src="yard3d.js?v=12"></script>
 <script src="loader3d.js?v=7"></script>
 <script src="lodge3d.js?v=14"></script>
 <script src="dream-scene.js?v=3"></script>
-<script src="level1.js?v=187"></script>
+<script src="level1.js?v=188"></script>
 <script src="openings.js?v=8"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
@@ -4393,7 +4396,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="tower3d.js?v=14"></script>
 <script src="level4.js?v=55"></script>
 <script src="level5.js?v=19"></script>
-<script src="xmas.js?v=ce0df9c38"></script>
+<script src="xmas.js?v=c2c0137e4"></script>
 <script src="arrange.js?v=1"></script>
 </body>
 </html>
