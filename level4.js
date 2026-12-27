@@ -354,7 +354,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; YARD = null; tw3Free(); CLOUD = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; tw3Free(); CLOUD = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -706,14 +706,14 @@ const L4 = (() => {
     keeper(c, st.inside.pose, X(IN_KEEP), GY + 7, -1); const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [22, 20, 28, .8, .3] }; FIG_TINT = [66, 54, 54]; drawChristian(X(P.x), GY + 2, P.face, 1); FIG_TINT = C.fig; NO_PATCH = np0; FIG_LOOK = fl0; c.restore(); }
   // ---------- THE BEACON TOWER: an old cell phone tower with a 20 ft lens raised into its top (owner: "Want in painted and like one of those old crane or cell phone tower
   // repurposed", chose 1 of four), 100 ft, painted (sources/level4/tower/, cut-chosen.py), 90 px a metre in the picture, 83 in the game. Toned to the night once, on loading
-  // THE TOWER is a 3D model (tower3d.js, TW3), standing TD metres beyond the road, its middle straight behind TX; the wood is WD metres beyond the road
-  const TM = 83, TD = 6.6, WD = 24, WK = 2.3;
+  // THE TOWER is a 3D model (tower3d.js, TW3), standing TD metres beyond the road, its middle straight behind TX; the firs are solid too (tw3Firs); the ground runs back WD metres
+  const TM = 83, TD = 6.6, WD = 62;
   let PUFF = null;
   // low cloud driving across the mast in the gale: what is above the cloud is far up (owner: "how do we give it a sense of grand scale")
   function puff() { PUFF = mk(400, 120); const q = PUFF.getContext('2d'), r = rng(63); for (let i = 0; i < 60; i++) { const x = 60 + r() * 280, y = 60 + (r() - .5) * 46 * (1 - Math.abs(x - 200) / 210), R = 18 + r() * 34, g = q.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(88,94,126,.14)'); g.addColorStop(1, 'rgba(88,94,126,0)'); q.fillStyle = g; q.fillRect(x - R, y - R, 2 * R, 2 * R); } }
   const PUFFS = [[14, 26, 5.5, .9, 0], [18.5, 34, 7, .62, 31], [22.5, 24, 5, .78, 52], [16, 40, 8, .5, 66]];      // metres up, wide, high; metres a second; where it begins
   // THE YARD'S CAMERA is a true one (owner: "Needs more perspective I think... can we tilt camera??"): it stands on the ground at a man's eye, EYE metres up, DI metres from the men and the tower, with a lens
-  // FL long, and TILTS. Everything upright is put on the screen through it (proj, plane), so looking up, the tower's legs spread below and the mast runs away to its lens, and all uprights lean to one point overhead.
+  // FL long, and TILTS. Everything upright is put on the screen through it (at), so looking up, the tower's legs spread below and the mast runs away to its lens, and all uprights lean to one point overhead.
   // I.s: [log of the distance, log of the lens, the tilt, the land straight ahead of it, the screen row the lens looks straight at]
   const EYE = 1.6, FL = 700;
   function yardView(I) { const u = clamp((P.x - 190) / (IN_TOWER - 190)), say = G.state === 'dialog' && I.ph === 'light' ? li : 0;
@@ -722,15 +722,8 @@ const L4 = (() => {
   // the camera's sums for this frame: at(x on the land, metres up, metres beyond the road) gives the screen place and how many pixels a metre is there; up(row) the height seen at a screen row
   function lookFrom(I) { const D = Math.exp(I.s[0]), f = Math.exp(I.s[1]), sn = Math.sin(I.s[2]), cs = Math.cos(I.s[2]), cy = I.s[4];
     return { f, D, sn, cs, cy, eye: EYE, at: (x, h, d = 0) => { const H = h - EYE, z = Math.max(.3, (D + d) * cs + H * sn), k = f / z; return [VW / 2 + (x - I.s[3]) / TM * k, cy - k * (H * cs - (D + d) * sn), k]; }, up: (y, d = 0) => { const v = (cy - y) / f, q = cs - v * sn; return q < .02 ? 1e4 : EYE + (D + d) * (sn + v * cs) / q; } }; }
-  // an upright flat picture seen through it, laid row by row: its foot at (fx, fy) in the picture stands on the land at x; ppm its pixels a metre; d: metres beyond the road
-  function plane(c, W, pick, ppm, fx, fy, x, w, h, d = 0, row = 1.6) { const y0 = Math.max(0, W.at(x, fy / ppm, d)[1]), y1 = Math.min(VH, W.at(x, (fy - h) / ppm, d)[1]), st3 = W.sn < .004 ? 600 : row; if (y1 <= y0) return;
-    for (let y = y0; y < y1; y += st3) { const e = Math.min(y1, y + st3), a = fy - W.up(y, d) * ppm, b = fy - W.up(e, d) * ppm, m = W.at(x, W.up((y + e) / 2, d), d), k = m[2] / ppm, im = pick(k), q = im.width / w; let s0 = Math.max(0, a), s1 = Math.min(h, b); if (s1 - s0 < .01) continue; c.drawImage(im, 0, s0 * q, im.width, Math.max(.5, (s1 - s0) * q), m[0] - fx * k, y, w * k, e - y + (e < y1 ? .6 : 0)); } }
-  // the wood behind, painted once at a third of its size: two soft bands of fir
-  let YARD = null; const YX0 = -2600, YW = 7600, YH = 1500, YK = 1 / 3;
-  function yardBake() { YARD = mk(Math.ceil(YW * YK), Math.ceil(YH * YK)); const q = YARD.getContext('2d'); for (const [col, h0, h1, sd, lift] of [[C.woodA, 330, 700, 51, 60], [C.woodB, 230, 500, 23, 0]]) { const r = rng(sd), n = fbm(noise(sd)); q.fillStyle = css(col); const b = (YH - lift) * YK; q.fillRect(0, b - h0 * YK * .3, YW * YK, YH * YK); for (let x = -20; x < YW * YK + 20;) { const h = (h0 + (h1 - h0) * n(x / 60)) * YK * (.7 + r() * .5); fir(q, x, b, h, { lean: .035, nod: r() < .25, w: .4 }, r); x += h * .12 + r() * h * .14; } } }
-  function drawYard(c) { const I = st.inside, W = lookFrom(I), F = W.at(P.x, 0), gy = F[1], z = F[2] / TM, tilt = I.s[2]; if (!YARD) yardBake(); if (!PUFF) puff();
+  function drawYard(c) { const I = st.inside, W = lookFrom(I), F = W.at(P.x, 0), gy = F[1], z = F[2] / TM, tilt = I.s[2]; if (!PUFF) puff();
     c.fillStyle = css(C.sky0); c.fillRect(0, 0, VW, VH); c.save(); c.translate(0, tilt * 330); sky(c, true); c.restore(); if (tilt > .01) { const g = c.createLinearGradient(0, tilt * 330 - 2, 0, tilt * 330 + 90); g.addColorStop(0, css(C.sky0)); g.addColorStop(1, 'rgba(18,21,38,0)'); c.fillStyle = g; c.fillRect(0, 0, VW, tilt * 330 + 90); }
-    plane(c, W, () => YARD, TM * YK / WK, (TX - YX0) * YK, (YH - 14) * YK, TX, YARD.width, YARD.height, WD);
     const by = W.at(TX, 0, WD)[1]; if (by < VH + 200) { const mh = 190 * (.4 + .6 * z), mg = c.createLinearGradient(0, by - mh, 0, by + 4); mg.addColorStop(0, 'rgba(112,120,152,0)'); mg.addColorStop(1, 'rgba(112,120,152,.34)'); c.fillStyle = mg; c.fillRect(0, by - mh, VW, mh + 4); }      // mist low behind them, so they read
     // the ground runs back from the road to the wood: pale with mist far off, dark near us
     if (by < VH) { const g = c.createLinearGradient(0, by, 0, Math.max(gy, by + 4)); g.addColorStop(0, '#3a3f5c'); g.addColorStop(1, '#2b2f48'); c.fillStyle = g; c.fillRect(0, by, VW, VH - by); }
@@ -740,15 +733,15 @@ const L4 = (() => {
     if (L[1] > -40) for (let i = 1; i <= 10; i++) { const w = i / 10, al = .11 * (1.15 - w), A = [], B = []; for (const h of [0, 3, 8, 18, 40, 90, 220]) { const p = W.at(TX, TW3.TOP - .4 + h, TD), b = (.7 + .055 * h) * w * p[2]; A.push([p[0] - b, p[1]]); B.unshift([p[0] + b, p[1]]); } c.fillStyle = `rgba(212,222,255,${al.toFixed(3)})`; c.beginPath(); A.concat(B).forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.fill(); } c.restore();
     // the ground's shade under its feet and hut, then the tower
     if (by < VH + 100) { const q = W.at(TX, 0, TD), e = W.at(TX, 0, TD - 5.4), u = W.at(TX, 0, TD + 5.4), ry = Math.max(2, (e[1] - u[1]) / 2), rx = 7.5 * q[2]; c.save(); c.translate(q[0], (e[1] + u[1]) / 2); c.scale(rx, ry); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(12,13,24,.75)'); g.addColorStop(.6, 'rgba(12,13,24,.55)'); g.addColorStop(1, 'rgba(12,13,24,0)'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }
-    tw3Draw(c, W, (TX - I.s[3]) / TM, TD, VW, VH, DPR);
+    if (by < VH + 100) { const dg = W.at(TX - .25 * TM, 0, TD - 2.4), R = 3.6 * dg[2]; c.save(); c.translate(dg[0], dg[1]); c.scale(1, .2); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(255,176,100,.42)'); g.addColorStop(1, 'rgba(255,176,100,0)'); c.fillStyle = g; c.fillRect(-R, -R, 2 * R, 2 * R); c.restore(); }      // the lamp's warmth on the ground before the door
+    tw3Draw(c, W, (TX - I.s[3]) / TM, TD, VW, VH, DPR, st.t, .5 + .5 * Math.sin(st.t / 190) * Math.sin(st.t / 71));
     c.save(); c.globalCompositeOperation = 'lighter'; bl(L[0], L[1], 6 * Lk, .5); c.restore();
     for (const [m, w, h, sp, o] of PUFFS) { const x = TX + (((st.t / 60 * sp * 1.4 + o) % 84) - 42) * TM, a = W.at(x, m + h / 2, 3), b = W.at(x, m - h / 2, 3), k = W.at(x, m, 3); if (b[1] < -10 || a[1] > VH) continue; c.globalAlpha = .95 * clamp(1.25 - Math.abs(x - TX) / (42 * TM)); c.drawImage(PUFF, k[0] - w / 2 * k[2], a[1], w * k[2], b[1] - a[1]); } c.globalAlpha = 1;
     if (gy < VH + 330) {
       // the lamp over the small door in the tower's foot
-      const ca = Math.cos(TW3.YAW), sa = Math.sin(TW3.YAW), lx = -1.0 * ca + 2.4 * sa, ly = -1.0 * sa - 2.4 * ca, dp = W.at(TX + lx * TM, 2.92, TD + ly), dk = dp[2] / 90, dg = W.at(TX + lx * TM, 0, TD + ly - .6); c.save(); c.translate(dp[0], dp[1]); c.scale(dk, dk); c.globalCompositeOperation = 'lighter'; let g = c.createRadialGradient(0, 0, 0, 0, 0, 170); g.addColorStop(0, 'rgba(255,196,120,.7)'); g.addColorStop(.12, 'rgba(255,176,96,.3)'); g.addColorStop(1, 'rgba(255,150,70,0)'); c.fillStyle = g; c.fillRect(-190, -190, 380, 380); c.restore();
+      const ca = Math.cos(TW3.YAW), sa = Math.sin(TW3.YAW), lx = -1.0 * ca + 2.4 * sa, ly = -1.0 * sa - 2.4 * ca, dp = W.at(TX + lx * TM, 2.92, TD + ly), dk = dp[2] / 90; c.save(); c.translate(dp[0], dp[1]); c.scale(dk, dk); c.globalCompositeOperation = 'lighter'; let g = c.createRadialGradient(0, 0, 0, 0, 0, 170); g.addColorStop(0, 'rgba(255,196,120,.7)'); g.addColorStop(.12, 'rgba(255,176,96,.3)'); g.addColorStop(1, 'rgba(255,150,70,0)'); c.fillStyle = g; c.fillRect(-190, -190, 380, 380); c.restore();
       // the ground: dark, the narrow road straight on along its top a step paler (rule 8), the door's warmth lying on it
-      if (gy < VH) { g = c.createLinearGradient(0, gy, 0, VH + 1); g.addColorStop(0, '#2b2f48'); g.addColorStop(.35, css(C.ground)); g.addColorStop(1, '#0d0e17'); c.fillStyle = g; c.fillRect(0, gy, VW, VH - gy); g = c.createLinearGradient(0, gy, 0, gy + 5 + 14 * z); g.addColorStop(0, 'rgba(128,136,170,.5)'); g.addColorStop(1, 'rgba(128,136,170,0)'); c.fillStyle = g; c.fillRect(0, gy, VW, 5 + 14 * z);
-        c.save(); c.beginPath(); c.rect(0, dg[1], VW, VH - dg[1]); c.clip(); c.translate(dg[0], dg[1]); c.scale(1, .16); g = c.createRadialGradient(0, 0, 0, 0, 0, 260 * z); g.addColorStop(0, 'rgba(255,176,100,.5)'); g.addColorStop(1, 'rgba(255,176,100,0)'); c.fillStyle = g; c.fillRect(-260 * z, 0, 520 * z, 260 * z); c.restore(); }
+      if (gy < VH) { g = c.createLinearGradient(0, gy, 0, VH + 1); g.addColorStop(0, '#2b2f48'); g.addColorStop(.35, css(C.ground)); g.addColorStop(1, '#0d0e17'); c.fillStyle = g; c.fillRect(0, gy, VW, VH - gy); g = c.createLinearGradient(0, gy, 0, gy + 5 + 14 * z); g.addColorStop(0, 'rgba(128,136,170,.5)'); g.addColorStop(1, 'rgba(128,136,170,0)'); c.fillStyle = g; c.fillRect(0, gy, VW, 5 + 14 * z); }
       // the gatehouse he came out of, at the left
       const wall = (x0, x1, col) => { const p = [W.at(x0, 0), W.at(x0, 7.7), W.at(x1, 7.7), W.at(x1, 0)]; c.fillStyle = col; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1] + 1) : c.moveTo(q[0], q[1] + 1)); c.fill(); }; wall(-4000, -58, '#1d2035'); wall(-60, 110, '#262941'); wall(107, 110, '#4a5070');
       if (W.D > 20) { const bx = (x0, x1, h0, h1, col) => { const a = W.at(x0, h1), b = W.at(x1, h0); c.fillStyle = col; c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); }; bx(-4000, 150, 7.5, 7.95, '#33374f'); bx(-560, -515, 7.9, 10.6, '#1b1e31'); bx(-575, -500, 10.5, 10.8, '#2b2f48'); for (const x of [-430]) { const q = W.at(x + 40, 3.6); bl2(c, q[0], q[1], 2.2 * q[2]); bx(x, x + 80, 3.1, 4.2, '#e9b173'); } }      // from far off: its coping, the stove's pipe, a warm window
