@@ -56,63 +56,30 @@ const L4 = (() => {
   // a seeded smooth noise along a line (sampled at fixed places on the land, never from the screen)
   function noise(seed) { const r = rng(seed), v = []; for (let i = 0; i < 256; i++) v.push(r()); return x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return v[i & 255] * (1 - u) + v[(i + 1) & 255] * u; }; }
   function fbm(n) { return x => { let s = 0, a = 1, t = 0; for (let k = 0; k < 4; k++) { s += a * n(x * Math.pow(2, k) + k * 13); t += a; a *= .5; } return s / t; }; }
-  // the far firs (build 699, owner chose option F of seven: "Like F but very tops of some have issue"): ragged Douglas firs, tiers of drooping
-  // branch shelves carried right up to a short tip; about a third are hemlocks whose top branches droop over gently; a few broken snags and
-  // low gaps (storm-worn); all leaning a little downwind (right). Before: narrow spires with rounded bulb tops that read as onion domes.
-  function fir(q, x, b, h, o, r) { const w = h * (o.w || .46), N = Math.round(10 + h / 12), L = [], R = [];
-    const off = t => t * t * h * o.lean + (o.nod ? Math.max(0, t - .8) ** 2 * h * 1.1 : 0), drop = t => o.nod ? Math.max(0, t - .88) ** 2 * h * 1.6 : 0;
-    for (let i = 0; i < N; i++) { const t = i / N, y = b - h * t + drop(t), taper = Math.pow(1 - t, 1.05) * (1 - t * .1), sh = off(t);
-      const lw = w * .5 * taper * (.6 + .7 * r()) + .6, rw = w * .5 * taper * (.6 + .7 * r()) + .6, dr = h / N * (.5 + .4 * r());
-      L.push([x + sh - lw, y + dr * .55], [x + sh - lw * .3, y - dr * .4]); R.push([x + sh + rw, y + dr * .55], [x + sh + rw * .3, y - dr * .4]); }
-    const tx = x + off(1), ty = b - h + drop(1);
-    q.beginPath(); q.moveTo(x - w * .12, b + 4); L.forEach(p => q.lineTo(p[0], p[1]));
-    q.lineTo(tx - .7, ty + h * .025); q.lineTo(tx, ty); q.lineTo(tx + .7, ty + h * .025);
-    R.reverse().forEach(p => q.lineTo(p[0], p[1])); q.lineTo(x + w * .12, b + 4); q.fill(); }
-  function snag(q, x, b, h, r) { const w = Math.max(2.5, h * .05); q.beginPath(); q.moveTo(x - w, b + 4); q.lineTo(x - w * .6, b - h); q.lineTo(x - w * .1, b - h - h * .04 * r()); q.lineTo(x + w * .5, b - h * .97); q.lineTo(x + w, b + 4); q.fill();
-    for (let k = 0; k < 3; k++) { const y = b - h * (.35 + .18 * k) - r() * 8, s = r() < .5 ? -1 : 1; q.beginPath(); q.moveTo(x, y); q.lineTo(x + s * h * .09, y + h * .03); q.lineTo(x + s * h * .09, y + h * .04); q.lineTo(x, y + 2.5); q.fill(); } }
-  // a band of forest: a filled mass to the bottom, its top a ragged line of fir crowns
-  // build 704 (owner: "something i liked about old trees is they went up and down more ... the lower 2/3 is a band of dark", "they also all seem
-  // same size like a row of trees instead of hillside of forest"): a hillside, not a row: the whole treeline climbs and dips with the land (hill),
-  // a back row of smaller firs shows over the front one, heights vary widely in clumps with a few tall ones, narrower firs cut deeper notches
-  function forest(q, W, foot, hmin, hmax, col, seed) { const r = rng(seed), n = fbm(noise(seed)), n2 = fbm(noise(seed + 11)); q.fillStyle = css(col);
-    const hill = x => Math.pow(n2(x / 260), 1.3) * hmax * .38;
-    q.beginPath(); q.moveTo(0, VH); for (let x = 0; x <= W; x += 6) q.lineTo(x, foot(x) - hill(x) - hmax * .22); q.lineTo(W, VH); q.fill();
-    let x = -20; while (x < W + 20) { const h = hmax * (.3 + .3 * n(x / 60 + 7)) * (.7 + r() * .5); fir(q, x, foot(x) - hill(x) - hmax * .22 + 4, h, { lean: .035, nod: r() < .25, w: .4 }, r); x += h * .12 + r() * h * .12; }
-    x = -20; while (x < W + 20) { const m = n(x / 70); let h = (hmin * .55 + (hmax * 1.1 - hmin * .55) * Math.pow(m, 1.4)) * (.5 + r() * .9); if (r() < .05) h *= 1.35;
-      const b = foot(x) - hill(x) * .9;
-      if (r() < .04) { snag(q, x, b, h * .85, r); x += h * .12 + r() * h * .1; continue; }
-      fir(q, x, b, h, { lean: .035, nod: r() < .3, w: .38 }, r); x += h * .1 + r() * h * .1; } }
   // ---------- the bakes: made once when the level starts, freed when it stops ----------
   // ONE VANISHING POINT for every layer (owner: "Need vanishing point analysis for that opening set of layers"): the eye is 1.6 m above his path, 8.4 m from it, so the horizon runs through his head (row 307). A thing Z metres
   // off slides at 8.4 / Z of his pace and is drawn 700 / Z px to the metre. So each layer's pace comes from the SIZE its trees are drawn (firs of 12 to 25 m): the near wood 70 to 170 px, about 105 m off, .08 (it was .5,
   // which made its firs 2 to 4 m tall); the far band 16 to 44 px, about 400 m, .02 (was .3); the mountains with their 30 m mast 38 px, about 550 m, .015 (was .08); the moon and the clouds do not slide. Their feet lie
   // well below the horizon because the hill falls away behind him.
   const FAR_D = .015, WA_D = .02, WB_D = .08;
+  // THE FAR LAYERS ARE PAINTED (owner: "far two hills can be painted as can tree layer just in front of them", "I would like them as layers too"; one sheet, sources/level4/hills/): the fortress hill (squak), the wooded
+  // hill under the tower (tiger), the far forest (wa), the near wood (wb), and two long fern banks. [x0, y0, wide, high] in the layer's own units; the near wood drawn a little taller, so its foot meets the ground.
+  const LAY = { squak: [0, 176.7, 640, 229.3], tiger: [0, 148.7, 900, 281.3], wa: [0, 227.5, 1114, 182.5], wb: [0, 190.3, 1453, 250], fern1: [0, 37.9, 1750, 200.7], fern2: [0, 15, 2030, 180] }; let LIM = null, LYA = 0;
+  function layLoad() { if (LIM) return; LIM = {}; for (const n in LAY) { const im = new Image(); im.src = 'assets/l4-' + n + '.webp?v=2'; LIM[n] = im; } }
+  const layOk = n => LIM && LIM[n].complete && LIM[n].naturalWidth > 0;
+  // rows ya to yb of a layer, w units wide from u, laid at x, moved down by dy
+  function lay(c, n, u, w, ya, yb, x, dy) { const L = LAY[n], im = LIM[n]; ya = Math.max(ya, L[1]); yb = Math.min(yb, L[1] + L[3]); if (yb <= ya) return; const kx = im.width / L[2], ky = im.height / L[3]; c.drawImage(im, u * kx, (ya - L[1]) * ky, w * kx, (yb - ya) * ky, x, ya + dy, w, yb - ya); }
   function bake() {
-    const fw = Math.ceil(VW0 + LEN * FAR_D + 40), f = mk(fw, VH), q = f.getContext('2d');
-    const n1 = fbm(noise(9)), n2 = fbm(noise(5));
-    // the far hills, pale
+    const fw = Math.ceil(VW0 + LEN * FAR_D + 40), f = mk(fw, VH), q = f.getContext('2d'), n1 = fbm(noise(9));
+    // the furthest hills, pale
     q.fillStyle = css(C.far); q.beginPath(); q.moveTo(0, VH); for (let x = 0; x <= fw; x += 4) q.lineTo(x, 335 + n1(x / 140) * 24 - Math.max(0, 1 - Math.abs(x - 560) / 420) * 18); q.lineTo(fw, VH); q.fill();
-    // Squak, far off at the left, the fortress small on its summit (owner: it must be outside the wall)
-    const sq = x => 212 + Math.pow(Math.abs(x - 200) / 300, 1.45) * 110 + (n2(x / 60) - .5) * 10;
-    q.fillStyle = css(C.squak); q.beginPath(); q.moveTo(0, VH); for (let x = 0; x <= 660; x += 3) q.lineTo(x, Math.min(sq(x), GY)); q.lineTo(660, VH); q.fill();
-    q.beginPath(); q.moveTo(165, sq(165)); q.quadraticCurveTo(205, sq(205) - 13, 245, sq(245)); q.fill();
-    /* the fortress is its hill's own tone (owner: "so it doesn't stand out as sticker on top") */ q.fillStyle = css(C.squak); [[182, -8, 18, 10], [196, -14, 13, 15], [207, -6, 21, 8], [226, -10, 8, 11]].forEach(([bx, dy, w, h]) => q.fillRect(bx, sq(bx + w / 2) + dy, w, h + 8));
-    // Tiger, the broad dark massif at the right; its ring wall and the beacon are drawn live (they light and fade)
+    // Tiger's skyline, for the ring wall and the masts on it (the painting follows it)
     const tg = TIGER = x => { const d = x - (fw - 280); let y = d < 0 ? 170 + Math.pow(-d / 440, 1.55) * 260 + Math.sin(-d * .012) * 10 : 170 + Math.pow(d / 400, 1.3) * 20; y += (n1(x / 50) - .5) * 9; return Math.min(y, GY); };
-    q.fillStyle = css(C.tiger); q.beginPath(); q.moveTo(fw - 900, VH); for (let x = fw - 900; x <= fw; x += 3) q.lineTo(x, tg(x)); q.lineTo(fw, VH); q.fill();
-    const r = rng(41); for (let i = 0; i < 1600; i++) { const x = fw - 860 + r() * 860, top = tg(x); if (top >= GY - 4) continue; const y = top + 3 + r() * (GY - top), rr = 1.3 + r() * 2;
-      q.fillStyle = r() < .55 ? `rgba(12,13,21,${(.3 + r() * .2).toFixed(2)})` : `rgba(44,47,66,${(.18 + r() * .12).toFixed(2)})`; q.beginPath(); q.ellipse(x, y, rr * .7, rr * 1.5, .35, 0, 7); q.fill(); }
-    // masts on the summit: thin tapered shapes, no crossarms
-    BEACON = fw - 280; for (const [dx, h] of [[-50, 40], [-26, 26], [34, 32], [58, 20]]) { const mx = BEACON + dx, b = tg(mx); q.fillStyle = '#16182a'; q.beginPath(); q.moveTo(mx - 2, b); q.lineTo(mx + 2, b); q.lineTo(mx + .4, b - h); q.lineTo(mx - .4, b - h); q.fill(); }
-    { const b = tg(BEACON); q.strokeStyle = '#1d2033'; q.lineWidth = 1.3; q.beginPath(); q.moveTo(BEACON - 6.5, b); q.lineTo(BEACON - 2.2, b - 38); q.moveTo(BEACON + 6.5, b); q.lineTo(BEACON + 2.2, b - 38); q.stroke(); q.lineWidth = .7; q.beginPath(); q.moveTo(BEACON - 6, b - 3); [[5, -12], [-4, -20], [3.2, -27], [-2.6, -33], [2.2, -38]].forEach(([x, y]) => q.lineTo(BEACON + x, b + y)); q.stroke(); q.fillStyle = '#23263c'; q.fillRect(BEACON - 4, b - 40, 8, 2); BEACON_Y = b - 45; }      // the old cell tower (the owner's choice, 1), seen far off
-    // the first band of forest: along the foot of both mountains, rising toward Tiger
-    const aw = Math.ceil(VW0 + LEN * WA_D + 40), a = mk(aw, VH), qa = a.getContext('2d');
-    forest(qa, aw, x => GY - 34 - Math.max(0, (x - aw * .55) / aw) * 120, 16, 44, C.woodA, 3);
-    // the second band: the wood on Tiger's flank behind the cut, its foot laid so it meets the cut's ground when the camera stands at the cut
-    const bw = Math.ceil(VW0 + LEN * WB_D + 40), b = mk(bw, VH), qb = b.getContext('2d');      // its foot level here; drawn in narrow slices that follow the hill (drawWood)
-    forest(qb, bw, () => GY - 30, 70, 170, C.woodB, 7);
-    bakes = { far: f, fw, wa: a, wb: b };
+    // masts on the summit: thin tapered shapes, no crossarms; and the beacon's tower (TW, twice the size, its left top corner at BEACON - 80, 100)
+    BEACON = fw - 280; const m = mk(320, 180), z = m.getContext('2d'); z.scale(2, 2); z.translate(80 - BEACON, -100);
+    for (const [dx, h] of [[-50, 40], [-26, 26], [34, 32], [58, 20]]) { const mx = BEACON + dx, b = tg(mx) + 5; z.fillStyle = '#16182a'; z.beginPath(); z.moveTo(mx - 2, b); z.lineTo(mx + 2, b); z.lineTo(mx + .4, b - h - 5); z.lineTo(mx - .4, b - h - 5); z.fill(); }
+    { const b = tg(BEACON); z.strokeStyle = '#1d2033'; z.lineWidth = 1.3; z.beginPath(); z.moveTo(BEACON - 6.5, b); z.lineTo(BEACON - 2.2, b - 38); z.moveTo(BEACON + 6.5, b); z.lineTo(BEACON + 2.2, b - 38); z.stroke(); z.lineWidth = .7; z.beginPath(); z.moveTo(BEACON - 6, b - 3); [[5, -12], [-4, -20], [3.2, -27], [-2.6, -33], [2.2, -38]].forEach(([x, y]) => z.lineTo(BEACON + x, b + y)); z.stroke(); z.fillStyle = '#23263c'; z.fillRect(BEACON - 4, b - 40, 8, 2); BEACON_Y = b - 45; }      // the old cell tower (the owner's choice, 1), seen far off
+    bakes = { far: f, fw, masts: m };
   }
   let TIGER = null, BEACON = 0, BEACON_Y = 0;
   // the clouds: one soft strip baked once, drawn twice as it streams right with the wind
@@ -345,7 +312,7 @@ const L4 = (() => {
   }
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
-    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); tw3Load(); keepLoad();
+    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); tw3Load(); keepLoad(); layLoad();
     if (!DRP.length) { loadPack('pilgrim-drop', DRP).catch(() => {}); loadPack('pilgrim-getup', GUP).catch(() => {}); }
     l4Voices();      // recorded (build 989): the words follow the note's switch, as in every level
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
@@ -361,7 +328,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; tw3Free(); CLOUD = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; LIM = null; LYA = 0; tw3Free(); CLOUD = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -417,15 +384,16 @@ const L4 = (() => {
   function drawOut(c) {
     sky(c);
     const b = bakes, fo = cam * FAR_D;
-    c.drawImage(b.far, -fo, camY * FAR_D);
+    c.drawImage(b.far, -fo, camY * FAR_D); const ready = layOk('squak') && layOk('tiger') && layOk('wa') && layOk('wb'); if (ready && LYA < 1) LYA = Math.min(1, LYA + .05);      // they come up together out of the dark
+    if (ready) { const fy = camY * FAR_D; c.globalAlpha = LYA; lay(c, 'squak', 0, 640, 0, 999, -fo, fy); lay(c, 'tiger', 0, 900, 0, 999, b.fw - 900 - fo, fy); c.drawImage(b.masts, BEACON - 80 - fo, 100 + fy, 160, 90); c.globalAlpha = 1; }
     beaconBeam(c, BEACON - fo, BEACON_Y + camY * FAR_D, .5 - .25 * st.sq);
     // the ring wall on the far mountain, a thin pale contour with its one lamp; it fades as the near wall comes into view
     const ra = clamp(1 - (P.x - 2000) / 800); if (ra > 0 && TIGER) { c.save(); c.globalAlpha = ra; c.fillStyle = 'rgba(80,84,104,1)'; const r0 = BEACON - 640, r1 = b.fw;
       for (let x = r0; x < r1; x += 3) { const u = (x - BEACON) / 520, y = 352 + 10 * Math.max(0, 1 - u * u); if (TIGER(x) < y - 8) c.fillRect(x - fo, y - 7 + camY * FAR_D, 3, 7); }
       const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * FAR_D, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); }
-    drawWA(c, b.wa);
+    if (ready) { c.globalAlpha = LYA; drawWA(c); c.globalAlpha = 1; }
     farRain(c);
-    drawWood(c, b.wb);
+    if (ready) { c.globalAlpha = LYA; drawWood(c); c.globalAlpha = 1; }
     // mist along the foot of the wood, behind him; build 704 (owner: "the base of the trees in forest needs to blend into ground (just lots of dark down there is fine)"): only a breath of it now
     const mg = c.createLinearGradient(0, GY - 90 + camY, 0, GY + 10 + camY); mg.addColorStop(0, 'rgba(110,118,146,0)'); mg.addColorStop(1, `rgba(110,118,146,${(.06 + .05 * st.sq).toFixed(3)})`); c.fillStyle = mg; c.fillRect(0, GY - 90 + camY, VW, 100);
     // the helicopter, in the distance: behind the wood's trunks (owner, build 579: "Make sure it behind trees") and always behind the ring wall (owner: "always behind gate wall")
@@ -458,7 +426,7 @@ const L4 = (() => {
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
-    wood3(c, false); brush(c, 0); brush(c, 1);
+    wood3(c, false); breath(c); brush(c, 0); brush(c, 1);
     rockShadows(c); stones(c);
     // the traveler
     const a = 1 - st.door.fade;
@@ -494,21 +462,15 @@ const L4 = (() => {
   const BROW = 5.5, fall = d => .021 * Math.max(0, d - 1) ** 2;
   const NEARS = [2380, 2520, 2700, 2860, 3050].map(x => [x, 30 + (x % 7) * 3, x]).concat([[TREE + 40, 46, TREE]]), BACKS = (() => { const r = rng(87), o = []; for (let i = 0; i < 12; i++) { const d = 2.4 + 10.5 * Math.pow((i + .5) / 12, 1.15), u = (i * .618 + .13) % 1; o.push([2330 - d * 26 + u * (860 + d * 30), d, 17 + r() * 8, r() * 6.28, d > 8 ? 5 : 3 + i % 2, (r() - .5) * .03]); } return o.sort((a, b) => b[1] - a[1]); })();
   let FEET = [];
-  // UNDERBRUSH, on trial (?brush=1; owner: "Should there be several layers of underbrush in forest?"): sword ferns, salal and huckleberry in ink, six clumps drawn once, set in three low ranks: along the hill's brow, among the
-  // trunks just behind his path, and a few before him, never above his knee. BR: each rank's metres beyond the path, its spacing, its size and its ink.
-  const BRUSH = /[?&]brush=1/.test(location.search), BR = [{ d: 5.2, step: 46, h: .62, ink: '#141623' }, { d: 1.1, step: 88, h: .6, ink: '#0f111a' }, { d: -1.7, step: 210, h: .58, ink: '#0a0b11' }];
-  let CLUMPS = null;
-  function clumps() { CLUMPS = BR.map((b, bi) => Array.from({ length: 6 }, (_, i) => { const n = mk(300, 170), q = n.getContext('2d'), r = rng(300 + bi * 17 + i * 7); q.fillStyle = q.strokeStyle = b.ink; q.lineCap = 'round'; q.translate(150, 163);
-    { q.beginPath(); q.moveTo(-88, 1); for (let x = -88; x <= 88; x += 8) q.lineTo(x, 1 - 13 * Math.pow(Math.cos(x / 88 * 1.57), .8) * (.6 + r() * .6)); q.quadraticCurveTo(60, 6, 24, 6); q.lineTo(-30, 7); q.quadraticCurveTo(-66, 6, -88, 1); q.fill(); for (let f = 0; f < 46; f++) { const x = (r() - .5) * 164, h = 6 + 16 * r() * Math.cos(x / 88 * 1.5); q.lineWidth = 1.3; q.beginPath(); q.moveTo(x, 2); q.quadraticCurveTo(x + (r() - .5) * 6, -h * .7, x + (r() - .5) * 16, -h - 4); q.stroke(); } }      // each grows out of a low tuft of moss and grass, so it is rooted
-    if (i < 3) { const N = 15 + (r() * 5 | 0); for (let f = 0; f < N; f++) { const u = f / (N - 1) * 2 - 1, L = 92 + r() * 44, a = u * 1.3 + (r() - .5) * .16, ex = Math.sin(a) * L * 1.12, ey = -Math.cos(a) * L * .62 + Math.abs(u) * 22, cx = ex * .42, cy = -L * (.86 - .3 * Math.abs(u)); let px = u * 9, py = 0;      // a sword fern: fronds arching out of one root, each a spine with leaflets shortening to its tip
-        for (let t = 1; t <= 24; t++) { const v = t / 24, x = 2 * (1 - v) * v * cx + v * v * ex, y = 2 * (1 - v) * v * cy + v * v * ey; q.lineWidth = 2.6 - 1.6 * v; q.beginPath(); q.moveTo(px, py); q.lineTo(x, y); q.stroke(); if (t > 3) { const an = Math.atan2(y - py, x - px), l = 13 * Math.sin(Math.min(1, (1.03 - v) * 1.7) * 1.57) * (.8 + r() * .4); q.lineWidth = 2.1; for (const m of [1, -1]) { q.beginPath(); q.moveTo(x, y); q.lineTo(x + Math.cos(an + m * 1.15) * l, y + Math.sin(an + m * 1.15) * l); q.stroke(); } } px = x; py = y; } } }
-    else if (i < 5) for (let f = 0; f < 15; f++) { const a = (r() - .5) * 1.7, L = 50 + r() * 62; let x = (r() - .5) * 60, y = 0, an = a * .5; for (let t = 0; t < 7; t++) { const nx = x + Math.sin(an) * L / 7, ny = y - Math.cos(an) * L / 7; q.lineWidth = 2; q.beginPath(); q.moveTo(x, y); q.lineTo(nx, ny); q.stroke(); x = nx; y = ny; an += a * .12 + (r() - .5) * .3; if (t > 1) { const m = t & 1 ? 1 : -1, la = an + m * (.9 + r() * .5); q.beginPath(); q.ellipse(x + Math.sin(la) * 8, y - Math.cos(la) * 8, 4.6, 8.6, la, 0, 7); q.fill(); } } }      // salal: leaning stems of oval leaves
-    else { const twig = (x, y, an, L, w) => { if (L < 5) { q.beginPath(); q.ellipse(x, y, 1.5, 3, an, 0, 7); q.fill(); return; } const nx = x + Math.sin(an) * L, ny = y - Math.cos(an) * L; q.lineWidth = w; q.beginPath(); q.moveTo(x, y); q.lineTo(nx, ny); q.stroke(); twig(nx, ny, an + .3 + r() * .4, L * (.62 + r() * .2), w * .7); twig(nx, ny, an - .3 - r() * .4, L * (.62 + r() * .2), w * .7); if (L < 22) { q.beginPath(); q.ellipse(nx + 3, ny, 1.5, 2.8, an + 1, 0, 7); q.fill(); } }; for (let f = 0; f < 9; f++) twig((r() - .5) * 70, 0, (r() - .5) * 1.5, 26 + r() * 14, 2.2); }      // huckleberry: fine forking twigs
-    return n; })); }
-  function brushAt(n) { const o = []; if (!BRUSH || cam + VW < WOOD - 400 || cam > CUT0 + 300) return o; const b = BR[n], x0 = cam + VW / 2, k = FL / (FL / TM + b.d), ey = EYE + camY / TM, hs = (i, m) => { const v = Math.sin(i * 91.7 + n * 47.3 + m * 311.7) * 43758.5; return v - Math.floor(v); }, sp = b.step;
-    for (let i = Math.floor((x0 - VW / 2 * TM / k - 200) / sp); i <= (x0 + VW / 2 * TM / k + 200) / sp; i++) { const wx = (i + hs(i, 1) * .8) * sp, e = clamp((wx - WOOD + 160) / 260) * clamp((CUT0 + 20 - wx) / 160); if (hs(i, 2) > .86 * e) continue; const x = VW / 2 + (wx - x0) / TM * k;
-      o.push([x, n ? GY - EYE * TM + ey * k + 4 : gtop(x + cam) + 7, b.h * k / 130 * (.65 + .6 * hs(i, 3)), hs(i, 4) * 6 | 0, hs(i, 5) < .5 ? -1 : 1, i]); } return o; }
-  function brush(c, n) { if (!BRUSH) return; if (!CLUMPS) clumps(); for (const [x, y, z, m, f, i] of brushAt(n)) { c.save(); c.translate(x, y); c.transform(1, 0, -(.02 + .05 * st.sq) * Math.sin(st.t * .05 + i * 1.7) - .07 * st.sq, 1, 0, 0); c.scale(f * z, z); c.drawImage(CLUMPS[n][m], -150, -168); c.restore(); } }
+  // UNDERBRUSH (owner: "I want long layers of underbrush - not little puff - maybe paint and cut ferns"): three long unbroken banks of painted sword fern, salal and huckleberry: along the hill's brow, just behind his path, and a low
+  // one before him; the paintings repeat without a seam. BR: metres beyond the path, height in metres, which painting, where in it the bank begins. Do not bring back single clumps.
+  const BR = [{ d: 5.2, h: 1.0, n: 'fern1', o: 0 }, { d: 1.1, h: .74, n: 'fern1', o: 900 }, { d: -2.3, h: .4, n: 'fern2', o: 300 }];
+  // each slice of a drift: [x on the screen, its foot, its height's share, where in the strip]
+  function brushAt(n) { const o = []; if (cam + VW < WOOD - 400 || cam > CUT0 + 300) return o; const b = BR[n], x0 = cam + VW / 2, k = FL / (FL / TM + b.d), ey = EYE + camY / TM;
+    for (let x = 0; x < VW; x += 12) { const wx = x0 + (x + 6 - VW / 2) / k * TM, e = clamp((wx - WOOD + 260) / 420) * clamp((CUT0 + 60 - wx) / 300), g = n < 2 ? 1 : clamp(1.15 + 1.5 * Math.sin(wx * .0071 + 1)); if (e * g < .004) continue; o.push([x, n ? GY - EYE * TM + ey * k + 4 : gtop(x + 6 + cam) + 7, Math.sqrt(e * g), wx / TM]); } return o; }
+  function brush(c, n) { const b = BR[n], L = LAY[b.n]; if (!layOk(b.n)) return; const im = LIM[b.n], k = FL / (FL / TM + b.d), z = b.h * k / 130, kx = im.width / L[2], put = (u, w, x, y, H) => c.drawImage(im, u * kx, 0, w * kx, im.height, x, y, w * z + .5, H);      // z: screen units to one of the painting's
+    for (const [x, y, h, m] of brushAt(n)) { const u = (m * k / z + b.o + 1e3 * L[2]) % L[2], w = 12 / z, H = L[3] * z * h * (1 + (.012 + .05 * st.sq) * Math.sin(st.t * .07 + m * 2.2)), y0 = y - H * (1 - L[1] / L[3]), w1 = Math.min(w, L[2] - u); put(u, w1, x, y0, H); if (w1 < w) put(0, w - w1, x + w1 * z, y0, H); } }
+  function breath(c) { if (P.x > CUT0 + 60) return; const y = sy(P.x), a = .36 * clamp((CUT0 + 60 - P.x) / 120); c.save(); c.beginPath(); c.moveTo(-2, -2); for (let x = -8; x <= VW + 8; x += 16) c.lineTo(x, gtop(x + cam) + 2); c.lineTo(VW + 2, -2); c.clip(); c.translate(P.x - cam, y - 88); c.scale(1, .62); const g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(112,122,158,${a})`); g.addColorStop(.45, `rgba(104,113,150,${a * .5})`); g.addColorStop(1, 'rgba(96,104,140,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }      // a breath of mist behind him, from the start to the treeline, so he reads against the dark wood (rule 6)
   function wood3(c, front) { const x0 = cam + VW / 2; if (cam + VW < WOOD - 500 || cam > CUT0 + 500) return true; const D = FL / TM, ey = EYE + camY / TM, W = { D, f: FL, eye: ey, cy: GY - EYE * TM }, gu = st.sq, L = [];
     if (front) NEARS.forEach(([x, w, bx], i) => { if (Math.abs(x - x0) < VW / 2 + 330) L.push([(x - x0) / TM, 0, w * .46 / TM / .0106, i * 1.9 + .4, i % 3, hAt(bx) / TM, 0, .054, .058, .086]); });
     else {
@@ -516,7 +478,6 @@ const L4 = (() => {
     // those on this side of the brow throw shadows in the glare with the rest (rockShadows); one slipping behind a near trunk takes its shadow with it (owner: "some mystery shadows")
     if (!front) FEET = L.filter(q => q[1] <= BROW).map(([X, d, H, , , z]) => { const k = FL / (D + d), x = VW / 2 + X * k, hw = .0135 * H * k; let v = 1; for (const [nx, w] of NEARS) v = Math.min(v, clamp((Math.abs(x - nx + cam) - w * .3) / (hw + w * .3))); return [x, W.cy + (ey - z + .1) * k, hw * v]; });
     const ok = tw3Wood(c, W, L, VW, VH, DPR, st.t, gu);
-    if (!front && P.x > WOOD - 200 && P.x < CUT0 + 60) { const y = sy(P.x), a = .34 * clamp((P.x - WOOD + 200) / 200) * clamp((CUT0 + 60 - P.x) / 120); c.save(); c.beginPath(); c.moveTo(-2, -2); for (let x = -8; x <= VW + 8; x += 16) c.lineTo(x, gtop(x + cam) + 2); c.lineTo(VW + 2, -2); c.clip(); c.translate(P.x - cam, y - 88); c.scale(1, .62); const g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(112,122,158,${a})`); g.addColorStop(.45, `rgba(104,113,150,${a * .5})`); g.addColorStop(1, 'rgba(96,104,140,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }      // a breath of mist behind him (rule 6)
     return ok; }
   function trunk(c, x, base, w, col) { if (x < -80 || x > VW + 80) return; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .62, base + 18); c.quadraticCurveTo(x - w * .5, base - 60, x - w * .46, 0); c.lineTo(x + w * .46, 0); c.quadraticCurveTo(x + w * .5, base - 60, x + w * .62, base + 18); c.fill();
     c.fillStyle = 'rgba(120,128,160,.10)'; c.fillRect(x - w * .46, 0, 2, base); }
@@ -561,12 +522,11 @@ const L4 = (() => {
   // wind that wanders along the land and leans right and harder in a squall; plain shifted draws (a tilted draw halved the frame rate)
   const swayAt = wx => (1 + 3.2 * st.sq) * (.5 + .5 * Math.sin(st.t * .03 + wx * .006)) + (.5 + st.sq) * .7 * Math.sin(st.t * .07 + wx * .017);
   const WA_CUT = [[0, GY - 92, 1], [GY - 92, GY - 48, .45]], WB_CUT = [[0, GY - 190, 1], [GY - 190, GY - 135, .62], [GY - 135, GY - 88, .28]];
-  function drawWA(c, wa) { const ox = -cam * WA_D, oy = camY * WA_D, S = GY - 48;
-    c.drawImage(wa, 0, S, wa.width, VH - S, ox, S + oy, wa.width, VH - S);
-    for (let x = 0; x < VW; x += 16) { const u = x - ox; if (u < 0 || u + 16 > wa.width) continue; const d = swayAt(x + cam * WA_D) * .7;
-      for (const [y0, y1, f] of WA_CUT) c.drawImage(wa, u, y0, 16, y1 - y0 + 1, x + d * f, y0 + oy, 16, y1 - y0 + 1); } }
-  function drawWood(c, wb) { const S = GY - 88; for (let x = 0; x < VW; x += 8) { const wx = x + cam, u = x + cam * WB_D; if (u >= wb.width) break; const dy = sy(wx) - GY - (wx > CUT0 ? 12 : 0), d = swayAt(x + cam * WB_D);
-    c.drawImage(wb, u, S, 8, VH - S, x, S + dy, 8, VH - S); for (const [y0, y1, f] of WB_CUT) c.drawImage(wb, u, y0, 8, y1 - y0 + 1, x + d * f, y0 + dy, 8, y1 - y0 + 1); } }
+  // each band: its foot still, its tops swaying in slices; under the painting's foot, its own dark down to the ground
+  function drawWA(c) { const ox = -cam * WA_D, oy = camY * WA_D, S = GY - 48; lay(c, 'wa', 0, 1114, S, 999, ox, oy); c.fillStyle = '#14162a'; c.fillRect(0, 409 + oy, VW, VH - 409 - oy);
+    for (let x = 0; x < VW; x += 16) { const u = x - ox; if (u + 16 > 1114) break; const d = swayAt(x + cam * WA_D) * .7; for (const [y0, y1, f] of WA_CUT) lay(c, 'wa', u, 16.5, y0, y1 + 1, x + d * f, oy); } }
+  function drawWood(c) { const S = GY - 88; c.fillStyle = '#0f111b'; for (let x = 0; x < VW; x += 8) { const wx = x + cam, u = x + cam * WB_D; if (u + 8 > 1453) break; const dy = sy(wx) - GY - (wx > CUT0 ? 12 : 0) * clamp((wx - CUT0) / 60), d = swayAt(x + cam * WB_D);
+    c.fillRect(x, 438 + dy, 8.5, Math.max(0, VH - 438 - dy)); lay(c, 'wb', u, 8.4, S, 999, x, dy); for (const [y0, y1, f] of WB_CUT) lay(c, 'wb', u, 8.4, y0, y1 + 1, x + d * f, dy); } }
   // lying flat, dropping or getting up, tilted to the hill under him
   function drawLying(c, a) { const Lp = st.lie, x = P.x - cam, y = sy(P.x) + 2, ang = -Math.atan2(hAt(P.x + 40) - hAt(P.x - 40), 80);
     c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; FIG_TINT = mix(C.figOut, [8, 9, 14], st.caught ? .85 : .3 + .6 * st.glare);      // flat in the wet grass, a step darker
@@ -617,7 +577,8 @@ const L4 = (() => {
     // build 716 (owner: "quad shadow on trees need to start at their base corners"): from the trunk's own foot corners (its flare, .62 of its width each side, 18 px into the ground), level as the trunk's foot is
     for (const [tx, w, bx] of [[2380, 0, 2380], [2520, 0, 2520], [2700, 0, 2700], [2860, 0, 2860], [3050, 0, 3050], [TREE + 40, 46, TREE]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .62, 0, [13, 14, 21]); }
     if (cam + VW > WOOD - 500 && cam < CUT0 + 500) for (const [x, y, hw] of FEET) if (hw > .5) one(x, y, hw, 0, [14, 15, 23]);
-    if (BRUSH) for (const n of [0, 1, 2]) for (const [x, y, z] of brushAt(n)) one(x, y - 3, 66 * z, 0, [14, 15, 23], 26 + 70 * z);
+    // a drift's shadow: one long soft band at its foot, on our side of it
+    if (layOk('fern1') && layOk('fern2')) for (const n of [0, 1, 2]) for (const [x, y, h] of brushAt(n)) { const L = (26 + 20 * n) * h, gr = q.createLinearGradient(0, y - 12 * h, 0, y + L); gr.addColorStop(0, shade(.6 * g)); gr.addColorStop(.4, shade(.3 * g)); gr.addColorStop(1, shade(0)); q.fillStyle = gr; q.fillRect(x, y - 12 * h, 12.5, L + 12 * h); }
     q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore();
     // build 720 (owner: "shadow should be as dark as object where it meets corners of object"): at its root each shadow is the thing's own ink, fading
     // into the shadow over its first stretch
