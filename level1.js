@@ -2869,7 +2869,7 @@ function heapKind(r, sx, sy) {
 }
 function pkReact(kind, sx, sy, b) {
   const [x0, y0, x1, y1, id, , ref] = b, par = (ref && ref.par) || 1, cx = (x0 + x1) / 2;
-  if (kind === 'react') { const w = ref.w; if (!w.rx) w.rx = rxStart('crowd-react-' + (CROWD.indexOf(w) + 1), (w.rxN = (w.rxN || 0) + 1) - 1); return; }      /* build 662: the onlooker's own painted move, no sound */
+  if (kind === 'react') { const w = ref.w; if (!w.rx) w.rx = rxStart('crowd-react-' + (CROWD.indexOf(w) + 1) + PHC, (w.rxN = (w.rxN || 0) + 1) - 1); return; }      /* build 662: the onlooker's own painted move, no sound */
   if (kind === 'bin') { pkSnd('hinge'); if (audio()) { const e = (ref.has ? 276 + 13 : 84 + 13) / 60; if (ref.has) for (const w of [.3, .95, 2.3, 3.6]) fxPlay(pkBuf('rustle', Math.random() * 2 | 0), w, .3, .12); fxPlay(pkBuf('binlid', 0), e, .5, .2); } return; }      /* build 946: the hinge, a rustle inside, the lid's plastic clap */
   if (kind === 'csfence') { if (!csFence()) pkSnd('rattle'); return; }      /* the torn gap in the fence: in to the yard */
   if (kind === 'tower') { towerTouch(sx, sy, ref.off); return; }
@@ -2935,6 +2935,7 @@ function pkSnd(kind) { if (!audio() || !PK_V[kind]) return; fxPlay(pkBuf(kind, M
 // The traveler: standing still a while (or touched), he looks up into the rain, or hitches his pack. Phillip, waiting under the lamp,
 // now and then shows an open hand to the cold and looks off into the distance.
 const RX_META = { 'crowd-react-1': { m: [0, 40, 82], ax: 84, ground: 293 }, 'crowd-react-2': { m: [0, 44, 79], ax: 84, ground: 297 }, 'crowd-react-3': { m: [0, 82], ax: 85, ground: 295 }, 'crowd-react-4': { m: [0, 45, 68], ax: 84, ground: 293 }, 'pilgrim-idle': { m: [0, 45, 81], ax: 84, ground: 294 }, 'pilgrim-idle-i': { m: [0, 45, 81], ax: 84, ground: 294, s: 1 }, 'phillip-idle': { m: [0, 64], ax: 86, ground: 314 }, 'phillip-idle-c': { m: [0, 64], ax: 86, ground: 314, s: 1, lift: .2 } };
+if (PHC) for (const i of [1, 2, 3, 4]) RX_META['crowd-react-' + i + '-c'] = { ...RX_META['crowd-react-' + i], s: 1 };  if (PHC) for (const w of CROWD) w.meta.s = 1;
 const RX = {};
 function rxPack(name) { let p = RX[name]; if (!p) { p = RX[name] = []; loadPack(name, p).catch(() => {}); } p.used = G.t; return p.ready ? p : null; }
 const rxDrop = n => { const p = RX[n]; if (!p || !p.ready) return; for (const im of p) if (im && im.close) im.close(); delete RX[n]; };      /* build 903: let go at once, when it will not be needed again */
@@ -2967,21 +2968,22 @@ function philIdle() {
 // his duffel hurries by ONCE, near the start, nearer to us than the traveler, and nobody rushes past after that. The other three of the clip
 // (passer-2 to passer-4, sources/passers/) are kept, unused. A touch: he hurries on a little faster, with a scuff of his steps.
 const PS_META = [{ ax: 111, ground: 302, vpx: 5.3 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.5 }];
+if (PHC) PS_META[0].s = 1;
 const PS_LV = { par: 1.3, k: 1.19, base: HORIZON + 140 * 1.3 };      /* build 892 (owner: "can be closer to us (down on road) to justify his size"): well out on the road, a third nearer than the traveler (he was at 1.12) */
 const PS = { list: [], did: false, wait: 0 };
 function psTick() {
   if (levelNo() !== 1) { PS.list.length = 0; return; }
   if (G.t < 5) { PS.did = false; PS.wait = 0; PS.list.length = 0; }      /* the level begun again */
-  for (const w of PS.list) { const pk = rxPack('passer-' + (w.n + 1)); if (!pk) { if (G.t - w.born > 300) w.dead = 1; continue; }
+  for (const w of PS.list) { const pk = rxPack('passer-' + (w.n + 1) + (w.n ? '' : PHC)); if (!pk) { if (G.t - w.born > 300) w.dead = 1; continue; }
     w.f += .6 * w.boost; const L = w.L, K = CHR_K * L.k; w.a += w.dir * PS_META[w.n].vpx * K * .6 * w.boost / L.par; w.boost += (1 - w.boost) * .01;
     const x = lineUp(w.a, L.par) - G.cam * L.par; if ((w.dir > 0 && x > VW + 120) || (w.dir < 0 && x < -120)) w.dead = 1; }
   for (let i = PS.list.length - 1; i >= 0; i--) if (PS.list[i].dead) PS.list.splice(i, 1);
   if (PS.did || G.evanDone || G.state !== 'play' || P.x < 1150 || P.x > 2100) return;
-  rxPack('passer-1'); if (++PS.wait < 130) return;      /* a little after he is left to walk */
+  rxPack('passer-1' + PHC); if (++PS.wait < 130) return;      /* a little after he is left to walk */
   PS.did = true; const L = PS_LV; PS.list.push({ n: 0, L, dir: 1, a: 325 + (-110 + G.cam * L.par - 325) / L.par, f: 0, boost: 1, born: G.t });
 }
 function drawPassers(cam) {      /* over the traveler (index.html, after drawClimber) */
-  for (const w of PS.list) { const L = w.L, pk = rxPack('passer-' + (w.n + 1)); if (!pk) continue;
+  for (const w of PS.list) { const L = w.L, pk = rxPack('passer-' + (w.n + 1) + (w.n ? '' : PHC)); if (!pk) continue;
     const x = lineUp(w.a, L.par) - cam * L.par, y = L.base + 2 - FEET_SINK, K = CHR_K * L.k; if (x < -140 || x > VW + 140) continue;
     const fr = pk[Math.floor(w.f) % pk.length]; drawFrame(fr, PS_META[w.n], x, y, w.dir, 1, K);
     { const H = 270 * K; pkBox('pass' + w.born, 'passer', x - H * .18, y - H, x + H * .18, y, { w }); } }
