@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 985 · Dec 27 2026</div>
+  <div id="build">build 986 · Dec 27 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2951,7 +2951,7 @@ function drawWorld() {
   // build 88: the train runs just in front of the barricade (after it, before the people), into the rail tunnel at its far end
   if (on(HW.x0 - 280, LEVEL_W)) railPortal(cam);      // the embankment and its tunnel, behind the track
   ctx.save(); ctx.translate(cam, 0); drawOutTrain(cam, false); ctx.restore();
-  ctx.save(); ctx.translate(cam, 0); ptRuin(cam); ctx.restore();      /* build 852: a newer city, worn out, along the kerb */
+  ctx.save(); ctx.translate(cam, 0); ptRuin(cam); shack3(cam); ctx.restore();      /* build 852: a newer city, worn out, along the kerb */
   for (const l of LAMPS) if (on(l.x - 20, 120)) streetLamp(l, cam);
   // birds sitting on things
   ctx.fillStyle = grad;
@@ -4296,7 +4296,7 @@ function loadLate(at) {      /* build 523: a jump or link names where he will la
   let goWall; const wallP = new Promise(r => { goWall = r; }); loadLate.goWall = goWall;      /* build 880: the wall's zone (the climb, the sentry, the barricade's paintings, about 85 MB, first drawn at about x 9080) waits until he reaches the two men (l1Past), unless he lands near it */
   let goFr, goCl; const frP = new Promise(r => { goFr = r; }), clP = new Promise(r => { goCl = r; }); loadLate.goFr = goFr; loadLate.goCl = goCl;      /* build 943 (owner: "How much memory are we using now ? Can we cut down somehow"): the two men (56 MB) wait until he is half way to them, and the climb (27 MB) is unpacked only once their talk is over, though its file is fetched before (l1Past) */
   const Z = (z, f, also) => { const run = () => { LZ = z; try { return f(); } finally { LZ = null; } }; if (needNow.includes(z) || (!needNow.length && z !== 'wall' && z !== 'friends')) { const q = run(); firstList.push(q); return q; } return Promise.all([first, z === 'wall' ? wallP : z === 'friends' ? frP : 0, also]).then(run); };      /* each load counted in its zone */
-  loadLate.p = Promise.all([Z('wall', () => loadPack('pilgrim-climb' + TCOL, CLB), clP).catch(() => {}), Z('friends', () => loadPack('bigman-talk' + PHC, BMT)).catch(() => {}), Z('friends', () => loadPack('bigman-talk3' + PHC, BMG)).catch(() => {}), Z('friends', () => loadPack('youngman-talk3' + PHC, YMG)).catch(() => {}),      /* build 307: the friends' gestures */ Z('friends', () => loadPack('youngman-talk' + PHC, YMT)).catch(() => {}),      /* build 263: the friends talking moves */ Z('wall', () => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeHeap(im, .16); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeHeap(im, .27); BB_P.top = BB.top; } }); bakeFlags(); }), Z('friends', () => loadPack('bigman-walk' + PHC, BMW)), ...CROWD.map((w, i) => Z('crowd', () => loadPack('crowd-' + (i + 1) + PHC, w.pk)).catch(() => {})), Z('wall', () => loadImg('barrier.webp').then(im => { if (im) BAR_IM = bakeBar(im); })), Z('wall', () => loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }))      /* build 963: with the wall, once he is at the two men (10 MB carried from the first step) */, Z('friends', () => loadPack('youngman-walk' + PHC, YMW)), Z('friends', () => loadPack('bigman-stand' + PHC, BMS)), Z('friends', () => loadPack('bigman-push' + PHC, BMP)).catch(() => {}), Z('wall', () => loadPack('sentry-stand' + PHC, SNT)).catch(() => {}), Z('wall', () => loadPack('sentry-aim' + PHC, SNA)).catch(() => {}), Z('friends', () => loadPack('youngman-stand' + PHC, YMS))]).catch(() => {}).then(() => { loadLate.done = true; });
+  loadLate.p = Promise.all([Z('wall', () => loadPack('pilgrim-climb' + TCOL, CLB), clP).catch(() => {}), Z('friends', () => loadPack('bigman-talk' + PHC, BMT)).catch(() => {}), Z('friends', () => loadPack('bigman-talk3' + PHC, BMG)).catch(() => {}), Z('friends', () => loadPack('youngman-talk3' + PHC, YMG)).catch(() => {}),      /* build 307: the friends' gestures */ Z('friends', () => loadPack('youngman-talk' + PHC, YMT)).catch(() => {}),      /* build 263: the friends talking moves */ Z('wall', () => { const B = barricade(); GATE_P = bakeTint(B.gate, .42, .4); WALL_P = bakeTint(B.wall, .42, .4); GATE_P.wire = B.gate.wire || []; WALL_P.wire = B.wall.wire || []; GATE_P.top = B.gate.top; WALL_P.top = B.wall.top; loadImg('climb-wall.webp').then(im => { if (im) CW_P = bakeTint(im, .42, .4); }); loadImg('barricade-front.webp').then(im => { if (im) { BF_P = bakeHeap(im, .16); BF_P.top = BF.top; BF_P.wire = barWire(BF.top, [[9600 + 960, 9800 + 960]], BF.w / im.width)      /* build 244: none on the left slope, where he climbs */; } }); loadImg('barricade-back.webp').then(im => { if (im) { BB_P = bakeHeap(im, .27); BB_P.top = BB.top; } }); bakeFlags(); }), Z('friends', () => loadPack('bigman-walk' + PHC, BMW)), ...CROWD.map((w, i) => Z('crowd', () => loadPack('crowd-' + (i + 1) + PHC, w.pk)).catch(() => {})), Z('wall', () => loadImg('barrier.webp').then(im => { if (im) BAR_IM = bakeBar(im); })), Z('wall', () => loadImg('shack.webp').then(im => { if (im) SHACK_IM = bakeBar(im); })), Z('wall', () => loadImg('abrams.webp').then(im => { if (im) TANK_IM = bakeTank(im); }))      /* build 963: with the wall, once he is at the two men (10 MB carried from the first step) */, Z('friends', () => loadPack('youngman-walk' + PHC, YMW)), Z('friends', () => loadPack('bigman-stand' + PHC, BMS)), Z('friends', () => loadPack('bigman-push' + PHC, BMP)).catch(() => {}), Z('wall', () => loadPack('sentry-stand' + PHC, SNT)).catch(() => {}), Z('wall', () => loadPack('sentry-aim' + PHC, SNA)).catch(() => {}), Z('friends', () => loadPack('youngman-stand' + PHC, YMS))]).catch(() => {}).then(() => { loadLate.done = true; });
   Promise.allSettled(firstList).then(() => go());
   return loadLate.p;
 }
@@ -4320,7 +4320,7 @@ function l1Past() { if (levelNo() !== 1 || typeof P === 'undefined' || !P) retur
   if (P.x > NEIGH_X + 1700 && G.nchose && away(G.obst) && away(G.pli)) for (const a of [BMT, BMG, YMG, YMT, BMW, YMW, BMS, YMS, BMP]) emptyPack(a); }
 function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done = false;
   for (const a of [CLB, BMT, BMG, YMG, YMT, BMW, YMW, BMS, YMS, BMP, SNT, SNA, TROLL, ...CROWD.map(w => w.pk)]) { emptyPack(a); a.length = 0; a.ready = false; }
-  TROLL.ld = false; TROLL_C = null; GATE_P = WALL_P = CW_P = BF_P = BB_P = BAR_IM = TANK_IM = FLAG_P = RING_P = null; }
+  TROLL.ld = false; TROLL_C = null; GATE_P = WALL_P = CW_P = BF_P = BB_P = BAR_IM = SHACK_IM = TANK_IM = FLAG_P = RING_P = null; }
 (async function boot() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#5d6b80'; ctx.fillRect(0, 0, VW, VH);
   // build 406 (owner: "Same thing sometimes happens when the Bible first appears. It sort of flickers a bit ... Maybe we have the screen stay black ... while things load"): the page stays dark until the book's pictures and its handwriting are in, then comes up once (not for the automated tests)
@@ -4376,7 +4376,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=7"></script>
 <script src="lodge3d.js?v=14"></script>
 <script src="dream-scene.js?v=2"></script>
-<script src="level1.js?v=177"></script>
+<script src="level1.js?v=178"></script>
 <script src="openings.js?v=8"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
