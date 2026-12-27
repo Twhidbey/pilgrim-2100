@@ -30,7 +30,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 11, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, st = null, wordsOff = false;
+  const V = 12, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 215, ground: 489, n: 23, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   MUS.xmHills = 'xmas-carol-hills'; MUS.xmTown = 'xmas-carol-town'; MUS.xmStable = 'xmas-carol-stable'; MUSV.xmHills = .1; MUSV.xmTown = .1; MUSV.xmStable = .1;
@@ -57,7 +57,8 @@ const XM = (() => {
   async function need(scene) {
     const jobs = [];
     voices();
-    if (!MAP) { MAP = await fetch('assets/xmas-map.json?v=' + V).then(r => r.json()); const mb = MAP.hills.n.info.men.find(m => m.k === 'boy'); HP[0] = [mb.x / .9, mb.y - 3, .9]; for (let i = 1; i < 4; i++) HLEN[i] = HLEN[i - 1] + Math.hypot(HP[i][0] * HP[i][2] - HP[i - 1][0] * HP[i - 1][2], HP[i][1] - HP[i - 1][1]); }
+    if (!MAP) { MAP = await fetch('assets/xmas-map.json?v=' + V).then(r => r.json()); const I = MAP.hills.n.info, mb = I.men.find(m => m.k === 'boy'), top = x => { const f = clamp((x - I.kx) / I.kw, 0, .9999) * 60, i = f | 0; return I.ky + I.kh * (I.CR[i] + (I.CR[i + 1] - I.CR[i]) * (f - i)); };
+      HP[0] = [mb.x / .9, mb.y - 3, .9]; HWAY.forEach(([dx, dy, p], i) => { HP[i + 1] = [(mb.x + dx) / p, top(mb.x + dx) + dy, p]; }); for (let i = 1; i < 4; i++) HLEN[i] = HLEN[i - 1] + Math.hypot(HP[i][0] * HP[i][2] - HP[i - 1][0] * HP[i - 1][2], HP[i][1] - HP[i - 1][1]); }
     if (scene === 'hills') { if (!CH.p) CH.p = fetch('assets/sfx/xmas-hallelujah.mp3?v=' + V).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => { CH.b = b; CH.done = true; return b; });
       if (!IMG['hills-fire']) jobs.push(pic('assets/xmas-fire.webp?v=' + V).then(im => { IMG['hills-fire'] = im; }));
       for (const k in RX) if (!RX[k]) { RX[k] = []; jobs.push(loadPack('xmas-' + k + '-react', RX[k]).catch(() => {})); } }      /* THE HOOK for the men's animated reaction to the light: see react() */
@@ -148,9 +149,14 @@ const XM = (() => {
   function figShape(q, who, pack, i, x, y, p, o) { const pk = PK[pack], me = META[pack], b = META[who]; o = o || {}; if (!pk || !pk.ready) return; const im = pk[((i | 0) % me.n + me.n) % me.n]; if (!im) return; const s = 75 * p / b.px * ((o.m || b.m) / b.m), h = (o.m || b.m) * 75 * p; q.translate(x, y + h * .03); q.scale(o.flip ? -s : s, s); q.drawImage(im, -me.ax, -me.ground); }
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
   // ---------- the scenes ----------
-  const HP = [[-88.8, -46, .9], [40, 12, .92], [330, 120, .97], [790, 146, 1.03]], HLEN = [0, 142, 452, 913];      /* the boy's way down the hill from his place by the fire: [world x, feet under the horizon, pace] */
+  /* THE HIGHER CAMERA (Dec 27 2026; owner: "Maybe camera higher", "If camera is even higher we can see fields spread out in back ground with dots of sheep in the distance - more epic Frame", "Build it in"):
+     the eye is 2.2 m above the hilltop, so the men sit below the horizon, against the valley of fields and its mist. HILL_HZ: the horizon's place down the 540 frame (60%); HILL_Z: the frame's size by the
+     fire, HILL_ZL: drawn back in the great light. The hills' pictures are baked from that eye (hills-layers.html?high=1); do not bring back the eye-level frame with the men against the sky. */
+  const HILL_HZ = 324, HILL_Z = .8, HILL_ZL = .68, VAL_DIM = .55;
+  /* the boy's way off the hill from his place by the fire, to the right along its near face, in front of the others: HWAY [units right of his place, feet under the hill's crest there, pace]; HP is worked out from it and the baked hill (need): [world x, feet under the horizon, pace] */
+  const HWAY = [[55, 15, .925], [240, 30, .945], [700, 62, .97]], HP = [[-88.8, 150, .9], [0, 0, .925], [0, 0, .945], [0, 0, .97]], HLEN = [0, 60, 250, 720];
   function hillAt(d) { d = clamp(d, 0, HLEN[3]); let i = 0; while (i < 2 && d > HLEN[i + 1]) i++; const t = (d - HLEN[i]) / (HLEN[i + 1] - HLEN[i]), a = HP[i], b = HP[i + 1]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
-  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, walked: false, L: 0, Z: 1, rt: 0, up: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0 });
+  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, walked: false, L: 0, Z: HILL_Z, rt: 0, up: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0 });
   /* the third pass's times, each in ticks (60 a second): a hand-over between scenes is about a quarter second down to the dark and a quarter up; the great light comes and goes in two seconds */
   const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 900, LANE_CUT = [600, 1380];      /* LANE_CUT: the lane is long, so between these two places it dips to the dark for half a second and he is further on (null: he walks it all) */
   const fade = { a: 1, to: 0, then: null, sp: .05 };
@@ -173,7 +179,7 @@ const XM = (() => {
       else if (S.ph === 'fadeL') { S.L = 1 - ease(S.timer / LIGHT_DOWN); if (S.timer >= LIGHT_DOWN) { S.L = 0; S.ph = 'leave'; S.after = true; S.d = 0; S.face = 1; S.timer = 0; G.state = 'play'; } }
       else if (S.ph === 'leave') { if (w) { S.walked = true; S.d += 1.5; S.fr += .42; step(26); hintOff(); } else if (!S.walked) hintOn('Hold to walk.'); if (S.walked) S.up = Math.min(1, S.up + 1 / 18); if (S.d > 200 && !S.gone) { S.gone = 1; hintOff(); fadeTo(() => { scene('descent', 'walk'); S.d = 0; }); } }
       if (S.ph === 'light' || S.ph === 'chorus' || S.ph === 'fadeL' || S.after) S.rt++;
-      S.Z = 1 - .32 * S.L; const b = hillAt(S.d); const tc = clamp(b[0] + 80 / b[2], 0, 540) * (1 - S.L); S.cam += (tc - S.cam) * .05;
+      S.Z = HILL_Z - (HILL_Z - HILL_ZL) * S.L; const b = hillAt(S.d); const tc = clamp(b[0] + 80 / b[2], 0, 540) * (1 - S.L); S.cam += (tc - S.cam) * .05;
     } else if (S.scene === 'descent') {
       /* without the owner's song the walk down is about 15 s, and a shorter way (drawDescent), never quicker legs; with the song it is as long as its first part. If lines are still to be said at its end they walk on a little (the ground repeats) */
       const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.long = T > 1600;
@@ -266,16 +272,17 @@ const XM = (() => {
   function react(S, e) { const pk = RX[e.name], im = pk[Math.min(pk.length - 1, Math.floor(S.rt / REACT_TICKS))]; if (!im) return null; const s = 75 * e.p / REACT_PX[e.name]; return { im, x: e.cx - S.cam * e.p - REACT_AX * s, y: e.cy - REACT_GROUND * s, w: im.width * s, h: im.height * s }; }
   const FIRE_T = 9, FIRE_ORD = [0, 1, 2, 0, 2, 1, 2];
   function drawHills(S) {
-    const hz = 430 - (1 - S.Z) * 256, N = MAP.hills.n      /* build 978 (owner: "Less ground and more sky in opening scene"): the hilltop sits low in the frame by the fire, 375 of 540 (it was 300); drawn back for the great light the frame is as it was, 348 */
-     , I = N.info, sp = N.sp, b = hillAt(S.d), L = S.L, up = S.up;
+    const hz = HILL_HZ, N = MAP.hills.n, I = N.info, sp = N.sp, b = hillAt(S.d), L = S.L, up = S.up;
     /* k: how far the men have changed to their poses in the light (sitting up, kneeling, an arm over the face); they keep them after it. up: the boy getting to his feet to go, his painted pose giving way to his walk */
     const k = S.after || S.ph === 'chorus' || S.ph === 'fadeL' ? 1 : clamp((L - .06) / .14, 0, 1), fl = .5 + .5 * Math.sin(S.t * .37) * Math.sin(S.t * .23 + 1), COLB = '#3c405a';
-    if (!N.ix) { let hl = 0; sp.forEach((e, i) => { if (e.t === 'hill') hl = i; }); N.ix = { lip: sp.findIndex(e => e.t === 'lip'), fog: sp.findIndex(e => e.t === 'fog'), man: sp.findIndex(e => e.t === 'man'), hill: hl }; }
+    if (!N.ix) { let hl = 0; sp.forEach((e, i) => { if (e.t === 'hill') hl = i; }); N.ix = { hill0: sp.findIndex(e => e.t === 'hill'), lip: sp.findIndex(e => e.t === 'lip'), fog: sp.findIndex(e => e.t === 'fog'), man: sp.findIndex(e => e.t === 'man'), hill: hl }; }
     const ix = N.ix, at = {}, gx = I.fire[0] - S.cam * .9, gy = I.fire[1] - 30, bx = (b[0] - S.cam) * b[2], rx = n => !!(RX[n] && RX[n].ready && RX[n].length), mine = e => e.name === 'boy' || e.man === 'boy';
     const hidden = e => !!e.extra;      /* the stray sheep is out of the level (owner; do not bring back) */
     const lit = L > 0 ? (e, im, x) => { if (e.t === 'lip' || e.cy != null && e.p >= .9) litUp(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h, L, gx, gy); } : null;
     const boy = () => { if (up <= 0) return; c.globalAlpha = up; fig('boy', 'boy', S.fr, bx, b[1], b[2], { col: COLB }); c.globalAlpha = 1; };
     sky(I.sky, H_STOPS, hz); view(S.Z, hz);
+    /* in the great light the valley and the far ridges go DARKER, one night blue (the light glows by the dark round it; it falls on the hilltop, not on the land a kilometre off), so the lit men read against them */
+    at[ix.hill0] = () => { if (L <= 0) return; const hw = 480 / S.Z + 4, g = c.createLinearGradient(0, -70, 0, 0); g.addColorStop(0, 'rgba(7,11,28,0)'); g.addColorStop(1, 'rgba(7,11,28,' + VAL_DIM * L + ')'); c.fillStyle = g; c.fillRect(-hw, -70, hw * 2, 71); c.fillStyle = 'rgba(7,11,28,' + VAL_DIM * L + ')'; c.fillRect(-hw, 0, hw * 2, 340); };
     at[ix.man] = () => {
       if (L > 0) { const cast = [], A = MAP.hills.a, add = (e, im) => { const x = e.x - S.cam * e.p; cast.push({ fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, e.cy - e.y), draw: q => q.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h) }); };
         for (let i = ix.hill + 1; i < sp.length; i++) { const e = sp[i]; if (e.t === 'piece' && e.cy != null && e.name !== 'thistle' && !hidden(e)) { const im = IMG['hills-n-' + e.pg]; if (im) add(e, im); } }
@@ -313,9 +320,12 @@ const XM = (() => {
     behind: [['olive-1', 130, 1], ['vine-1', 420, 1], ['olive-4', 660, 1, 1], ['burnet-1', 950, 1], ['olive-6', 1210, 1.04], ['rock-1', 1480, 1], ['olive-3', 1740, 1, 1], ['pomegranate-1', 2020, 1], ['olive-8', 2290, 1], ['oak-scrub', 2560, 1],
       ['olive-2', 2830, 1, 1], ['vine-3', 3100, 1, 1], ['olive-7', 3350, 1.04], ['burnet-3', 3620, 1], ['olive-5', 3880, 1, 1]],
     front: [['grass', 300], ['sage', 700], ['rock-3', 1000], ['barley', 1250], ['stalks', 1700], ['burnet-2', 1930], ['thorn', 2250], ['grass', 2620], ['sage', 3050], ['rock-4', 3250], ['barley', 3500]], walls: [['wall0', 900], ['wall1', 2060], ['wall0', 3180]] };
+  const VSQ = [.7, .45];
   function drawDescent(S) {
     const N = MAP.hills.n, I = N.info, X = MAP.extra, im = IMG.extra, cam = S.d * 500, sc = S.d * (S.long ? 2600 : 1440), slope = .085, py = x => 96 + slope * x, COLB = '#3c405a';
-    sky(I.sky, H_STOPS, 300); view(1, 300); pieces('hills', 'n', cam, 1, { skip: e => !(e.t === 'stars' || e.t === 'band' || e.t === 'ground' || e.t === 'mist0' || e.t === 'mist1') });
+    sky(I.sky, H_STOPS, 300); view(1, 300); pieces('hills', 'n', cam, 1, { skip: e => !(e.t === 'stars' || e.t === 'band') });
+    /* the same valley as from the hilltop (its pieces, e.v), so the land does not change at the cut; seen from lower on the hill it lies flatter under the horizon, and flatter still as they go down (VSQ) */
+    c.save(); c.transform(1, 0, 0, lerp(VSQ[0], VSQ[1], clamp(S.d, 0, 1)), 0, 0); pieces('hills', 'n', cam, 1, { skip: e => !e.v }); c.restore();
     if (!im || !X) return;
     { const tw = X.town, w = 400, h = w * tw.sh / tw.sw, x = 215 - S.d * 70; c.drawImage(im, tw.sx, tw.sy, tw.sw, tw.sh, x - w / 2, 14 - h, w, h);
       c.fillStyle = 'rgba(255,176,100,.6)'; for (const [u, v] of [[.3, .5], [.43, .62], [.56, .46], [.68, .6]]) c.fillRect(x - w / 2 + w * u, 14 - h + h * v, 1.4, 1.4);
