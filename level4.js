@@ -43,7 +43,7 @@ const L4 = (() => {
   const remember = (k, v) => { try { localStorage.setItem('pp-l4-' + k, v); } catch (e) {} };
   const l3Way = () => { try { return localStorage.getItem('pp-l3-way'); } catch (e) { return null; } };
   // ---------- the road outside: the valley floor, the wood at Tiger's foot, the cut up to the door ----------
-  const START = 150, WOOD = 2300, THERE = 3040, TREE = 3200, CUT0 = 3240, CUT1 = 5280, WALLX = 5310, DOOR = 5367, STAND = 5350, LEN = 5660, NEAR_DOOR = STAND - 101;      // 4 ft short of where he stands at the door
+  const START = 150, WOOD = 2300, HELI_IN = 2220, THERE = 3040, TREE = 3200, CUT0 = 3240, CUT1 = 5280, WALLX = 5310, DOOR = 5367, STAND = 5350, LEN = 5660, NEAR_DOOR = STAND - 101;      // 4 ft short of where he stands at the door
   const RISE = 430, CAMY_CUT = 10;
   const CPS = [TREE, CUT0 + 700, CUT0 + 1400];      // where he lies hidden: the treeline, then behind two boulders on the hill
   const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const u = (x - CUT0) / (CUT1 - CUT0); return RISE * (u * .85 + .15 * u * u * (3 - 2 * u)); };      // how high the ground stands above the valley floor
@@ -97,7 +97,7 @@ const L4 = (() => {
     const sq = x => 212 + Math.pow(Math.abs(x - 200) / 300, 1.45) * 110 + (n2(x / 60) - .5) * 10;
     q.fillStyle = css(C.squak); q.beginPath(); q.moveTo(0, VH); for (let x = 0; x <= 660; x += 3) q.lineTo(x, Math.min(sq(x), GY)); q.lineTo(660, VH); q.fill();
     q.beginPath(); q.moveTo(165, sq(165)); q.quadraticCurveTo(205, sq(205) - 13, 245, sq(245)); q.fill();
-    q.fillStyle = 'rgba(28,30,48,1)'; [[182, -8, 18, 10], [196, -14, 13, 15], [207, -6, 21, 8], [226, -10, 8, 11]].forEach(([bx, dy, w, h]) => q.fillRect(bx, sq(bx + w / 2) + dy, w, h + 8));
+    /* the fortress is its hill's own tone (owner: "so it doesn't stand out as sticker on top") */ q.fillStyle = css(C.squak); [[182, -8, 18, 10], [196, -14, 13, 15], [207, -6, 21, 8], [226, -10, 8, 11]].forEach(([bx, dy, w, h]) => q.fillRect(bx, sq(bx + w / 2) + dy, w, h + 8));
     // Tiger, the broad dark massif at the right; its ring wall and the beacon are drawn live (they light and fade)
     const tg = TIGER = x => { const d = x - (fw - 280); let y = d < 0 ? 170 + Math.pow(-d / 440, 1.55) * 260 + Math.sin(-d * .012) * 10 : 170 + Math.pow(d / 400, 1.3) * 20; y += (n1(x / 50) - .5) * 9; return Math.min(y, GY); };
     q.fillStyle = css(C.tiger); q.beginPath(); q.moveTo(fw - 900, VH); for (let x = fw - 900; x <= fw; x += 3) q.lineTo(x, tg(x)); q.lineTo(fw, VH); q.fill();
@@ -193,12 +193,14 @@ const L4 = (() => {
   const doorNear = () => P.x >= NEAR_DOOR || st.door.ph === 'knock' || st.door.ph === 'wait1';
   function heliTick() {
     const H = st.heli, B = st.beam, lo = CUT0 - 150, hi = CUT1 - 150;
-    // build 697 (owner: "the helicopter shouldn't show up till he's transitioning between trees and hill"): unseen and unheard until he reaches the treeline's edge (THERE), then it flies in from the right
-    if (!st.heliOn) { st.glare = 0; if (P.x < THERE) return; st.heliOn = true; Object.assign(H, { x: cam + VW + 380, vx: 0, dir: -1, face: -1, yaw: Math.PI, lane: 1, k: 1 }); Object.assign(B, { ph: 'far', t: 0, next: 200 }); }
+    // it comes while he is among the trees (owner: "Helocopter can show up earlier when he's in trees so we can see that cool shadow effect"; it was the treeline's edge, build 697): unseen and unheard until he is a little way into the wood
+    // (HELI_IN), then it flies in from the right and soon turns its light through the trunks. Among them he is in cover: the light never catches him there (onCut)
+    if (!st.heliOn) { st.glare = 0; if (P.x < HELI_IN) return; st.heliOn = true; Object.assign(H, { x: cam + VW + 120, vx: 0, dir: -1, face: -1, yaw: Math.PI, lane: 1, k: 1 }); Object.assign(B, { ph: 'far', t: 0, next: 20 }); if (inWood()) Object.assign(st.gust, { ph: 'calm', t: 0, next: 620 }); /* no squall drowns the light among the trees */ }
     heliSound();
     let tx = H.tgt;
     if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 440 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
     else if (st.caught) tx = P.x + 120;
+    else if (inWood()) { tx = cam + VW * .74 + 70 * Math.sin(st.t * .008); H.dir = -1; }      // while he is in the wood it hangs ahead of him beyond the trees, so its light comes through the trunks toward us
     else if (doorNear()) tx = CUT0 - 900;      // at the door it gives up its passes and hangs back far off (owner: "when he gets to door, helicopter no longer run")
     else {      // PASSES (owner: "The helicopter can go across screen then next time it goes other direction be smaller (like in the distance more)"):
       // it flies right across the picture and on out of it; out of sight it turns and takes the other lane, so each pass back is the
@@ -211,11 +213,12 @@ const L4 = (() => {
     // hover, yaws round on the spot (about 2.5 s for a half turn), and only then flies on, nose first, nose dipped into its way
     const atDoor = st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1' && H.door < 260 && Math.abs(H.x - (DOOR - 440)) < 260;
     if (atDoor) H.face = 1;      // over the doorstep it turns its nose and light to the door
+    else if (inWood()) H.face = -1;      // its nose, and its lamp, toward him
     else if (Math.abs(tx - H.x) > 40) H.face = Math.sign(tx - H.x);
     const yawTo = H.face > 0 ? 0 : Math.PI; H.yaw += clamp(yawTo - H.yaw, -.021, .021);
-    const fast = st.door.ph !== 'none' ? 2.5 : 1, nose = Math.cos(H.yaw), going = nose * Math.sign(tx - H.x) > .85;
-    const ax = going ? clamp((tx - H.x) * .0009 - H.vx * .03, -.03 * fast, .03 * fast) : -H.vx * .05;
-    const vmax = 1.9 * fast * (.55 + .45 * H.k); H.vx = clamp(H.vx + ax, -vmax, vmax); H.x += H.vx;      // further off, slower across the picture
+    const fast = st.door.ph !== 'none' ? 2.5 : 1, nose = Math.cos(H.yaw), going = inWood() || nose * Math.sign(tx - H.x) > .85;
+    const ax = going ? clamp((tx - H.x) * .0009 - H.vx * .03, -(inWood() ? .09 : .03) * fast, (inWood() ? .09 : .03) * fast) : -H.vx * .05;
+    const vmax = (inWood() ? 3.4 : 1.9) * fast * (.55 + .45 * H.k); H.vx = clamp(H.vx + ax, -vmax, vmax); H.x += H.vx;      // further off, slower across the picture
     H.tilt += (H.vx * .06 - H.tilt) * .05;
     beamTick(H, B);
   }
@@ -225,17 +228,17 @@ const L4 = (() => {
   // ground right in front of us, 1 pointing straight at us (the glare). It wanders far for a few seconds ('far'), swings toward us ('come',
   // about 2 s, its pool running down the hill and growing), blinds us a moment ('glare'), and swings back into the rain ('go'). B.lat is
   // where along the hill it aims; coming toward us it comes to where he is. B.x is the pool's place along the hill.
-  const D_PATH = .6;
+  const D_PATH = .6, inWood = () => !st.atTree && P.x > HELI_IN;
   function beamTick(H, B) {
     if (st.door.ph === 'shut' || st.door.ph === 'inside') { H.door++; B.lat += (DOOR - 40 + Math.sin(H.door * .05) * 60 - B.lat) * .1; B.d += (D_PATH - B.d) * .1; B.a = 1; B.x = B.lat; st.glare = 0; return; }
     if (st.caught) { B.lat += (P.x - B.lat) * .2; B.d += (D_PATH - B.d) * .2; B.a = 1; B.x = B.lat; st.glare *= .9; return; }
     B.t++;
     if (B.ph === 'far') { B.d += (.12 + .1 * Math.sin(st.t * .013) - B.d) * .04; B.lat += (clamp(H.x + Math.sin(st.t * .009) * 380, CUT0 - 300, CUT1 + 200) - B.lat) * .02;
-      if (B.t > B.next && st.atTree && !doorNear()) { B.ph = 'come'; B.t = 0; } }
+      if (B.t > B.next && (st.atTree || inWood()) && !doorNear()) { B.ph = 'come'; B.t = 0; } }
     else if ((B.ph === 'come' || B.ph === 'glare') && doorNear()) { B.ph = 'go'; B.t = 0; }
     else if (B.ph === 'come') { B.d = Math.min(1, B.d + .0065); B.lat += (P.x + 40 - B.lat) * .035; if (B.d >= 1) { B.ph = 'glare'; B.t = 0; } }
-    else if (B.ph === 'glare') { if (B.t > 45) { B.ph = 'go'; B.t = 0; } }
-    else if (B.ph === 'go') { B.d = Math.max(.12, B.d - .011); B.lat += (H.x + Math.cos(H.yaw) * 300 - B.lat) * .02; if (B.d <= .12) { B.ph = 'far'; B.t = 0; B.next = 240 + Math.floor(Math.random() * 200); } }
+    else if (B.ph === 'glare') { if (B.t > (inWood() ? 120 : 45)) { /* held longer through the trees */ B.ph = 'go'; B.t = 0; } }
+    else if (B.ph === 'go') { B.d = Math.max(.12, B.d - .011); B.lat += (H.x + Math.cos(H.yaw) * 300 - B.lat) * .02; if (B.d <= .12) { B.ph = 'far'; B.t = 0; B.next = inWood() ? 110 : 240 + Math.floor(Math.random() * 200); } }
     B.x = B.lat;
     B.a = 1 - .78 * st.sq;      // the squall's rain hides the beam
     st.glare = clamp((B.d - .8) / .2) * B.a * lampOpen();
@@ -582,14 +585,15 @@ const L4 = (() => {
     // two corners against the edge of the frame"): from each base corner a straight edge runs away from the ground under the light to the frame
     const toEdge = (px, py, dx, dy) => { let t = (VH + 2 - py) / dy; if (dx > 0) t = Math.min(t, (VW + 2 - px) / dx); else if (dx < 0) t = Math.min(t, (-2 - px) / dx); return [px + dx * t, py + dy * t]; };
     const near = [];
-    const one = (x, y, hw, a, ink) => { const ca = Math.cos(a), sa = Math.sin(a), A = [x - hw * ca, y - hw * sa], B = [x + hw * ca, y + hw * sa], Vy = Math.min(vy, y - 150);
-      const ray = P => { const dx = P[0] - lx, dy = P[1] - Vy, n = Math.hypot(dx, dy); return toEdge(P[0], P[1], dx / n, dy / n); }, EA = ray(A), EB = ray(B);
-      const mx = (EA[0] + EB[0]) / 2, my = (EA[1] + EB[1]) / 2, gr = q.createLinearGradient(x, y, mx, my); gr.addColorStop(0, shade(.62 * g)); gr.addColorStop(.35, shade(.4 * g)); gr.addColorStop(1, shade(.22 * g));
+    const one = (x, y, hw, a, ink, R = 0) => {      // R: a rock's, which runs only that far, fades to nothing and ends round (owner: "rocks should make much smaller shadows"); 0: a trunk's, to the frame's edge
+      const ca = Math.cos(a), sa = Math.sin(a), A = [x - hw * ca, y - hw * sa], B = [x + hw * ca, y + hw * sa], Vy = Math.min(vy, y - 150);
+      const ray = P => { const dx = P[0] - lx, dy = P[1] - Vy, n = Math.hypot(dx, dy); return R ? [P[0] + dx / n * R, P[1] + dy / n * R] : toEdge(P[0], P[1], dx / n, dy / n); }, EA = ray(A), EB = ray(B);
+      const mx = (EA[0] + EB[0]) / 2, my = (EA[1] + EB[1]) / 2, gr = q.createLinearGradient(x, y, mx, my); gr.addColorStop(0, shade(.62 * g)); gr.addColorStop(R ? .5 : .35, shade((R ? .26 : .4) * g)); gr.addColorStop(1, shade(R ? 0 : .22 * g));
       q.fillStyle = gr; q.beginPath(); q.moveTo(A[0], A[1]); q.lineTo(EA[0], EA[1]);
-      if (Math.abs(EA[1] - EB[1]) > 1 && (EA[1] < VH || EB[1] < VH)) { if (EA[0] > VW || EB[0] > VW) q.lineTo(VW + 2, VH + 2); if (EA[0] < 0 || EB[0] < 0) q.lineTo(-2, VH + 2); }
-      q.lineTo(EB[0], EB[1]); q.lineTo(B[0], B[1]); q.closePath(); q.fill(); near.push([A, B, EA, EB, x, y, mx, my, ink]); };
-    for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy, w * .95, slopeAt(wx), [23, 24, 36]); }
-    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a, [18, 19, 28]); }
+      if (R) q.quadraticCurveTo(mx + (mx - x) * .3, my + (my - y) * .3, EB[0], EB[1]); else if (Math.abs(EA[1] - EB[1]) > 1 && (EA[1] < VH || EB[1] < VH)) { if (EA[0] > VW || EB[0] > VW) q.lineTo(VW + 2, VH + 2); if (EA[0] < 0 || EB[0] < 0) q.lineTo(-2, VH + 2); }
+      q.lineTo(EB[0], EB[1]); q.lineTo(B[0], B[1]); q.closePath(); q.fill(); near.push([A, B, EA, EB, x, y, mx, my, ink, R]); };
+    for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200) continue; one(x, sy(wx) + dy, w * .95, slopeAt(wx), [23, 24, 36], 22 + w * 1.8); }
+    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a, [18, 19, 28], 120); }
     // build 714 (owner: "put shadows on tree trunks too (in same way)"): the near trunks and the treeline trunk throw theirs from their foot; his own (build 711) taken out (owner: "pilgrim shouldn't have bottom shadow")
     // build 716 (owner: "quad shadow on trees need to start at their base corners"): from the trunk's own foot corners (its flare, .62 of its width each side, 18 px into the ground), level as the trunk's foot is
     for (const [tx, w, bx] of [[2380, 0, 2380], [2520, 0, 2520], [2700, 0, 2700], [2860, 0, 2860], [3050, 0, 3050], [TREE + 40, 46, TREE]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .62, 0, [13, 14, 21]); }
@@ -598,9 +602,9 @@ const L4 = (() => {
     // build 720 (owner: "shadow should be as dark as object where it meets corners of object"): at its root each shadow is the thing's own ink, fading
     // into the shadow over its first stretch
     c.save(); c.beginPath(); c.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, gtop(x + cam) + 2); c.lineTo(VW + 2, VH + 2); c.clip();
-    for (const [A, B, EA, EB, x, y, mx, my, ink] of near) { const L = Math.hypot(mx - x, my - y), f = Math.min(1, 90 / L), gr = c.createLinearGradient(x, y, x + (mx - x) * f, y + (my - y) * f);
+    for (const [A, B, EA, EB, x, y, mx, my, ink, R] of near) { const L = Math.hypot(mx - x, my - y), f = R ? .55 : Math.min(1, 90 / L), gr = c.createLinearGradient(x, y, x + (mx - x) * f, y + (my - y) * f);
       gr.addColorStop(0, `rgba(${ink},${g.toFixed(3)})`); gr.addColorStop(1, `rgba(${ink},0)`); c.fillStyle = gr;
-      const f2 = Math.min(1, f * 1.8); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(A[0] + (EA[0] - A[0]) * f2, A[1] + (EA[1] - A[1]) * f2); c.lineTo(B[0] + (EB[0] - B[0]) * f2, B[1] + (EB[1] - B[1]) * f2); c.lineTo(B[0], B[1]); c.closePath(); c.fill(); }
+      const f2 = R ? 1 : Math.min(1, f * 1.8); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(A[0] + (EA[0] - A[0]) * f2, A[1] + (EA[1] - A[1]) * f2); c.lineTo(B[0] + (EB[0] - B[0]) * f2, B[1] + (EB[1] - B[1]) * f2); c.lineTo(B[0], B[1]); c.closePath(); c.fill(); }
     c.restore(); }
   // the gunship (owner: "Ok let's paint gunship", then "It should be just a black silhouette"): the painted Cobra-kind helicopter
   // (one 2K picture on green, about 15 cents, sources/level4/gunship/; assets/l4-gunship.webp, 720 px for its 16.4 m) used only for its
