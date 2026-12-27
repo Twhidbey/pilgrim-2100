@@ -30,7 +30,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 14, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, ST = null, WKM = null, st = null, wordsOff = false;
+  const V = 16, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
@@ -68,18 +68,14 @@ const XM = (() => {
       for (const k in RX) if (!RX[k]) { RX[k] = []; jobs.push(loadPack('xmas-' + k + '-react', RX[k]).catch(() => {})); } }      /* THE HOOK for the men's animated reaction to the light: see react() */
     if (scene === 'descent') { if (!WKM) jobs.push(fetch('assets/xmas-walk.json?v=' + V).then(r => r.json()).then(j => { WKM = j; }));      /* the walk down's own pictures (drawDescent); let go when the lane loads */
       for (const [k, f] of [['walk', 'walk'], ['walkTown', 'walk-town']]) if (!IMG[k]) jobs.push(pic('assets/xmas-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; })); }
-    if (scene === 'lane' && !IMG.extra) jobs.push(pic('assets/xmas-extra.webp?v=' + V).then(im => { IMG.extra = im; }));
+    if (scene === 'lane') { if (!TWN) jobs.push(fetch('assets/xmas-town.json?v=' + V).then(r => r.json()).then(j => { TWN = j; })); if (!IMG.laneTown) jobs.push(pic('assets/xmas-town.webp?v=' + V).then(im => { IMG.laneTown = im; })); }
     if (scene === 'inside') { delete IMG.extra; delete PK.boyM; for (const k in IMG) if (k.startsWith('lane')) delete IMG[k];      /* the lane's pictures are let go while they are in the stable, and fetched again in the dark on the way out */
       if (!ST) jobs.push(fetch('assets/xmas-stable.json?v=' + V).then(r => r.json()).then(j => { ST = j; }));
       for (const [k, f] of [['stRoom', 'room'], ['stParts', 'parts'], ['stTop', 'top']]) if (!IMG[k]) jobs.push(pic('assets/xmas-stable-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; }));
       for (const [k, f] of [['boy', 'boy-kneel'], ['old', 'old-kneel'], ['young', 'young-kneel'], ['mary', 'mary-idle'], ['joseph', 'joseph-idle'], ['ox', 'ox-idle'], ['donkey', 'donkey-idle']]) if (!PK['st_' + k]) { const a = PK['st_' + k] = []; jobs.push(loadPack('xmas-' + f, a).catch(() => {})); } }
-    else { const sc = scene === 'descent' ? 'hills' : scene; for (const s in MAP[sc]) { const S = MAP[sc][s]; if (scene === 'descent' && s !== 'n') continue; for (let i = 0; i < (scene === 'descent' ? 1 : S.pages); i++) { const k = sc + '-' + s + '-' + i; if (!IMG[k]) jobs.push(pic('assets/xmas-' + k + '.webp?v=' + V).then(im => { IMG[k] = im; })); } } }
+    else if (scene !== 'lane') { const sc = scene === 'descent' ? 'hills' : scene; for (const s in MAP[sc]) { const S = MAP[sc][s]; if (scene === 'descent' && s !== 'n') continue; for (let i = 0; i < (scene === 'descent' ? 1 : S.pages); i++) { const k = sc + '-' + s + '-' + i; if (!IMG[k]) jobs.push(pic('assets/xmas-' + k + '.webp?v=' + V).then(im => { IMG[k] = im; })); } } }
     for (const k of ['boy', 'old', 'young']) if (!PK[k]) { PK[k] = []; jobs.push(loadPack('xmas-' + k + (k === 'old' ? '-walk2' : '-walk'), PK[k]).catch(() => {})); }
-    if (scene === 'lane' && !PK.boyM) { PK.boyM = []; jobs.push(loadPack('xmas-boy-move', PK.boyM).catch(() => {})); }
     await Promise.all(jobs);
-    if (scene === 'lane' && !MAP.lane.n.sorted) { const sp = MAP.lane.n.sp, rows = /^(near|r2|r3|tier\d+)$/, out = []; let i = 0;      /* a row's fronts go over its houses' side walls */
-      while (i < sp.length) { const e = sp[i]; if (!rows.test(e.t)) { out.push(e); i++; continue; } const row = []; while (i < sp.length && sp[i].t === e.t) row.push(sp[i++]); while (i < sp.length && (sp[i].k === 's' || sp[i].k === 'g') && sp[i].t !== 'spill') out.push(sp[i++]); for (const r of row) out.push(r); }
-      MAP.lane.n.sp = out; MAP.lane.n.sorted = 1; }
   }
   function free(scene, keep) { for (const k in IMG) if (k.startsWith(scene) && k !== keep) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; for (const k in RX) RX[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; if (scene === 'walk') { for (const k in WK_TC) delete WK_TC[k]; WK_R = null; } }
   // ---------- the owner's own song: kept in this browser only ----------
@@ -143,7 +139,7 @@ const XM = (() => {
   }
   const rgb = (a, al) => 'rgba(' + Math.round(a[0]) + ',' + Math.round(a[1]) + ',' + Math.round(a[2]) + ',' + (al == null ? 1 : al) + ')', mixc = (a, b, t) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t);
   function sky(cols, stops, hz) { c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = c.createLinearGradient(0, 0, 0, hz); for (let i = 0; i < stops.length; i++) g.addColorStop(stops[i], rgb(cols[Math.min(i, cols.length - 1)])); c.fillStyle = g; c.fillRect(0, 0, VW, VH); }
-  const H_STOPS = [0, .36, .55, .8, 1], L_STOPS = [0, .45, .78, .97, 1];
+  const H_STOPS = [0, .4, .78, 1], L_STOPS = [0, .45, .78, .97, 1];
   function glow(x, y, r, col, a) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgb(col, a)); g.addColorStop(.35, rgb(col, a * .35)); g.addColorStop(1, rgb(col, 0)); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
   /* the star: a round point and a soft halo, never arms */
   function star(x, y, a) { if (a <= 0) return; c.save(); c.globalCompositeOperation = 'lighter'; glow(x, y, 52, [150, 170, 220], .3 * a); glow(x, y, 9, [255, 250, 235], .9 * a); c.fillStyle = rgb([255, 252, 240], a); c.beginPath(); c.arc(x, y, 1.7, 0, 7); c.fill(); c.restore(); }
@@ -163,17 +159,23 @@ const XM = (() => {
   /* THE HIGHER CAMERA (Dec 27 2026; owner: "Maybe camera higher", "If camera is even higher we can see fields spread out in back ground with dots of sheep in the distance - more epic Frame", "Build it in"):
      the eye is 2.2 m above the hilltop, so the men sit below the horizon, against the valley of fields and its mist. HILL_HZ: the horizon's place down the 540 frame (60%); HILL_Z: the frame's size by the
      fire, HILL_ZL: drawn back in the great light. The hills' pictures are baked from that eye (hills-layers.html?high=1); do not bring back the eye-level frame with the men against the sky. */
-  const HILL_HZ = 324, HILL_Z = .8, HILL_ZL = .68, VAL_DIM = .55;
-  /* THE VALLEY IS DARK AT NIGHT TOO (owner, of the higher camera: "The ground beyond and below should be dark too"): the valley beyond and below the hilltop (the pieces marked v) is taken VAL_NIGHT
-     of the way to a night blue-black as it is drawn, by the fire and on the walk down alike, and its mist far more (it must never read as a pale lake of water); the far ridges and the sky stay as they are */
-  const VAL_NIGHT = .62, VAL_COL = '6,9,22', VAL_MIST = (1 - VAL_NIGHT) * .5;
-  function valNight(k) { const g = c.createLinearGradient(0, -15, 0, -3); g.addColorStop(0, 'rgba(' + VAL_COL + ',0)'); g.addColorStop(1, 'rgba(' + VAL_COL + ',' + VAL_NIGHT * k + ')'); c.fillStyle = g; c.fillRect(-900, -15, 1800, 12.5); c.fillStyle = 'rgba(' + VAL_COL + ',' + VAL_NIGHT * k + ')'; c.fillRect(-900, -3, 1800, 700); }
+  const HILL_HZ = 324, HILL_Z = .8, HILL_ZL = .68, VAL_DIM = .5, VAL_DIMC = '8,12,40';
+  /* THE OPENING SHOT (owner, Dec 27 2026: "Can we make opening scene similarly cinematic ?", "Build the short one", then "No need for camera to move a whole lot, maybe just the stars and down to shepherds"):
+     the level opens on the stars alone, the horizon just under the frame's foot (HZ_OPEN), holds OPEN_HOLD ticks, then ONE eased move down in OPEN_TILT ticks, the far ridges, the dark valley and last
+     the fire coming up, settling on the play frame (HILL_HZ). Only the horizon moves (S.hz); the zoom stays HILL_Z. Not on the ?m= jumps. Do not bring back a push-in or any further drift. */
+  const HZ_OPEN = 584, OPEN_HOLD = 120, OPEN_TILT = 360, HUSH = 80;
+  /* THE VALLEY IS DARK AT NIGHT TOO (owner, of the higher camera: "The ground beyond and below should be dark too"). Since the hills were baked again in the walk down's colour script C
+     (hills-layers.html, CN: the valley, its rises and its mist already a dark indigo, one family with the sky) the darkness is IN the baked pictures: VAL_NIGHT is 0 and the mist is drawn whole
+     (VAL_MIST 1). Do not darken the valley twice; it must never read as a pale lake of water. */
+  const VAL_NIGHT = 0, VAL_COL = '6,9,22', VAL_MIST = 1, HEAD_HAZE = [34, 50, 81];
+  function valNight(k) { if (VAL_NIGHT * k <= 0) return; const g = c.createLinearGradient(0, -15, 0, -3); g.addColorStop(0, 'rgba(' + VAL_COL + ',0)'); g.addColorStop(1, 'rgba(' + VAL_COL + ',' + VAL_NIGHT * k + ')'); c.fillStyle = g; c.fillRect(-900, -15, 1800, 12.5); c.fillStyle = 'rgba(' + VAL_COL + ',' + VAL_NIGHT * k + ')'; c.fillRect(-900, -3, 1800, 700); }
   /* the boy's way off the hill from his place by the fire, to the right along its near face, in front of the others: HWAY [units right of his place, feet under the hill's crest there, pace]; HP is worked out from it and the baked hill (need): [world x, feet under the horizon, pace] */
   const HWAY = [[55, 15, .925], [240, 30, .945], [700, 62, .97]], HP = [[-88.8, 150, .9], [0, 0, .925], [0, 0, .945], [0, 0, .97]], HLEN = [0, 60, 250, 720];
   function hillAt(d) { d = clamp(d, 0, HLEN[3]); let i = 0; while (i < 2 && d > HLEN[i + 1]) i++; const t = (d - HLEN[i]) / (HLEN[i + 1] - HLEN[i]), a = HP[i], b = HP[i + 1]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
-  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, walked: false, L: 0, Z: HILL_Z, rt: 0, up: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0, wd: 0, bw: 0, mk: -1, bs: -1, bk: -1 });
+  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, walked: false, L: 0, Z: HILL_Z, hz: HILL_HZ, rt: 0, up: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0, wd: 0, bw: 0, mk: -1, bs: -1, bk: -1 });
   /* the third pass's times, each in ticks (60 a second): a hand-over between scenes is about a quarter second down to the dark and a quarter up; the great light comes and goes in two seconds */
-  const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 1200, DOOR_T = 100, LANE_CUT = [600, 1380];      /* LANE_CUT: the lane is long, so between these two places it dips to the dark for half a second and he is further on (null: he walks it all) */
+  const DOOR_STAY = 170, DOOR_IN = 30, DOOR_WAIT = 180;      /* the woman in her doorway; the beat at the stable's door before going in, and when he waits there (ticks) */
+  const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 1200, DOOR_T = 100, LANE_X0 = 1590, LANE_C0 = 2010, LANE_CL = 975;      /* THE SHORT LANE (owner: "We can go right to stable"): where the boy and the camera start in it (the first frame a picture: the lean-to's glow at the right third, the star over it), and the camera's left end on the way out; from town/town-model.js by paste-lane.py */
   const fade = { a: 1, to: 0, then: null, sp: .05 };
   function fadeTo(then, sp) { fade.to = 1; fade.then = then; fade.sp = sp || FADE; }
   function fadeTick() { if (fade.a < fade.to) { fade.a = Math.min(fade.to, fade.a + fade.sp); if (fade.a >= 1 && fade.then) { const f = fade.then; fade.then = null; f(); } } else if (fade.a > fade.to && st.ready) fade.a = Math.max(fade.to, fade.a - fade.sp); }
@@ -189,9 +191,12 @@ const XM = (() => {
     const w = want(), S = st;
     if (S.scene === 'hills') {
       /* the hills open on the fire: the narrator's first passage and the few words by the fire, then the light at once. No errand before it (owner: "the going down and getting sheep thing unnecessary": do not bring back) */
-      if (S.ph === 'intro') { if (S.timer > 30) { S.ph = 'fire'; seq(['n01', 'old01', 'boy01', 'boy02', 'old02'], () => { if (S.ph === 'fire') { S.ph = 'light'; S.timer = 0; } }); } }
+      /* NO SHEPHERD SPEAKS ON THE HILL (owner, Dec 27 2026: "you can remove all the words of the shepherds"): only the narrator reads; where their lines were, a short hush (HUSH ticks). Their words and
+         recordings are kept, unused (old01, boy01, boy02, old02, boy03, old03, old04): do not bring them back without the owner's word */
+      if (S.ph === 'intro') { S.hz = lerp(HZ_OPEN, HILL_HZ, ease((S.timer - OPEN_HOLD) / OPEN_TILT)); if (S.timer >= OPEN_HOLD + OPEN_TILT) { S.hz = HILL_HZ; S.ph = 'fire'; seq(['n01'], () => { if (S.ph === 'fire') { S.ph = 'hush'; S.timer = 0; } }); } }
+      else if (S.ph === 'hush') { if (S.timer > HUSH) { S.ph = 'light'; S.timer = 0; } }
       else if (S.ph === 'light') { S.L = ease(S.timer / LIGHT_UP); if (S.timer === 30) seq(['n02', ['n03', chorusIn], 'n06'], () => { S.ph = 'chorus'; S.timer = 0; chorus(); }); }
-      else if (S.ph === 'chorus') { S.L = 1; if (S.timer > (S.chorusLen || 45)) { S.ph = 'fadeL'; S.timer = 0; chorusOut(); seq(['n07', 'boy03', 'old03', 'old04']); } }
+      else if (S.ph === 'chorus') { S.L = 1; if (S.timer > (S.chorusLen || 45)) { S.ph = 'fadeL'; S.timer = 0; chorusOut(); seq(['n07']); } }
       else if (S.ph === 'fadeL') { S.L = 1 - ease(S.timer / LIGHT_DOWN); if (S.timer >= LIGHT_DOWN) { S.L = 0; S.ph = 'leave'; S.after = true; S.d = 0; S.face = 1; S.timer = 0; G.state = 'play'; } }
       else if (S.ph === 'leave') { if (w) { S.walked = true; S.d += WSP; S.wd += WSP / hillAt(S.d)[2]; step(30); hintOff(); } else if (!S.walked) hintOn('Hold to walk.'); if (S.walked) S.up = Math.min(1, S.up + 1 / 18); if (S.d > 200 && !S.gone) { S.gone = 1; hintOff(); fadeTo(() => { scene('descent', 'walk'); S.d = 0; }); } }
       if (S.ph === 'light' || S.ph === 'chorus' || S.ph === 'fadeL' || S.after) S.rt++;
@@ -203,38 +208,34 @@ const XM = (() => {
       const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.w0 = Math.max(0, 1 - T * WSP / WK_TRAVEL);
       if (S.ph === 'walk') { if (S.timer === 2) { if (songPlay(1)) S.song1 = 1; G.state = 'play'; }
         if (w && S.d < 1) { S.d += 1 / T; step(30); hintOff(); S.dw = 1; } else if (!S.dw) hintOn('Hold to walk.');
-        if (S.d >= 1 && !S.gone2) { if (songOn() && !S.outAt) { S.outAt = S.timer; songOut(); } if (!songOn() || S.timer - S.outAt > 250) { S.gone2 = 1; fadeTo(() => { scene('lane', 'walk'); S.x = -60; S.cam = 135; }); } } }
+        if (S.d >= 1 && !S.gone2) { if (songOn() && !S.outAt) { S.outAt = S.timer; songOut(); } if (!songOn() || S.timer - S.outAt > 250) { S.gone2 = 1; fadeTo(() => { scene('lane', 'walk'); S.x = LANE_X0; S.cam = LANE_C0; }); } } }
     } else if (S.scene === 'lane') {
-      const D = MAP.lane.n.info, SX = (D.stable.x0 + (D.stable.door.u0 + D.stable.door.u1) / 2) * 75, DX = (D.door.x0 + D.door.x1) / 2 * 75;
+      const D = TWN.info, SX = (D.stable.x0 + (D.stable.door.u0 + D.stable.door.u1) / 2) * 75;
       if (S.ph === 'walk') { if (S.timer === 2) G.state = 'play'; let moving = false;
         if (w && S.x < SX - 70) { S.x += LSP; S.wd += LSP; moving = true; step(28); hintOff(); } S.moving = moving;
-        if (S.x > DX - 60 && !S.said.c1) { S.said.c1 = 1; L.asking = 'knock'; offer('xmas', 'Knock at the lit door.', 'Follow the others.'); }
-        if (LANE_CUT && S.x > LANE_CUT[0] && S.x < LANE_CUT[1] && !S.cut) { S.cut = 1; fadeTo(() => { const dx = LANE_CUT[1] - S.x; S.x += dx; S.cam += dx; fade.to = 0; }); }
-        if (S.route1 === 'follow') { if (S.x > 420 && !S.said.y3) { S.said.y3 = 1; seq(['yng03']); } if (S.x > 1420 && !S.said.b7) { S.said.b7 = 1; seq([['boy07', cry]]); } }
+        /* ONLY THE NARRATOR SPEAKS IN THIS LEVEL (owner, Dec 27 2026: "Remove them all - only narrator and sound effects and music.. remove Mary and Joseph too"): no shepherd, woman, Mary or Joseph says a line; what happens is SHOWN. Their words and recordings are kept, unused: do not bring them back without the owner's word. The baby's far cry is a sound and stays */
+        if (S.x > LANE_X0 + 110 && !S.said.b7) { S.said.b7 = 1; cry(); }
         if (S.x > 1500 && !S.said.n8) { S.said.n8 = 1; seq(['n08'], () => { S.said.n8 = 2; }); }      /* read as they come to the stable, never a stop */
-        if (S.x >= SX - 70 && S.said.n8 === 2 && !seqBusy() && !S.said.c2 && G.state === 'play') { S.said.c2 = 1; L.asking = 'door'; offer('xmas', 'Go in.', 'Wait at the door.'); } }
-      else if (S.ph === 'toDoor') { S.bz = Math.min(1, S.bz + 1 / DOOR_T); S.bw += S.bzd / DOOR_T; step(28); if (S.bz >= 1) { S.ph = 'knock'; S.knock = 0; S.timer = 0; } }      /* the boy WALKS to the door before he knocks */
-      else if (S.ph === 'knock') { S.knock = Math.min(34, S.knock + .5); if (S.knock >= 34 && !S.said.w) { S.said.w = 1; S.wom = 1; S.timer = 0; }      /* the door swings in, then she speaks; he turns to go as he thanks her and it shuts */
-        if (S.said.w === 1 && S.timer >= 24) { S.said.w = 2; seq(['wom01', 'boy05', 'wom02', 'wom03', ['boy06', () => { S.wom = 0; S.knock = -1; S.ph = 'fromDoor'; }]]); } }
-      else if (S.ph === 'fromDoor') { S.bz = Math.max(0, S.bz - 1 / DOOR_T); S.bw += S.bzd / DOOR_T; step(28); if (S.bz <= 0) { S.ph = 'walk'; S.timer = 3; G.state = 'play'; } }
-      /* the grey morning: the narrator reads while the boy may already start back along the lane; at "Then run, boy." he runs, and the end card comes soon after the last passage */
-      else if (S.ph === 'out') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (S.timer === 2) G.state = 'play'; if (S.timer === 20) seq(['n10', 'boy09', 'old08'], () => { S.ph = 'run'; }); if (w) { S.x -= LSP; S.wd += LSP; S.outW = 1; step(28); } S.moving = w; }
+        if (S.x >= SX - 70 && S.said.n8 === 2 && !seqBusy() && !S.said.c2 && G.state === 'play') { S.said.c2 = 1; L.asking = 'door'; offer('xmas', 'Go in.', 'Wait at the door.'); }
+        /* after the choice at the stable's door: a short beat (go in) or a held one (wait at the door), then in; no words */
+        if (S.doorAt && S.t >= S.doorAt && !S.gone4) { S.gone4 = 1; fadeTo(() => { scene('inside', 'in'); st.inT = 0; }); } }
+      /* the grey morning: the narrator reads while the boy may already start back along the lane; when the reading ends he may run, and the end card comes soon after the last passage */
+      else if (S.ph === 'out') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (S.timer === 2) G.state = 'play'; if (S.timer === 20) seq(['n10'], () => { S.ph = 'run'; }); if (w) { S.x -= LSP; S.wd += LSP; S.outW = 1; step(28); } S.moving = w; }
       else if (S.ph === 'run') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (w) { S.x -= RSP; S.wd += RSP; S.run++; step(15); hintOff(); } else if (!S.run) hintOn('Hold to run.'); S.moving = w;
         if (S.run > 20 && !S.said.n11) { S.said.n11 = 1; S.n11 = S.t; hintOff(); seq(['n11'], () => { S.endAt = S.t + 30; }); }
         if (S.endAt && S.t >= S.endAt || S.said.n11 && S.t - S.n11 > 1500) finish(); }
-      S.doorA = clamp(S.doorA + (S.wom ? 1 : -1) / 42, 0, 1);      /* the door's leaf swings in over about .7 s, and shut again after her last word */
-      const tc = clamp(S.x + 195, 0, SX); S.cam += (tc - S.cam) * (S.ph === 'run' ? .08 : .06);
+      const tc = clamp(Math.max(S.x + 195, S.ph === 'walk' ? LANE_C0 : 0), LANE_CL, SX); S.cam += (tc - S.cam) * (S.ph === 'run' ? .08 : .06);
     } else if (S.scene === 'inside') {
       /* THE WALK IN (owner: "when they reach the stable they should walk in a kneel and assume the positions they are in"; "stand a moment then kneel"): the three are just inside, at the left in the dark.
          The child holds: the boy walks to the manger (S.inT 0 to .7, over STB.walk ticks of holding) and the two men come with him, their own steps played by how far he has come. As he gets there
          the men kneel (S.mk, their clip's own time) and he STANDS looking down (S.bs), then kneels (S.bk).
-         WITHOUT a song: he stands STB.stand ticks, then kneels; the three lines are said over it, and the scene moves on after the last of them.
-         WITH the owner's song (its timings stand): its second part plays from the moment the inside is shown; the people's words before the kneel, the narrator after, in the quiet; the boy's kneel
+         WITHOUT a song: he stands STB.stand ticks, then kneels; the narrator's passage is read over it, and the scene moves on after it.
+         WITH the owner's song (its timings stand): its second part plays from the moment the inside is shown; a silent beat before the kneel (no one speaks), the narrator after, in the quiet; the boy's kneel
          STARTS STB.kneel ticks before the song's own moment (kneel), so that he is down at it; the scene stays until the part has faded */
       if (S.mk >= 0) S.mk++; if (S.bs >= 0) S.bs++; if (S.bk >= 0) S.bk++;
       if (S.ph === 'in') { if (S.timer === 2) { G.state = 'play'; S.song2 = songPlay(2); } if (w) { S.inT = Math.min(.7, S.inT + .7 / STB.walk); step(34); hintOff(); } else if (S.inT < .05) hintOn('Hold to walk.');
-        if (S.inT >= .7) { S.ph = S.song2 ? 'near' : 'kneel'; S.timer = 0; S.mk = 0; S.bs = 0; G.state = 'wait'; hintOff(); if (!S.song2) seq(['boy08', 'mar03', 'n09'], () => { S.said.done = 1; }); } }
-      else if (S.ph === 'near') { if (S.timer === 40) seq(['boy08', 'mar03'], () => { S.said.small = 1; }); if (S.said.small && (!songOn() || songAt() >= num('kneel') - STB.kneel / 60)) { S.ph = 'kneel'; S.timer = 0; } }
+        if (S.inT >= .7) { S.ph = S.song2 ? 'near' : 'kneel'; S.timer = 0; S.mk = 0; S.bs = 0; G.state = 'wait'; hintOff(); if (!S.song2) seq(['n09'], () => { S.said.done = 1; }); } }
+      else if (S.ph === 'near') { if (S.timer === 130) S.said.small = 1; if (S.said.small && (!songOn() || songAt() >= num('kneel') - STB.kneel / 60)) { S.ph = 'kneel'; S.timer = 0; } }
       else if (S.ph === 'kneel') { const lead = S.song2 ? 0 : STB.stand, KN = lead + (S.song2 ? 200 : STB.kneel + 20); if (S.timer >= lead && S.bk < 0) S.bk = 0; S.inT = .7 + .3 * ease(S.timer / KN); if (S.timer >= KN) { S.ph = 'still'; S.timer = 0; } }
       else if (S.ph === 'still') { if (S.song2 && S.timer === 50) seq(['n09'], () => { S.said.done = 1; }); if (S.said.done) { S.ph = 'hold'; S.timer = 0; } }
       else if (S.ph === 'hold') { if (S.timer > (S.song2 ? 200 : 30) && !songOn() && !S.gone3) { S.gone3 = 1; fadeTo(() => { scene('lane', 'out'); S.dawn = 0; }, S.song2 ? .012 : 0); } }
@@ -249,9 +250,8 @@ const XM = (() => {
   function cry() { if (!audio()) return; try { for (const [d, f] of [[0, 620], [.55, 560]]) { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + d; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * .8, t + .4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.018, t + .08); g.gain.linearRampToValueAtTime(0, t + .45); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + .5); } } catch (e) {} }
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking'); G.state = 'play'; downs.clear(); keys.r = false;
-    if (kind === 'knock') { try { localStorage.setItem('pp-xmas-knock', home ? 'knock' : 'follow'); } catch (e) {} st.route1 = home ? 'knock' : 'follow'; if (home) { st.ph = 'toDoor'; st.bz = 0; G.state = 'wait'; const D = MAP.lane.n.info; st.bzd = Math.hypot((D.door.x0 + D.door.x1) / 2 * 75 - 30 - st.x, (D.door.z - .95 - D.walk) * 75); } }      /* bzd: how far he walks to the door, so his steps are by distance there too */
-    else if (kind === 'door') { try { localStorage.setItem('pp-xmas-door', home ? 'in' : 'wait'); } catch (e) {} st.route2 = home ? 'in' : 'wait';
-      G.state = 'wait'; seq((home ? ['jos01'] : ['mar01', 'jos01']).concat(['old06', 'old07', 'mar02']), () => { fadeTo(() => { scene('inside', 'in'); st.inT = 0; }); }); }
+    if (kind === 'door') { try { localStorage.setItem('pp-xmas-door', home ? 'in' : 'wait'); } catch (e) {} st.route2 = home ? 'in' : 'wait';
+      G.state = 'wait'; st.doorAt = st.t + (home ? DOOR_IN : DOOR_WAIT); }
   }
   function finish() { if (G.state === 'end') return; hintOff(); songOut(); G.state = 'end'; G.ended = false; const e = document.getElementById('endc'); e.querySelector('h1').textContent = ''; const ps = e.querySelectorAll('p'); ps[0].textContent = 'They found him, just as they were told.'; if (ps[1]) { ps[1].innerHTML = '<span style="font-size:.55em;opacity:.6">Scripture quotations are from the ESV\u00ae Bible, \u00a9 2001 by Crossway.</span>'; } const b = document.getElementById('on2'); if (b) b.style.display = 'none'; }
   // ---------- the picture ----------
@@ -264,7 +264,7 @@ const XM = (() => {
     if (!GLO || GLO.width !== W) { GLO = mk(W, H); SHD = mk(W, H); MSK = mk(W, H); }
     c = MSK.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); view(S.Z, hz); hillDraw();      /* the hill's own shape: the light's pool and the shadows are cut to it */
     c = GLO.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); view(S.Z, hz);
-    c.save(); c.translate(gx, gy); c.scale(1, .52); const R = 660 * sh, g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(255,253,244,1)'); g.addColorStop(.17, 'rgba(255,251,238,.97)'); g.addColorStop(.34, 'rgba(246,240,224,.62)'); g.addColorStop(.6, 'rgba(214,214,214,.2)'); g.addColorStop(1, 'rgba(200,204,214,0)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
+    c.save(); c.translate(gx, gy); c.scale(1, .52); const R = 660 * sh, g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(250,252,255,1)'); g.addColorStop(.17, 'rgba(242,247,255,.97)'); g.addColorStop(.34, 'rgba(218,228,250,.62)'); g.addColorStop(.6, 'rgba(170,188,232,.2)'); g.addColorStop(1, 'rgba(150,170,226,0)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.drawImage(MSK, 0, 0); c.globalCompositeOperation = 'source-over';
     c = SHD.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
     for (const k of cast) { const dx = k.fx - gx, dy = k.fy - gy, d = Math.hypot(dx, dy) || 1; let ux = dx / d, uy = dy / d; if (uy < .34) { uy = .34; ux = (ux < 0 ? -1 : 1) * Math.sqrt(1 - uy * uy); }
@@ -280,7 +280,7 @@ const XM = (() => {
     const d = Math.hypot(x + w / 2 - gx, (y + h - gy) * 1.6), ga = c.globalAlpha, k = L * clamp(1.5 - d / 420, 0, 1.3) * ga; if (k <= .02) return;
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, k); c.drawImage(im, sx, sy, sw, sh, x, y, w, h); if (k > 1) { c.globalAlpha = k - 1; c.drawImage(im, sx, sy, sw, sh, x, y, w, h); }
     if (k > .2) { if (!RIM) RIM = mk(400, 400); const q = RIM.getContext('2d'), f = Math.min(2, 396 / Math.max(w, h)), rw = Math.ceil(w * f), rh = Math.ceil(h * f);
-      q.globalCompositeOperation = 'copy'; q.drawImage(im, sx, sy, sw, sh, 0, 0, rw, rh); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fffaea'; q.fillRect(0, 0, rw, rh); q.globalCompositeOperation = 'destination-out'; q.drawImage(im, sx, sy, sw, sh, 0, 2.4 * f, rw, rh);
+      q.globalCompositeOperation = 'copy'; q.drawImage(im, sx, sy, sw, sh, 0, 0, rw, rh); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#f2f6ff'; q.fillRect(0, 0, rw, rh); q.globalCompositeOperation = 'destination-out'; q.drawImage(im, sx, sy, sw, sh, 0, 2.4 * f, rw, rh);
       c.globalAlpha = Math.min(1, k * .8); c.drawImage(RIM, 0, 0, rw, rh, x, y, w, h); }
     c.globalAlpha = ga; c.globalCompositeOperation = 'source-over'; }
   /* THE HOOK FOR THE MEN'S ANIMATED REACTION (owner: "there needs to animation of their reactions and it should be smooth transition from their sprites"; not made yet, figures stay painted, so it needs a clip).
@@ -294,7 +294,7 @@ const XM = (() => {
   function react(S, e) { const pk = RX[e.name], im = pk[Math.min(pk.length - 1, Math.floor(S.rt / REACT_TICKS))]; if (!im) return null; const s = 75 * e.p / REACT_PX[e.name]; return { im, x: e.cx - S.cam * e.p - REACT_AX * s, y: e.cy - REACT_GROUND * s, w: im.width * s, h: im.height * s }; }
   const FIRE_T = 9, FIRE_ORD = [0, 1, 2, 0, 2, 1, 2];
   function drawHills(S) {
-    const hz = HILL_HZ, N = MAP.hills.n, I = N.info, sp = N.sp, b = hillAt(S.d), L = S.L, up = S.up;
+    const hz = S.hz || HILL_HZ, N = MAP.hills.n, I = N.info, sp = N.sp, b = hillAt(S.d), L = S.L, up = S.up;
     /* k: how far the men have changed to their poses in the light (sitting up, kneeling, an arm over the face); they keep them after it. up: the boy getting to his feet to go, his painted pose giving way to his walk */
     const k = S.after || S.ph === 'chorus' || S.ph === 'fadeL' ? 1 : clamp((L - .06) / .14, 0, 1), fl = .5 + .5 * Math.sin(S.t * .37) * Math.sin(S.t * .23 + 1), COLB = '#3c405a';
     if (!N.ix) { let hl = 0; sp.forEach((e, i) => { if (e.t === 'hill') hl = i; }); N.ix = { hill0: sp.findIndex(e => e.t === 'hill'), lip: sp.findIndex(e => e.t === 'lip'), fog: sp.findIndex(e => e.t === 'fog'), man: sp.findIndex(e => e.t === 'man'), hill: hl }; }
@@ -304,22 +304,22 @@ const XM = (() => {
     const boy = () => { if (up <= 0) return; c.globalAlpha = up; fig('boy', 'boy', wf('boy', S.wd), bx, b[1], b[2], { col: COLB }); c.globalAlpha = 1; };
     sky(I.sky, H_STOPS, hz); view(S.Z, hz);
     /* in the great light the valley and the far ridges go DARKER, one night blue (the light glows by the dark round it; it falls on the hilltop, not on the land a kilometre off), so the lit men read against them */
-    at[ix.hill0] = () => { valNight(1); /* the men are dark on a dark land now: a faint paler haze low behind their heads, no more than tells them from it */ if (L < 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(gx + 60, gy - 44); c.scale(1, .2); glow(0, 0, 560, [44, 56, 82], .42 * (1 - L)); c.restore(); } if (L <= 0) return; const hw = 480 / S.Z + 4, g = c.createLinearGradient(0, -70, 0, 0); g.addColorStop(0, 'rgba(7,11,28,0)'); g.addColorStop(1, 'rgba(7,11,28,' + VAL_DIM * L + ')'); c.fillStyle = g; c.fillRect(-hw, -70, hw * 2, 71); c.fillStyle = 'rgba(7,11,28,' + VAL_DIM * L + ')'; c.fillRect(-hw, 0, hw * 2, 340); };
+    at[ix.hill0] = () => { valNight(1); /* the men are dark on a dark land: a thin paler haze low behind their heads, in the valley's own blue (it replaces the old grey one), no more than tells them from it */ if (L < 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(gx + 60, gy - 44); c.scale(1, .2); glow(0, 0, 560, HEAD_HAZE, .5 * (1 - L)); c.restore(); } if (L <= 0) return; const hw = 480 / S.Z + 4, g = c.createLinearGradient(0, -70, 0, 0); g.addColorStop(0, 'rgba(' + VAL_DIMC + ',0)'); g.addColorStop(1, 'rgba(' + VAL_DIMC + ',' + VAL_DIM * L + ')'); c.fillStyle = g; c.fillRect(-hw, -70, hw * 2, 71); c.fillStyle = 'rgba(' + VAL_DIMC + ',' + VAL_DIM * L + ')'; c.fillRect(-hw, 0, hw * 2, 340); };
     at[ix.man] = () => {
       if (L > 0) { const cast = [], A = MAP.hills.a, add = (e, im) => { const x = e.x - S.cam * e.p; cast.push({ fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, e.cy - e.y), draw: q => q.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h) }); };
         for (let i = ix.hill + 1; i < sp.length; i++) { const e = sp[i]; if (e.t === 'piece' && e.cy != null && e.name !== 'thistle' && !hidden(e)) { const im = IMG['hills-n-' + e.pg]; if (im) add(e, im); } }
         for (const e of (k >= .5 ? A.sp : sp)) if (e.t === 'man' && !rx(e.name)) { const im = IMG['hills-' + (k >= .5 ? 'a' : 'n') + '-' + e.pg]; if (im) add(e, im); }
         for (const e of sp) if (e.t === 'man' && rx(e.name)) { const r = react(S, e); if (r) cast.push({ fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, r.h * .8), draw: q => q.drawImage(r.im, r.x, r.y, r.w, r.h) }); }
         hillLight(S, hz, cast, () => pieces('hills', 'n', S.cam, S.Z, { skip: e => e.t !== 'hill' }), gx, gy); view(S.Z, hz); }
-      const fx = I.fire[0] - S.cam * .9, fy = I.fire[1]; c.save(); c.globalCompositeOperation = 'lighter'; /* the fire on the ground: one very flat pool, ten times wider than tall (owner, build 973) */ c.save(); c.translate(fx, fy + 9); c.scale(1, .1); glow(0, 0, 180, [255, 150, 70], (.42 + .06 * fl) * (1 - L)); c.restore(); glow(fx, fy - 6, 130, [255, 150, 70], (.13 + .04 * fl) * (1 - L)); c.restore();
+      const fx = I.fire[0] - S.cam * .9, fy = I.fire[1]; c.save(); c.globalCompositeOperation = 'lighter'; /* the fire on the ground: one very flat pool, ten times wider than tall (owner, build 973) */ c.save(); c.translate(fx, fy + 9); c.scale(1, .1); glow(0, 0, 180, [255, 152, 72], (.42 + .06 * fl) * (1 - L)); c.restore(); glow(fx, fy - 6, 130, [255, 152, 72], (.13 + .04 * fl) * (1 - L)); c.restore();
       /* THE FIRE ITSELF IS PAINTED (owner: "We should get Painted trees and fire"): the painted hearth, small and dark, a ring about 0.9 m across lying on the ground (seen nearly edge on, as the
          ground is here), and over it the three painted flames, one melting into the next every FIRE_T ticks (never a pop), with a small glow of their own; in the great light it stays, outshone */
       { const F = MAP.fire, fim = IMG['hills-fire']; if (F && fim) { const q = 75 * .9 / F.px, hh = F.hearth, hw = hh.sw * q, hv = hh.sh * q * .42, by = fy + 3;
           c.drawImage(fim, hh.sx, hh.sy, hh.sw, hh.sh, fx - hw / 2, by - hv * .8, hw, hv);
           const u = S.t / FIRE_T, i = Math.floor(u), a = ease(u - i), put = (f, al) => { if (al <= .01) return; c.globalAlpha = al; c.drawImage(fim, f.sx, f.sy, f.sw, f.sh, fx - f.ax * q, by - hv * .42 - f.sh * q, f.sw * q, f.sh * q); c.globalAlpha = 1; };
           const A = F.flames[FIRE_ORD[i % FIRE_ORD.length]], B = F.flames[FIRE_ORD[(i + 1) % FIRE_ORD.length]]; put(A, 1 - a * a); put(B, 1 - (1 - a) * (1 - a));
-          c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, by - hv * .42 - 12, 30 + 3 * fl, [255, 180, 96], .5); c.restore(); }
-        else { c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, fy - 5, 16 + 3 * fl, [255, 190, 110], .85); glow(fx, fy - 9, 7, [255, 240, 200], .9); c.restore(); } }
+          c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, by - hv * .42 - 12, 30 + 3 * fl, [255, 152, 72], .5); c.restore(); }
+        else { c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, fy - 5, 16 + 3 * fl, [255, 152, 72], .85); glow(fx, fy - 9, 7, [255, 214, 176], .9); c.restore(); } }
       /* each man: his reaction's own frames if its pack is there (react), else the cross-fade between his two painted poses */
       if (k < 1) pieces('hills', 'n', S.cam, S.Z, { skip: e => e.t !== 'man' || rx(e.name), al: () => 1 - k, lit });
       if (k > 0) pieces('hills', 'a', S.cam, S.Z, { skip: e => e.t !== 'man' || rx(e.name) || mine(e) && up >= 1, al: e => mine(e) ? k * (1 - up) : k, lit });
@@ -329,7 +329,7 @@ const XM = (() => {
     at[ix.fog] = () => { if (b[2] >= .935) boy(); };
     pieces('hills', 'n', S.cam, S.Z, { at, lit, al: e => e.t === 'lip' ? (rx(e.man) ? (mine(e) ? 1 - up : 1) : 1 - k) : e.t === 'vmist' ? VAL_MIST : 1, skip: e => e.t === 'man' || e.t === 'lip' && (rx(e.man) ? mine(e) && up >= 1 : k >= 1) || hidden(e) });
     /* the light itself: a blaze at the top of the frame over the hilltop, with a slow gentle shimmer; no beams, no edges */
-    if (L > 0) { const sh = 1 + .03 * Math.sin(S.t * .045) + .015 * Math.sin(S.t * .13), lx = 480 + gx * S.Z; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(lx, -50, 820 * sh, [255, 246, 224], .62 * L); glow(lx, -50, 330 * sh, [255, 252, 240], .95 * L); glow(lx, hz + (gy - 6) * S.Z, 240 * S.Z, [255, 250, 236], .3 * L); c.restore(); }
+    if (L > 0) { const sh = 1 + .03 * Math.sin(S.t * .045) + .015 * Math.sin(S.t * .13), lx = 480 + gx * S.Z; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(lx, -50, 820 * sh, [214, 226, 255], .62 * L); glow(lx, -50, 330 * sh, [244, 248, 255], .95 * L); glow(lx, hz + (gy - 6) * S.Z, 240 * S.Z, [236, 242, 255], .3 * L); c.restore(); }
     if (S.after) { view(S.Z, hz); const tw = sp.find(e => e.t === 'town'); star((tw ? tw.x + tw.w / 2 : 250) - S.cam * .05, -128, Math.min(1, S.ph === 'leave' ? S.timer / 120 : 1)); }
   }
   /* THE WALK DOWN: begin (copied from sources/bonus-christmas/descent/walk-draw.js by paste-walk.py: change it THERE) */
@@ -406,7 +406,8 @@ function drawDescent(S) {
   { const g = c.createLinearGradient(0, HZ, 0, HZ + 200); g.addColorStop(0, rgb(mixc(C.floor, C.far2, .5))); g.addColorStop(.3, rgb(C.floor)); g.addColorStop(1, rgb(mixc(C.floor, C.riseB, .5))); c.fillStyle = g; c.fillRect(0, HZ - 1, 960, 541 - HZ); }
   const rise = i => { const p = WK_RISES[i][0], y = plane(p), e = M.rises[i]; if (y - e.base * Z / WK_ZB / 2 > 544) return; e.cx = 0; strip(wkTint('r' + i, e, mixc(C.riseA, C.riseB, i / 5)), e, p, y); e.cx = null; };
   for (let i = 0; i < 6; i++) if (WK_RISES[i][0] < PT) rise(i);
-  { const far = wkSm(.07, .02, PT), hc = mixc(C.hill, C.far2, far * .7), tw = u => TX + u * SC, top = u => TTOP + (TBASE - TTOP) * Math.min(1, wkSm(0, -70, u) + wkSm(215, 300, u)) - 2 * SC * wkSm(0, 60, u) * wkSm(230, 150, u);
+  { const far = wkSm(.07, .02, PT), hc = mixc(C.hill, C.far2, far * .7), tw = u => TX + u * SC; oval(tw(45), TTOP - 5 * SC, 48 * SC, mixc(C.glow, C.low, .3), .85 * wkSm(.3, 1.5, SC), .45);      /* the sky a little paler low behind the roofs, so the town is a silhouette by the sky, never by lighting it */
+    const top = u => TTOP + (TBASE - TTOP) * Math.min(1, wkSm(0, -70, u) + wkSm(215, 300, u)) - 2 * SC * wkSm(0, 60, u) * wkSm(230, 150, u);
     /* the hill: one tone, its left slope coming down to the valley's floor */
     const g = c.createLinearGradient(0, TTOP, 0, TBASE + 2); g.addColorStop(0, rgb(hc)); g.addColorStop(1, rgb(mixc(hc, C.floor, .6))); c.fillStyle = g; c.beginPath(); c.moveTo(tw(-70), TBASE + 2); let ue = -70; for (let u = -70; u <= 300 && tw(u) <= 968; u += Math.max(1, 6 / SC)) { c.lineTo(tw(u), top(u)); ue = u; } c.lineTo(tw(ue), TBASE + 2); c.closePath(); c.fill();
     /* the painted town brought to the night (its foot already the hill's own tone, so it lies IN the hill's top and steps down its slope): the cluster of its first houses always,
@@ -446,49 +447,60 @@ function drawDescent(S) {
   /* THE WALK DOWN: end */
   /* the same sky as on the hill: the hills' own star piece, about the walk's vanishing point */
   function wkStars(k, hz) { view(Math.max(.69, .8 * Math.sqrt(k)), hz); pieces('hills', 'n', 0, 1, { skip: e => e.t !== 'stars' }); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
-  /* THE LANE. Its road is darker (owner: "road in city can be darker too"), the warm pools at the lit door and the stable's mouth kept. THE LIT HOUSE (owner: "interior of town building can
-     be painted and door can be made 3d and swing open"): its room is a small box drawn live to the lane's one vanishing point (floor, walls, back wall in warm lamplight, darker in the
-     corners, with the lamp-lit painted jars, sacks, stool and peg board), and its door a plank leaf hinged on the right jamb: SHUT (dark, a thin line of warm light under it and at
-     its edge) until the boy has knocked, then it swings inward (S.doorA) as the woman opens it. On the other way it stays shut. */
+  /* THE LANE: begin (copied from sources/bonus-christmas/town/lane-draw.js by paste-lane.py: change it THERE, never here) */
+  /* BETHLEHEM'S LANE, the game's drawing (the Christmas bonus level). THIS IS THE SOURCE OF THE BLOCK IN xmas.js (between its marks 'THE LANE: begin' and 'end';
+     sources/bonus-christmas/town/paste-lane.py copies it in: change it THERE, never here); lane-test.html runs this same file outside the game.
+     Owner, Dec 27 2026: "the town needs a lot of work... can we look up look of judean town in this era... want it to feel more immersive"; the research and what follows
+     from it: town/brief.md. A lane of a hill village of the first century: rough field stone and mud plaster, flat roofs with a low wall, small high slots for windows,
+     the walls close and above eye level, houses stepping in and out with their side walls running to the one vanishing point, an alley climbing off, the village climbing behind in three tiers, each paler and bluer, and at the low
+     edge the stable: a lean-to under one sloping roof of thatch against a house's back wall, the open night and the star beyond.
+     THE NIGHT follows the walk down's script C (indigo, blue-black): the row's walls dark shapes, their texture only just seen; every layer its own tone, baked into its
+     pictures (never a tint over the picture); the only warm: one niche lamp up the lane and the stable's dim glow. Light on the ground lies flat, a soft pool.
+     NOBODY SPEAKS (owner: "only narrator and sound effects and music") and THE LANE IS SHORT (owner: "We can go right to stable": the lit door, its room, the woman and the
+     first choice are out; do not bring back without the owner's word): the shepherds come in near its low end, and THE FIRST FRAME IS A PICTURE: the dark lane, the
+     lean-to's warm glow at the right third, the star above it. The lane goes on to the left for the way out and the run.
+     THE PICTURES: one atlas, IMG.laneTown (assets/xmas-town.webp), and its map TWN (assets/xmas-town.json), baked by sources/bonus-christmas/bake/bake-town.js from
+     town/town-model.js (THE ONE PLACE THE NUMBERS LIVE) and the painted sheet's pieces. The map's pieces are in drawing order: f a face square on (one drawImage at its pace),
+     s a wall running away (drawn out about the vanishing point), g a face on the ground or a slope (sheared about its line), q a flat tone, l a small warm light,
+     sc fixed on the screen, m a mark where this file draws by hand (the star, the morning's veil, the people).
+     IT RELIES ON these of xmas.js: c, DPR, rgb, mixc, glow, ease, fig, wf, IMG, TWN. Metres: x = S.x / 75; the walkers are TWN.info.walk off (11 m; a man of 1.7 m is
+     139 units tall, 278 px of his pack's 383 on the sharpest screen). The lane is LEVEL: one foot line. */
+  const LN_GREY = [[58, 66, 84], [86, 96, 112], [128, 136, 146], [168, 170, 168]];
   function drawLane(S) {
-    const N = MAP.lane.n, I = N.info, p = I.K / I.walk, fy = I.EYE * 75 * p, dn = ease(S.dawn), grey = [[58, 66, 84], [86, 96, 112], [128, 136, 146], [168, 170, 168]], sp = N.sp;
-    sky(I.sky.map((s, i) => mixc(s, grey[i], dn * .8)).concat([mixc(I.sky[3], grey[3], dn * .8)]), L_STOPS, 304); view(1, 300);
-    if (!N.ix) { const iD = sp.findIndex(e => e.t === 'dust'); let iF = sp.length, iG = 0; for (let i = iD + 1; i < sp.length; i++) if (sp[i].k === 'f' && sp[i].p > p + .01) { iF = i; break; } sp.forEach((e, i) => { if (e.t === 'ground') iG = i + 1; }); N.ix = { f: iF, g: iG, t: sp.findIndex(e => /^tier/.test(e.t)), door: sp.findIndex(e => e.t === 'door') }; }
-    const ix = N.ix, SXc = (I.stable.x0 + I.stable.w / 2) * 75, sd = (SXc - S.cam) * (I.K / I.stable.z0), at = {}, D = I.door, X = MAP.extra, xim = IMG.extra, open = ease(S.doorA);
-    const P = (x, y, z) => [(x * 75 - S.cam) * I.K / z, (I.EYE - y) * 75 * I.K / z];
-    at[ix.t] = () => star(I.star.reach * Math.tanh(sd / I.star.reach), I.star.y - 300, 1 - dn * .85);
-    at[ix.g] = () => { c.fillStyle = 'rgba(3,4,10,' + (.5 * (1 - dn * .75)) + ')'; c.fillRect(-484, 42, 968, 202); };
-    at[ix.door] = () => { const x0 = D.x0, x1 = D.x1, z = D.z, y0 = D.base, y1 = D.base + D.h, A = P(x0, y0, z), B = P(x1, y1, z); if (A[0] > 490 || B[0] < -490) return;
-      const r = { x0: x0 - 1.4, x1: x1 + 1.6, y0, y1: y0 + 2.5, z0: z + .3, z1: z + 3.4 }, q4 = (pts, fill) => { c.fillStyle = fill; c.beginPath(); pts.forEach((v, i) => { const s = P(v[0], v[1], v[2]); if (i) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]); }); c.closePath(); c.fill(); };
-      const lg = (a, b2, c0, c1) => { const g = c.createLinearGradient(a[0], a[1], b2[0], b2[1]); g.addColorStop(0, c0); g.addColorStop(1, c1); return g; };
-      c.save(); c.beginPath(); c.rect(A[0], B[1], B[0] - A[0], A[1] - B[1]); c.clip(); c.fillStyle = 'rgb(46,26,16)'; c.fillRect(A[0], B[1], B[0] - A[0], A[1] - B[1]);
-      const lx = (x0 + x1) / 2 - .32, lp = P(lx - .62, y0 + 1.3, r.z1), m = 75 * I.K / r.z1;
-      q4([[r.x0, r.y0, r.z0], [r.x1, r.y0, r.z0], [r.x1, r.y0, r.z1], [r.x0, r.y0, r.z1]], lg(P(0, r.y0, r.z0), P(0, r.y0, r.z1), 'rgb(70,40,22)', 'rgb(150,96,54)'));
-      q4([[r.x0, r.y1, r.z0], [r.x1, r.y1, r.z0], [r.x1, r.y1, r.z1], [r.x0, r.y1, r.z1]], lg(P(0, r.y1, r.z0), P(0, r.y1, r.z1), 'rgb(40,22,13)', 'rgb(92,54,30)'));
-      q4([[r.x0, r.y0, r.z0], [r.x0, r.y1, r.z0], [r.x0, r.y1, r.z1], [r.x0, r.y0, r.z1]], lg(P(r.x0, 0, r.z0), P(r.x0, 0, r.z1), 'rgb(74,42,22)', 'rgb(150,92,50)'));
-      q4([[r.x1, r.y0, r.z0], [r.x1, r.y1, r.z0], [r.x1, r.y1, r.z1], [r.x1, r.y0, r.z1]], lg(P(r.x1, 0, r.z0), P(r.x1, 0, r.z1), 'rgb(74,42,22)', 'rgb(150,92,50)'));
-      { const g = c.createRadialGradient(lp[0], lp[1], 0, lp[0], lp[1], 2.3 * m); g.addColorStop(0, 'rgb(240,176,104)'); g.addColorStop(.3, 'rgb(206,138,76)'); g.addColorStop(.7, 'rgb(146,90,50)'); g.addColorStop(1, 'rgb(96,56,32)'); q4([[r.x0, r.y0, r.z1], [r.x0, r.y1, r.z1], [r.x1, r.y1, r.z1], [r.x1, r.y0, r.z1]], g); }
-      if (xim && X) { const thing = (name, xm, ym, zm, hm) => { const e = X.room[name]; if (!e) return; const s = P(xm, ym, zm), h = hm * 75 * I.K / zm, w = h * e.sw / e.sh; c.drawImage(xim, e.sx, e.sy, e.sw, e.sh, s[0] - w / 2, s[1] - h, w, h); };
-        thing('pegboard', lx + .5, y0 + .95, r.z1 - .02, .5); thing('sacks', lx - 1.05, y0, r.z1 - .45, .62); thing('jars-door', lx + .62, y0, r.z1 - .4, .5); thing('stool', lx + .1, y0, r.z1 - 1.3, .4); }
-      /* the lamp in its niche in the back wall: a small flame and its breath */
-      c.save(); c.globalCompositeOperation = 'lighter'; glow(lp[0], lp[1], .5 * m, [255, 200, 120], .5); glow(lp[0], lp[1], .1 * m, [255, 240, 200], .95); c.restore();
-      /* the leaf: hinged on the right jamb, set a little into the wall; it swings in until it lies behind the jamb */
-      { const th = open * 1.75, W = x1 - x0, zc = z + .08, ex = x1 - W * Math.cos(th), ez = zc + W * Math.sin(th), a0 = P(x1, y0, zc), a1 = P(x1, y1, zc), b1 = P(ex, y1, ez), b0 = P(ex, y0, ez), wd = mixc([22, 18, 18], [86, 52, 30], open);
-        c.fillStyle = rgb(wd); c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.lineTo(b1[0], b1[1]); c.lineTo(b0[0], b0[1]); c.closePath(); c.fill();
-        c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = .6; for (const t of [.25, .5, .75]) { c.beginPath(); c.moveTo(a0[0] + (b0[0] - a0[0]) * t, a0[1] + (b0[1] - a0[1]) * t); c.lineTo(a1[0] + (b1[0] - a1[0]) * t, a1[1] + (b1[1] - a1[1]) * t); c.stroke(); }
-        c.strokeStyle = rgb(mixc([60, 40, 30], [236, 160, 90], open), .9); c.lineWidth = .9; c.beginPath(); c.moveTo(b0[0], b0[1]); c.lineTo(b1[0], b1[1]); c.stroke();
-        if (open < 1) { c.fillStyle = 'rgba(255,176,96,' + (.85 * (1 - open)) + ')'; c.fillRect(A[0], A[1] - 1.1, B[0] - A[0], 1.1); c.fillRect(A[0], B[1], .8, A[1] - B[1]); } }
-      c.restore(); };
-    at[ix.f] = () => { const run = S.ph === 'run', bx = (S.x - S.cam) * p, col = '#5a5f82';
-      if (S.ph === 'out' || run) { fig('young', 'young', 0, (S._ox1 - S.cam) * p, fy, p, { m: I.people.young, col }); fig('old', 'old', 0, (S._ox2 - S.cam) * p, fy - 2, p, { m: I.people.old, col }); }
-      else { S._ox1 = S.x - 176 / p; S._ox2 = S.x - 90 / p; const go = S.x > -190 && S.ph === 'walk'; fig('young', 'young', go ? wf('young', S.wd, I.people.young) + 9 : 0, bx - 176, fy, p, { m: I.people.young, col }); fig('old', 'old', go ? wf('old', S.wd, I.people.old) : 0, bx - 90, fy - 2, p, { m: I.people.old, col }); }
-      /* the boy: on the lane with the others, or gone up to the lit door (S.bz) to knock */
-      const bz = ease(S.bz), pb = I.K / (I.walk + (D.z - .95 - I.walk) * bz), bxs = bz > 0 ? (S.x + ((D.x0 + D.x1) / 2 * 75 - 30 - S.x) * bz - S.cam) * pb : bx, by = I.EYE * 75 * pb;
-      if (S.knock >= 0) fig('boy', 'boyM', S.knock, bxs, by, pb, { m: I.people.boy, col }); else fig('boy', 'boy', wf('boy', S.wd + S.bw, I.people.boy), bxs, by, pb, { m: I.people.boy, col, flip: run || S.ph === 'fromDoor' || S.ph === 'out' && S.outW }); };
-    pieces('lane', 'n', S.cam, 1, { at, per: 2 * (1691 - 80) / 3.4, skip: e => e.t === 'door' || e.t === 'woman' && !(S.wom && S.doorA > .5), al: e => e.t === 'jamb' ? open : e.t === 'spill' && e.x < 800 ? .2 + .8 * open : 1 });
-    c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = c.createLinearGradient(0, 400, 0, 540); g.addColorStop(0, 'rgba(3,4,10,0)'); g.addColorStop(1, 'rgba(3,4,10,' + (.8 - dn * .3) + ')'); c.fillStyle = g; c.fillRect(0, 400, VW, 140);
-    if (dn > 0) { c.fillStyle = 'rgba(150,160,176,' + (dn * .1) + ')'; c.fillRect(0, 0, VW, VH); }
+    const T = TWN, im = IMG.laneTown; if (!T || !im) return;
+    const I = T.info, K = I.K, EY = I.EYE, p = K / I.walk, fy = EY * 75 * p, dn = ease(S.dawn), cam = S.cam / 75, warm = 1 - dn * .6, U = 75 * K;
+    const P = (x, y, z) => [(x - cam) * U / z, (EY - y) * U / z], put = e => c.drawImage(im, e.s[0], e.s[1], e.s[2], e.s[3], e.x, e.y, e.w, e.h);
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    /* the sky (the walk down's last sky, greying toward morning on the way out); two far ridges; the dark land under the horizon */
+    { const g = c.createLinearGradient(0, 0, 0, 304); [0, .45, .8, 1].forEach((s, i) => g.addColorStop(s, rgb(mixc(I.sky[i], LN_GREY[i], dn * .8)))); c.fillStyle = g; c.fillRect(0, 0, 960, 304);
+      I.far.forEach((col, k) => { c.fillStyle = rgb(mixc(col, [70, 78, 96], dn * .5)); c.beginPath(); c.moveTo(0, 306); for (let x = 0; x <= 960; x += 16) { const u = x * (k ? .007 : .004) + cam * (k ? .05 : .02) + (k ? 3 : 1); c.lineTo(x, (k ? 304 : 292) - (k ? 10 : 15) * (Math.sin(u) * .6 + Math.sin(u * 2.7) * .25 + Math.sin(u * .37) * .5)); } c.lineTo(960, 306); c.fill(); });
+      c.fillStyle = rgb(mixc([8, 9, 17], [34, 38, 48], dn * .5)); c.fillRect(0, 302, 960, 238); }
+    c.setTransform(DPR, 0, 0, DPR, DPR * 480, DPR * 300);
+    const hand = {
+      /* the star as on the walk down (its size and halo: descent/walk-draw.js), round, never arms; it leads to the right and settles over the stable */
+      star: () => { const sd = ((I.stable.x0 + I.stable.w / 2) * 75 - S.cam) * (K / I.stable.z0), x = I.star.reach * Math.tanh(sd / I.star.reach), y = I.star.y - 300, a = 1 - dn * .85; if (a <= 0) return;
+        c.globalCompositeOperation = 'lighter'; glow(x, y, 160, [84, 131, 212], .2 * a); glow(x, y, 50, [190, 211, 239], .42 * a); glow(x, y, 10, [255, 250, 232], .95 * a); c.fillStyle = 'rgba(255,253,242,' + a + ')'; c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; },
+      /* morning: the sky and the tiers behind the row take its grey (one veil, drawn before the row) */
+      dawn: () => { if (dn > 0) { c.fillStyle = 'rgba(118,126,142,' + dn * .34 + ')'; c.fillRect(-480, -300, 960, 480); } },
+      people: () => { const run = S.ph === 'run', bx = (S.x - S.cam) * p, col = rgb(I.man), Pp = I.people;
+        if (S.ph === 'out' || run) { fig('young', 'young', 0, (S._ox1 - S.cam) * p, fy, p, { m: Pp.young, col }); fig('old', 'old', 0, (S._ox2 - S.cam) * p, fy - 2, p, { m: Pp.old, col }); }
+        else { S._ox1 = S.x - 176 / p; S._ox2 = S.x - 90 / p; fig('young', 'young', wf('young', S.wd, Pp.young) + 9, bx - 176, fy, p, { m: Pp.young, col }); fig('old', 'old', wf('old', S.wd, Pp.old), bx - 90, fy - 2, p, { m: Pp.old, col }); }
+        fig('boy', 'boy', wf('boy', S.wd, Pp.boy), bx, fy, p, { m: Pp.boy, col, flip: run || S.ph === 'out' && S.outW }); } };
+    for (const e of T.e) { const k = e.k;
+      if (k === 'f') { const q = K / e.z * 75, x = (e.x - cam) * q, w = e.w * q; if (x > 484 || x + w < -484) continue; const y = (EY - e.y - e.h) * q, h = e.h * q;
+        if (e.fl) { c.save(); c.translate(2 * x + w, 0); c.scale(-1, 1); c.drawImage(im, e.s[0], e.s[1], e.s[2], e.s[3], x, y, w, h); c.restore(); } else c.drawImage(im, e.s[0], e.s[1], e.s[2], e.s[3], x, y, w, h); }
+      else if (k === 'q') { if (e.v && (e.vx - cam) * e.v <= 0) continue; const a = e.p; let lo = 1e9, hi = -1e9; c.beginPath(); for (let i = 0; i < a.length; i += 3) { const q = U / a[i + 2], x = (a[i] - cam) * q; if (x < lo) lo = x; if (x > hi) hi = x; if (i) c.lineTo(x, (EY - a[i + 1]) * q); else c.moveTo(x, (EY - a[i + 1]) * q); } if (lo < 484 && hi > -484) { c.fillStyle = e.c; c.fill(); } }
+      else if (k === 's') { const d = e.X - cam; if (d * e.v <= .03) continue; const sc = d / e.R, xa = e.x * sc, xb = (e.x + e.w) * sc; if (Math.min(xa, xb) > 484 || Math.max(xa, xb) < -484) continue; c.save(); c.transform(sc, 0, 0, 1, 0, 0); put(e); c.restore(); }
+      else if (k === 'g') { let cm = cam; if (e.per) cm = ((cam % e.per) + e.per) % e.per; const kk = -(cm - e.c0) / e.e, xa = e.x + kk * (e.y + e.h - e.yv), xb = e.x + kk * (e.y - e.yv); if (!e.per && Math.min(xa, xb) > 484 || Math.max(xa, xb) + e.w < -484) continue;
+        if (e.add) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = warm; } c.save(); c.transform(1, 0, kk, 1, -kk * e.yv, 0); put(e); c.restore(); if (e.add) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; } }
+      else if (k === 'l') { const s = P(e.x, e.y, e.z); if (s[0] > 480 + e.r || s[0] < -480 - e.r) continue; c.globalCompositeOperation = 'lighter'; glow(s[0], s[1], e.r, e.c, e.a * warm); c.globalCompositeOperation = 'source-over'; }
+      else if (k === 'sc') { if (dn < 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - dn * .9; c.drawImage(im, e.s[0], e.s[1], e.s[2], e.s[3], e.x - 480, e.y - 300, e.w, e.h); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } }
+      else if (k === 'm') hand[e.t](); }
+    /* the dark at the picture's foot; the grey of morning, thin */
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = c.createLinearGradient(0, 470, 0, 540); g.addColorStop(0, 'rgba(3,4,10,0)'); g.addColorStop(1, 'rgba(3,4,10,' + (.8 - dn * .3) + ')'); c.fillStyle = g; c.fillRect(0, 470, 960, 70);
+    if (dn > 0) { c.fillStyle = 'rgba(150,160,176,' + (dn * .1) + ')'; c.fillRect(0, 0, 960, 540); }
   }
+  /* THE LANE: end */
   /* THE STABLE, DRAWN LIVE (owner: "there should be simple motion in both joseph and mary and the animals"; "the baby should be more in the manger... maybe paint manger and him together"):
      the old stable's own painting, taken apart (sources/bonus-christmas/stable: bake-stable.py, cut-stable-packs.py): the room's far part, then its slabs in order with the living between them,
      the lamp's and the child's light ADDED over all, the dark near posts last. The child lies IN the manger (one painted part, crib). Mary, Joseph, the ox and the donkey each play their own
@@ -533,8 +545,8 @@ function drawDescent(S) {
     wordsOff = document.body.classList.contains('nowords'); document.body.classList.remove('nowords');      /* no voices are recorded for the people yet: every line is shown */
     G.opening = null; hush(); Object.assign(G, { t: 0, state: 'wait', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null }); downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null;
     st = fresh(); SEQ.q.length = 0; SEQ.cur = null; fade.a = 1; fade.to = 0; fade.then = null; fade.sp = .05; SONG.done = {}; SONG.part = null; songSetup();
-    const m = Q.get('m'); if (m === 'descent') scene('descent', 'walk'); else if (m === 'lane') { scene('lane', 'walk'); st.x = -60; st.cam = 135; } else if (m === 'stable') { scene('lane', 'walk'); st.x = 1900; st.cam = 2000; st.said.c1 = 1; st.route1 = 'knock'; } else if (m === 'inside') scene('inside', 'in'); else if (m === 'out') { scene('lane', 'out'); st.x = 2160; st.cam = 2230; st._ox1 = 2040; st._ox2 = 2100; } else scene('hills', 'intro');
-    if (m === 'light') st.ph = 'light';
+    const m = Q.get('m'); if (m === 'descent') scene('descent', 'walk'); else if (m === 'lane') { scene('lane', 'walk'); st.x = LANE_X0; st.cam = LANE_C0; } else if (m === 'stable') { scene('lane', 'walk'); st.x = 1900; st.cam = 2000; st.said.c1 = 1; st.route1 = 'knock'; } else if (m === 'inside') scene('inside', 'in'); else if (m === 'out') { scene('lane', 'out'); st.x = 2160; st.cam = 2230; st._ox1 = 2040; st._ox2 = 2100; } else { scene('hills', 'intro'); st.hz = HZ_OPEN; }
+    if (m === 'light') { st.ph = 'light'; st.hz = HILL_HZ; }
   }
   function stop() { L.on = false; document.body.classList.remove('xmas'); SEQ.q.length = 0; SEQ.cur = null; G.capGo = false; if (wordsOff) document.body.classList.add('nowords'); wordsOff = false; if (SONG.el) { try { SONG.el.pause(); } catch (e) {} } SONG.part = null; for (const k in IMG) delete IMG[k]; GLO = SHD = MSK = RIM = null; st = null; }
   window.addEventListener('pointerdown', () => { if (L.on) songPrime(); }, true);
