@@ -65,7 +65,7 @@ const L4 = (() => {
   // THE FAR LAYERS ARE PAINTED (owner: "far two hills can be painted as can tree layer just in front of them", "I would like them as layers too"; one sheet, sources/level4/hills/): the fortress hill (squak), the wooded
   // hill under the tower (tiger), the far forest (wa), the near wood (wb), and two long fern banks. [x0, y0, wide, high] in the layer's own units; the near wood drawn a little taller, so its foot meets the ground.
   const LAY = { squak: [0, 176.7, 640, 229.3], tiger: [0, 148.7, 900, 281.3], wa: [0, 227.5, 1114, 182.5], wb: [0, 190.3, 1453, 250], fern1: [0, 37.9, 1750, 200.7], fern2: [0, 15, 2030, 180] }; let LIM = null, LYA = 0;
-  function layLoad() { if (LIM) return; LIM = {}; for (const n in LAY) { const im = new Image(); im.src = 'assets/l4-' + n + '.webp?v=2'; LIM[n] = im; } }
+  function layLoad() { if (LIM) return; LIM = {}; for (const n in LAY) { const im = new Image(); im.src = 'assets/l4-' + n + '.webp?v=3'; LIM[n] = im; } }
   const layOk = n => LIM && LIM[n].complete && LIM[n].naturalWidth > 0;
   // rows ya to yb of a layer, w units wide from u, laid at x, moved down by dy
   function lay(c, n, u, w, ya, yb, x, dy) { const L = LAY[n], im = LIM[n]; ya = Math.max(ya, L[1]); yb = Math.min(yb, L[1] + L[3]); if (yb <= ya) return; const kx = im.width / L[2], ky = im.height / L[3]; c.drawImage(im, u * kx, (ya - L[1]) * ky, w * kx, (yb - ya) * ky, x, ya + dy, w, yb - ya); }
