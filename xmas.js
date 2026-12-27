@@ -30,7 +30,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 7, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, st = null, wordsOff = false;
+  const V = 8, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 215, ground: 489, n: 23, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   MUS.xmHills = 'xmas-carol-hills'; MUS.xmTown = 'xmas-carol-town'; MUS.xmStable = 'xmas-carol-stable'; MUSV.xmHills = .1; MUSV.xmTown = .1; MUSV.xmStable = .1;
@@ -94,6 +94,18 @@ const XM = (() => {
       songGet().then(b => { if (b) d.querySelector('#xmsongok').textContent = 'a song is kept on this device'; });
     }
   }
+  /* THE START SCREEN ASKS FOR THE SONG (build 975, owner: "Can we have game ask for song at beginning then just look normal - no menu like pilgrim 2100 - basically a separate
+     level distinct from 2100"): on the link's dark "Touch to begin" screen, one quiet line to choose a song from the device (kept there, never sent anywhere); a touch anywhere
+     else begins, with the song or without. In play: no menu button, no Bible, no slip (body.xmas). The small box of the song's seconds shows only with &song=1. */
+  function songAsk() {
+    if (Q.get('lay') !== 'xmas' || navigator.webdriver || document.getElementById('xmstart')) return; document.title = 'The Christmas Story'; document.documentElement.classList.add('xmlink');
+    const css = document.createElement('style'); css.textContent = 'body.xmas #ribbon,body.xmas #trBook,body.xmas #trRoll,body.xmas #trWhistle,body.xmas #trLantern,body.xmas #trLetter,body.xmas #snd,body.xmas #autoWalk{display:none!important}html.linked.xmlink #sub{visibility:hidden}#xmstart{position:fixed;left:0;right:0;top:38%;z-index:70;text-align:center;font:italic clamp(15px,2.4vw,22px) Georgia,serif;color:#cfc7b4}#xmstart label{display:inline-block;padding:.7em 1.2em;border:1px solid rgba(207,199,180,.4);border-radius:2em;cursor:pointer}#xmstart input{display:none}#xmstart p{margin:.9em 0 0;font-size:.8em;opacity:.7}'; document.head.appendChild(css);
+    const d = document.createElement('div'); d.id = 'xmstart'; d.innerHTML = '<label><span>Choose your song</span><input type="file" accept="audio/*"></label><p></p>'; document.body.appendChild(d);
+    const lab = d.querySelector('span'), note = d.querySelector('p'), has = () => { lab.textContent = 'Choose another song'; note.textContent = 'Your song is kept on this device. Touch anywhere to begin.'; };
+    note.textContent = 'or touch anywhere to begin without one'; songGet().then(b => { if (b) has(); });
+    d.querySelector('input').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; songPut(f).then(() => { SONG.blob = f; SONG.el = null; has(); }); });
+  }
+  songAsk();
   function songEl() { if (SONG.el || !SONG.blob) return; const a = new Audio(); a.src = URL.createObjectURL(SONG.blob); a.preload = 'auto'; a.loop = false; SONG.el = a; SONG.g = null; SONG.primed = false; }
   function songPrime() { const a = SONG.el; if (!a || SONG.primed) return; SONG.primed = true; try { if (audio() && !SONG.g) { const s = AC.createMediaElementSource(a); SONG.g = AC.createGain(); SONG.g.gain.value = 0; s.connect(SONG.g); SONG.g.connect(OUT); } } catch (e) {} if (!SONG.part) { const p = a.play(); if (p && p.then) p.then(() => { if (!SONG.part) a.pause(); }).catch(() => {}); } }
   const songVol = v => { if (SONG.g) SONG.g.gain.value = v * .8; else if (SONG.el) try { SONG.el.volume = Math.max(0, Math.min(1, v)); } catch (e) {} };
@@ -358,14 +370,14 @@ const XM = (() => {
   function go() { CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start(); }
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
-    document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card'; document.body.classList.add('playing'); document.body.classList.remove('slough');
+    document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card'; document.body.classList.add('playing'); document.body.classList.remove('slough'); document.body.classList.add('xmas'); { const x = document.getElementById('xmstart'); if (x) x.remove(); }
     wordsOff = document.body.classList.contains('nowords'); document.body.classList.remove('nowords');      /* no voices are recorded for the people yet: every line is shown */
     G.opening = null; hush(); Object.assign(G, { t: 0, state: 'wait', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null }); downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null;
     st = fresh(); SEQ.q.length = 0; SEQ.cur = null; fade.a = 1; fade.to = 0; fade.then = null; fade.sp = .05; SONG.done = {}; SONG.part = null; songSetup();
     const m = Q.get('m'); if (m === 'descent') scene('descent', 'walk'); else if (m === 'lane') { scene('lane', 'walk'); st.x = -60; st.cam = 135; } else if (m === 'stable') { scene('lane', 'walk'); st.x = 1900; st.cam = 2000; st.said.c1 = 1; st.route1 = 'knock'; } else if (m === 'inside') scene('inside', 'in'); else if (m === 'out') { scene('lane', 'out'); st.x = 2160; st.cam = 2230; st._ox1 = 2040; st._ox2 = 2100; } else scene('hills', 'intro');
     if (m === 'light') st.ph = 'light';
   }
-  function stop() { L.on = false; SEQ.q.length = 0; SEQ.cur = null; G.capGo = false; if (wordsOff) document.body.classList.add('nowords'); wordsOff = false; if (SONG.el) { try { SONG.el.pause(); } catch (e) {} } SONG.part = null; for (const k in IMG) delete IMG[k]; GLO = SHD = MSK = RIM = null; st = null; }
+  function stop() { L.on = false; document.body.classList.remove('xmas'); SEQ.q.length = 0; SEQ.cur = null; G.capGo = false; if (wordsOff) document.body.classList.add('nowords'); wordsOff = false; if (SONG.el) { try { SONG.el.pause(); } catch (e) {} } SONG.part = null; for (const k in IMG) delete IMG[k]; GLO = SHD = MSK = RIM = null; st = null; }
   window.addEventListener('pointerdown', () => { if (L.on) songPrime(); }, true);
   Object.assign(L, { dbg: () => st, go, start, stop, update, draw, touch, pick, music, next: null, words: XMAS_WORDS, song: SONG, quick: false, busy: seqBusy });
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
