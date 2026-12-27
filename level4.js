@@ -50,7 +50,8 @@ const L4 = (() => {
   const CPS = [TREE, CUT0 + 700, CUT0 + 1400];      // where he lies hidden: the treeline, then behind two boulders on the hill
   const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const u = (x - CUT0) / (CUT1 - CUT0); return RISE * (u * .85 + .15 * u * u * (3 - 2 * u)); };      // how high the ground stands above the valley floor
   // ---------- the inside: under the beacon tower ----------
-  const IN_START = 140, IN_TOWER = 640, IN_LEN = 1500, IN_END = 1380;
+  // two places: the gatehouse ROOM he is pulled into (the talk by the stove, then its far door), and the YARD beyond it with the beacon tower
+  const IN_START = 150, IN_KEEP = 290, ROOM_W = 860, ROOM_OUT = 735, IN_TOWER = 640, YARD_KEEP = 780, TX = 1180, IN_LEN = 2300, IN_END = 1900;
   // ---------- colours: the approved look (sources/level4/look/look.html) ----------
   const C = { sky0: [18, 21, 38], sky1: [38, 42, 64], sky2: [53, 57, 84], far: [60, 64, 90], squak: [36, 38, 58], tiger: [27, 29, 43], woodA: [30, 33, 52], woodB: [24, 26, 42], ground: [22, 24, 38], cut: [44, 47, 69], dark: [10, 11, 17], fig: [58, 62, 82], figOut: [47, 50, 67] };      /* figOut: build 697 (owner: "he should be shade darker, no?") outside in the storm */
   let mode = 'out', cam = 0, camY = 0, bakes = null, st = null, prevNoWords = null, wind = null;
@@ -102,7 +103,7 @@ const L4 = (() => {
       q.fillStyle = r() < .55 ? `rgba(12,13,21,${(.3 + r() * .2).toFixed(2)})` : `rgba(44,47,66,${(.18 + r() * .12).toFixed(2)})`; q.beginPath(); q.ellipse(x, y, rr * .7, rr * 1.5, .35, 0, 7); q.fill(); }
     // masts on the summit: thin tapered shapes, no crossarms
     BEACON = fw - 280; for (const [dx, h] of [[-50, 40], [-26, 26], [34, 32], [58, 20]]) { const mx = BEACON + dx, b = tg(mx); q.fillStyle = '#16182a'; q.beginPath(); q.moveTo(mx - 2, b); q.lineTo(mx + 2, b); q.lineTo(mx + .4, b - h); q.lineTo(mx - .4, b - h); q.fill(); }
-    { const b = tg(BEACON); q.fillStyle = '#181a2a'; q.beginPath(); q.moveTo(BEACON - 5, b); q.lineTo(BEACON + 5, b); q.lineTo(BEACON + 2.6, b - 46); q.lineTo(BEACON - 2.6, b - 46); q.fill(); BEACON_Y = b - 48; }
+    { const b = tg(BEACON); q.fillStyle = '#23263c'; q.save(); q.translate(BEACON, b); for (const d of [-1, 1]) { q.beginPath(); q.moveTo(0, 0); q.lineTo(.2 * d, -37); q.quadraticCurveTo(3 * d, -39, 3.6 * d, -44); q.quadraticCurveTo(4 * d, -36, 2.6 * d, -26); q.quadraticCurveTo(2.6 * d, -10, 5.6 * d, 0); q.fill(); } q.restore(); BEACON_Y = b - 45; }      // the open hands (the owner's choice, E), seen far off
     // the first band of forest: along the foot of both mountains, rising toward Tiger
     const aw = Math.ceil(VW0 + LEN * WA_D + 40), a = mk(aw, VH), qa = a.getContext('2d');
     forest(qa, aw, x => GY - 34 - Math.max(0, (x - aw * .55) / aw) * 120, 16, 44, C.woodA, 3);
@@ -292,33 +293,37 @@ const L4 = (() => {
     if (d.ph === 'please' && d.t === 40) caption(L4_WORDS.please);
     if (d.ph === 'please' && d.t > 120) { d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; G.state = 'wait'; }); }
-    if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 25) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
+    if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
     if (d.ph === 'shut') { d.open = Math.max(0, d.open - .08); d.hatch = Math.max(0, d.hatch - .08); }
     if (d.ph === 'shut' && d.t > 360) { d.ph = 'inside'; veil(goInside); }      // the helicopter's light sweeps the empty doorstep, then it goes
   }
   // ---------- inside the gate ----------
   function goInside() {
-    mode = 'in'; cam = 0; camY = 0; st.inside = { ph: 'talk', t: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff();
-    G.state = 'wait'; windSet(.35, false);
+    mode = 'in'; roomX = 0; cam = 0; camY = 0; st.inside = { ph: 'talk', t: 0, room: true, pose: 0, z: 1, cx: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff();
+    G.state = 'wait'; windSet(.06, false);
     setTimeout(() => talk(L4_WORDS.inside, () => talk(L4_WORDS.sent, () => { L.asking = 'sent'; G.state = 'wait'; offer('l4', 'A man named Phillip.', 'The light.', '(show the slip)'); })), 500);
   }
   function afterSent() {
     talk(L4_WORDS.alone, () => {
-      if (l3Way() === 'car') talk(L4_WORDS.ash, () => { L.asking = 'ash'; G.state = 'wait'; offer('l4', 'I went to the mountain.', '(say nothing)'); });
-      else talk(L4_WORDS.noash.concat(L4_WORDS.welcome), toTower);
+      if (l3Way() === 'car') st.inside.pose = 2, talk(L4_WORDS.ash, () => { L.asking = 'ash'; G.state = 'wait'; offer('l4', 'I went to the mountain.', '(say nothing)'); });
+      else { st.inside.pose = 2; talk(L4_WORDS.noash, () => { st.inside.pose = 0; talk(L4_WORDS.welcome, toTower); }); }
     });
   }
-  function toTower() { st.inside.ph = 'walk'; G.state = 'play'; G.calm = 0; hint('l4', 'Hold anywhere to walk.'); }
+  // out of the room's far door: a short dark, then the yard, the keeper already there before him
+  function goYard() { const I = st.inside; Object.assign(I, { ph: 'walk', room: false, pose: 0, t: 0 }); P.x = 190; P.face = 1; P.vx = 0; P.stand = { t: 0, st: 0 }; const v = yardView(I); I.z = v[0]; I.cx = v[1]; G.state = 'play'; G.calm = 0; windSet(.4, false); }
+  function toTower() { st.inside.ph = 'out'; st.inside.pose = 0; G.state = 'play'; G.calm = 0; hint('l4', 'Hold anywhere to walk.'); }
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     const i = home === true ? 0 : home === false ? 1 : 2;
     if (kind === 'sent') { remember('sent', ['phillip', 'light', 'slip'][i]); talk(L4_WORDS.sentAns[i], afterSent); }
-    else if (kind === 'ash') { remember('told', i === 0 ? 'yes' : 'no'); talk(L4_WORDS.ashAns[i].concat(L4_WORDS.welcome), toTower); }
+    else if (kind === 'ash') { remember('told', i === 0 ? 'yes' : 'no'); st.inside.pose = 0; talk(L4_WORDS.ashAns[i].concat(L4_WORDS.welcome), toTower); }
   }
   function insideTick(want) {
     const I = st.inside; I.t++;
-    if (I.ph === 'walk') { walk(want ? 1 : 0, IN_TOWER, false); if (want) clearHint('l4'); if (P.x >= IN_TOWER - 1) { I.ph = 'light'; G.state = 'wait'; P.stand = { t: 0, st: 0 }; P.vx = 0;
-      talk(L4_WORDS.light, () => talk(L4_WORDS.pack, () => talk(L4_WORDS.road, () => { I.ph = 'go'; G.state = 'play'; G.calm = 0; }))); } }
+    if (!I.room) { const v = yardView(I), k = I.ph === 'light' ? .022 : .03; I.z *= Math.pow(v[0] / I.z, k); I.cx += (v[1] - I.cx) * k; }
+    if (I.ph === 'out') { walk(want ? 1 : 0, ROOM_OUT, false); if (want) clearHint('l4'); if (P.x >= ROOM_OUT - 1) { I.ph = 'leave'; G.state = 'wait'; P.vx = 0; P.stand = { t: 0, st: 0 }; veil(goYard); } }
+    else if (I.ph === 'walk') { walk(want ? 1 : 0, IN_TOWER, false); if (want) clearHint('l4'); if (P.x >= IN_TOWER - 1) { I.ph = 'light'; G.state = 'wait'; P.stand = { t: 0, st: 0 }; P.vx = 0;
+      I.pose = 4; talk(L4_WORDS.light, () => { I.ph = 'pack'; I.pose = 0; talk(L4_WORDS.pack, () => { I.pose = 3; talk(L4_WORDS.road, () => { I.ph = 'go'; G.state = 'play'; G.calm = 0; }); }); }); } }
     else if (I.ph === 'go') { walk(want ? 1 : 0, IN_LEN - 40, false); if (P.x >= IN_END) finish(); }
     else if (I.ph !== 'end') { walk(0, IN_LEN, false); }
   }
@@ -335,7 +340,7 @@ const L4 = (() => {
   }
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
-    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); boughLoad();
+    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); boughLoad(); keepLoad();
     if (!DRP.length) { loadPack('pilgrim-drop', DRP).catch(() => {}); loadPack('pilgrim-getup', GUP).catch(() => {}); }
     if (prevNoWords == null) { prevNoWords = document.body.classList.contains('nowords'); document.body.classList.remove('nowords'); }      // no line is recorded yet: the words show
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
@@ -349,7 +354,7 @@ const L4 = (() => {
     hint('l4', 'Hold anywhere to walk.');
   }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; CLOUD = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; YARD = null; CLOUD = null; FIG_TINT = null;
     if (prevNoWords) document.body.classList.add('nowords'); prevNoWords = null;
   }
   let CLOUD = null;
@@ -425,7 +430,7 @@ const L4 = (() => {
       c.fillStyle = '#14151d'; c.fillRect(dx, top - dh, dw, dh);
       if (d.open > 0) { const og = c.createLinearGradient(dx, 0, dx + dw, 0); og.addColorStop(0, `rgba(255,190,110,${(.85 * d.open).toFixed(3)})`); og.addColorStop(1, `rgba(255,160,80,${(.5 * d.open).toFixed(3)})`); c.fillStyle = og; c.fillRect(dx + 4, top - dh + 4, (dw - 8) * d.open, dh - 4); }
       c.fillStyle = '#24252f'; c.fillRect(dx + 4 + (dw - 8) * d.open, top - dh + 4, (dw - 8) * (1 - d.open), dh - 4);
-      if (d.open < .5) { c.fillStyle = d.hatch > 0 ? `rgba(255,200,130,${(.3 + .6 * d.hatch).toFixed(3)})` : '#0e0f15'; c.fillRect(dx + 26, top - dh + 56, 36, 11); }
+      if (d.open < .5) { c.fillStyle = d.hatch > 0 ? `rgba(255,200,130,${(.3 + .6 * d.hatch).toFixed(3)})` : '#0e0f15'; c.fillRect(dx + 26, top - dh + 56, 36, 11); if (d.hatch > .6 && KEEP) { c.save(); c.beginPath(); c.rect(dx + 26, top - dh + 56, 36, 11); c.clip(); keeper(c, 0, dx + 49, top - dh + 192, -1); c.restore(); } }
       const lx = DOOR - cam, ly = top - dh - 22, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 150); lg.addColorStop(0, 'rgba(255,196,120,.75)'); lg.addColorStop(.15, 'rgba(255,170,90,.32)'); lg.addColorStop(1, 'rgba(255,150,70,0)'); c.fillStyle = lg; c.fillRect(lx - 150, ly - 150, 300, 300);
       c.fillStyle = '#ffdcaa'; c.fillRect(lx - 7, ly - 3, 14, 6); c.fillStyle = '#22232c'; c.fillRect(lx - 9, ly - 6, 18, 3);
       c.save(); c.translate(lx - 30, top + 2); c.scale(1, .28); const pg = c.createRadialGradient(0, 0, 0, 0, 0, 130); pg.addColorStop(0, 'rgba(255,175,95,.3)'); pg.addColorStop(1, 'rgba(255,175,95,0)'); c.fillStyle = pg; c.fillRect(-130, -130, 260, 260); c.restore(); }
@@ -454,6 +459,7 @@ const L4 = (() => {
       const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [16, 18, 32, .9, .42] };
       if (st.lie && lieReady()) drawLying(c, a); else drawChristian(P.x - cam, sy(P.x) + 2, P.face, a);
       NO_PATCH = np0; FIG_LOOK = fl0; }
+    keeperAtDoor(c);
     // build 711 (owner: "he should go behind them"): the wood's near trunks now stand in front of him, as the treeline trunk does
     for (const tx of [2380, 2520, 2700, 2860, 3050]) { const w = 30 + (tx % 7) * 3; trunk(c, tx - cam, sy(tx), w, '#0d0e15'); boughs(c, tx - cam, sy(tx), w, tx); }
     trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12'); boughs(c, TREE + 40 - cam, sy(TREE), 46, TREE);
@@ -663,27 +669,82 @@ const L4 = (() => {
       const k = g.ph === 'warn' ? clamp(g.t / 110) : 1, vx = g.ph === 'warn' ? -400 + k * (VW + 400) : VW, vg = c.createLinearGradient(vx - 500, 0, vx, 0);
       vg.addColorStop(0, `rgba(140,150,178,${(.12 * Math.max(k, st.sq)).toFixed(3)})`); vg.addColorStop(1, 'rgba(140,150,178,0)'); c.fillStyle = vg; c.fillRect(0, 0, Math.min(VW, vx), VH); }
   }
-  function drawIn(c) {      // inside the gate: the beacon tower close and huge (left room for the owner's camera pull-back later)
-    sky(c, true);
-    const tx = IN_TOWER + 160 - cam, base = GY;
-    beaconBeam(c, tx, 40, .55);
-    c.fillStyle = '#1a1c2c'; c.beginPath(); c.moveTo(tx - 36, base); c.lineTo(tx + 36, base); c.lineTo(tx + 14, 44); c.lineTo(tx - 14, 44); c.fill();
-    c.fillStyle = '#f4f6ff'; c.fillRect(tx - 16, 34, 32, 12);
-    const hg = c.createRadialGradient(tx, 40, 0, tx, 40, 90); hg.addColorStop(0, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = hg; c.fillRect(tx - 90, -50, 180, 180);
-    // the wall behind him at the left, from inside, the door shut, its lamp
-    c.fillStyle = '#1e2032'; c.fillRect(-10, 0, 120 - cam, GY + 4); c.fillStyle = 'rgba(130,136,160,.3)'; c.fillRect(110 - cam, 0, 2, GY); const lx = 70 - cam, lg = c.createRadialGradient(lx, GY - 200, 0, lx, GY - 200, 70); lg.addColorStop(0, 'rgba(255,190,110,.4)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 120, GY - 320, 240, 240);
-    c.fillStyle = css(C.ground); c.fillRect(0, GY, VW, VH - GY);
-    const rg = c.createLinearGradient(0, GY, 0, GY + 14); rg.addColorStop(0, 'rgba(90,96,124,.5)'); rg.addColorStop(1, 'rgba(90,96,124,0)'); c.fillStyle = rg; c.fillRect(0, GY, VW, 14);      // the narrow road straight on (rule 8)
-    // the keeper is not drawn yet: only his lantern's warm light beside the traveler
-    if (st.inside.ph !== 'go' && st.inside.ph !== 'end') { const kx = (st.inside.ph === 'talk' ? IN_START + 120 : IN_TOWER - 110) - cam, kg = c.createRadialGradient(kx, GY - 60, 0, kx, GY - 60, 90); kg.addColorStop(0, 'rgba(255,200,130,.55)'); kg.addColorStop(1, 'rgba(255,170,90,0)'); c.fillStyle = kg; c.fillRect(kx - 90, GY - 150, 180, 180);
-      c.fillStyle = 'rgba(255,214,150,.9)'; c.fillRect(kx - 3, GY - 66, 6, 8); }
-    FIG_TINT = C.fig; drawChristian(P.x - cam, GY + 2, P.face, 1);
-    rain(c);
-  }
+  // ---------- THE KEEPER (painted, five poses on one sheet, sources/level4/keeper/): 0 stands, 1 pulls, 2 looks down at the boots, 3 points, 4 looks up.
+  // All the poses but the last face right as painted. Each is toned to the night once when it loads, and shows its own painted colours only near his lantern
+  const KEEPS = { src: 'assets/l4-keeper.webp?v=1', k: 150 / 420, r: [[2, 0, 143, 422, 67, 420, 106, 271], [149, 0, 215, 407, 123, 405, 36, 286], [368, 0, 179, 408, 70, 407, 164, 155], [551, 0, 196, 413, 55, 412, 119, 254], [751, 0, 123, 418, 58, 416, 87, 289]] };
+  let KEEP = null;
+  function keepLoad() { if (KEEP || keepLoad.on) return; keepLoad.on = true; const im = new Image(); im.onerror = () => { keepLoad.on = false; }; im.onload = () => { KEEP = KEEPS.r.map(([x, y, w, h, , , fx, fy]) => { const lit = mk(w, h), n = mk(w, h), q = lit.getContext('2d'), z = n.getContext('2d');
+      q.drawImage(im, x, y, w, h, 0, 0, w, h); z.drawImage(lit, 0, 0); z.globalCompositeOperation = 'multiply'; z.fillStyle = 'rgb(92,92,116)'; z.fillRect(0, 0, w, h); z.globalCompositeOperation = 'destination-in'; z.drawImage(lit, 0, 0);
+      const g = q.createRadialGradient(fx, fy, 0, fx, fy, 190); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.12, 'rgba(0,0,0,.95)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = g; q.fillRect(0, 0, w, h);
+      z.globalCompositeOperation = 'source-over'; z.drawImage(lit, 0, 0); return n; }); }; im.src = KEEPS.src; }
+  function keeper(c, i, x, y, face, glow = true) { if (!KEEP) return; const [, , w, h, bx, by, fx, fy] = KEEPS.r[i], K = KEEPS.k, d = i === 4 ? -face : face; c.save(); c.translate(x, y); c.scale(d, 1);
+    c.drawImage(KEEP[i], -bx * K, -by * K, w * K, h * K); const lx = (fx - bx) * K, ly = (fy - by) * K, R = 74, g = c.createRadialGradient(lx, ly, 0, lx, ly, R), fl = 1 + .05 * Math.sin(st.t * .21) + .03 * Math.sin(st.t * .37);
+    if (glow) { g.addColorStop(0, `rgba(255,206,132,${(.5 * fl).toFixed(3)})`); g.addColorStop(.25, `rgba(255,176,92,${(.2 * fl).toFixed(3)})`); g.addColorStop(1, 'rgba(255,150,70,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - R, ly - R, 2 * R, 2 * R); } c.restore(); }
+  // at the open door his arm comes out and pulls the traveler in: only what the doorway does not hide of him is seen
+  function keeperAtDoor(c) { const d = st.door; if (d.ph !== 'open' || !KEEP || d.t < 10) return; const x = DOOR - cam, y = GY + camY - RISE + 4, dx = x - 44, pull = clamp((d.t - 22) / 26); c.save(); c.globalAlpha = clamp((d.t - 10) / 8) * (1 - clamp((d.t - 50) / 14));
+    c.beginPath(); c.rect(dx - 160, y - 240, 160 + 4 + 80 * d.open, 241); c.clip(); c.translate(x + 57 + 14 * pull, y + 9); c.rotate(-.27 + .1 * pull); keeper(c, 1, 0, 0, -1, false); c.restore(); }      // turned a little toward him, so the hand takes his jacket at the chest, never his face
+  // ---------- THE GATEHOUSE ROOM: small, poured concrete, an iron stove, a far door ----------
+  let roomX = 0;
+  function drawRoom(c) { const X = x => x, ceil = GY - 262, z = Math.max(1.5, VW / ROOM_W), w = VW / z; c.fillStyle = '#0e0f16'; c.fillRect(0, 0, VW, VH);
+    roomX += (clamp(P.x - w * .32, 0, Math.max(0, ROOM_W - w)) - roomX) * .06; c.save(); c.translate(0, GY); c.scale(z, z); c.translate(-roomX, -GY);      // drawn close, so the small room fills the picture
+    const wg = c.createLinearGradient(0, ceil, 0, GY); wg.addColorStop(0, '#25242e'); wg.addColorStop(1, '#3a3740'); c.fillStyle = wg; c.fillRect(X(0), ceil, ROOM_W, GY - ceil);
+    c.strokeStyle = 'rgba(12,12,20,.45)'; c.lineWidth = 1.2; c.beginPath(); for (const y of [ceil + 88, ceil + 176]) { c.moveTo(X(0), y); c.lineTo(X(ROOM_W), y); } c.stroke();
+    // the stove against the back wall and its warmth on the concrete: the room's one great light
+    const sx = X(505), fl = 1 + .06 * Math.sin(st.t * .13) + .04 * Math.sin(st.t * .29), sg = c.createRadialGradient(sx, GY - 52, 8, sx, GY - 52, 420); sg.addColorStop(0, `rgba(255,164,84,${(.5 * fl).toFixed(3)})`); sg.addColorStop(.3, `rgba(226,128,70,${(.2 * fl).toFixed(3)})`); sg.addColorStop(1, 'rgba(160,90,70,0)');
+    c.save(); c.beginPath(); c.rect(X(0), ceil, ROOM_W, GY - ceil); c.clip(); c.globalCompositeOperation = 'lighter'; c.fillStyle = sg; c.fillRect(sx - 420, ceil, 840, 300); c.restore();
+    const ink = '#0d0d14'; c.lineJoin = 'round'; c.strokeStyle = ink; c.lineWidth = 2; const box = (x, y, w, h, f, r = 2) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.stroke(); };
+    // the door he came in by (left) and the far one (right), plain steel in deep frames
+    for (const [dx, far] of [[34, 0], [ROOM_OUT + 4, 1]]) { box(X(dx) - 6, GY - 190, 100, 192, '#1b1b24'); box(X(dx), GY - 184, 88, 186, far ? '#34343f' : '#2b2b36'); c.fillStyle = 'rgba(255,190,120,.16)'; c.fillRect(X(dx) + (far ? 1 : 83), GY - 182, 3, 182); c.fillStyle = '#15151d'; c.beginPath(); c.arc(X(dx) + (far ? 12 : 76), GY - 88, 4, 0, 7); c.fill(); }
+    // a shelf with a few tins and a folded blanket on the bench under it
+    box(X(588), GY - 150, 112, 6, '#3a2f2b'); for (const [x, w, h, f] of [[596, 14, 20, '#5b4b46'], [613, 12, 16, '#464a5c'], [630, 20, 11, '#6a4a3a'], [668, 13, 24, '#4c4640']]) box(X(x), GY - 150 - h, w, h, f, 3);
+    box(X(580), GY - 44, 122, 8, '#41342d'); box(X(588), GY - 36, 8, 36, '#33291f'); box(X(686), GY - 36, 8, 36, '#33291f'); box(X(640), GY - 60, 52, 16, '#5a4452', 6);
+    c.fillStyle = '#1a1a22'; c.fillRect(sx - 7, ceil, 14, GY - 116 - ceil); c.beginPath(); c.moveTo(sx - 7, ceil); c.lineTo(sx - 7, GY - 116); c.moveTo(sx + 7, ceil); c.lineTo(sx + 7, GY - 116); c.stroke();
+    for (const x of [-26, 18]) box(sx + x, GY - 14, 8, 16, '#17171f'); box(sx - 36, GY - 104, 72, 92, '#22222c', 9); box(sx - 40, GY - 110, 80, 9, '#2c2c37', 3); box(sx - 23, GY - 84, 46, 40, '#ff9d4e', 5); const hg = c.createRadialGradient(sx, GY - 54, 1, sx, GY - 60, 28); hg.addColorStop(0, '#fff0c4'); hg.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = hg; c.fillRect(sx - 22, GY - 83, 44, 38); c.fillStyle = ink; for (let i = 0; i < 4; i++) c.fillRect(sx - 16 + i * 10, GY - 84, 2.6, 40);
+    c.fillStyle = '#3b3a46'; c.beginPath(); c.moveTo(sx + 6, GY - 110); c.lineTo(sx + 9, GY - 127); c.quadraticCurveTo(sx + 20, GY - 137, sx + 31, GY - 127); c.lineTo(sx + 34, GY - 110); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.moveTo(sx + 8, GY - 118); c.lineTo(sx - 4, GY - 128); c.lineTo(sx - 1, GY - 131); c.lineTo(sx + 11, GY - 125); c.fill(); c.stroke(); c.beginPath(); c.arc(sx + 20, GY - 131, 11, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+    // the floor, warm before the stove
+    const f = c.createLinearGradient(0, GY, 0, VH); f.addColorStop(0, '#2b2830'); f.addColorStop(1, '#111118'); c.fillStyle = f; c.fillRect(X(0), GY, ROOM_W, VH - GY); c.save(); c.beginPath(); c.rect(X(0), GY, ROOM_W, VH - GY); c.clip(); c.translate(sx, GY); c.scale(1, .2); const fg = c.createRadialGradient(0, 0, 0, 0, 0, 300); fg.addColorStop(0, `rgba(255,160,84,${(.36 * fl).toFixed(3)})`); fg.addColorStop(1, 'rgba(255,140,70,0)'); c.fillStyle = fg; c.fillRect(-300, 0, 600, 300); c.restore();
+    keeper(c, st.inside.pose, X(IN_KEEP), GY + 7, -1); const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [22, 20, 28, .8, .3] }; FIG_TINT = [66, 54, 54]; drawChristian(X(P.x), GY + 2, P.face, 1); FIG_TINT = C.fig; NO_PATCH = np0; FIG_LOOK = fl0; c.restore(); }
+  // ---------- THE BEACON TOWER, "the open hands" (owner: "like 100 feet tall with a huge lens maybe 20 feet tall", "Should be more futuristic", chose E of six): two pale
+  // seamless shells rise side by side and part to hold the lens; its light runs down the gap between them to the ground. In metres, 83 px each, the origin at its foot.
+  const TM = 83, TT = 30.5, TL = 6.1;
+  const ALM = u => Math.max(.09, Math.pow(Math.sin(Math.PI * clamp(u * .98 + .01, 0, 1)), .72));
+  function tower(c, near) { const yl = -TT + .3 + TL, yf = near ? -22 : yl - 1; let g; c.save(); c.scale(TM, TM); c.lineJoin = c.lineCap = 'round';
+    g = c.createLinearGradient(0, yl, 0, 0); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, '#b9c6f3'); g.addColorStop(1, '#6d79ae'); c.fillStyle = g; c.fillRect(-1.2, yf, 2.4, .1 - yf);
+    if (!near) { const R = 1.75, path = () => { c.beginPath(); for (let i = 0; i <= 40; i++) c.lineTo(-R * ALM(i / 40), yl - TL * i / 40); for (let i = 40; i >= 0; i--) c.lineTo(R * ALM(i / 40), yl - TL * i / 40); c.closePath(); };
+      path(); g = c.createLinearGradient(-R, 0, R, 0); for (const [o, q] of [[0, '#7f90cc'], [.16, '#c3cef4'], [.4, '#f2f5ff'], [.5, '#ffffff'], [.6, '#f2f5ff'], [.84, '#c3cef4'], [1, '#7f90cc']]) g.addColorStop(o, q); c.fillStyle = g; c.fill();
+      c.strokeStyle = 'rgba(58,72,130,.5)'; c.lineWidth = .05; c.beginPath(); for (let i = 1; i < 28; i++) { const u = i / 28, r = R * ALM(u) * .97, y = yl - TL * u; c.moveTo(-r, y); c.quadraticCurveTo(0, y + (.5 - u) * r * .5, r, y); } c.stroke();
+      g = c.createLinearGradient(-R * .4, 0, R * .4, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.save(); path(); c.clip(); c.fillRect(-R * .4, yl - TL, R * .8, TL); c.restore(); path(); c.strokeStyle = '#2b3258'; c.lineWidth = .07; c.stroke(); }
+    for (const d of [-1, 1]) { const p = () => { c.beginPath(); c.moveTo(.16 * d, .1); c.bezierCurveTo(.16 * d, -9, .14 * d, yl + 6, .14 * d, yl + 1.6); c.bezierCurveTo(.3 * d, yl - .4, 2.2 * d, yl - .9, 2.75 * d, yl - 4.9); c.bezierCurveTo(3.7 * d, yl - .5, 2.0 * d, yl + 3.5, 1.95 * d, yl + 7.5); c.bezierCurveTo(1.9 * d, -11, 2.7 * d, -4, 4.2 * d, .1); c.closePath(); };
+      p(); g = c.createLinearGradient(-4.2, 0, 4.2, 0); for (const [o, q] of [[0, '#2a2f4a'], [.22, '#6f789e'], [.5, '#98a2c8'], [.78, '#6f789e'], [1, '#2a2f4a']]) g.addColorStop(o, q); c.fillStyle = g; c.fill(); g = c.createLinearGradient(0, yl - 5, 0, 0); g.addColorStop(0, 'rgba(222,230,255,.5)'); g.addColorStop(.3, 'rgba(150,162,215,.12)'); g.addColorStop(.62, 'rgba(14,16,30,.16)'); g.addColorStop(1, 'rgba(8,9,18,.62)'); c.fillStyle = g; c.fill();
+      c.strokeStyle = 'rgba(14,16,32,.5)'; c.lineWidth = .035; c.beginPath(); c.moveTo(2.1 * d, 0); c.bezierCurveTo(1.3 * d, -8, 1.05 * d, -14, 1.1 * d, yl + 5); c.stroke(); p(); c.strokeStyle = '#0b0c14'; c.lineWidth = near ? .035 : .08; c.stroke();
+      if (!near) { c.strokeStyle = '#e6ecff'; c.lineWidth = .12; c.beginPath(); c.moveTo(.14 * d, yl + 1.6); c.bezierCurveTo(.3 * d, yl - .4, 2.2 * d, yl - .9, 2.75 * d, yl - 4.9); c.stroke(); } }
+    g = c.createRadialGradient(0, -1.2, 0, 0, -1.2, 3); g.addColorStop(0, 'rgba(255,186,104,.5)'); g.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = g; c.fillRect(-3, -4.2, 6, 4.3); g = c.createLinearGradient(0, -2.5, 0, 0); g.addColorStop(0, '#ffdca4'); g.addColorStop(1, '#d98f4a'); c.fillStyle = g; c.beginPath(); c.roundRect(-.5, -2.5, 1, 2.6, [.5, .5, 0, 0]); c.fill(); c.strokeStyle = '#0b0c14'; c.lineWidth = .035; c.stroke(); c.restore(); }
+  // the yard's camera: [how close, the left edge of the picture on the land]. Close as he comes out, drawn right back to show the whole tower when he asks "Is that the light?", then near again
+  function yardView(I) { const u = clamp((P.x - 190) / (IN_TOWER - 190)), z = I.ph === 'light' ? .16 : I.ph === 'walk' || I.ph === 'leave' ? .86 - .24 * u : .62, w = VW / z; return [z, I.ph === 'light' ? TX - w * .6 : Math.max(0, P.x - w * .36)]; }
+  // the wood behind, painted once at a third of its size: two soft bands of fir
+  let YARD = null; const YX0 = -2600, YW = 7600, YH = 1500, YK = 1 / 3;
+  function yardBake() { YARD = mk(Math.ceil(YW * YK), Math.ceil(YH * YK)); const q = YARD.getContext('2d'); for (const [col, h0, h1, sd, lift] of [[C.woodA, 520, 1150, 51, 60], [C.woodB, 380, 820, 23, 0]]) { const r = rng(sd), n = fbm(noise(sd)); q.fillStyle = css(col); const b = (YH - lift) * YK; q.fillRect(0, b - h0 * YK * .3, YW * YK, YH * YK); for (let x = -20; x < YW * YK + 20;) { const h = (h0 + (h1 - h0) * n(x / 60)) * YK * (.7 + r() * .5); fir(q, x, b, h, { lean: .035, nod: r() < .25, w: .4 }, r); x += h * .12 + r() * h * .14; } } }
+  function drawYard(c) { const I = st.inside, z = I.z, gy = GY + 56 * (1 - z); sky(c, true); if (!YARD) yardBake(); const T0 = c.getTransform();
+    const near = z > .5, X = x => (x - I.cx) * z, ty = y => gy + y * z * TM;      // the screen place of a thing on the land; y in metres up the tower (negative)
+    c.save(); c.translate(0, gy); c.scale(z, z); c.translate(-I.cx, 0); c.drawImage(YARD, YX0, -YH + 14, YW, YH); c.restore();
+    // mist low behind them, so they read
+    const mg = c.createLinearGradient(0, gy - 190 * (.4 + .6 * z), 0, gy + 4); mg.addColorStop(0, 'rgba(112,120,152,0)'); mg.addColorStop(1, 'rgba(112,120,152,.34)'); c.fillStyle = mg; c.fillRect(0, gy - 200, VW, 206);
+    const tx = X(TX), ly = ty(-TT + .3 + TL * .5), lt = ty(-TT + .5), bl = (x, y, r, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(215,224,255,${a})`); g.addColorStop(.35, `rgba(170,184,240,${a * .32})`); g.addColorStop(1, 'rgba(120,135,210,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
+    c.save(); c.globalCompositeOperation = 'lighter'; if (ly > -15 * TM * z) bl(tx, ly, 15 * TM * z, .55);
+    if (lt > 0) for (let i = 1; i <= 10; i++) { const w = i / 10, al = .11 * (1.15 - w), b = .7 * TM * z * w, t = b + lt * .3 * w + 6 * w, g = c.createLinearGradient(0, lt, 0, 0); g.addColorStop(0, `rgba(225,232,255,${al.toFixed(3)})`); g.addColorStop(1, `rgba(190,204,250,${(al * .7).toFixed(3)})`); c.fillStyle = g; c.beginPath(); c.moveTo(tx - b, lt); c.lineTo(tx + b, lt); c.lineTo(tx + t, 0); c.lineTo(tx - t, 0); c.fill(); } c.restore();
+    c.save(); c.translate(tx, gy + 3); c.scale(z, z); tower(c, near && ly < -4 * TM * z); c.restore();
+    // the ground: dark, the narrow road straight on along its top a step paler (rule 8), the door's warmth and the lens's cold light lying on it
+    const g = c.createLinearGradient(0, gy, 0, VH); g.addColorStop(0, '#2b2f48'); g.addColorStop(.35, css(C.ground)); g.addColorStop(1, '#0d0e17'); c.fillStyle = g; c.fillRect(0, gy, VW, VH - gy); const rg = c.createLinearGradient(0, gy, 0, gy + 5 + 14 * z); rg.addColorStop(0, 'rgba(128,136,170,.5)'); rg.addColorStop(1, 'rgba(128,136,170,0)'); c.fillStyle = rg; c.fillRect(0, gy, VW, 5 + 14 * z);
+    const pool = (x, r, a, col) => { c.save(); c.beginPath(); c.rect(0, gy, VW, VH - gy); c.clip(); c.translate(x, gy); c.scale(1, .16); const p = c.createRadialGradient(0, 0, 0, 0, 0, r); p.addColorStop(0, `rgba(${col},${a})`); p.addColorStop(1, `rgba(${col},0)`); c.fillStyle = p; c.fillRect(-r, 0, 2 * r, r); c.restore(); }; pool(tx, 330 * z, .5, '255,176,100');
+    // the gatehouse he came out of, at the left: its wall's end and the door left ajar, warm
+    c.save(); c.translate(0, gy + 2); c.scale(z, z); c.translate(-I.cx, 0); c.fillStyle = '#262941'; c.fillRect(-60, -640, 170, 640); c.fillStyle = 'rgba(140,148,184,.3)'; c.fillRect(107, -640, 3, 640); c.fillStyle = '#1d2035'; c.fillRect(-4000, -640, 3942, 640); c.restore();
+    c.save(); c.translate(0, gy); c.scale(z, z); c.translate(-I.cx, 0); const kp = I.pose; keeper(c, kp, YARD_KEEP, 7, kp === 3 || kp === 4 ? 1 : -1); const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [16, 18, 32, .85, .3] }; FIG_TINT = C.figOut; drawChristian(P.x, 2, P.face, 1); FIG_TINT = C.fig; NO_PATCH = np0; FIG_LOOK = fl0; c.restore();
+    rain(c); }
+  function drawIn(c) { if (st.inside.room) drawRoom(c); else drawYard(c); }
   function draw() {
     if (!L.on || !bakes) return;
     const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
-    if (mode === 'in') { cam += (clamp(P.x - VW * .4, 0, IN_LEN - VW) - cam) * .06; drawIn(c); } else drawOut(c);
+    if (mode === 'in') { cam = st.inside.room ? 0 : st.inside.cx * .2; drawIn(c); } else drawOut(c);
   }
   function touch(sx, sy) { if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); }
   function music() { return null; }      // no music yet: the gale is the sound of this level
