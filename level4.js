@@ -83,7 +83,11 @@ const L4 = (() => {
       if (r() < .04) { snag(q, x, b, h * .85, r); x += h * .12 + r() * h * .1; continue; }
       fir(q, x, b, h, { lean: .035, nod: r() < .3, w: .38 }, r); x += h * .1 + r() * h * .1; } }
   // ---------- the bakes: made once when the level starts, freed when it stops ----------
-  const FAR_D = .08, WA_D = .3, WB_D = .5;
+  // ONE VANISHING POINT for every layer (owner: "Need vanishing point analysis for that opening set of layers"): the eye is 1.6 m above his path, 8.4 m from it, so the horizon runs through his head (row 307). A thing Z metres
+  // off slides at 8.4 / Z of his pace and is drawn 700 / Z px to the metre. So each layer's pace comes from the SIZE its trees are drawn (firs of 12 to 25 m): the near wood 70 to 170 px, about 105 m off, .08 (it was .5,
+  // which made its firs 2 to 4 m tall); the far band 16 to 44 px, about 400 m, .02 (was .3); the mountains with their 30 m mast 38 px, about 550 m, .015 (was .08); the moon and the clouds do not slide. Their feet lie
+  // well below the horizon because the hill falls away behind him.
+  const FAR_D = .015, WA_D = .02, WB_D = .08;
   function bake() {
     const fw = Math.ceil(VW0 + LEN * FAR_D + 40), f = mk(fw, VH), q = f.getContext('2d');
     const n1 = fbm(noise(9)), n2 = fbm(noise(5));
@@ -390,14 +394,16 @@ const L4 = (() => {
     camY += (camYFor(P.x) - camY) * .05;
   }
   // ---------- drawing ----------
+  // the top edge of the ground as we see it: in the wood it runs back from his path up to the hill's brow, one surface (owner: "There's line on ground between trees in opening walk"), easing down to the path at the wood's two ends
+  const LIFT = 31, gtop = x => { const e = v => { v = clamp(v); return v * v * (3 - 2 * v); }; return sy(x) - LIFT * e((x - WOOD + 620) / 560) * e((CUT0 + 90 - x) / 330); };
   const sy = x => GY + camY - hAt(x);      // the ground's height on the screen at world x
   function sky(c, inside) {
     const g = c.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, css(C.sky0)); g.addColorStop(.6, css(C.sky1)); g.addColorStop(1, css(C.sky2));
     c.fillStyle = g; c.fillRect(0, 0, VW, VH);
-    const mx = 300 - cam * .02, my = 90, mo = 1 - .7 * st.sq, mg = c.createRadialGradient(mx, my, 0, mx, my, 220);
+    const mx = 300, my = 90, mo = 1 - .7 * st.sq, mg = c.createRadialGradient(mx, my, 0, mx, my, 220);
     mg.addColorStop(0, `rgba(190,198,222,${(.45 * mo).toFixed(3)})`); mg.addColorStop(.2, `rgba(150,160,190,${(.16 * mo).toFixed(3)})`); mg.addColorStop(1, 'rgba(80,90,120,0)'); c.fillStyle = mg; c.fillRect(0, 0, VW, 400);
     if (mo > .5) { c.fillStyle = `rgba(230,232,240,${(mo - .3).toFixed(2)})`; c.beginPath(); c.arc(mx, my, 10, 0, 7); c.fill(); }
-    if (CLOUD) { const off = (st.t * .35 + cam * .03) % CLOUD.width; for (const dx of [-off, CLOUD.width - off]) c.drawImage(CLOUD, dx, 0); }
+    if (CLOUD) { const off = (st.t * .35) % CLOUD.width; for (const dx of [-off, CLOUD.width - off]) c.drawImage(CLOUD, dx, 0); }
   }
   function beaconBeam(c, x, y, a) {      // the far light: a white beam thrown straight up into the cloud
     const g = c.createLinearGradient(x - 40, 0, x + 40, 0); g.addColorStop(0, 'rgba(240,244,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${a.toFixed(3)})`); g.addColorStop(1, 'rgba(240,244,255,0)');
@@ -408,12 +414,12 @@ const L4 = (() => {
   function drawOut(c) {
     sky(c);
     const b = bakes, fo = cam * FAR_D;
-    c.drawImage(b.far, -fo, camY * .1);
-    beaconBeam(c, BEACON - fo, BEACON_Y + camY * .1, .5 - .25 * st.sq);
+    c.drawImage(b.far, -fo, camY * FAR_D);
+    beaconBeam(c, BEACON - fo, BEACON_Y + camY * FAR_D, .5 - .25 * st.sq);
     // the ring wall on the far mountain, a thin pale contour with its one lamp; it fades as the near wall comes into view
     const ra = clamp(1 - (P.x - 2000) / 800); if (ra > 0 && TIGER) { c.save(); c.globalAlpha = ra; c.fillStyle = 'rgba(80,84,104,1)'; const r0 = BEACON - 640, r1 = b.fw;
-      for (let x = r0; x < r1; x += 3) { const u = (x - BEACON) / 520, y = 352 + 10 * Math.max(0, 1 - u * u); if (TIGER(x) < y - 8) c.fillRect(x - fo, y - 7 + camY * .1, 3, 7); }
-      const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * .1, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); }
+      for (let x = r0; x < r1; x += 3) { const u = (x - BEACON) / 520, y = 352 + 10 * Math.max(0, 1 - u * u); if (TIGER(x) < y - 8) c.fillRect(x - fo, y - 7 + camY * FAR_D, 3, 7); }
+      const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * FAR_D, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); }
     drawWA(c, b.wa);
     farRain(c);
     drawWood(c, b.wb);
@@ -435,14 +441,14 @@ const L4 = (() => {
       c.fillStyle = '#ffdcaa'; c.fillRect(lx - 7, ly - 3, 14, 6); c.fillStyle = '#22232c'; c.fillRect(lx - 9, ly - 6, 18, 3);
       c.save(); c.translate(lx - 30, top + 2); c.scale(1, .28); const pg = c.createRadialGradient(0, 0, 0, 0, 0, 130); pg.addColorStop(0, 'rgba(255,175,95,.3)'); pg.addColorStop(1, 'rgba(255,175,95,0)'); c.fillStyle = pg; c.fillRect(-130, -130, 260, 260); c.restore(); }
     // the ground: the valley floor and the wood floor dark, the open cut a step paler
-    c.fillStyle = css(C.ground); c.beginPath(); c.moveTo(-2, VH); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH); c.fill();
-    const c0 = CUT0 - cam; if (c0 < VW) { c.save(); c.beginPath(); c.moveTo(c0, VH); for (let x = Math.max(c0, -8); x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH); c.clip();
+    c.fillStyle = css(C.ground); c.beginPath(); c.moveTo(-2, VH); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, gtop(x + cam)); c.lineTo(VW + 2, VH); c.fill();
+    const c0 = CUT0 - cam; if (c0 < VW) { c.save(); c.beginPath(); c.moveTo(c0, VH); for (let x = Math.max(c0, -8); x <= VW + 8; x += 8) c.lineTo(x, gtop(x + cam)); c.lineTo(VW + 2, VH); c.clip();
       const gg = c.createLinearGradient(0, GY + camY - RISE, 0, VH); gg.addColorStop(0, css(C.cut)); gg.addColorStop(.5, css(mix(C.cut, C.ground, .5))); gg.addColorStop(1, css(C.ground)); c.fillStyle = gg; c.fillRect(c0, 0, VW - c0 + 10, VH); c.restore();
       /* build 711 (owner: "path on ground up hill need not be there"): the pale track up the cut taken out */ }
     // build 711 (owner: "if trees are dark like that then ground should be dark too"): the wood floor as dark as its trunks, easing in and out at the wood's edges
     { const x0 = WOOD - 260 - cam, x1 = CUT0 - 40 - cam; if (x1 > -300 && x0 < VW + 300) { const gw = c.createLinearGradient(x0, 0, x1 + 200, 0), e = 260 / (x1 + 200 - x0);
       gw.addColorStop(0, 'rgba(13,14,21,0)'); gw.addColorStop(e, 'rgba(13,14,21,.92)'); gw.addColorStop(1 - 200 / (x1 + 200 - x0) - .02, 'rgba(13,14,21,.92)'); gw.addColorStop(1, 'rgba(13,14,21,0)');
-      c.fillStyle = gw; c.beginPath(); c.moveTo(-2, VH); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH); c.fill(); } }
+      c.fillStyle = gw; c.beginPath(); c.moveTo(-2, VH); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, gtop(x + cam)); c.lineTo(VW + 2, VH); c.fill(); } }
     grass(c);
     // the valley's cover: two tumbled road barriers (build 697, owner: "remove car")
     jersey(c, 1500 - cam, sy(1500), 0); jersey(c, 1575 - cam, sy(1575), .08);
@@ -471,7 +477,7 @@ const L4 = (() => {
   function grass(c) {      // a fringe of wet grass bent right by the wind (cheap: a few hundred strokes)
     const bend = 1 + st.sq * .8, STEP = 3.6, hs = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
     c.strokeStyle = 'rgba(30,33,50,.9)'; c.lineWidth = 1; c.beginPath();
-    for (let i = Math.floor((cam - 20) / STEP), i1 = Math.ceil((cam + VW + 10) / STEP); i <= i1; i++) { const wx = (i + hs(i, 1)) * STEP, x = wx - cam, y = sy(wx) + 2 + hs(i, 2) * 10, h = 5 + hs(i, 3) * 9, sw = Math.sin(st.t * .12 + wx * .05) * 2 * st.sq;
+    for (let i = Math.floor((cam - 20) / STEP), i1 = Math.ceil((cam + VW + 10) / STEP); i <= i1; i++) { const wx = (i + hs(i, 1)) * STEP, x = wx - cam, y = gtop(wx) + 2 + hs(i, 2) * 10, h = 5 + hs(i, 3) * 9, sw = Math.sin(st.t * .12 + wx * .05) * 2 * st.sq;
       c.moveTo(x, y); c.quadraticCurveTo(x + h * .3 * bend, y - h * .8, x + h * .95 * bend + sw, y - h * .55 / bend); }
     c.stroke();
   }
@@ -480,18 +486,15 @@ const L4 = (() => {
   // point at his eye level, so as he walks the near ones pass the far ones and we look up into their boughs.
   const BROW = 5.5, fall = d => .021 * Math.max(0, d - 1) ** 2;
   const NEARS = [2380, 2520, 2700, 2860, 3050].map(x => [x, 30 + (x % 7) * 3, x]).concat([[TREE + 40, 46, TREE]]), BACKS = (() => { const r = rng(87), o = []; for (let i = 0; i < 12; i++) { const d = 2.4 + 10.5 * Math.pow((i + .5) / 12, 1.15), u = (i * .618 + .13) % 1; o.push([2330 - d * 26 + u * (860 + d * 30), d, 17 + r() * 8, r() * 6.28, d > 8 ? 5 : 3 + i % 2, (r() - .5) * .03]); } return o.sort((a, b) => b[1] - a[1]); })();
-  let FLOOR = null;
-  function wood3(c, front) { const x0 = cam + VW / 2; if (cam + VW < WOOD - 500 || cam > CUT0 + 500) return true; const D = FL / TM, W = { D, f: FL, eye: EYE, cy: GY + camY - EYE * TM }, gu = st.sq, L = [], brow = W.cy + (EYE - hAt(clamp(x0, WOOD, TREE)) / TM + fall(BROW)) * FL / (D + BROW);
+  let FEET = [];
+  function wood3(c, front) { const x0 = cam + VW / 2; if (cam + VW < WOOD - 500 || cam > CUT0 + 500) return true; const D = FL / TM, ey = EYE + camY / TM, W = { D, f: FL, eye: ey, cy: GY - EYE * TM }, gu = st.sq, L = [];
     if (front) NEARS.forEach(([x, w, bx], i) => { if (Math.abs(x - x0) < VW / 2 + 330) L.push([(x - x0) / TM, 0, w * .46 / TM / .0106, i * 1.9 + .4, i % 3, hAt(bx) / TM, 0, .054, .058, .086]); });
-    else { // the wood's floor runs back from the path into the dark, under them
-      const hz = brow - 40, gy = sy(clamp(x0, WOOD, TREE)) + 3, a = WOOD - 330 - cam, b = CUT0 + 20 - cam; if (!FLOOR) { FLOOR = mk(128, 64); const q = FLOOR.getContext('2d'); let g = q.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(13,14,21,0)'); g.addColorStop(.3, 'rgba(13,14,21,.25)'); g.addColorStop(.5, 'rgba(13,14,21,.92)'); g.addColorStop(1, 'rgba(13,14,21,1)'); q.fillStyle = g; q.fillRect(0, 0, 128, 64); q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.28, '#000'); g.addColorStop(.84, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 64); }
-      if (b > 0 && a < VW) { c.globalAlpha = 1 - .45 * st.glare; c.drawImage(FLOOR, a, hz, b - a, gy - hz); c.globalAlpha = 1; }
-      for (const [x, d, H, t, m, l] of BACKS) { const X = (x - x0) / TM, k = FL / (D + d); if (Math.abs(X * k) > VW / 2 + 3.2 * k) continue; const u = clamp(d / 13); L.push([X, d, H, t, m, hAt(Math.min(x, TREE)) / TM - fall(d), l, .06 + .034 * u, .066 + .038 * u, .1 + .066 * u, d > BROW]); } }
-    // in the glare the trunks behind him throw their shadows too, each from its own two foot corners toward us (as rockShadows does for the near ones), its own ink where it starts
-    if (!front && st.glare > .02 && GUNSIL) { const lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0], vy = sy(st.beam.x) - 60 - 45, g = st.glare; for (const [X, d, H, , , z] of L) { const k = FL / (D + d), x = VW / 2 + X * k, y = d > BROW ? brow - 2 : W.cy + (EYE - z + .12) * k, hw = .0135 * H * k, far = p => { const t = (VH + 4 - vy) / Math.max(8, y - vy); return lx + (p - lx) * t; }, e0 = far(x - hw), e1 = far(x + hw), gr = c.createLinearGradient(0, y, 0, VH);
-      gr.addColorStop(0, `rgba(14,15,23,${(.95 * g).toFixed(3)})`); gr.addColorStop(.25, `rgba(16,18,28,${(.6 * g).toFixed(3)})`); gr.addColorStop(1, `rgba(20,22,34,${(.12 * g).toFixed(3)})`); c.fillStyle = gr; c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.lineTo(e1, VH + 4); c.lineTo(e0, VH + 4); c.fill(); } }
-    const ok = tw3Wood(c, W, L, VW, VH, DPR, st.t, gu, brow);
-    if (!front && P.x > WOOD - 200 && P.x < CUT0 + 60) { const y = sy(P.x), a = .34 * clamp((P.x - WOOD + 200) / 200) * clamp((CUT0 + 60 - P.x) / 120); c.save(); c.beginPath(); c.rect(0, 0, VW, y + 2); c.clip(); c.translate(P.x - cam, y - 88); c.scale(1, .62); const g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(112,122,158,${a})`); g.addColorStop(.45, `rgba(104,113,150,${a * .5})`); g.addColorStop(1, 'rgba(96,104,140,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }      // a breath of mist behind him (rule 6)
+    else {
+      for (const [x, d, H, t, m, l] of BACKS) { const X = (x - x0) / TM, k = FL / (D + d); if (Math.abs(X * k) > VW / 2 + 3.2 * k) continue; const u = clamp(d / 13); L.push([X, d, H, t, m, hAt(Math.min(x, TREE)) / TM - fall(d), l, .06 + .034 * u, .066 + .038 * u, .1 + .066 * u, d > BROW ? gtop(cam + VW / 2 + X * k) + 4 + 14 * clamp((x0 - CUT0) / 200) : 0]); } }
+    // those on this side of the brow throw shadows in the glare with the rest (rockShadows); one slipping behind a near trunk takes its shadow with it (owner: "some mystery shadows")
+    if (!front) FEET = L.filter(q => q[1] <= BROW).map(([X, d, H, , , z]) => { const k = FL / (D + d), x = VW / 2 + X * k, hw = .0135 * H * k; let v = 1; for (const [nx, w] of NEARS) v = Math.min(v, clamp((Math.abs(x - nx + cam) - w * .3) / (hw + w * .3))); return [x, W.cy + (ey - z + .1) * k, hw * v]; });
+    const ok = tw3Wood(c, W, L, VW, VH, DPR, st.t, gu);
+    if (!front && P.x > WOOD - 200 && P.x < CUT0 + 60) { const y = sy(P.x), a = .34 * clamp((P.x - WOOD + 200) / 200) * clamp((CUT0 + 60 - P.x) / 120); c.save(); c.beginPath(); c.moveTo(-2, -2); for (let x = -8; x <= VW + 8; x += 16) c.lineTo(x, gtop(x + cam) + 2); c.lineTo(VW + 2, -2); c.clip(); c.translate(P.x - cam, y - 88); c.scale(1, .62); const g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(112,122,158,${a})`); g.addColorStop(.45, `rgba(104,113,150,${a * .5})`); g.addColorStop(1, 'rgba(96,104,140,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }      // a breath of mist behind him (rule 6)
     return ok; }
   function trunk(c, x, base, w, col) { if (x < -80 || x > VW + 80) return; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .62, base + 18); c.quadraticCurveTo(x - w * .5, base - 60, x - w * .46, 0); c.lineTo(x + w * .46, 0); c.quadraticCurveTo(x + w * .5, base - 60, x + w * .62, base + 18); c.fill();
     c.fillStyle = 'rgba(120,128,160,.10)'; c.fillRect(x - w * .46, 0, 2, base); }
@@ -536,7 +539,7 @@ const L4 = (() => {
   // wind that wanders along the land and leans right and harder in a squall; plain shifted draws (a tilted draw halved the frame rate)
   const swayAt = wx => (1 + 3.2 * st.sq) * (.5 + .5 * Math.sin(st.t * .03 + wx * .006)) + (.5 + st.sq) * .7 * Math.sin(st.t * .07 + wx * .017);
   const WA_CUT = [[0, GY - 92, 1], [GY - 92, GY - 48, .45]], WB_CUT = [[0, GY - 190, 1], [GY - 190, GY - 135, .62], [GY - 135, GY - 88, .28]];
-  function drawWA(c, wa) { const ox = -cam * WA_D, oy = camY * .3, S = GY - 48;
+  function drawWA(c, wa) { const ox = -cam * WA_D, oy = camY * WA_D, S = GY - 48;
     c.drawImage(wa, 0, S, wa.width, VH - S, ox, S + oy, wa.width, VH - S);
     for (let x = 0; x < VW; x += 16) { const u = x - ox; if (u < 0 || u + 16 > wa.width) continue; const d = swayAt(x + cam * WA_D) * .7;
       for (const [y0, y1, f] of WA_CUT) c.drawImage(wa, u, y0, 16, y1 - y0 + 1, x + d * f, y0 + oy, 16, y1 - y0 + 1); } }
@@ -563,14 +566,14 @@ const L4 = (() => {
   let SHC = null;
   function rockShadows(c) { const g = st.glare; if (g < .02 || !GUNSIL) return; const lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0];
     // build 697 (owner: "you could have gradient of darkness on slope road too from the screen edge up to hill slope"): the ground nearest us, furthest from the light, falls dark toward the bottom edge
-    { let top = VH; for (let x = 0; x <= VW; x += 40) top = Math.min(top, sy(x + cam)); c.save(); c.beginPath(); c.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam)); c.lineTo(VW + 2, VH + 2); c.clip();
+    { let top = VH; for (let x = 0; x <= VW; x += 40) top = Math.min(top, gtop(x + cam)); c.save(); c.beginPath(); c.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, gtop(x + cam)); c.lineTo(VW + 2, VH + 2); c.clip();
       const gr = c.createLinearGradient(0, VH, 0, top); gr.addColorStop(0, `rgba(10,11,17,${(.7 * g).toFixed(3)})`); gr.addColorStop(.6, `rgba(10,11,17,${(.25 * g).toFixed(3)})`); gr.addColorStop(1, 'rgba(10,11,17,0)'); c.fillStyle = gr; c.fillRect(0, top, VW, VH - top); c.restore(); }
     // they run straight away from the ground under the light, as long shadows do, so they fan out to both sides; build 704 (owner: "their ends have
     // corners that stick out.... needs to be more 'connected' to rocks themselves and run along ground not air"): each starts tucked under its
     // rock's foot, keeps the rock's width, ends in a soft round tip, and all are clipped to the ground so none runs up into the sky
     const vy = sy(st.beam.x) - 60; if (!SHC) SHC = mk(VW, VH); const q = SHC.getContext('2d');
     q.save(); q.globalCompositeOperation = 'source-over'; q.fillStyle = '#fff'; q.fillRect(0, 0, VW, VH);
-    q.beginPath(); q.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) q.lineTo(x, sy(x + cam) + 2); q.lineTo(VW + 2, VH + 2); q.clip();
+    q.beginPath(); q.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) q.lineTo(x, gtop(x + cam) + 2); q.lineTo(VW + 2, VH + 2); q.clip();
     // all the shadows go on one hidden layer, white where none, the darkest one winning where they cross (no stacking), three widths for a soft
     // edge; the layer then darkens the ground beneath ('multiply')
     q.globalCompositeOperation = 'darken';
@@ -590,10 +593,11 @@ const L4 = (() => {
     // build 714 (owner: "put shadows on tree trunks too (in same way)"): the near trunks and the treeline trunk throw theirs from their foot; his own (build 711) taken out (owner: "pilgrim shouldn't have bottom shadow")
     // build 716 (owner: "quad shadow on trees need to start at their base corners"): from the trunk's own foot corners (its flare, .62 of its width each side, 18 px into the ground), level as the trunk's foot is
     for (const [tx, w, bx] of [[2380, 0, 2380], [2520, 0, 2520], [2700, 0, 2700], [2860, 0, 2860], [3050, 0, 3050], [TREE + 40, 46, TREE]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .62, 0, [13, 14, 21]); }
+    if (cam + VW > WOOD - 500 && cam < CUT0 + 500) for (const [x, y, hw] of FEET) if (hw > .5) one(x, y, hw, 0, [14, 15, 23]);
     q.restore(); c.save(); c.globalCompositeOperation = 'multiply'; c.drawImage(SHC, 0, 0); c.restore();
     // build 720 (owner: "shadow should be as dark as object where it meets corners of object"): at its root each shadow is the thing's own ink, fading
     // into the shadow over its first stretch
-    c.save(); c.beginPath(); c.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, sy(x + cam) + 2); c.lineTo(VW + 2, VH + 2); c.clip();
+    c.save(); c.beginPath(); c.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) c.lineTo(x, gtop(x + cam) + 2); c.lineTo(VW + 2, VH + 2); c.clip();
     for (const [A, B, EA, EB, x, y, mx, my, ink] of near) { const L = Math.hypot(mx - x, my - y), f = Math.min(1, 90 / L), gr = c.createLinearGradient(x, y, x + (mx - x) * f, y + (my - y) * f);
       gr.addColorStop(0, `rgba(${ink},${g.toFixed(3)})`); gr.addColorStop(1, `rgba(${ink},0)`); c.fillStyle = gr;
       const f2 = Math.min(1, f * 1.8); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(A[0] + (EA[0] - A[0]) * f2, A[1] + (EA[1] - A[1]) * f2); c.lineTo(B[0] + (EB[0] - B[0]) * f2, B[1] + (EB[1] - B[1]) * f2); c.lineTo(B[0], B[1]); c.closePath(); c.fill(); }
