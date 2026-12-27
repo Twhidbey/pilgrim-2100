@@ -30,7 +30,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 8, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, st = null, wordsOff = false;
+  const V = 9, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 215, ground: 489, n: 23, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   MUS.xmHills = 'xmas-carol-hills'; MUS.xmTown = 'xmas-carol-town'; MUS.xmStable = 'xmas-carol-stable'; MUSV.xmHills = .1; MUSV.xmTown = .1; MUSV.xmStable = .1;
@@ -59,6 +59,7 @@ const XM = (() => {
     voices();
     if (!MAP) { MAP = await fetch('assets/xmas-map.json?v=' + V).then(r => r.json()); const mb = MAP.hills.n.info.men.find(m => m.k === 'boy'); HP[0] = [mb.x / .9, mb.y - 3, .9]; for (let i = 1; i < 4; i++) HLEN[i] = HLEN[i - 1] + Math.hypot(HP[i][0] * HP[i][2] - HP[i - 1][0] * HP[i - 1][2], HP[i][1] - HP[i - 1][1]); }
     if (scene === 'hills') { if (!CH.p) CH.p = fetch('assets/sfx/xmas-hallelujah.mp3?v=' + V).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => { CH.b = b; CH.done = true; return b; });
+      if (!IMG['hills-fire']) jobs.push(pic('assets/xmas-fire.webp?v=' + V).then(im => { IMG['hills-fire'] = im; }));
       for (const k in RX) if (!RX[k]) { RX[k] = []; jobs.push(loadPack('xmas-' + k + '-react', RX[k]).catch(() => {})); } }      /* THE HOOK for the men's animated reaction to the light: see react() */
     if ((scene === 'descent' || scene === 'lane') && !IMG.extra) jobs.push(pic('assets/xmas-extra.webp?v=' + V).then(im => { IMG.extra = im; }));
     if (scene === 'inside') { if (!IMG.inside) jobs.push(pic('assets/xmas-inside.webp?v=' + V).then(im => { IMG.inside = im; })); }
@@ -263,6 +264,7 @@ const XM = (() => {
      - painted in the hill's own night colours and facing as his painted pose does (the frames are drawn as they are: no tint, no flip); its first frame his painted pose by the fire (xmas-hills-n, man), its last close to his pose in the light (xmas-hills-a, man). */
   const REACT_TICKS = 5, REACT_AX = 216, REACT_GROUND = 488, REACT_PX = { boy: 300 / 1.4, old: 406 / 1.8, young: 406 / 1.8, watch: 406 / 1.8 };
   function react(S, e) { const pk = RX[e.name], im = pk[Math.min(pk.length - 1, Math.floor(S.rt / REACT_TICKS))]; if (!im) return null; const s = 75 * e.p / REACT_PX[e.name]; return { im, x: e.cx - S.cam * e.p - REACT_AX * s, y: e.cy - REACT_GROUND * s, w: im.width * s, h: im.height * s }; }
+  const FIRE_T = 9, FIRE_ORD = [0, 1, 2, 0, 2, 1, 2];
   function drawHills(S) {
     const hz = 300 + (1 - S.Z) * 150, N = MAP.hills.n, I = N.info, sp = N.sp, b = hillAt(S.d), L = S.L, up = S.up;
     /* k: how far the men have changed to their poses in the light (sitting up, kneeling, an arm over the face); they keep them after it. up: the boy getting to his feet to go, his painted pose giving way to his walk */
@@ -279,7 +281,15 @@ const XM = (() => {
         for (const e of (k >= .5 ? A.sp : sp)) if (e.t === 'man' && !rx(e.name)) { const im = IMG['hills-' + (k >= .5 ? 'a' : 'n') + '-' + e.pg]; if (im) add(e, im); }
         for (const e of sp) if (e.t === 'man' && rx(e.name)) { const r = react(S, e); if (r) cast.push({ fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, r.h * .8), draw: q => q.drawImage(r.im, r.x, r.y, r.w, r.h) }); }
         hillLight(S, hz, cast, () => pieces('hills', 'n', S.cam, S.Z, { skip: e => e.t !== 'hill' }), gx, gy); view(S.Z, hz); }
-      const fx = I.fire[0] - S.cam * .9, fy = I.fire[1]; c.save(); c.globalCompositeOperation = 'lighter'; /* the fire on the ground: one very flat pool, ten times wider than tall (owner, build 973) */ c.save(); c.translate(fx, fy + 9); c.scale(1, .1); glow(0, 0, 180, [255, 150, 70], (.42 + .06 * fl) * (1 - L)); c.restore(); glow(fx, fy - 6, 130, [255, 150, 70], (.13 + .04 * fl) * (1 - L)); glow(fx, fy - 5, 16 + 3 * fl, [255, 190, 110], .85); glow(fx, fy - 9, 7, [255, 240, 200], .9); c.restore();
+      const fx = I.fire[0] - S.cam * .9, fy = I.fire[1]; c.save(); c.globalCompositeOperation = 'lighter'; /* the fire on the ground: one very flat pool, ten times wider than tall (owner, build 973) */ c.save(); c.translate(fx, fy + 9); c.scale(1, .1); glow(0, 0, 180, [255, 150, 70], (.42 + .06 * fl) * (1 - L)); c.restore(); glow(fx, fy - 6, 130, [255, 150, 70], (.13 + .04 * fl) * (1 - L)); c.restore();
+      /* THE FIRE ITSELF IS PAINTED (owner: "We should get Painted trees and fire"): the painted hearth, small and dark, a ring about 0.9 m across lying on the ground (seen nearly edge on, as the
+         ground is here), and over it the three painted flames, one melting into the next every FIRE_T ticks (never a pop), with a small glow of their own; in the great light it stays, outshone */
+      { const F = MAP.fire, fim = IMG['hills-fire']; if (F && fim) { const q = 75 * .9 / F.px, hh = F.hearth, hw = hh.sw * q, hv = hh.sh * q * .42, by = fy + 3;
+          c.drawImage(fim, hh.sx, hh.sy, hh.sw, hh.sh, fx - hw / 2, by - hv * .8, hw, hv);
+          const u = S.t / FIRE_T, i = Math.floor(u), a = ease(u - i), put = (f, al) => { if (al <= .01) return; c.globalAlpha = al; c.drawImage(fim, f.sx, f.sy, f.sw, f.sh, fx - f.ax * q, by - hv * .42 - f.sh * q, f.sw * q, f.sh * q); c.globalAlpha = 1; };
+          const A = F.flames[FIRE_ORD[i % FIRE_ORD.length]], B = F.flames[FIRE_ORD[(i + 1) % FIRE_ORD.length]]; put(A, 1 - a * a); put(B, 1 - (1 - a) * (1 - a));
+          c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, by - hv * .42 - 12, 30 + 3 * fl, [255, 180, 96], .5); c.restore(); }
+        else { c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, fy - 5, 16 + 3 * fl, [255, 190, 110], .85); glow(fx, fy - 9, 7, [255, 240, 200], .9); c.restore(); } }
       /* each man: his reaction's own frames if its pack is there (react), else the cross-fade between his two painted poses */
       if (k < 1) pieces('hills', 'n', S.cam, S.Z, { skip: e => e.t !== 'man' || rx(e.name), al: () => 1 - k, lit });
       if (k > 0) pieces('hills', 'a', S.cam, S.Z, { skip: e => e.t !== 'man' || rx(e.name) || mine(e) && up >= 1, al: e => mine(e) ? k * (1 - up) : k, lit });
@@ -293,11 +303,15 @@ const XM = (() => {
     if (S.after) { view(S.Z, hz); const tw = sp.find(e => e.t === 'town'); star((tw ? tw.x + tw.w / 2 : 250) - S.cam * .05, -128, Math.min(1, S.ph === 'leave' ? S.timer / 120 : 1)); }
   }
   /* THE WALK DOWN (owner: "the road can be dirt path (straight) you could paint that downhill ground in painted loop"; much darker, as the hills): the ground is a strip of the tall hill's
-     own painted slope that repeats without a seam (assets/xmas-extra.webp, slope), sheared to fall to the right; the path one straight paler band along it; the cut plants of Judea
-     (no two alike in view, each one dark tone, its foot under the ground's edge), dry stone walls; Bethlehem ahead and below, the star over it the brightest point.
-     [name, place along the way, size, turned] */
-  const WALK = { behind: [['carob', 150, 1], ['oak-scrub', 470, 1], ['olive-0', 760, 1, 1], ['almond', 1120, 1], ['terebinth', 1500, 1], ['olive-1', 1900, 1], ['fig', 2280, 1, 1], ['cypress', 2640, .9], ['olive-2', 3020, 1], ['carob', 3440, .9, 1]],
-    front: [['grass', 300], ['sage', 700], ['barley', 1150], ['stalks', 1700], ['thorn', 2150], ['grass', 2620], ['sage', 3050], ['barley', 3400]], walls: [['wall0', 900], ['wall1', 2060], ['wall0', 3180]] };
+     own painted slope that repeats without a seam (assets/xmas-extra.webp, slope), sheared to fall to the right; the path one straight paler band along it; ITS TREES ARE ONLY THE PAINTED SHEET'S
+     OLIVES AND CYPRESSES (owner: "want trees on walk to different but basically the same one or two types of tree"; do not bring back the carob, fig, terebinth and almond here): the eight
+     olives each used, some turned, no two alike side by side, and the four cypresses sparingly, standing FARTHER BACK (far: smaller and slower by one measure, so a size and a pace belong
+     to one distance), singly or a pair, never a row; between them a few vine stocks, burnets, rocks, a pomegranate (each one dark tone, its foot under the ground's edge), dry stone walls; Bethlehem ahead and below, the star over it the brightest point.
+     [name, place along the way, size, turned]; far: the same, at the distance FAR_Z */
+  const FAR_Z = .6, WALK = { far: [['cypress-1', 290, 1], ['cypress-3', 425, .92, 1], ['olive-5', 1180, 1, 1], ['cypress-4', 1960, 1], ['cypress-2', 2900, .95], ['olive-3', 3560, 1]],
+    behind: [['olive-1', 130, 1], ['vine-1', 420, 1], ['olive-4', 660, 1, 1], ['burnet-1', 950, 1], ['olive-6', 1210, 1.04], ['rock-1', 1480, 1], ['olive-3', 1740, 1, 1], ['pomegranate-1', 2020, 1], ['olive-8', 2290, 1], ['oak-scrub', 2560, 1],
+      ['olive-2', 2830, 1, 1], ['vine-3', 3100, 1, 1], ['olive-7', 3350, 1.04], ['burnet-3', 3620, 1], ['olive-5', 3880, 1, 1]],
+    front: [['grass', 300], ['sage', 700], ['rock-3', 1000], ['barley', 1250], ['stalks', 1700], ['burnet-2', 1930], ['thorn', 2250], ['grass', 2620], ['sage', 3050], ['rock-4', 3250], ['barley', 3500]], walls: [['wall0', 900], ['wall1', 2060], ['wall0', 3180]] };
   function drawDescent(S) {
     const N = MAP.hills.n, I = N.info, X = MAP.extra, im = IMG.extra, cam = S.d * 500, sc = S.d * (S.long ? 2600 : 1440), slope = .085, py = x => 96 + slope * x, COLB = '#3c405a';
     sky(I.sky, H_STOPS, 300); view(1, 300); pieces('hills', 'n', cam, 1, { skip: e => !(e.t === 'stars' || e.t === 'band' || e.t === 'ground' || e.t === 'mist0' || e.t === 'mist1') });
@@ -306,6 +320,7 @@ const XM = (() => {
       c.fillStyle = 'rgba(255,176,100,.6)'; for (const [u, v] of [[.3, .5], [.43, .62], [.56, .46], [.68, .6]]) c.fillRect(x - w / 2 + w * u, 14 - h + h * v, 1.4, 1.4);
       star(x + 10, -150, 1); c.save(); c.globalCompositeOperation = 'lighter'; glow(x + 10, -150, 110, [170, 190, 235], .22); c.restore(); }
     const plant = (name, x, foot, k, flip) => { const e = X.plants[name]; if (!e) return; const h = e.m * 75 * k, w = h * e.sw / e.sh; if (x + w / 2 < -490 || x - w / 2 > 490) return; c.save(); c.translate(x, foot + h * .1); if (flip) c.scale(-1, 1); c.drawImage(im, e.sx, e.sy, e.sw, e.sh, -w / 2, -h, w, h); c.restore(); };
+    for (const [n, wx, k, fl] of WALK.far) { const x = (wx - 480 - sc) * FAR_Z; plant(n, x, py(x) - 8, .9 * k * FAR_Z, fl); }
     for (const [n, wx, k, fl] of WALK.behind) { const x = wx - 480 - sc; plant(n, x, py(x) - 8, .9 * k, fl); }
     c.save(); c.transform(1, slope, 0, 1, 0, 0);
     for (const [n, wx] of WALK.walls) { const e = X.walls[n], w = 540, h = 52, x = wx - 480 - sc; if (x < 490 && x + w > -490) c.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, 96 - 6 - h * .78, w, h); }
