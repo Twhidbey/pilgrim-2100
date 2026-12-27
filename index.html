@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 1012 · Dec 27 2026</div>
+  <div id="build">build 1013 · Dec 27 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -384,9 +384,8 @@ const BMG = [], BMG_META = {"ax": 134, "ground": 370, "frames": 88, "seg": [[1, 
 // other line keeps the old talking loop. Clips are never slowed or sped up to fit.
 const GEST = {
   "Where are you going, friend? They've shut the city. Nobody gets in or out.": [[.2, 0], [2.5, 1]],      // "going" ... "Nobody"
-  "No you're not.": [[0, 1]], "Past the wall? You're out of your mind.": [[1.4, 0]], "Friend. Listen to me.": [[.1, 1]],
+  "Past the wall? You're out of your mind.": [[1.4, 0]],
   "It's war out there. The drones would get you before you reached the wall.": [[0, 1], [2.5, 0]],      // "war" ... "wall"
-  "Don't be like that.": [[0, 1]], "...Come with you? Where?": [[.3, 2]],
   "He's not even listening.": [[0, 0]], "Come back with us. Let's have some fun before the night's over.": [[0, 2]],
   "The city will be fine. Our troops are about to take the citadel. Forget all this. Come back to the pub with us.": [[.3, 1], [4.4, 2]],      // "fine" ... "Come back" (build 310: nothing on "Forget": three in one line crowded each other)
   "Don't listen to him, Ply.": [[.2, 0]], "Hey. I'm talking to you.": [[0, 0]] };
@@ -401,7 +400,8 @@ function talkPic(w, pack, meta, who, gp, gm) {
   const k = w.tk || (w.tk = { f: 0, t: G.t }), step = Math.max(0, Math.min(6, G.t - k.t)) * .2; k.t = G.t;
   const on = SPK && SPK.who === who && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2, N = meta.frames;
   if (gp && gp.ready) {
-    if (on && k.spk !== SPK) { k.spk = SPK; k.cues = GEST[SPK.txt] || null; k.ci = 0; if (k.cues) k.f = 0; }
+    if (on && k.spk !== SPK) { k.spk = SPK; k.cues = GEST[SPK.txt] || (gm === YMG_META && SPK.txt.split(/\s+/).length < 6 ? [] : null);      /* build 1013 (owner: "super short lines, he doesn't need to move his hands"): Ply stands still while he says a line of five words or fewer */
+      k.ci = 0; if (k.cues) k.f = 0; }
     if (on && k.cues) { const c = k.cues[k.ci]; if (c && AC.currentTime - SPK.t0 >= c[0] && (!k.g || k.g.f >= k.g.tl)) { if (k.g) k.old = { i: k.g.s + gestPic(gm, k.g), a: 1 }; const sg = gm.seg[c[1]]; k.g = { s: sg[0], n: sg[1], tl: sg[2], f: 0 }; k.ci++; } }
     if (k.g) { k.g.f += step; if (k.g.f >= k.g.n) { k.old = { i: k.g.s + gestPic(gm, { ...k.g, f: k.g.n - 1 }), a: 1 }; k.g = null; } }
     if (k.old) { k.old.a -= step / 5; if (k.old.a <= 0) k.old = null; }
@@ -1864,7 +1864,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 217;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 218;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -4380,7 +4380,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=7"></script>
 <script src="lodge3d.js?v=14"></script>
 <script src="dream-scene.js?v=3"></script>
-<script src="level1.js?v=186"></script>
+<script src="level1.js?v=187"></script>
 <script src="openings.js?v=8"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
