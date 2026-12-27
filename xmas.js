@@ -30,7 +30,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 12, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, ST = null, st = null, wordsOff = false;
+  const V = 14, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, ST = null, WKM = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
@@ -66,12 +66,14 @@ const XM = (() => {
     if (scene === 'hills') { if (!CH.p) CH.p = fetch('assets/sfx/xmas-hallelujah.mp3?v=' + V).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => { CH.b = b; CH.done = true; return b; });
       if (!IMG['hills-fire']) jobs.push(pic('assets/xmas-fire.webp?v=' + V).then(im => { IMG['hills-fire'] = im; }));
       for (const k in RX) if (!RX[k]) { RX[k] = []; jobs.push(loadPack('xmas-' + k + '-react', RX[k]).catch(() => {})); } }      /* THE HOOK for the men's animated reaction to the light: see react() */
-    if ((scene === 'descent' || scene === 'lane') && !IMG.extra) jobs.push(pic('assets/xmas-extra.webp?v=' + V).then(im => { IMG.extra = im; }));
+    if (scene === 'descent') { if (!WKM) jobs.push(fetch('assets/xmas-walk.json?v=' + V).then(r => r.json()).then(j => { WKM = j; }));      /* the walk down's own pictures (drawDescent); let go when the lane loads */
+      for (const [k, f] of [['walk', 'walk'], ['walkTown', 'walk-town']]) if (!IMG[k]) jobs.push(pic('assets/xmas-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; })); }
+    if (scene === 'lane' && !IMG.extra) jobs.push(pic('assets/xmas-extra.webp?v=' + V).then(im => { IMG.extra = im; }));
     if (scene === 'inside') { delete IMG.extra; delete PK.boyM; for (const k in IMG) if (k.startsWith('lane')) delete IMG[k];      /* the lane's pictures are let go while they are in the stable, and fetched again in the dark on the way out */
       if (!ST) jobs.push(fetch('assets/xmas-stable.json?v=' + V).then(r => r.json()).then(j => { ST = j; }));
       for (const [k, f] of [['stRoom', 'room'], ['stParts', 'parts'], ['stTop', 'top']]) if (!IMG[k]) jobs.push(pic('assets/xmas-stable-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; }));
       for (const [k, f] of [['boy', 'boy-kneel'], ['old', 'old-kneel'], ['young', 'young-kneel'], ['mary', 'mary-idle'], ['joseph', 'joseph-idle'], ['ox', 'ox-idle'], ['donkey', 'donkey-idle']]) if (!PK['st_' + k]) { const a = PK['st_' + k] = []; jobs.push(loadPack('xmas-' + f, a).catch(() => {})); } }
-    else { const sc = scene === 'descent' ? 'hills' : scene; for (const s in MAP[sc]) { const S = MAP[sc][s]; if (scene === 'descent' && s !== 'n') continue; for (let i = 0; i < S.pages; i++) { const k = sc + '-' + s + '-' + i; if (!IMG[k]) jobs.push(pic('assets/xmas-' + k + '.webp?v=' + V).then(im => { IMG[k] = im; })); } } }
+    else { const sc = scene === 'descent' ? 'hills' : scene; for (const s in MAP[sc]) { const S = MAP[sc][s]; if (scene === 'descent' && s !== 'n') continue; for (let i = 0; i < (scene === 'descent' ? 1 : S.pages); i++) { const k = sc + '-' + s + '-' + i; if (!IMG[k]) jobs.push(pic('assets/xmas-' + k + '.webp?v=' + V).then(im => { IMG[k] = im; })); } } }
     for (const k of ['boy', 'old', 'young']) if (!PK[k]) { PK[k] = []; jobs.push(loadPack('xmas-' + k + (k === 'old' ? '-walk2' : '-walk'), PK[k]).catch(() => {})); }
     if (scene === 'lane' && !PK.boyM) { PK.boyM = []; jobs.push(loadPack('xmas-boy-move', PK.boyM).catch(() => {})); }
     await Promise.all(jobs);
@@ -79,7 +81,7 @@ const XM = (() => {
       while (i < sp.length) { const e = sp[i]; if (!rows.test(e.t)) { out.push(e); i++; continue; } const row = []; while (i < sp.length && sp[i].t === e.t) row.push(sp[i++]); while (i < sp.length && (sp[i].k === 's' || sp[i].k === 'g') && sp[i].t !== 'spill') out.push(sp[i++]); for (const r of row) out.push(r); }
       MAP.lane.n.sp = out; MAP.lane.n.sorted = 1; }
   }
-  function free(scene) { for (const k in IMG) if (k.startsWith(scene)) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; for (const k in RX) RX[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; }
+  function free(scene, keep) { for (const k in IMG) if (k.startsWith(scene) && k !== keep) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; for (const k in RX) RX[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; if (scene === 'walk') { for (const k in WK_TC) delete WK_TC[k]; WK_R = null; } }
   // ---------- the owner's own song: kept in this browser only ----------
   const SONG = { blob: null, el: null, g: null, part: null, primed: false, done: {} };
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open('pp-xmas', 1); r.onupgradeneeded = () => r.result.createObjectStore('song'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -171,12 +173,13 @@ const XM = (() => {
   function hillAt(d) { d = clamp(d, 0, HLEN[3]); let i = 0; while (i < 2 && d > HLEN[i + 1]) i++; const t = (d - HLEN[i]) / (HLEN[i + 1] - HLEN[i]), a = HP[i], b = HP[i + 1]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
   const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, walked: false, L: 0, Z: HILL_Z, rt: 0, up: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0, wd: 0, bw: 0, mk: -1, bs: -1, bk: -1 });
   /* the third pass's times, each in ticks (60 a second): a hand-over between scenes is about a quarter second down to the dark and a quarter up; the great light comes and goes in two seconds */
-  const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 900, DOOR_T = 100, LANE_CUT = [600, 1380];      /* LANE_CUT: the lane is long, so between these two places it dips to the dark for half a second and he is further on (null: he walks it all) */
+  const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 1200, DOOR_T = 100, LANE_CUT = [600, 1380];      /* LANE_CUT: the lane is long, so between these two places it dips to the dark for half a second and he is further on (null: he walks it all) */
   const fade = { a: 1, to: 0, then: null, sp: .05 };
   function fadeTo(then, sp) { fade.to = 1; fade.then = then; fade.sp = sp || FADE; }
   function fadeTick() { if (fade.a < fade.to) { fade.a = Math.min(fade.to, fade.a + fade.sp); if (fade.a >= 1 && fade.then) { const f = fade.then; fade.then = null; f(); } } else if (fade.a > fade.to && st.ready) fade.a = Math.max(fade.to, fade.a - fade.sp); }
   function scene(name, ph) { const old = st.scene; chorusOut(); st.ready = false; st.scene = name; st.ph = ph; st.timer = 0; G.state = 'wait'; hintOff();
-    need(name).then(() => { if (!st || st.scene !== name) return; if (old === 'descent' && name === 'lane') free('hills'); if (old === 'inside') free('st'); st.ready = true; fade.to = 0; }); }
+    need(name).then(() => { if (!st || st.scene !== name) return; if (name === 'descent') free('hills', 'hills-n-0');      /* the walk down keeps only the hills' first page, for its stars (wkStars): the same sky */
+      if (old === 'descent' && name === 'lane') { free('hills'); free('walk'); } if (old === 'inside') free('st'); st.ready = true; fade.to = 0; }); }
   const want = () => G.state === 'play' && (keys.r || held());
   function hintOn(txt) { if (G.state === 'play' && G.hint !== 'xm' + txt && !G.cap && !G.capQ.length) hint('xm' + txt, txt); }
   function hintOff() { if (G.hint && String(G.hint).startsWith('xm')) clearHint(G.hint); }
@@ -194,12 +197,13 @@ const XM = (() => {
       if (S.ph === 'light' || S.ph === 'chorus' || S.ph === 'fadeL' || S.after) S.rt++;
       S.Z = HILL_Z - (HILL_Z - HILL_ZL) * S.L; const b = hillAt(S.d); const tc = clamp(b[0] + 80 / b[2], 0, 540) * (1 - S.L); S.cam += (tc - S.cam) * .05;
     } else if (S.scene === 'descent') {
-      /* without the owner's song the walk down is about 15 s, and a shorter way (drawDescent), never quicker legs; with the song it is as long as its first part. If lines are still to be said at its end they walk on a little (the ground repeats) */
-      const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.long = T > 1600; S.way = T * WSP;      /* the way is as long as its time at a walking pace: the ground and its trees come round again */
+      /* THE WALK DOWN IS WALKED AT A WALKING PACE, never quicker legs: with the owner's song it lasts the song's first part, and the whole way (WK_TRAVEL) is made for about 58 s of it;
+         without a song it is 20 s, and they come in FURTHER ALONG the same way (S.w0: onto the dam, at the water), not the whole way hurried. NO TALKING here (owner: "no talking cause the
+         song is carrying it"): do not bring back the three lines (boy04, yng02, old05; their words and recordings are kept, unused) */
+      const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.w0 = Math.max(0, 1 - T * WSP / WK_TRAVEL);
       if (S.ph === 'walk') { if (S.timer === 2) { if (songPlay(1)) S.song1 = 1; G.state = 'play'; }
-        if (w && S.d < (seqBusy() ? 1.6 : 1)) { S.d += 1 / T; step(30); hintOff(); S.dw = 1; } else if (!S.dw) hintOn('Hold to walk.');
-        for (const [at, k] of [[.14, 'boy04'], [.3, 'yng02'], [.46, 'old05']]) if (S.d > at && !S.said[k]) { S.said[k] = 1; seq([k]); }
-        if (S.d >= 1 && !seqBusy() && !S.gone2) { if (songOn() && !S.outAt) { S.outAt = S.timer; songOut(); } if (!songOn() || S.timer - S.outAt > 250) { S.gone2 = 1; fadeTo(() => { scene('lane', 'walk'); S.x = -60; S.cam = 135; }); } } }
+        if (w && S.d < 1) { S.d += 1 / T; step(30); hintOff(); S.dw = 1; } else if (!S.dw) hintOn('Hold to walk.');
+        if (S.d >= 1 && !S.gone2) { if (songOn() && !S.outAt) { S.outAt = S.timer; songOut(); } if (!songOn() || S.timer - S.outAt > 250) { S.gone2 = 1; fadeTo(() => { scene('lane', 'walk'); S.x = -60; S.cam = 135; }); } } }
     } else if (S.scene === 'lane') {
       const D = MAP.lane.n.info, SX = (D.stable.x0 + (D.stable.door.u0 + D.stable.door.u1) / 2) * 75, DX = (D.door.x0 + D.door.x1) / 2 * 75;
       if (S.ph === 'walk') { if (S.timer === 2) G.state = 'play'; let moving = false;
@@ -328,38 +332,120 @@ const XM = (() => {
     if (L > 0) { const sh = 1 + .03 * Math.sin(S.t * .045) + .015 * Math.sin(S.t * .13), lx = 480 + gx * S.Z; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(lx, -50, 820 * sh, [255, 246, 224], .62 * L); glow(lx, -50, 330 * sh, [255, 252, 240], .95 * L); glow(lx, hz + (gy - 6) * S.Z, 240 * S.Z, [255, 250, 236], .3 * L); c.restore(); }
     if (S.after) { view(S.Z, hz); const tw = sp.find(e => e.t === 'town'); star((tw ? tw.x + tw.w / 2 : 250) - S.cam * .05, -128, Math.min(1, S.ph === 'leave' ? S.timer / 120 : 1)); }
   }
-  /* THE WALK DOWN (owner: "the road can be dirt path (straight) you could paint that downhill ground in painted loop"; much darker, as the hills): the ground is a strip of the tall hill's
-     own painted slope that repeats without a seam (assets/xmas-extra.webp, slope), sheared to fall to the right; the path one straight paler band along it; ITS TREES ARE ONLY THE PAINTED SHEET'S
-     OLIVES AND CYPRESSES (owner: "want trees on walk to different but basically the same one or two types of tree"; do not bring back the carob, fig, terebinth and almond here): the eight
-     olives each used, some turned, no two alike side by side, and the four cypresses sparingly, standing FARTHER BACK (far: smaller and slower by one measure, so a size and a pace belong
-     to one distance), singly or a pair, never a row; between them a few vine stocks, burnets, rocks, a pomegranate (each one dark tone, its foot under the ground's edge), dry stone walls; Bethlehem ahead and below, the star over it the brightest point.
-     [name, place along the way, size, turned]; far: the same, at the distance FAR_Z */
-  const FAR_Z = .6, WALK = { far: [['cypress-1', 290, 1], ['cypress-3', 425, .92, 1], ['olive-5', 1180, 1, 1], ['cypress-4', 1960, 1], ['cypress-2', 2900, .95], ['olive-3', 3560, 1]],
-    behind: [['olive-1', 130, 1], ['vine-1', 420, 1], ['olive-4', 660, 1, 1], ['burnet-1', 950, 1], ['olive-6', 1210, 1.04], ['rock-1', 1480, 1], ['olive-3', 1740, 1, 1], ['pomegranate-1', 2020, 1], ['olive-8', 2290, 1], ['oak-scrub', 2560, 1],
-      ['olive-2', 2830, 1, 1], ['vine-3', 3100, 1, 1], ['olive-7', 3350, 1.04], ['burnet-3', 3620, 1], ['olive-5', 3880, 1, 1]],
-    front: [['grass', 300], ['sage', 700], ['rock-3', 1000], ['barley', 1250], ['stalks', 1700], ['burnet-2', 1930], ['thorn', 2250], ['grass', 2620], ['sage', 3050], ['rock-4', 3250], ['barley', 3500]], walls: [['wall0', 900], ['wall1', 2060], ['wall0', 3180]] };
-  const VSQ = [.7, .45];
-  function drawDescent(S) {
-    const N = MAP.hills.n, I = N.info, X = MAP.extra, im = IMG.extra, cam = S.d * 500, sc = S.d * (S.way || DESCENT * WSP), PER = 4100, wr = v => ((v + 700) % PER + PER) % PER - 700, slope = .085, py = x => 96 + slope * x, COLB = '#3c405a';
-    sky(I.sky, H_STOPS, 300); view(1, 300); pieces('hills', 'n', cam, 1, { skip: e => !(e.t === 'stars' || e.t === 'band') });
-    /* the same valley as from the hilltop (its pieces, e.v), so the land does not change at the cut; seen from lower on the hill it lies flatter under the horizon, and flatter still as they go down (VSQ) */
-    c.save(); c.transform(1, 0, 0, lerp(VSQ[0], VSQ[1], clamp(S.d, 0, 1)), 0, 0); pieces('hills', 'n', cam, 1, { skip: e => !e.v, al: e => e.t === 'vmist' ? VAL_MIST : 1 }); valNight(1); c.restore();
-    if (!im || !X) return;
-    { const tw = X.town, w = 400, h = w * tw.sh / tw.sw, x = 215 - S.d * 70; c.drawImage(im, tw.sx, tw.sy, tw.sw, tw.sh, x - w / 2, 14 - h, w, h);
-      c.fillStyle = 'rgba(255,176,100,.6)'; for (const [u, v] of [[.3, .5], [.43, .62], [.56, .46], [.68, .6]]) c.fillRect(x - w / 2 + w * u, 14 - h + h * v, 1.4, 1.4);
-      star(x + 10, -150, 1); c.save(); c.globalCompositeOperation = 'lighter'; glow(x + 10, -150, 110, [170, 190, 235], .22); c.restore(); }
-    const plant = (name, x, foot, k, flip) => { const e = X.plants[name]; if (!e) return; const h = e.m * 75 * k, w = h * e.sw / e.sh; if (x + w / 2 < -490 || x - w / 2 > 490) return; c.save(); c.translate(x, foot + h * .1); if (flip) c.scale(-1, 1); c.drawImage(im, e.sx, e.sy, e.sw, e.sh, -w / 2, -h, w, h); c.restore(); };
-    for (const [n, wx, k, fl] of WALK.far) { const x = (wr(wx - sc) - 480) * FAR_Z; plant(n, x, py(x) - 8, .9 * k * FAR_Z, fl); }
-    for (const [n, wx, k, fl] of WALK.behind) { const x = wr(wx - sc) - 480; plant(n, x, py(x) - 8, .9 * k, fl); }
-    c.save(); c.transform(1, slope, 0, 1, 0, 0);
-    for (const [n, wx] of WALK.walls) { const e = X.walls[n], w = 540, h = 52, x = wr(wx - sc) - 480; if (x < 490 && x + w > -490) c.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, 96 - 6 - h * .78, w, h); }
-    { const sl = X.slope, TW = sl.sw * sl.u, TH = sl.sh * sl.u; for (let x = -480 - (sc % TW + TW) % TW; x < 482; x += TW) c.drawImage(im, sl.sx + .5, sl.sy, sl.sw - 1, sl.sh, x, 88, TW + .6, TH); }
-    c.restore();
-    { const pale = mixc(I.hill, I.sky[3], .5); c.lineCap = 'butt'; for (const [lw, a] of [[21, .06], [18, .07], [15, .08], [12, .09], [9, .09], [6, .09]]) { c.strokeStyle = rgb(pale, a); c.lineWidth = lw; c.beginPath(); c.moveTo(-490, py(-490) + 12); c.lineTo(490, py(490) + 12); c.stroke(); } }
-    for (const [who, x] of [['young', -250], ['old', -160], ['boy', -60]]) fig(who, who, S.d > 0 ? wf(who, sc) + (who === 'young' ? 9 : 0) : 0, x, py(x) + 12, 1, { col: COLB });
-    for (const [n, wx] of WALK.front) { const x = wr(wx - sc) * 1.15 - 480; plant(n, x, 244, 1.7, 0); }      /* near plants: dark shapes standing up from the frame's foot */
-    c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = c.createLinearGradient(0, 440, 0, 540); g.addColorStop(0, 'rgba(3,4,10,0)'); g.addColorStop(1, 'rgba(3,4,10,.6)'); c.fillStyle = g; c.fillRect(0, 440, VW, 100);
+  /* THE WALK DOWN: begin (copied from sources/bonus-christmas/descent/walk-draw.js by paste-walk.py: change it THERE) */
+/* THE WALK DOWN, the game's drawing (the Christmas bonus level). THIS IS THE SOURCE OF THE BLOCK IN xmas.js (between its marks
+   'THE WALK DOWN: begin' and 'end'; tools: sources/bonus-christmas/descent/paste-walk.py copies it in): descent-look.html runs it on layers made live, walk-test.html on the baked pictures.
+   Owner, Dec 27 2026: "the walk down should be more scenic, epic, colored beautifully, stunning, not just a transition piece... no talking cause the song is carrying it";
+   then, of the valley: "The ground beyond and below should be dark too". So: THE LAND IS DARK (rises and floor a deep night land, only just told apart; do not bring back the
+   pale lake of mist); the colour is in the sky, the water, the star's road, the amber windows and the path's warm thread.
+   THE ONE PICTURE: the star's road on the water (the way's place .66), after Kuindzhi's "Moonlit Night on the Dnieper".
+   IT RELIES ON these of xmas.js, as they are named there on Dec 27 2026: c (the 2D context in use), DPR, rgb(a, al), mixc(a, b, t), glow(x, y, r, col, a), mk(w, h) (a new canvas),
+   fig(who, pack, frame, x, y, p, o) (o.col a CSS colour the painting is multiplied by; it sinks his feet itself), wf(who, distance) (his frame for a distance walked), IMG (IMG.walk, IMG.walkTown: the two baked pictures) and WKM (assets/xmas-walk.json).
+   Optional: wkStars(k, hz) draws the sky's stars at k times their size about the vanishing point (in xmas.js: the hills' own 'stars' piece).
+   It draws in the 960 x 540 picture (c.setTransform(DPR, 0, 0, DPR, 0, 0)); the vanishing point is (480, HZ).
+   HOW THE WORLD IS MEASURED (75 units a metre at the pace 1): the NEAR LAND is one long profile LAND(x), WK_TRAVEL long; the boy is at D = way x WK_TRAVEL and every man's frame
+   is his own distance over his pack's units a frame, so no foot slides. The camera's zoom Z, horizon HZ and the men's foot line MY are smooth functions of the way (wkKey).
+   The VALLEY'S FLOOR is one plane HV under the eye (24 m on the hill, 4 m on the dam): a thing on it at the pace p stands at HZ + HV Z p; the rises, the pool (paces WK_PF to 1,
+   its near edge the dam) and the foot of Bethlehem's hill lie on it, so the pool comes up into view over the near land's own edge. BETHLEHEM is DIST metres off (1800 to 250):
+   its pace 30 / DIST, a metre of it 75 Z 30 / DIST units. THE STAR keeps its place on the screen, over the town's first houses. */
+const WK_KS = [0, .33, .66, 1], WK_TRAVEL = 4200, WK_PF = .35, WK_ZB = .667, WK_STAR = [704, 100], WK_MX = 320,
+  WK_CAM = { Z: [.533, .4, .533, .667], HZ: [306, 262, 304, 336], MY: [417, 426, 462, 470], DIST: [1800, 1400, 700, 250] },
+  /* THE COLOUR SCRIPT, four keys along the way (0 off the hilltop, .33 the height, .66 the water, 1 the first walls); every layer its own hue, never a tint over the picture */
+  /* SCRIPT C, the owner's choice ("C it is"; colour/scripts.json, after Hasui's "Moon at Magome"): a clean ultramarine sky paling to a BLUE horizon that keeps its hue (never green);
+     the land flat indigo in one family, dark; deep blue water; a rose-violet edge low behind the far ridges only at the arrival; the windows and the fire left behind the only warm;
+     the star the brightest and coolest thing. Do not bring back the green-blue low sky, road, halo or haze */
+  WK_CS = { top: [[5, 8, 29], [5, 8, 31], [3, 6, 22], [7, 7, 32]], mid: [[11, 23, 63], [11, 25, 70], [8, 20, 53], [16, 21, 65]], low: [[27, 51, 101], [29, 59, 114], [21, 46, 89], [36, 36, 92]], glow: [[51, 86, 132], [55, 99, 149], [44, 79, 119], [111, 68, 98]],
+    far: [[23, 25, 54], [24, 27, 60], [18, 22, 46], [26, 26, 55]], far2: [[20, 20, 42], [21, 21, 46], [15, 17, 36], [22, 23, 44]], floor: [[16, 17, 32], [17, 18, 35], [12, 14, 27], [17, 19, 34]],
+    riseA: [[20, 21, 41], [21, 22, 45], [15, 17, 35], [22, 23, 43]], riseB: [[11, 11, 20], [12, 12, 22], [8, 9, 16], [12, 12, 22]], haze: [[55, 82, 129], [56, 87, 138], [50, 79, 123], [66, 70, 123]],
+    near: [[12, 11, 17], [13, 12, 19], [8, 8, 14], [13, 12, 19]], path: [[61, 58, 74], [70, 67, 86], [52, 52, 66], [82, 70, 89]], man: [[22, 19, 27], [23, 20, 28], [17, 16, 23], [25, 22, 29]],
+    hill: [[21, 21, 43], [22, 22, 47], [16, 18, 37], [22, 23, 44]], wall: [[52, 58, 81], [58, 65, 95], [39, 45, 63], [59, 60, 84]], vig: [[.24], [.28], [.42], [.26]] },
+  WK_HALO = [84, 131, 212], WK_CORE = [190, 211, 239], WK_ROADG = [51, 92, 153], WK_WMIST = [84, 119, 171], WK_WIN = [239, 153, 67], WK_FIRE = [238, 136, 58],
+  /* the valley's rises: [pace, metres high, wave length, phase]; baked as strips (bake-walk.js), coloured here from riseA (far) to riseB (near) */
+  WK_RISES = [[.015, 24, 9000, 2.2], [.024, 19, 6400, 4.1], [.036, 14, 5200, .9], [.055, 11, 4200, 4.6], [.08, 9, 3600, 3.2], [.12, 7.5, 3000, 1.4]],
+  /* on the near land behind the men: [piece, world x, metres, units under the land's edge, turned]; the olive by the fire, then THE OLIVE TERRACE (two olives, each its own) */
+  WK_BACK = [['ol3', -430, 4.5, 2, 0], ['ol8', 1990, 4.8, 3, 0], ['ol5', 2250, 4.3, 3, 1]], WK_SHEEP = [['sh0', -340, 64, .66, 0], ['sh2', -210, 116, .6, 1], ['sh3', -440, 146, .6, 0]],
+  /* at the frame's foot, nearer than the men (the pace 1.3): [piece, world x, metres] */
+  WK_FRONT = [['stalks', -40, 1.1], ['burnet', 1500, .45], ['rock3', 3300, .5], ['stalks', 4500, 1.2], ['grass', 6100, .5], ['stalks', 7300, 1.3]],
+  /* the men: [who, units behind the boy, first frame] */
+  WK_MEN = [['young', 258, 9], ['old', 135, 0], ['boy', 0, 0]];
+const wkSm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+function wkKey(a, s) { let i = 0; while (i < WK_KS.length - 2 && s > WK_KS[i + 1]) i++; const t = wkSm(WK_KS[i], WK_KS[i + 1], s); return Array.isArray(a[0]) ? a[i].map((v, k) => v + (a[i + 1][k] - v) * t) : a[i] + (a[i + 1] - a[i]) * t; }
+/* THE NEAR LAND (down is +): the hill's shoulder and the open ridge (falling .115), the olive terrace (steeper, two steps), the dam (level, 2600 to 3350), the gentle rise to the town */
+const WK_X0 = -3000, WK_YT = (() => { const sl = x => (.115 + .085 * wkSm(1800, 2050, x) - .2 * wkSm(2330, 2600, x) - .045 * wkSm(3350, 3650, x)) + .012 * Math.sin(x / 260) * wkSm(2500, 2250, x) + .1 * (Math.exp(-Math.pow((x - 2020) / 30, 2)) + Math.exp(-Math.pow((x - 2260) / 30, 2)));
+  const t = [0]; for (let i = 1; i < 1100; i++) t.push(t[i - 1] + sl(WK_X0 + i * 10) * 10); return t; })();
+function LAND(x) { const f = Math.max(0, Math.min(1098.999, (x - WK_X0) / 10)), i = f | 0; return WK_YT[i] + (WK_YT[i + 1] - WK_YT[i]) * (f - i); }
+const WK_YDAM = LAND(2900), wkNz = (x, wl, ph) => .55 * Math.sin(x / wl + ph) + .3 * Math.sin(x / (wl * .37) + ph * 2.3) + .15 * Math.sin(x / (wl * .13) + ph * 5.1);
+/* the camera and the measures at the way s (0 to 1) */
+function wkCam(s) { const Z = wkKey(WK_CAM.Z, s), HZ = wkKey(WK_CAM.HZ, s), MY = wkKey(WK_CAM.MY, s), DIST = wkKey(WK_CAM.DIST, s), D = s * WK_TRAVEL, E = (MY - HZ) / Z, XC = D + (480 - WK_MX) / Z,
+    HV = E + (WK_YDAM - LAND(D)) + 1250 * wkSm(.58, .36, s), PT = 30 / DIST, SC = 75 * Z * PT;
+  return { s, Z, HZ, MY, DIST, D, E, XC, HV, PT, SC, TX: WK_STAR[0] - 25 * SC, TBASE: HZ + HV * Z * PT, TTOP: HZ - (26 * 75 - HV) * Z * PT, FB: HZ + HV * Z * WK_PF }; }
+/* a baked grey strip in its layer's colour of the moment, kept and made again only when that colour has moved (so most frames it is one drawImage) */
+const WK_TC = {}; let WK_R = null;
+function wkTint(name, e, col, gain) { let t = WK_TC[name]; if (!t) t = WK_TC[name] = { cv: mk(e.w, e.h), col: [-9, -9, -9] }; if (Math.abs(t.col[0] - col[0]) + Math.abs(t.col[1] - col[1]) + Math.abs(t.col[2] - col[2]) > 1.5) { t.col = col.slice(); const q = t.cv.getContext('2d');
+    q.globalCompositeOperation = 'copy'; q.drawImage(IMG.walk, e.x, e.y, e.w, e.h, 0, 0, e.w, e.h); q.globalCompositeOperation = 'multiply'; q.fillStyle = rgb(col.map(v => Math.min(255, v * (gain || 2)))); q.fillRect(0, 0, e.w, e.h); q.globalCompositeOperation = 'destination-in'; q.drawImage(IMG.walk, e.x, e.y, e.w, e.h, 0, 0, e.w, e.h); q.globalCompositeOperation = 'source-over'; }
+  return t.cv; }
+function drawDescent(S) {
+  const im = IMG.walk, tim = IMG.walkTown, M = WKM; if (!im || !tim || !M) return;
+  const s0 = S.w0 || 0, s = Math.max(0, Math.min(1, s0 + (1 - s0) * S.d)), K = wkCam(s), { Z, HZ, MY, D, XC, HV, PT, SC, TX, TBASE, TTOP, FB } = K, C = {}; for (const k in WK_CS) C[k] = wkKey(WK_CS[k], s);
+  const plane = p => HZ + HV * Z * p, sxw = (x, p) => 480 + (x - XC) * Z * (p || 1), landY = sx => MY + (LAND(D + (sx - WK_MX) / Z) - LAND(D)) * Z, ys = x => landY(sxw(x)), [SX, SY] = WK_STAR;
+  const oval = (x, y, r, col, a, sy) => { c.save(); c.translate(x, y); c.scale(1, sy); glow(0, 0, r, col, a); c.restore(); };
+  /* a strip of a far layer (its own world along it, baked at the zoom WK_ZB twice over): only the part of it that is in the frame is drawn */
+  const strip = (src, e, p, base) => { const u = WK_ZB * p * 2, k = Z / WK_ZB / 2, x0 = Math.max(0, Math.floor(((-4 - 480) / (Z * p) + XC - e.w0) * u)), x1 = Math.min(e.w, Math.ceil(((964 - 480) / (Z * p) + XC - e.w0) * u)); if (x1 <= x0) return;
+    c.drawImage(src, e.cx == null ? e.x + x0 : x0, e.cx == null ? e.y : 0, x1 - x0, e.h, 480 + (e.w0 + x0 / u - XC) * Z * p, base - e.base * k, (x1 - x0) * k, e.h * k); };
+  const piece = (name, x, foot, h, flip) => { const e = M.pieces[name], w = h * e.w / e.h; if (x + w / 2 < -4 || x - w / 2 > 964) return; c.save(); c.translate(x, foot + h * .07); if (flip) c.scale(-1, 1); c.drawImage(im, e.x, e.y, e.w, e.h, -w / 2, -h, w, h); c.restore(); };
+  c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  /* 1. the sky; the stars; the dark gathered round the star (it glows by the dark round it); THE STAR, round */
+  { const g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, rgb(C.top)); g.addColorStop(.4, rgb(C.mid)); g.addColorStop(.78, rgb(C.low)); g.addColorStop(1, rgb(C.glow)); c.fillStyle = g; c.fillRect(0, 0, 960, HZ + 2);
+    if (typeof wkStars === 'function') wkStars(Z / .533, HZ);
+    const dg = c.createRadialGradient(SX, SY, 220, SX, SY, 880); dg.addColorStop(0, 'rgba(2,4,14,0)'); dg.addColorStop(1, 'rgba(2,4,14,' + C.vig[0] + ')'); c.fillStyle = dg; c.fillRect(0, 0, 960, HZ + 2);
+    c.globalCompositeOperation = 'lighter'; glow(SX, SY, 160, WK_HALO, .2); glow(SX, SY, 50, WK_CORE, .42); glow(SX, SY, 10, [255, 250, 232], .95); c.fillStyle = '#fffdf2'; c.beginPath(); c.arc(SX, SY, 2.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
+  /* 2. the far ridges: flat violet tones on the horizon, a thin haze at their feet */
+  for (const [y0, amp, wl, ph, col, p] of [[HZ - 2, 60 * Z, 400, 1.2, C.far, .008], [HZ + 3, 46 * Z, 270, 3.9, C.far2, .012]]) { c.fillStyle = rgb(col); c.beginPath(); c.moveTo(-2, y0 + 40); for (let x = -2; x <= 966; x += 8) c.lineTo(x, y0 - amp * (.5 + .5 * wkNz((x - 480) / Z + XC * p, wl, ph))); c.lineTo(966, y0 + 40); c.closePath(); c.fill();
+    const m = c.createLinearGradient(0, y0 - amp * .9, 0, y0 + 2); m.addColorStop(0, rgb(C.floor, 0)); m.addColorStop(1, rgb(mixc(C.floor, C.low, .3), .7)); c.fillStyle = m; c.fillRect(0, y0 - amp * .9, 960, amp * .9 + 3); }
+  /* 3. the valley's floor, a deep night land; the rises on it, only just told apart; Bethlehem on its hill */
+  { const g = c.createLinearGradient(0, HZ, 0, HZ + 200); g.addColorStop(0, rgb(mixc(C.floor, C.far2, .5))); g.addColorStop(.3, rgb(C.floor)); g.addColorStop(1, rgb(mixc(C.floor, C.riseB, .5))); c.fillStyle = g; c.fillRect(0, HZ - 1, 960, 541 - HZ); }
+  const rise = i => { const p = WK_RISES[i][0], y = plane(p), e = M.rises[i]; if (y - e.base * Z / WK_ZB / 2 > 544) return; e.cx = 0; strip(wkTint('r' + i, e, mixc(C.riseA, C.riseB, i / 5)), e, p, y); e.cx = null; };
+  for (let i = 0; i < 6; i++) if (WK_RISES[i][0] < PT) rise(i);
+  { const far = wkSm(.07, .02, PT), hc = mixc(C.hill, C.far2, far * .7), tw = u => TX + u * SC, top = u => TTOP + (TBASE - TTOP) * Math.min(1, wkSm(0, -70, u) + wkSm(215, 300, u)) - 2 * SC * wkSm(0, 60, u) * wkSm(230, 150, u);
+    /* the hill: one tone, its left slope coming down to the valley's floor */
+    const g = c.createLinearGradient(0, TTOP, 0, TBASE + 2); g.addColorStop(0, rgb(hc)); g.addColorStop(1, rgb(mixc(hc, C.floor, .6))); c.fillStyle = g; c.beginPath(); c.moveTo(tw(-70), TBASE + 2); let ue = -70; for (let u = -70; u <= 300 && tw(u) <= 968; u += Math.max(1, 6 / SC)) { c.lineTo(tw(u), top(u)); ue = u; } c.lineTo(tw(ue), TBASE + 2); c.closePath(); c.fill();
+    /* the painted town brought to the night (its foot already the hill's own tone, so it lies IN the hill's top and steps down its slope): the cluster of its first houses always,
+       the long row beyond them only as it comes near; small pictures while it is far; far off, three windows as points */
+    const set = SC * 2 < M.town.small[0].pxm * 1.25 ? M.town.small : M.town.big, tp = (e, a) => { const k = SC / e.pxm, x = tw(e.u0), u0 = Math.max(0, (-4 - x) / k), u1 = Math.min(e.w, (964 - x) / k); if (u1 <= u0 || a <= 0) return; c.globalAlpha = a; c.drawImage(tim, e.x + u0, e.y, u1 - u0, e.h, x + u0 * k, TTOP - e.bl * k, (u1 - u0) * k, e.h * k); c.globalAlpha = 1; };
+    tp(set[1], wkSm(1, 2, SC)); tp(set[0], 1); const fa = wkSm(2.4, 1.3, SC); if (fa > 0) { c.fillStyle = rgb(WK_WIN, .9 * fa); for (const [u, m] of [[15, 4.6], [41, 2.4], [-6, 1.2]]) c.fillRect(tw(u), TTOP - m * SC, 1.3, 1.5); } }
+  for (let i = 0; i < 6; i++) if (WK_RISES[i][0] >= PT) rise(i);
+  /* 4. THE POOL: the floor from the pace WK_PF to the dam is still water: it holds the low sky (palest far off, deepening toward us); its far bank, broken, with its olives;
+     the dark of the ridge, the town and the bank upside down in it; THE STAR'S ROAD straight under the star. All of it is hidden or shown by the near land's own edge */
+  if (FB < 540) { const hgt = 540 - FB, len = 150 * Z / .533, deep = mixc(C.mid, C.top, .55); c.fillStyle = rgb(deep); c.fillRect(0, FB, 960, hgt);
+    strip(im, M.bank, WK_PF, FB);
+    if (!WK_R) WK_R = mk(960, 540); const q = WK_R.getContext('2d'), hh = Math.min(hgt, FB - 2); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, 960, 540); q.translate(0, hh); q.scale(1, -1); q.drawImage(c.canvas, 0, (FB - 1.5 - hh) * DPR, 960 * DPR, hh * DPR, 0, 0, 960, hh);
+    c.globalAlpha = .94; c.drawImage(WK_R, 0, 0, 960, hh, 0, FB + 1.5, 960, hh); c.globalAlpha = 1; { const g = c.createLinearGradient(0, FB, 0, FB + len); g.addColorStop(0, rgb(deep, 0)); g.addColorStop(.45, rgb(deep, .06)); g.addColorStop(1, rgb(deep, .5)); c.fillStyle = g; c.fillRect(0, FB, 960, hgt); }
+    c.globalCompositeOperation = 'lighter'; const r = M.road[((S.t || 0) / 14 | 0) % M.road.length], rw = r.w / 2 * Z / .533; c.drawImage(im, r.x, r.y, r.w, r.h, SX - rw / 2, FB + 2, rw, len); oval(SX, FB + len * .6, 90, WK_ROADG, .2, 1.4); c.globalCompositeOperation = 'source-over';
   }
+  /* 5. on the near land behind the men: the olives (the pace 1); the fire they leave, a small warm point; the haze along the path */
+  for (const [k, x, m, dy, fl] of WK_BACK) piece(k, sxw(x), ys(x) + dy * Z, m * 75 * Z, fl);
+  /* THE HAZE ALONG THE PATH: a long, low, broken haze in the script's own blue lying on the land just beyond the path, a man's height deep, so the dark men can be found on the dark land
+     (never a round lit patch, never a lake of mist, never a bright lit band: the owner's coordinator, of 1.4; 1.1 now), thinner where the water is behind them and nearly gone round the star's road, which stays clear; it comes and goes along the way with the land (one baked white strip, given its colour like the rises, drawn in 20 slices, each leaning with the land under it) */
+  { const e = M.haze, t = wkTint('hz', e, mixc(C.haze, WK_WMIST, .5 * wkSm(.5, .64, s)), 1.1), H = e.hm * Z, sw = 48 / Z * e.u;
+    const al = x => 1 - wkSm(FB - 10, FB + 40, landY(x)) * (.45 + .5 * wkSm(170, 70, Math.abs(x - SX))), sl1 = (x, w) => { const sx = (D + (x - WK_MX) / Z - e.w0) * e.u, y0 = landY(x), sl = (landY(x + w) - y0) / w; if (sx < 0 || sx + sw > e.w) return; c.globalAlpha = al(x + w / 2); c.setTransform(DPR, sl * DPR, 0, DPR, x * DPR, (y0 + 12 * Z - H) * DPR); c.drawImage(t, sx, 0, sw * w / 48, e.h, 0, 0, w, H); };
+    /* where its strength is changing (at the water's edge, round the star's road) a slice is cut into eight, so no step of strength shows */
+    for (let x = 0; x < 960; x += 48) { if (Math.abs(al(x) - al(x + 48)) < .015 && Math.abs(al(x) - al(x + 24)) < .015) sl1(x, 48); else for (let k = 0; k < 8; k++) sl1(x + k * 6, 6); } c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; }
+  { const x = sxw(-600), y = ys(-600); if (x > -40) { c.globalCompositeOperation = 'lighter'; glow(x, y - 6, 26, WK_FIRE, .5); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#f0a860'; c.beginPath(); c.ellipse(x, y - 4, 1.6, 2.6, 0, 0, 7); c.fill(); } }
+  /* 6. THE NEAR LAND: one tone darkening to the frame's foot; the terraces' dry-stone edges; the dam's stone top; the dirt path, a straight pale warm thread */
+  { const g = c.createLinearGradient(0, MY - 60, 0, 540); g.addColorStop(0, rgb(C.near.map(v => v * 1.2))); g.addColorStop(1, rgb(C.near.map(v => v * .45))); c.fillStyle = g; c.beginPath(); c.moveTo(-4, 544); for (let x = -4; x <= 968; x += 6) c.lineTo(x, landY(x)); c.lineTo(968, 544); c.closePath(); c.fill();
+    for (const [dy, a] of [[60, .2], [130, .15], [230, .11]]) { c.strokeStyle = rgb(C.wall, a); c.lineWidth = 1.6; c.beginPath(); let on = 0; for (let x = -10; x <= 970; x += 10) { const w = D + (x - WK_MX) / Z; if (w > 2400) break; const y = MY + (LAND(w) * .5 + .058 * w - LAND(D) + dy + 6 * Math.sin(w / 200 + dy)) * Z; if (y < landY(x) + 4) { on = 0; continue; } on ? c.lineTo(x, y) : c.moveTo(x, y); on = 1; } c.stroke(); }
+    c.strokeStyle = rgb(C.wall, .55); c.lineWidth = 1.1; c.beginPath(); for (let w = 2560; w <= 3380; w += 20) c.lineTo(sxw(w), ys(w) + .4 - 1.2 * Math.sin(w / 61)); c.stroke();
+    for (const [lw, a] of [[12, .2], [6, .22]]) { c.strokeStyle = rgb(C.path, a); c.lineWidth = Math.max(.8, lw * Z); c.beginPath(); for (let x = -10; x <= 970; x += 10) c.lineTo(x, landY(x) + 9 * Z); c.stroke(); }
+    for (const [k, w, dy, m, fl] of WK_SHEEP) piece(k, sxw(w), ys(w) + dy * Z, m * 75 * Z, fl); }
+  /* 7. THE MEN: each one's frame is his own distance walked (wf), so no foot slides; feet a little into the ground (fig); never lit */
+  if (!S.nomen) for (const [who, back, f0] of WK_MEN) { const wx = D - back; fig(who, who, wf(who, wx) + f0, sxw(wx), ys(wx) + 9 * Z, Z, { col: rgb(C.man) }); }
+  /* 8. the frame's foot: a few dark shapes nearer than the men (the pace 1.3), sparse; and the dark at the very foot */
+  for (const [k, x, m] of WK_FRONT) piece(k, 480 + (x - XC * 1.3) * Z, 545, m * 75 * Z * 1.3, 0);
+  { const g = c.createLinearGradient(0, 450, 0, 540); g.addColorStop(0, 'rgba(2,3,8,0)'); g.addColorStop(1, 'rgba(2,3,8,.55)'); c.fillStyle = g; c.fillRect(0, 450, 960, 90); }
+}
+  /* THE WALK DOWN: end */
+  /* the same sky as on the hill: the hills' own star piece, about the walk's vanishing point */
+  function wkStars(k, hz) { view(Math.max(.69, .8 * Math.sqrt(k)), hz); pieces('hills', 'n', 0, 1, { skip: e => e.t !== 'stars' }); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   /* THE LANE. Its road is darker (owner: "road in city can be darker too"), the warm pools at the lit door and the stable's mouth kept. THE LIT HOUSE (owner: "interior of town building can
      be painted and door can be made 3d and swing open"): its room is a small box drawn live to the lane's one vanishing point (floor, walls, back wall in warm lamplight, darker in the
      corners, with the lamp-lit painted jars, sacks, stool and peg board), and its door a plank leaf hinged on the right jamb: SHUT (dark, a thin line of warm light under it and at
