@@ -385,9 +385,9 @@ const GEST = {
   "Where are you going, friend? They've shut the city. Nobody gets in or out.": [[.2, 0], [2.5, 1]],      // "going" ... "Nobody"
   "Past the wall? You're out of your mind.": [[1.4, 0]],
   "It's war out there. The drones would get you before you reached the wall.": [[0, 1], [2.5, 0]],      // "war" ... "wall"
-  "He's not even listening.": [[0, 0]], "Come back with us. Let's have some fun before the night's over.": [[0, 2]],
+  "Come back with us. Let's have some fun before the night's over.": [[0, 2]],
   "The city will be fine. Our troops are about to take the citadel. Forget all this. Come back to the pub with us.": [[.3, 1], [4.4, 2]],      // "fine" ... "Come back" (build 310: nothing on "Forget": three in one line crowded each other)
-  "Don't listen to him, Ply.": [[.2, 0]], "Hey. I'm talking to you.": [[0, 0]] };
+};
 // returns the pictures to lay over his standing picture, each [picture, its META, how solid], or null (his standing picture alone)
 // build 310: a gesture comes up over the standing picture in its first three pictures; when it ends, or another takes over during its settle,
 // its last picture is HELD and dissolves away over about .4 s (it popped back in a fifth of a second)
@@ -399,7 +399,7 @@ function talkPic(w, pack, meta, who, gp, gm) {
   const k = w.tk || (w.tk = { f: 0, t: G.t }), step = Math.max(0, Math.min(6, G.t - k.t)) * .2; k.t = G.t;
   const on = SPK && SPK.who === who && AC && (AC.currentTime - SPK.t0) * 20 < SPK.env.length + 2, N = meta.frames;
   if (gp && gp.ready) {
-    if (on && k.spk !== SPK) { k.spk = SPK; k.cues = GEST[SPK.txt] || (gm === YMG_META && SPK.txt.split(/\s+/).length < 6 ? [] : null);      /* build 1013 (owner: "super short lines, he doesn't need to move his hands"): Ply stands still while he says a line of five words or fewer */
+    if (on && k.spk !== SPK) { k.spk = SPK; k.cues = GEST[SPK.txt] || (SPK.txt.split(/\s+/).length < 6 ? [] : null);      /* build 1013 (owner: "super short lines, he doesn't need to move his hands"): neither man moves his hands on a line of five words or fewer (the big man too since build 1018) */
       k.ci = 0; if (k.cues) k.f = 0; }
     if (on && k.cues) { const c = k.cues[k.ci]; if (c && AC.currentTime - SPK.t0 >= c[0] && (!k.g || k.g.f >= k.g.tl)) { if (k.g) k.old = { i: k.g.s + gestPic(gm, k.g), a: 1 }; const sg = gm.seg[c[1]]; k.g = { s: sg[0], n: sg[1], tl: sg[2], f: 0 }; k.ci++; } }
     if (k.g) { k.g.f += step; if (k.g.f >= k.g.n) { k.old = { i: k.g.s + gestPic(gm, { ...k.g, f: k.g.n - 1 }), a: 1 }; k.g = null; } }
@@ -483,7 +483,8 @@ const SUN = [790, 150];      // build 140: set in buildScenery() to where the fa
 let clearAt = 1;
 // GOLD_MAX: this level never clears all the way (owner, build 48: the end was "pretty basked in light ... still a tad
 // dreary, though I do want progression"). Raise it level by level as the story goes on.
-const GOLD_MAX = .72, warm = fx => GOLD_MAX * smooth(clearAt - .32, clearAt + .32, fx);
+let goldIn = 0;      /* build 1018: in Level 1 the dawn's gold begins a tenth of the picture further right (owner: "right edge narrower"); set with clearAt, 0 in every other level */
+const GOLD_MAX = .72, warm = fx => GOLD_MAX * smooth(clearAt - .32 + goldIn, clearAt + .32 + goldIn * .5, fx);
 // a left-to-right gradient that follows the weather. a and b are [r,g,b] with alphas aa, ab
 function hGrad(c, a, b, aa = 1, ab = 1, x0 = 0) {
   const g = c.createLinearGradient(x0, 0, x0 + VW, 0);
@@ -1006,7 +1007,7 @@ function buildScenery0() {
 const SEG = [];
 function weatherSegs() {
   SEG.length = 0;
-  const W = cv.width, a = Math.round(clamp(clearAt - .32) * W), b = Math.round(clamp(clearAt + .32) * W), n = Math.ceil((b - a) / (28 * DPR));      // build 225 (owner: "Opening walk in city still seems laggy on phone"): strips 28 wide (were 14): half the paint calls
+  const W = cv.width, a = Math.round(clamp(clearAt - .32 + goldIn) * W), b = Math.round(clamp(clearAt + .32 + goldIn * .5) * W), n = Math.ceil((b - a) / (28 * DPR));      // build 225 (owner: "Opening walk in city still seems laggy on phone"): strips 28 wide (were 14): half the paint calls
   if (a > 0) SEG.push([0, a, 0]);
   for (let i = 0; i < n; i++) { const x0 = Math.round(a + (b - a) * i / n), x1 = Math.round(a + (b - a) * (i + 1) / n); if (x1 > x0) SEG.push([x0, x1, warm((x0 + x1) / 2 / W)]); }
   if (b < W) SEG.push([b, W, GOLD_MAX]);
@@ -1864,7 +1865,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = '221c4';                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = '222c4';                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2733,11 +2734,12 @@ function edgeGlow(part) { if (SKIP.light) return; const back = part === 'back', 
   // (warm(1), the gold at the right edge) grows toward the port and the gate, so this glow is strong while the dawn is faint and eases off as it grows,
   // with a small rise along the road; both follow the camera smoothly. Measured on stills: the right edge's brightness then holds about level, rising a little.
   const k = lerp(1.4, .6, smooth(.35, .66, warm(1))) + .15 * clamp(G.cam / PANG);
-  const R = 560 + 140 * G.flare, a = off * k * (1 + .35 * G.flare) * (1 - .3 * G.gloom) * (!L1 ? 1 : back ? 1 : EDGE_OVER), A = m => Math.min(1, a * m).toFixed(3);
+  const R = (L1 ? 350 : 560) + 140 * G.flare,      /* build 1018 (owner: "right edge narrower and maybe slightly brighter (very slightly golden even?)"): in Level 1 it reaches a quarter of the picture in, not half, fuller at the edge itself and faintly gold */ a = off * k * (1 + .35 * G.flare) * (1 - .3 * G.gloom) * (!L1 ? 1 : back ? 1 : EDGE_OVER), A = m => Math.min(1, a * m).toFixed(3);
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); ctx.globalCompositeOperation = 'screen';
   const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, R);
-  g.addColorStop(0, `rgba(255,253,248,${A(1)})`); g.addColorStop(.15, `rgba(250,249,244,${A(.85)})`); g.addColorStop(.35, `rgba(228,230,236,${A(.4)})`); g.addColorStop(.65, `rgba(196,202,214,${A(.12)})`); g.addColorStop(1, 'rgba(176,184,200,0)');
+  if (L1) { g.addColorStop(0, `rgba(255,247,224,${A(1.1)})`); g.addColorStop(.2, `rgba(255,244,214,${A(1)})`); g.addColorStop(.38, `rgba(244,230,200,${A(.56)})`); g.addColorStop(.62, `rgba(214,208,196,${A(.17)})`); g.addColorStop(1, 'rgba(186,188,194,0)'); } else { g.addColorStop(0, `rgba(255,253,248,${A(1)})`); g.addColorStop(.15, `rgba(250,249,244,${A(.85)})`); g.addColorStop(.35, `rgba(228,230,236,${A(.4)})`); g.addColorStop(.65, `rgba(196,202,214,${A(.12)})`); g.addColorStop(1, 'rgba(176,184,200,0)'); }
   ctx.fillStyle = g; softBottom(l.x - R, l.y - R, 2 * R, GY - 40, 110);      // the whole circle above the ground (build 141); build 439 (owner: "there's a edge here in the fog"): its foot fades out over 110 units instead of stopping in a hard line across the shopfronts
+  if (L1) { const w = VW * .15, q = .95 * clamp(off) * (1 - .3 * G.gloom) * (back ? 1 : EDGE_OVER), h = ctx.createLinearGradient(VW, 0, VW - w, 0); h.addColorStop(0, `rgba(255,234,186,${q.toFixed(3)})`); h.addColorStop(.45, `rgba(255,232,186,${(q * .36).toFixed(3)})`); h.addColorStop(1, 'rgba(255,232,186,0)'); ctx.fillStyle = h; softBottom(VW - w, 0, w, GY - 40, 110); }      /* the edge itself a little brighter, very slightly golden */
   if (back) return ctx.restore();
   // build 262: while Phillip points and the child is to touch it, the whole right side of the picture gives out light, breathing slowly (about 3 s), in place of the touch ring
   const want = G.state === 'dialog' && G.act === 'light' && G.actT >= 20 ? 1 : 0; G.callA = (G.callA || 0) + (want - (G.callA || 0)) * (1 - Math.pow(.95, STEPS || 1));      /* build 439 (owner: "when philip says 'see that light' can you have right edge of screen light up more obviously"): it comes up as he says it (was 2.5 s later), quicker, wider and brighter */
@@ -2878,7 +2880,7 @@ function drawWorld() {
   // the weather: rain through the city, clearing toward the gate; the gold breaks through when the gate is pushed open.
   // Turning back for home pulls the rain over the scene again.
   // It ends with the light won only in the right-hand part of the picture (.12, was -.32 = gold from edge to edge).
-  clearAt = lerp(1.02, .12, .55 * smooth(.45, 1, cam / PANG) + .45 * smooth(0, 1, G.gateOpen)) + G.gloom * .5;
+  goldIn = levelNo() === 1 ? .1 : 0; clearAt = lerp(1.02, .12, .55 * smooth(.45, 1, cam / PANG) + .45 * smooth(0, 1, G.gateOpen)) + G.gloom * .5;
   weatherSegs();
   if (typeof csYard === 'function' && csYard()) { yardWorld(cam); return; }
   // build 225 (owner: "Opening walk in city still seems laggy on phone - can trim down load significantly?"): the sky and the far scenery
@@ -2943,7 +2945,7 @@ function drawWorld() {
   farLamps(cam, 'win'); airAt('deck', cam + SIDE_D); hillWall(cam); underpass(cam, 'back'); drawPort(cam); farLamps(cam, 'port');      /* the crane lamps just after the port (on the cranes, under the train, the tank and all nearer) */ drawOutTrain(cam, true); drawBackRow(cam); edgeGlow('back'); drawRow(cam); home(cam); drawSmoke(cam); drawWatchers(cam); drawWheat(false); drawDrone(cam); drawWallDrone(cam);          // the wheat behind him
   ctx.setTransform(1, 0, 0, 1, 0, OYD); drawFog('lane'); ctx.setTransform(DPR, 0, 0, DPR, 0, OYD);
   airAt('bank', cam + SIDE_D); sideStreet(cam, 'near'); ptGround(cam, 'walk'); sideBumps(cam); windowGlow();      /* the walk's floor, over the lane's mist (level1.js) */
-  laneFront(cam); drawStoop(); drawLevel('mid', cam); drawPoles(cam); busStop(cam); drawCrowd(cam);      /* build 889 (owner: "feet shouldn't be faded like that"): they stand ON the pavement, the mist behind them; the floor and the mist were laid over their shoes: do not bring back */
+  laneFront(cam); drawStoop(); drawLevel('mid', cam); drawPoles(cam); busStop(cam); if (levelNo() === 1 && typeof drawPassers === 'function') drawPassers(cam, true); drawCrowd(cam);      /* build 889 (owner: "feet shouldn't be faded like that"): they stand ON the pavement, the mist behind them; the floor and the mist were laid over their shoes: do not bring back */
   drawTank(cam, 'lane');      /* build 879: in front of the lane fence, on the road's far edge */
   lightThrough();      // build 79: the far light's glow, seen through the rain over the rooftops where the buildings hide it      // mist lying along the lane, round the houses' feet and in the wheat
   ctx.save(); ctx.translate(-cam, 0);
@@ -4381,7 +4383,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=7"></script>
 <script src="lodge3d.js?v=14"></script>
 <script src="dream-scene.js?v=3"></script>
-<script src="level1.js?v=190"></script>
+<script src="level1.js?v=191"></script>
 <script src="openings.js?v=8"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>

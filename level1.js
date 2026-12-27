@@ -3035,25 +3035,28 @@ function philIdle() {
 }
 // THE PASSER-BY (Dec 20 2026, owner: "animate a few people rushing past (no kids though)"; Dec 22 2026, owner: "the one person rushing past at
 // beginning can be in layer in front of him instead of behind... the person should not appear later when he's going back"): the knit-cap man with
-// his duffel hurries by ONCE, near the start, nearer to us than the traveler, and nobody rushes past after that. The other three of the clip
-// (passer-2 to passer-4, sources/passers/) are kept, unused. A touch: he hurries on a little faster, with a scuff of his steps.
-const PS_META = [{ ax: 111, ground: 302, vpx: 5.3 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.5 }];
-if (PHC) PS_META[0].s = 1;
+// his duffel hurries by ONCE, near the start, nearer to us than the traveler. A touch: he hurries on a little faster, with a scuff of his steps.
+// THREE MORE (build 1018, owner: "yes get extra passer bye in there , but check memory loads and minimize"): the other three of the clip, coloured (sources/townsfolk/colour), each met ONCE on the street as he goes on, never on the way back: a hooded woman with
+// her sack comes toward him along the pavement; a bearded man with a pack comes by on the road, nearer than him; an old man with a suitcase goes his way on the pavement, and he runs past him. Only one is held at a time: its pictures are fetched a little before
+// it is met and let go the moment it is gone (about 4 to 5 MB, for some seconds, never at the wall).
+const PS_META = [{ ax: 111, ground: 302, vpx: 5.3 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.5 }]; if (PHC) for (const m of PS_META) m.s = 1;
 const PS_LV = { par: 1.3, k: 1.19, base: HORIZON + 140 * 1.3 };      /* build 892 (owner: "can be closer to us (down on road) to justify his size"): well out on the road, a third nearer than the traveler (he was at 1.12) */
-const PS = { list: [], did: false, wait: 0 };
+const PS_GO = [{ n: 0, a: 1150, b: 2100, wait: 130, road: 1, dir: 1, v: .6 }, { n: 1, a: 2650, b: 3500, dir: -1, v: .56 }, { n: 3, a: 3800, b: 4500, road: 1, dir: -1, v: .6 }, { n: 2, a: 5250, b: 6000, dir: 1, v: .36 }];      /* who, between which two places on the road he sets out, how long after, on the road or the pavement, which way, his pace */
+const PS = { list: [], did: 0, wait: 0 }, psName = n => 'passer-' + (n + 1) + PHC, psLv = g => g.road ? PS_LV : LEVELS.mid;
 function psTick() {
   if (levelNo() !== 1) { PS.list.length = 0; return; }
-  if (G.t < 5) { PS.did = false; PS.wait = 0; PS.list.length = 0; }      /* the level begun again */
-  for (const w of PS.list) { const pk = rxPack('passer-' + (w.n + 1) + (w.n ? '' : PHC)); if (!pk) { if (G.t - w.born > 300) w.dead = 1; continue; }
-    w.f += .6 * w.boost; const L = w.L, K = CHR_K * L.k; w.a += w.dir * PS_META[w.n].vpx * K * .6 * w.boost / L.par; w.boost += (1 - w.boost) * .01;
-    const x = lineUp(w.a, L.par) - G.cam * L.par; if ((w.dir > 0 && x > VW + 120) || (w.dir < 0 && x < -120)) w.dead = 1; }
-  for (let i = PS.list.length - 1; i >= 0; i--) if (PS.list[i].dead) PS.list.splice(i, 1);
-  if (PS.did || G.evanDone || G.state !== 'play' || P.x < 1150 || P.x > 2100) return;
-  rxPack('passer-1' + PHC); if (++PS.wait < 130) return;      /* a little after he is left to walk */
-  PS.did = true; const L = PS_LV; PS.list.push({ n: 0, L, dir: 1, a: 325 + (-110 + G.cam * L.par - 325) / L.par, f: 0, boost: 1, born: G.t });
+  if (G.t < 5) { PS.did = 0; PS.wait = 0; PS.list.length = 0; }      /* the level begun again */
+  for (const w of PS.list) { const pk = rxPack(psName(w.n)); if (!pk) { if (G.t - w.born > 300) w.dead = 1; continue; }
+    w.f += w.v * w.boost; const L = w.L, K = CHR_K * L.k; w.a += w.dir * PS_META[w.n].vpx * K * w.v * w.boost / L.par; w.boost += (1 - w.boost) * .01;
+    const x = lineUp(w.a, L.par) - G.cam * L.par; if (x > VW + 130 || x < -130) w.dead = 1; }
+  for (let i = PS.list.length - 1; i >= 0; i--) if (PS.list[i].dead) { rxDrop(psName(PS.list[i].n)); PS.list.splice(i, 1); }
+  while (PS.did < PS_GO.length && P.x > PS_GO[PS.did].b) { if (!PS.list.some(w => w.n === PS_GO[PS.did].n)) rxDrop(psName(PS_GO[PS.did].n)); PS.did++; PS.wait = 0; }      /* gone by too soon to be met: never fetched later */
+  const g = PS_GO[PS.did]; if (!g || PS.list.length || G.evanDone && !g.n || G.state !== 'play' || P.x < g.a - 260) return;
+  const pk = rxPack(psName(g.n)); if (P.x < g.a || ++PS.wait < (g.wait || 0) || !pk || P.face < 0) return;
+  PS.did++; PS.wait = 0; const L = psLv(g), px = g.n === 0 ? -110 : VW + 110; PS.list.push({ n: g.n, L, road: g.road, v: g.v, dir: g.dir, a: 325 + (px + G.cam * L.par - 325) / L.par, f: 0, boost: 1, born: G.t });
 }
-function drawPassers(cam) {      /* over the traveler (index.html, after drawClimber) */
-  for (const w of PS.list) { const L = w.L, pk = rxPack('passer-' + (w.n + 1) + (w.n ? '' : PHC)); if (!pk) continue;
+function drawPassers(cam, pave) {      /* those on the pavement behind him (index.html, before drawCrowd), the one on the road over him (after drawClimber) */
+  for (const w of PS.list) { if (!w.road !== !!pave) continue; const L = w.L, pk = rxPack(psName(w.n)); if (!pk) continue;
     const x = lineUp(w.a, L.par) - cam * L.par, y = L.base + 2 - FEET_SINK, K = CHR_K * L.k; if (x < -140 || x > VW + 140) continue;
     const fr = pk[Math.floor(w.f) % pk.length]; drawFrame(fr, PS_META[w.n], x, y, w.dir, 1, K);
     { const H = 270 * K; pkBox('pass' + w.born, 'passer', x - H * .18, y - H, x + H * .18, y, { w }); } }
