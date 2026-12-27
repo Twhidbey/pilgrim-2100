@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 986 · Dec 27 2026</div>
+  <div id="build">build 987 · Dec 27 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1568,7 +1568,7 @@ function reset() {
     doorShut: false, roll: TEST_X ? { t: 999, x: 0, y: 0 } : null, runZone: !!TEST_X && TEST_X < RUN_END, outSaid: false, walled: TEST_X > WALLED_X, watched: TEST_X > WATCH_X, ears: TEST_X > HOME_X });
   G.lf = null; G.sunUp = 0; G.tw = null; G.hlit = null; G.hct = null; G.hdr = 0; G.hdo = 0; G.waitFn = null; G.drone = null; G.wd = null; G.crayon = null; G.whistle = null; G.whBig = null; G.lantern = null;      /* build 393 */ G.capGo = false; G.tank = null; G.train = null; G.hornFar = false; G.gateTried = null; G.hushT = 0; G.hushA = 0; G.gateOpening = null; G.gateOpts = null; G.sentryAway = false; G.sentryTw = 0; G.sentryAim = null;  G.tvRun = !!TEST_X && TEST_X > TV_RUN_A; G.phGo = !!TEST_X && TEST_X > EVAN_X; G.phFade = G.phGo ? 1 : 0; if (ROW[0] && !ROW[0].who) ROW[0].open = 1;      // build 16: the party: the door of the building beside his (to the left), lit from the start
   G.through = false; G.homeTo = null; G.autoRun = 0; G.calm = 0; G.doorSaid = false; G.choiceKind = null; G.sawLight = !!TEST_X && TEST_X > EVAN_X; G.nchose = !!TEST_X && TEST_X > NEIGH_X + 300; G.alone = G.nchose;      /* build 254: a jump past the two men goes on alone, as a walk does since build 194 (the young man came along) */      /* build 161: a jump past the two men counts their choice made, so the tank comes */
-  G.zoom = zoomFor(START_X); G.zb = G.zoom; G.wdS = 0;      // starting near the gate (?at=gate): already drawn back; at his door: drawn back a little (build 215)
+  camSet(); G.zoom = zoomFor(START_X); G.zb = G.zoom; G.wdS = 0;      // starting near the gate (?at=gate): already drawn back; at his door: drawn back a little (build 215)
   G.evan.pt = TEST_X ? 239 : 0; G.evan.go = false; G.evan.warmed = false; G.evan.rx = null; G.turnWait = false; G.evan.st = EVS_META.frames * 100; downs.clear(); pushing = false; keys.r = keys.push = false;
   if (TEST_X) for (const l of LIGHTS) if (l.x < Math.max(TEST_X, 2000)) l.got = true;
   for (const c of CAPS) if (c.x < TEST_X) c.done = true;
@@ -2397,11 +2397,13 @@ function update() {
   // build 108 (owner: "When turn after Philip points, screen jumps ... make it smooth"): the room kept in front of him follows the way he
   // faces through an eased value (G.lf), which starts moving as his turn begins, so the camera glides instead of setting off at full pace
   G.lf = G.lf == null ? P.face : G.lf + ((P.turnV && P.turnV.n ? 1 : P.face) - G.lf) * .03;
-  const target = Math.max(camLo(), Math.min(camMax(), P.x - VW * (G.evanDone ? .38 : .62) + G.lf * 40));      // room in front of him, whichever way he is going
-  G.cam += (target - G.cam) * .05;
+  // THE CAMERA HAS WEIGHT (build 987, owner: "Camera shouldn't shift around too suddenly"): it gathers speed and gives it up softly (a damped spring, CAM_W; it used to set off at full pace the moment he did), looks as far ahead of him as his own
+  // eased pace asks, and never goes faster than CAM_V. Over the wall it goes with him, picture by picture (it stood still, then raced after him when he was down). A cut (a start, the way out of the yard) sets it at rest where it belongs: camSet
+  const fx = camOn(), step = G.camX == null ? 0 : fx - G.camX; G.camX = fx; G.camP = (G.camP || 0) + (clamp(step, -4, 4) - (G.camP || 0)) * .05;
+  G.camV = (G.camV || 0) + (camAim(fx + G.camP * (2 / CAM_W - 20)) - G.cam) * CAM_W * CAM_W - 2 * CAM_W * (G.camV || 0); G.camV = clamp(G.camV, -CAM_V, CAM_V); G.cam += G.camV;
   if (G.gateOpen >= 1) G.sunUp = Math.min(1, (G.sunUp || 0) + .0012);      // the light climbs as they go through the gate (about 14 s)
   // build 351 (owner: "after attack camera should smoothly shift back to pilgrim (not jerkily ...)"): the drawing back for the drones over the wall and the coming back in are ONE eased blend (G.wdS, a smoothstep of a steady count: no sudden start, no kink), of the zoom here and of the camera's place in draw()
-  { const W = G.wd; if (W) W.k = clamp((W.k || 0) + (W.cam ? 1 / 150 : -1 / 240)); G.wdS = W ? smooth(0, 1, W.k || 0) : 0; G.zb = (G.zb || G.zoom || 1) + (zoomFor(P.x) - (G.zb || G.zoom || 1)) * .02; G.zoom = G.zb + (WD_Z - G.zb) * G.wdS; }
+  { const W = G.wd; if (W) W.k = clamp((W.k || 0) + (W.cam ? 1 / 230 : -1 / 300)); G.wdS = W ? smooth(0, 1, W.k || 0) : 0; G.zb = (G.zb || G.zoom || 1) + (zoomFor(P.x) - (G.zb || G.zoom || 1)) * .02; G.zoom = G.zb + (WD_Z - G.zb) * G.wdS; }
 }
 // the story's triggers along the road
 function story() {
@@ -2818,6 +2820,8 @@ let STEPS = 1;
 // the camera steps left so Christian keeps his place, and everything is lowered (OYD) so the road keeps its place at
 // the bottom and more sky shows above. G.zoom eases from 1 to ZOOM_GATE as he walks up to the gate. Touches are
 // mapped back the same way (scenePt). Everything is put back after the frame.
+const CAM_W = .06, CAM_V = 4.2, camOn = () => P.climb && CLB.ready ? CLB_META.x0 + (CLB_META.off[Math.min(CLB_META.off.length - 1, Math.floor(P.climb.i))][0] - CLB_META.off[0][0]) * CHR_K : P.x, camAim = x => Math.max(camLo(), Math.min(camMax(), x - VW * (G.evanDone ? .38 : .62) + (G.lf == null ? P.face : G.lf) * 40));      // room in front of him, whichever way he is going
+function camSet() { G.lf = P.face; G.camV = G.camP = 0; G.camX = P.x; G.cam = camAim(P.x); }
 const ZOOM_GATE = .62;      // build 128 (owner: "Don't need to be zoomed out quite so much at gate"): was .48 (build 93, owner: "gate needs to be larger (it's a city gate!)"; before that .8)
 // build 215 (owner: "can we start level one slightly more zoomed out (so building don't dominate quite so much, then zoom
 // in with phillip)"): from his door the camera is drawn back to ZOOM_START, and comes in to 1 as he walks out to Phillip
@@ -2828,7 +2832,7 @@ function zoomFor(x) { const gate = 1 - (1 - ZOOM_GATE) * smooth(GATE_STOP - 1250
 let OYD = 0, ZCAM = 0; const bandC = mk(48, 1);
 function draw() {
   const Z = G.zoom || 1;
-  if (Z > .999) { OYD = 0; ZCAM = 0; drawWorld(); return; }
+  if (Z > .99995) { OYD = 0; ZCAM = 0; drawWorld(); return; }
   const dpr = DPR, cam = G.cam;
   VW = VW0 / Z; DPR = dpr * Z; OYD = VH * (1 - Z) * dpr;
   G.cam = Math.max(camLo(), Math.min(camMax(), cam - (VW - VW0) * .3));
@@ -4376,7 +4380,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=7"></script>
 <script src="lodge3d.js?v=14"></script>
 <script src="dream-scene.js?v=2"></script>
-<script src="level1.js?v=178"></script>
+<script src="level1.js?v=179"></script>
 <script src="openings.js?v=8"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>

@@ -3176,7 +3176,7 @@ function mzTick() {
 }
 function mzLeave() {      /* out to the road: by the gate, or straight from the camp once he has the lantern (build 899, owner: "when you get lattern you are transported outside gate (don't have to wander way back)") */
   if (MZ.out) return; MZ.out = true; clearHint('mz'); clearHint('lan');
-  veil(() => { CS.yard = false; if (!SCN.length) streetUp(); CS.out = G.t; CS.hold = true; MZ.pos = null; mzPicsFree(); P.x = CS.after; G.cam = P.x - 325; P.face = 1; P.stand = { t: QUIET[0] }; CS.fade = 1; G.state = 'wait'; CS.st = 'out'; CS.t0 = CS.t1 = G.t; CS.walk = true;      /* back on the road, further along (csTick brings him in, and he runs again) */  G.idle = 0; }, 420, 600); }
+  veil(() => { CS.yard = false; if (!SCN.length) streetUp(); CS.out = G.t; CS.hold = true; MZ.pos = null; mzPicsFree(); P.x = CS.after; P.face = 1; camSet(); P.stand = { t: QUIET[0] }; CS.fade = 1; G.state = 'wait'; CS.st = 'out'; CS.t0 = CS.t1 = G.t; CS.walk = true;      /* back on the road, further along (csTick brings him in, and he runs again) */  G.idle = 0; }, 420, 600); }
 function mzW(sx, sy) { const V = mzView(); return [sx - V.w / 2 + MZ.cx, sy - (V.top + V.h / 2) + MZ.cy]; }      /* a point on the screen, in the yard */
 function mzCells(from, to) {      /* the shortest way over the cells, from one to another (the way in counts) */
   const k = (r, c) => r * 1000 + c, prev = { [k(...from)]: null }, q = [from];
