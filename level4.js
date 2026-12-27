@@ -338,7 +338,7 @@ const L4 = (() => {
   }
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
-    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); boughLoad(); keepLoad();
+    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); tw3Load(); keepLoad();
     if (!DRP.length) { loadPack('pilgrim-drop', DRP).catch(() => {}); loadPack('pilgrim-getup', GUP).catch(() => {}); }
     l4Voices();      // recorded (build 989): the words follow the note's switch, as in every level
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
@@ -449,6 +449,7 @@ const L4 = (() => {
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
+    wood3(c, false);
     rockShadows(c); stones(c);
     // the traveler
     const a = 1 - st.door.fade;
@@ -461,8 +462,7 @@ const L4 = (() => {
       NO_PATCH = np0; FIG_LOOK = fl0; }
     keeperAtDoor(c);
     // build 711 (owner: "he should go behind them"): the wood's near trunks now stand in front of him, as the treeline trunk does
-    for (const tx of [2380, 2520, 2700, 2860, 3050]) { const w = 30 + (tx % 7) * 3; trunk(c, tx - cam, sy(tx), w, '#0d0e15'); boughs(c, tx - cam, sy(tx), w, tx); }
-    trunk(c, TREE + 40 - cam, sy(TREE), 46, '#0b0c12'); boughs(c, TREE + 40 - cam, sy(TREE), 46, TREE);
+    if (!wood3(c, true)) { for (const [tx, w, bx] of NEARS) trunk(c, tx - cam, sy(bx), w, '#0d0e15'); }
     for (const x of CPS.slice(1)) boulder(c, x + 46);
     rain(c);
   }
@@ -475,35 +475,24 @@ const L4 = (() => {
       c.moveTo(x, y); c.quadraticCurveTo(x + h * .3 * bend, y - h * .8, x + h * .95 * bend + sw, y - h * .55 / bend); }
     c.stroke();
   }
-  // fir boughs on the near trunks (owner: "I like first but maybe no branches lower than 10 ft and then you could use image model to generate
-  // variety of branches like these"): eight painted Douglas fir boughs (sources/level4/boughs/, about 15 cents), cut into one atlas toned to the
-  // trunks' night ink; on each trunk from 10 ft (254 px at his 83 px a metre) up out of the picture, a bough every 38 to 68 px, mostly
-  // alternating sides so no two make a cross, mirrored to the left, longer lower down; each stirs on its own in the gale and leans with a squall
-  const BOUGH = { src: 'assets/l4-boughs.webp?v=3', low: 254,      // [x, y, w, h, anchor x, anchor y] of each in the atlas (cut-boughs.py)
-    r: [[2, 0, 321, 118, 3, 11.0], [327, 0, 321, 120, 2, 11.0], [652, 0, 321, 119, 3, 11.0], [977, 0, 321, 119, 3, 11.0]] };
-  BOUGH.one = [0, 1, 2, 3];      // build 690 (owner: "Use left column"): the four painted boughs of round 7 (cut-boughs7.py), one kind, even, each with its own bare limb at the trunk; earlier rounds' rulings: one kind (645), even (686)
-  let BOUGHPIC = null;
-  function boughLoad() { if (BOUGHPIC) return; const im = new Image(); im.onload = () => { boughBend(im); BOUGHPIC = im; }; im.src = BOUGH.src; }
-  // build 694 (owner: "can have slight s curve to it"): each bough baked once in three gentle S bends (column by column), so nothing extra is drawn per frame
-  const BEND = [14, -11, 19], BPAD = 22;
-  function boughBend(im) { BOUGH.v = BOUGH.r.map(q => BEND.map(amp => { const cv = document.createElement('canvas'); cv.width = q[2]; cv.height = q[3] + BPAD * 2; const g = cv.getContext('2d');
-    for (let i = 0; i < q[2]; i++) { const t = i / q[2], dy = -amp * Math.sin(2 * Math.PI * t) * (1 - .45 * t); g.drawImage(im, q[0] + i, q[1], 1, q[3], i, BPAD + dy, 1.4, q[3]); }
-    return cv; })); }
-  function boughs(c, x, base, w, seed) { if (!BOUGHPIC || x < -200 || x > VW + 200) return;
-    const r = rng(seed), y0 = base - BOUGH.low; let y = y0 - r() * 16, side = r() < .5 ? -1 : 1;
-    // build 648 (owner: "the branches can all be like the higher up ones, smaller"): one size up the trunk, smaller
-    while (y > -70) { const q = BOUGH.r[BOUGH.one[Math.floor(r() * BOUGH.one.length)]], k = (.3 + .04 * r()) * .68, ph = r() * 6.3;
-      // build 598 (owner: "a variety of them and they stick off at slightly different angles"): each its own droop or lift, length and depth
-      // build 686 (owner: boughs vary in thickness): even size, no separate depth stretch
-      const tilt = side * (-.22 + .58 * r()), kx = k * (.85 + .3 * r()), ky = k + 0 * r();
-      const a = (.016 + .04 * st.sq) * Math.sin(st.t * (.03 + .012 * r()) + ph) + .035 * st.sq;      // stirring in the gale, leaning right with a squall
-      if (r() < .22) { r(); r(); r(); }      // build 697 (owner: stumps that do not line up with a branch): build 644's dead stubs taken out; their draws kept so the boughs stay where they were
-      // build 694 (owner: "vary angle a bit and blend connection ... move away from trunk just a bit - not past end"): wider tilt (above), set out to the trunk's edge, a dark collar where it joins
-      const bv = BOUGH.v[BOUGH.r.indexOf(q)][Math.floor(ph) % 3];
-      c.save(); c.translate(x + side * w * .4, y); c.rotate(tilt + a); c.scale(side, 1);
-      c.drawImage(bv, -q[4] * kx, -(q[5] + BPAD) * ky, q[2] * kx, (q[3] + BPAD * 2) * ky);
-      c.fillStyle = '#0d0e15'; c.beginPath(); c.moveTo(-w * .14, -5.5); c.quadraticCurveTo(0, -2.2, 7, -1.1); c.lineTo(7, 1.2); c.quadraticCurveTo(0, 2.6, -w * .14, 6.5); c.fill(); c.restore();
-      y -= 30 + r() * 42; if (r() < .82) side = -side; } }
+  // THE WOOD HE WALKS THROUGH is of solid firs (tower3d.js, tw3Wood; owner: "Can we use these built trees as the "walk thru trees" in opening to this level... have branches start are about 10 feet up though"): the six
+  // near trunks stand where they always did, on his own path and in front of him (NEARS: x, width, whose ground); twelve more stand back from the path behind him, paler with distance. The ground is a hill's back that bends away from us (owner: "remove a few of the far tree since I am imagining we're on a hill and it bends away from us"): past its brow (BROW metres) it falls (fall), so the further trees stand lower, their feet out of sight. All are seen from one
+  // point at his eye level, so as he walks the near ones pass the far ones and we look up into their boughs.
+  const BROW = 5.5, fall = d => .021 * Math.max(0, d - 1) ** 2;
+  const NEARS = [2380, 2520, 2700, 2860, 3050].map(x => [x, 30 + (x % 7) * 3, x]).concat([[TREE + 40, 46, TREE]]), BACKS = (() => { const r = rng(87), o = []; for (let i = 0; i < 12; i++) { const d = 2.4 + 10.5 * Math.pow((i + .5) / 12, 1.15), u = (i * .618 + .13) % 1; o.push([2330 - d * 26 + u * (860 + d * 30), d, 17 + r() * 8, r() * 6.28, d > 8 ? 5 : 3 + i % 2, (r() - .5) * .03]); } return o.sort((a, b) => b[1] - a[1]); })();
+  let FLOOR = null;
+  function wood3(c, front) { const x0 = cam + VW / 2; if (cam + VW < WOOD - 500 || cam > CUT0 + 500) return true; const D = FL / TM, W = { D, f: FL, eye: EYE, cy: GY + camY - EYE * TM }, gu = st.sq, L = [], brow = W.cy + (EYE - hAt(clamp(x0, WOOD, TREE)) / TM + fall(BROW)) * FL / (D + BROW);
+    if (front) NEARS.forEach(([x, w, bx], i) => { if (Math.abs(x - x0) < VW / 2 + 330) L.push([(x - x0) / TM, 0, w * .46 / TM / .0106, i * 1.9 + .4, i % 3, hAt(bx) / TM, 0, .054, .058, .086]); });
+    else { // the wood's floor runs back from the path into the dark, under them
+      const hz = brow - 40, gy = sy(clamp(x0, WOOD, TREE)) + 3, a = WOOD - 330 - cam, b = CUT0 + 20 - cam; if (!FLOOR) { FLOOR = mk(128, 64); const q = FLOOR.getContext('2d'); let g = q.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(13,14,21,0)'); g.addColorStop(.3, 'rgba(13,14,21,.25)'); g.addColorStop(.5, 'rgba(13,14,21,.92)'); g.addColorStop(1, 'rgba(13,14,21,1)'); q.fillStyle = g; q.fillRect(0, 0, 128, 64); q.globalCompositeOperation = 'destination-in'; g = q.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.28, '#000'); g.addColorStop(.84, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 64); }
+      if (b > 0 && a < VW) { c.globalAlpha = 1 - .45 * st.glare; c.drawImage(FLOOR, a, hz, b - a, gy - hz); c.globalAlpha = 1; }
+      for (const [x, d, H, t, m, l] of BACKS) { const X = (x - x0) / TM, k = FL / (D + d); if (Math.abs(X * k) > VW / 2 + 3.2 * k) continue; const u = clamp(d / 13); L.push([X, d, H, t, m, hAt(Math.min(x, TREE)) / TM - fall(d), l, .06 + .034 * u, .066 + .038 * u, .1 + .066 * u, d > BROW]); } }
+    // in the glare the trunks behind him throw their shadows too, each from its own two foot corners toward us (as rockShadows does for the near ones), its own ink where it starts
+    if (!front && st.glare > .02 && GUNSIL) { const lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0], vy = sy(st.beam.x) - 60 - 45, g = st.glare; for (const [X, d, H, , , z] of L) { const k = FL / (D + d), x = VW / 2 + X * k, y = d > BROW ? brow - 2 : W.cy + (EYE - z + .12) * k, hw = .0135 * H * k, far = p => { const t = (VH + 4 - vy) / Math.max(8, y - vy); return lx + (p - lx) * t; }, e0 = far(x - hw), e1 = far(x + hw), gr = c.createLinearGradient(0, y, 0, VH);
+      gr.addColorStop(0, `rgba(14,15,23,${(.95 * g).toFixed(3)})`); gr.addColorStop(.25, `rgba(16,18,28,${(.6 * g).toFixed(3)})`); gr.addColorStop(1, `rgba(20,22,34,${(.12 * g).toFixed(3)})`); c.fillStyle = gr; c.beginPath(); c.moveTo(x - hw, y); c.lineTo(x + hw, y); c.lineTo(e1, VH + 4); c.lineTo(e0, VH + 4); c.fill(); } }
+    const ok = tw3Wood(c, W, L, VW, VH, DPR, st.t, gu, brow);
+    if (!front && P.x > WOOD - 200 && P.x < CUT0 + 60) { const y = sy(P.x), a = .34 * clamp((P.x - WOOD + 200) / 200) * clamp((CUT0 + 60 - P.x) / 120); c.save(); c.beginPath(); c.rect(0, 0, VW, y + 2); c.clip(); c.translate(P.x - cam, y - 88); c.scale(1, .62); const g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(112,122,158,${a})`); g.addColorStop(.45, `rgba(104,113,150,${a * .5})`); g.addColorStop(1, 'rgba(96,104,140,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }      // a breath of mist behind him (rule 6)
+    return ok; }
   function trunk(c, x, base, w, col) { if (x < -80 || x > VW + 80) return; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .62, base + 18); c.quadraticCurveTo(x - w * .5, base - 60, x - w * .46, 0); c.lineTo(x + w * .46, 0); c.quadraticCurveTo(x + w * .5, base - 60, x + w * .62, base + 18); c.fill();
     c.fillStyle = 'rgba(120,128,160,.10)'; c.fillRect(x - w * .46, 0, 2, base); }
   function jersey(c, x, y, a) { if (x < -80 || x > VW + 80) return; const k = 1.4; c.save(); c.translate(x, y + 4); c.rotate(a); c.fillStyle = '#191a25'; c.beginPath(); c.moveTo(-40 * k, 0); c.lineTo(-30 * k, -8 * k); c.lineTo(-26 * k, -24 * k); c.lineTo(26 * k, -24 * k); c.lineTo(30 * k, -8 * k); c.lineTo(40 * k, 0); c.fill(); c.fillStyle = 'rgba(160,168,195,.2)'; c.fillRect(-26 * k, -24 * k, 52 * k, 1.3); c.restore(); }
