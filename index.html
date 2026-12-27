@@ -332,7 +332,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 983 · Dec 27 2026</div>
+  <div id="build">build 984 · Dec 27 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1864,7 +1864,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 209;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 210;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2040,7 +2040,7 @@ function heroTick() {      /* build 901: his walk, start, turn and run in the en
   if (G.state === 'title' || heroTick.busy) return; const n = levelNo(); if (n === 3 || n === 5) return; const want = n === 1 ? TCOL : ''; if (want === heroTick.cur) return; heroTick.busy = true;
   const T = [[], [], [], []]; Promise.all(['walk', 'start', 'turn', 'run'].map((k, i) => loadPack('pilgrim-' + k + want, T[i]))).then(() => { heroTick.busy = false; if (!T.every(a => a.ready)) return; const m = levelNo(); if (m === 3 || m === 5 || (m === 1 ? TCOL : '') !== want) return;
     [PW, PST, PTN, PR].forEach((A, i) => A.splice(0, A.length, ...T[i])); delete PTN.dxc; heroMeta(want); heroTick.cur = want; P.blend = null; }).catch(() => { heroTick.busy = false; }); }
-let TCOL_LOOK = [.26, .5];      /* his colours: how much soft dusk light is let in (the rest is the night tint of the grey figure), how much one flat dark tone is laid over */
+let TCOL_LOOK = [.4, .32];      /* build 984 (owner: "he looks a bit flat and faded"; was .26, .5) */      /* his colours: how much soft dusk light is let in (the rest is the night tint of the grey figure), how much one flat dark tone is laid over */
 let NO_PATCH = false, FIG_TINT = null, FIG_LOOK = null;      // FIG_LOOK (build 481, Level 3 only): { rim: [r, g, b, a], side: 1 }: the figure's own picture laid over itself once more (his darks deeper, his lights kept) and a warm edge on the side toward the light; set by a level round its own drawing, null everywhere else
       // FIG_TINT (build 233): set by a level that lights its figures itself (runner.js); null keeps Level 1's light      // build 124: no ground patch under a figure that is off the ground (him on the tank)
 function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.people) return;      // sy: a still picture's slow breath (it grows and sinks a hair from the feet)
@@ -3094,7 +3094,7 @@ function drawWorld() {
     const y = s.y + Math.sin(G.t / 26 + s.ph) * 4, tw = .82 + .18 * Math.sin(G.t / 11 + s.ph * 3);
     glow(x, y, 54, .5 * tw * s.a); glow(x, y, 17, s.a);
   }
-  if (G.state !== 'title' && !(G.train && G.train.pOn) && !(G.tank && G.tank.pOn) && !(typeof csYard === 'function' && csYard())) glow(P.x - cam, GY - 84, 210 + G.got * 2.2, (.1 + Math.min(.2, G.got * .0045)) * dim * (1 - intoGate(P.x)) * (1 - .55 * smooth(UP.a - 40, UP.a + 160, P.x + SIDE_D) * (1 - smooth(UP.b - 160, UP.b + 40, P.x + SIDE_D))) * (G.carryK = (G.carryK ?? 1) + ((P.climb || P.overFence ? 0 : 1) - (G.carryK ?? 1)) * .03));   // the warmth he carries; Dec 17 2026: under the underpass's deck it is not half as strong (the reviewer: it read as him glowing in the dark, art rule 6); and (the reviewer: a pale oval was left on the heap where he started up): it fades out as he climbs and is gone once he is over
+  if (levelNo() !== 1 && G.state !== 'title' && !(G.train && G.train.pOn) && !(G.tank && G.tank.pOn) && !(typeof csYard === 'function' && csYard())) glow(P.x - cam, GY - 84,      /* build 984: not in Level 1 (owner: "i don't like 'mist' around him"): a pale halo that also faded him: do not bring back */ 210 + G.got * 2.2, (.1 + Math.min(.2, G.got * .0045)) * dim * (1 - intoGate(P.x)) * (1 - .55 * smooth(UP.a - 40, UP.a + 160, P.x + SIDE_D) * (1 - smooth(UP.b - 160, UP.b + 40, P.x + SIDE_D))) * (G.carryK = (G.carryK ?? 1) + ((P.climb || P.overFence ? 0 : 1) - (G.carryK ?? 1)) * .03));   // the warmth he carries; Dec 17 2026: under the underpass's deck it is not half as strong (the reviewer: it read as him glowing in the dark, art rule 6); and (the reviewer: a pale oval was left on the heap where he started up): it fades out as he climbs and is gone once he is over
   for (const m of G.motes) { const x = m.x - cam, tw = (.75 + .25 * Math.sin(G.t / 9 + m.tw)) * (m.a ?? 1); glow(x, m.y, 26, .5 * tw * dim); glow(x, m.y, 8.5, tw * dim); }
   for (const g of G.glints) { const x = g.x - cam * g.par, a = Math.sin(Math.PI * g.t / 56); glow(x, g.y, 34, .6 * a); glow(x, g.y, 12, .8 * a); }      // build 102: a soft round glint only (its four-pointed star of lines read as a cross)
   for (const t of G.taps) { ctx.globalAlpha = .5 * (1 - t.t / 26); ctx.strokeStyle = '#fff3d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.x, t.y, 6 + t.t * 1.3, 0, 6.2832); ctx.stroke(); }
@@ -4376,7 +4376,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="loader3d.js?v=7"></script>
 <script src="lodge3d.js?v=14"></script>
 <script src="dream-scene.js?v=2"></script>
-<script src="level1.js?v=176"></script>
+<script src="level1.js?v=177"></script>
 <script src="openings.js?v=8"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
