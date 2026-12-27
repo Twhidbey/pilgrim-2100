@@ -2,23 +2,21 @@
    Its pictures are baked from the three approved mockup pages by sources/bonus-christmas/bake/bake-xmas.js into atlas pages (assets/xmas-<scene>-<state>-N.webp)
    and one map (assets/xmas-map.json; a second atlas, assets/xmas-extra.webp, by bake/bake-extra.py: the walk down's repeating ground, the plants, the lit room's things): every piece is a face square on to us (it slides at its pace), a face lying flat (it shears about the horizon) or a face
    running back (it is drawn out about the vanishing point), so each is redrawn from any camera with one drawImage and the side walls turn as he walks.
-   The child steers THE BOY. The narrator reads Luke 2:8-20 (King James) over the scene as it goes on (he never stops the child; see seq); his recordings are in assets/voice under the usual names.
+   The child steers THE BOY. The narrator reads Luke 2:8-20 (the English Standard Version; its notice is on the end card) over the scene as it goes on (he never stops the child; see seq); his recordings are in assets/voice under the usual names.
    The owner's own song (never in the game's files): ?lay=xmas&song=1 shows a small control to choose a file, kept in this browser only (IndexedDB);
    &from=..&to=.. its first part (the walk down; 0 to 58 s when not given), &from2=..&to2=.. its second (the stable; 90 to 150), &kneel=.. the song's second at
    which they kneel at the manger (120); &song=0 forgets the song and the numbers. */
 const XM_N = 'Narrator', XM_O = 'Old shepherd', XM_Y = 'Shepherd', XM_B = 'Boy', XM_W = 'Woman', XM_J = 'Joseph', XM_M = 'Mary';
 const XMAS_WORDS = {
-  n01: [XM_N, 'And there were in the same country shepherds abiding in the field, keeping watch over their flock by night.'],
-  n02: [XM_N, 'And, lo, the angel of the Lord came upon them, and the glory of the Lord shone round about them: and they were sore afraid.'],
-  n03: [XM_N, 'And the angel said unto them, Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people.'],
-  n04: [XM_N, 'For unto you is born this day in the city of David a Saviour, which is Christ the Lord.'],
-  n05: [XM_N, 'And this shall be a sign unto you; Ye shall find the babe wrapped in swaddling clothes, lying in a manger.'],
-  n06: [XM_N, 'And suddenly there was with the angel a multitude of the heavenly host praising God, and saying, Glory to God in the highest, and on earth peace, good will toward men.'],
-  n07: [XM_N, 'And it came to pass, as the angels were gone away from them into heaven, the shepherds said one to another, Let us now go even unto Bethlehem, and see this thing which is come to pass, which the Lord hath made known unto us.'],
-  n08: [XM_N, 'And they came with haste, and found Mary, and Joseph, and the babe lying in a manger.'],
-  n09: [XM_N, 'But Mary kept all these things, and pondered them in her heart.'],
-  n10: [XM_N, 'And when they had seen it, they made known abroad the saying which was told them concerning this child. And all they that heard it wondered at those things which were told them by the shepherds.'],
-  n11: [XM_N, 'And the shepherds returned, glorifying and praising God for all the things that they had heard and seen, as it was told unto them.'],
+  n01: [XM_N, 'And in the same region there were shepherds out in the field, keeping watch over their flock by night.'],
+  n02: [XM_N, 'And an angel of the Lord appeared to them, and the glory of the Lord shone around them, and they were filled with great fear.'],
+  n03: [XM_N, 'And the angel said to them, Fear not, for behold, I bring you good news of great joy that will be for all the people. For unto you is born this day in the city of David a Savior, who is Christ the Lord. And this will be a sign for you: you will find a baby wrapped in swaddling cloths and lying in a manger.'],
+  n06: [XM_N, 'And suddenly there was with the angel a multitude of the heavenly host praising God and saying, Glory to God in the highest, and on earth peace among those with whom he is pleased!'],
+  n07: [XM_N, 'When the angels went away from them into heaven, the shepherds said to one another, Let us go over to Bethlehem and see this thing that has happened, which the Lord has made known to us.'],
+  n08: [XM_N, 'And they went with haste and found Mary and Joseph, and the baby lying in a manger.'],
+  n09: [XM_N, 'But Mary treasured up all these things, pondering them in her heart.'],
+  n10: [XM_N, 'And when they saw it, they made known the saying that had been told them concerning this child. And all who heard it wondered at what the shepherds told them.'],
+  n11: [XM_N, 'And the shepherds returned, glorifying and praising God for all they had heard and seen, as it had been told them.'],
   old01: [XM_O, 'All there?'], boy01: [XM_B, 'All there.'], boy02: [XM_B, "It's cold."], old02: [XM_O, 'It is always cold before morning. Sit.'],
   boy03: [XM_B, 'Did you hear it too?'], old03: [XM_O, 'Every word.'], old04: [XM_O, 'Come. We are going down to Bethlehem.'],
   boy04: [XM_B, 'A Saviour. In a manger?'], yng02: [XM_Y, 'That is what it said.'], old05: [XM_O, 'Then we look where the animals are kept.'],
@@ -157,7 +155,7 @@ const XM = (() => {
     if (S.scene === 'hills') {
       /* the hills open on the fire: the narrator's first passage and the few words by the fire, then the light at once. No errand before it (owner: "the going down and getting sheep thing unnecessary": do not bring back) */
       if (S.ph === 'intro') { if (S.timer > 30) { S.ph = 'fire'; seq(['n01', 'old01', 'boy01', 'boy02', 'old02'], () => { if (S.ph === 'fire') { S.ph = 'light'; S.timer = 0; } }); } }
-      else if (S.ph === 'light') { S.L = ease(S.timer / LIGHT_UP); if (S.timer === 30) seq(['n02', 'n03', 'n04', 'n05', 'n06'], () => { S.ph = 'chorus'; S.timer = 0; chorus(); }); }
+      else if (S.ph === 'light') { S.L = ease(S.timer / LIGHT_UP); if (S.timer === 30) seq(['n02', 'n03', 'n06'], () => { S.ph = 'chorus'; S.timer = 0; chorus(); }); }
       else if (S.ph === 'chorus') { S.L = 1; if (S.timer > (S.chorusLen || 45)) { S.ph = 'fadeL'; S.timer = 0; seq(['n07', 'boy03', 'old03', 'old04']); } }
       else if (S.ph === 'fadeL') { S.L = 1 - ease(S.timer / LIGHT_DOWN); if (S.timer >= LIGHT_DOWN) { S.L = 0; S.ph = 'leave'; S.after = true; S.d = 0; S.face = 1; S.timer = 0; G.state = 'play'; } }
       else if (S.ph === 'leave') { if (w) { S.walked = true; S.d += 1.5; S.fr += .42; step(26); hintOff(); } else if (!S.walked) hintOn('Hold to walk.'); if (S.walked) S.up = Math.min(1, S.up + 1 / 18); if (S.d > 200 && !S.gone) { S.gone = 1; hintOff(); fadeTo(() => { scene('descent', 'walk'); S.d = 0; }); } }
@@ -211,7 +209,7 @@ const XM = (() => {
     else if (kind === 'door') { try { localStorage.setItem('pp-xmas-door', home ? 'in' : 'wait'); } catch (e) {} st.route2 = home ? 'in' : 'wait';
       G.state = 'wait'; seq((home ? ['jos01'] : ['mar01', 'jos01']).concat(['old06', 'old07', 'mar02']), () => { fadeTo(() => { scene('inside', 'in'); st.inT = 0; }); }); }
   }
-  function finish() { if (G.state === 'end') return; hintOff(); songOut(); G.state = 'end'; G.ended = false; const e = document.getElementById('endc'); e.querySelector('h1').textContent = ''; const ps = e.querySelectorAll('p'); ps[0].textContent = 'They found him, just as they were told.'; if (ps[1]) ps[1].textContent = ''; const b = document.getElementById('on2'); if (b) b.style.display = 'none'; }
+  function finish() { if (G.state === 'end') return; hintOff(); songOut(); G.state = 'end'; G.ended = false; const e = document.getElementById('endc'); e.querySelector('h1').textContent = ''; const ps = e.querySelectorAll('p'); ps[0].textContent = 'They found him, just as they were told.'; if (ps[1]) { ps[1].innerHTML = '<span style="font-size:.55em;opacity:.6">Scripture quotations are from the ESV\u00ae Bible, \u00a9 2001 by Crossway.</span>'; } const b = document.getElementById('on2'); if (b) b.style.display = 'none'; }
   // ---------- the picture ----------
   /* THE GREAT LIGHT, drawn LIVE every frame (owner: "light should be sourced from a live frame and super bright - all figures should have a harsh shadow spreading out radially";
      do not bring back a baked picture of the light): a point high over the hilltop; the ground under it nearly white, falling off fast into the dark; every man, sheep, bush,
