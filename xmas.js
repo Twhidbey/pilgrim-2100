@@ -82,23 +82,35 @@ const XM = (() => {
   }
   function free(scene, keep) { for (const k in IMG) if (k.startsWith(scene) && k !== keep) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; HX = {}; for (const k in RX) RX[k] = null; for (const k in WX) WX[k] = null; for (const k in UPK) UPK[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; if (scene === 'walk') { for (const k in WK_TC) delete WK_TC[k]; WK_R = null; } }
   // ---------- the owner's own song: kept in this browser only ----------
-  const SONG = { blob: null, el: null, g: null, part: null, primed: false, done: {} };
+  const SONG = { blob: null, el: null, tag: null, url: null, g: null, part: null, open: false, done: {} };
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open('pp-xmas', 1); r.onupgradeneeded = () => r.result.createObjectStore('song'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const songGet = () => idb().then(db => new Promise(res => { const r = db.transaction('song').objectStore('song').get('file'); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); })).catch(() => null);
-  const songPut = f => idb().then(db => new Promise(res => { const t = db.transaction('song', 'readwrite'); if (f) t.objectStore('song').put(f, 'file'); else t.objectStore('song').delete('file'); t.oncomplete = () => res(); t.onerror = () => res(); })).catch(() => {});
+  /* kept as plain bytes with their type and name (a File from an iPhone's picker can be a passing copy, and Safari may not keep it); an older copy, kept as a File, is still read */
+  const songGet = () => idb().then(db => new Promise(res => { const r = db.transaction('song').objectStore('song').get('file'); r.onsuccess = () => { const v = r.result; res(v && v.buf ? new Blob([v.buf], { type: v.type }) : v || null); }; r.onerror = () => res(null); })).catch(() => null);
+  /* true once it is kept; false if the device will not keep it (a private window, no room left: that ends in an abort, not an error), or has not answered in 5 s */
+  const songPut = v => Promise.race([idb().then(db => new Promise(res => { const t = db.transaction('song', 'readwrite'); t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false); if (v) t.objectStore('song').put(v, 'file'); else t.objectStore('song').delete('file'); })).catch(() => false), new Promise(res => setTimeout(res, 5000, false))]);
+  const songType = f => f.type || { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav' }[(f.name || '').split('.').pop().toLowerCase()] || 'audio/mpeg';
+  const songBytes = f => f.arrayBuffer ? f.arrayBuffer() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsArrayBuffer(f); });
+  /* false only when the browser says it cannot play it (a protected or odd file); an iPhone may say nothing before a touch, and that counts as playable */
+  const songPlays = b => new Promise(res => { const a = new Audio(), u = URL.createObjectURL(b), end = ok => { a.onerror = a.onloadedmetadata = null; a.removeAttribute('src'); URL.revokeObjectURL(u); res(ok); }; a.preload = 'metadata'; a.onloadedmetadata = () => end(true); a.onerror = () => end(false); a.src = u; setTimeout(end, 2500, true); });
+  /* a file was chosen: it is this visit's song at once, whether or not the device will keep it. Answers 'kept', 'visit', 'unread', 'unplayable', or null if another was chosen meanwhile */
+  async function songChoose(f) { const n = songChoose.n = (songChoose.n || 0) + 1, had = SONG.blob; SONG.blob = f; SONG.el = null; if (L.on) songEl();
+    let buf, b; try { buf = await songBytes(f); } catch (e) {} if (n !== songChoose.n) return null; if (buf) b = new Blob([buf], { type: songType(f) });
+    const ok = b && buf.byteLength && await songPlays(b); if (n !== songChoose.n) return null; if (!ok) { if (!L.on) SONG.blob = had; return b ? 'unplayable' : 'unread'; }
+    if (!SONG.el) SONG.blob = b; return await songPut({ buf, type: b.type, name: f.name || '' }) ? 'kept' : 'visit'; }
+  const SONG_SAY = { kept: 'Your song is kept on this device.', visit: 'Your song is chosen for this visit.', unread: 'That file would not open. Save it in the Files app and choose it again.', unplayable: 'This file will not play here. Choose an mp3 or m4a file.' };      /* the inputs carry NO accept: with audio/* an iPhone greyed out the owner's own mp3 (Dec 27 2026; do not bring back); the file is tried instead (songPlays) */
   const SK = { from: 'pp-xmas-song-from', to: 'pp-xmas-song-to', from2: 'pp-xmas-song-from2', to2: 'pp-xmas-song-to2', kneel: 'pp-xmas-song-kneel' }, SD = { from: 0, to: 58, from2: 90, to2: 150, kneel: 120 };
   const raw = k => { try { const v = localStorage.getItem(SK[k]); return v === null || v === '' || isNaN(+v) ? null : +v; } catch (e) { return null; } }, num = k => raw(k) == null ? SD[k] : raw(k);
   const part = n => n === 1 ? { from: num('from'), to: num('to') } : { from: num('from2'), to: num('to2') };
   function songSetup() {
     try { for (const k in SK) if (Q.has(k)) localStorage.setItem(SK[k], Q.get(k)); } catch (e) {}
     if (Q.get('song') === '0') { songPut(null); try { for (const k in SK) localStorage.removeItem(SK[k]); } catch (e) {} SONG.blob = null; SONG.el = null; return; }
-    songGet().then(b => { SONG.blob = b; if (b) songEl(); });
+    if (SONG.blob) songEl(); else songGet().then(b => { if (b && !SONG.blob) { SONG.blob = b; songEl(); } });      /* the one chosen on the start screen is never lost to an empty store */
     if (Q.get('song') === '1' && !document.getElementById('xmsong')) {
       const d = document.createElement('div'); d.id = 'xmsong'; d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:60;font:italic 12px Georgia,serif;color:#b9b3a4;opacity:.75;max-width:92vw';
       const fld = k => '<input type="number" min="0" step="1" data-k="' + k + '" placeholder="' + SD[k] + '" value="' + (raw(k) == null ? '' : raw(k)) + '" style="width:3.6em;background:#111;color:#b9b3a4;border:1px solid #333;font:12px Georgia,serif">';
-      d.innerHTML = '<label>Choose your song <input type="file" accept="audio/*" style="font:11px Georgia,serif;color:#b9b3a4;max-width:11em"></label> <span id="xmsongok"></span><br>walk down ' + fld('from') + ' to ' + fld('to') + ' s, stable ' + fld('from2') + ' to ' + fld('to2') + ' s, kneel at ' + fld('kneel') + ' s <button type="button" style="font:11px Georgia,serif;background:#111;color:#b9b3a4;border:1px solid #333">hide</button>';
+      d.innerHTML = '<label>Choose your song <input type="file" style="font:11px Georgia,serif;color:#b9b3a4;max-width:11em"></label> <span id="xmsongok"></span><br>walk down ' + fld('from') + ' to ' + fld('to') + ' s, stable ' + fld('from2') + ' to ' + fld('to2') + ' s, kneel at ' + fld('kneel') + ' s <button type="button" style="font:11px Georgia,serif;background:#111;color:#b9b3a4;border:1px solid #333">hide</button>';
       document.body.appendChild(d); for (const ev of ['pointerdown', 'pointerup', 'click', 'touchstart']) d.addEventListener(ev, e => e.stopPropagation());
-      d.querySelector('input[type=file]').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; songPut(f).then(() => { SONG.blob = f; SONG.el = null; songEl(); d.querySelector('#xmsongok').textContent = 'kept on this device'; }); });
+      d.querySelector('input[type=file]').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; songChoose(f).then(r => { if (r) d.querySelector('#xmsongok').textContent = SONG_SAY[r]; }); });
       for (const i of d.querySelectorAll('input[type=number]')) i.addEventListener('change', () => { try { if (i.value === '') localStorage.removeItem(SK[i.dataset.k]); else localStorage.setItem(SK[i.dataset.k], i.value); } catch (e) {} });
       d.querySelector('button').addEventListener('click', () => { d.style.display = 'none'; });
       songGet().then(b => { if (b) d.querySelector('#xmsongok').textContent = 'a song is kept on this device'; });
@@ -109,23 +121,36 @@ const XM = (() => {
      else begins, with the song or without. In play: no menu button, no Bible, no slip (body.xmas). The small box of the song's seconds shows only with &song=1. */
   function songAsk() {
     if (Q.get('lay') !== 'xmas' || navigator.webdriver || document.getElementById('xmstart')) return; document.title = 'The Christmas Story'; document.documentElement.classList.add('xmlink');
-    const css = document.createElement('style'); css.textContent = 'body.xmas #ribbon,body.xmas #trBook,body.xmas #trRoll,body.xmas #trWhistle,body.xmas #trLantern,body.xmas #trLetter,body.xmas #snd,body.xmas #autoWalk{display:none!important}html.linked.xmlink #sub{visibility:hidden}#xmstart{position:fixed;left:0;right:0;top:38%;z-index:70;text-align:center;font:italic clamp(15px,2.4vw,22px) Georgia,serif;color:#cfc7b4}#xmstart label{display:inline-block;padding:.7em 1.2em;border:1px solid rgba(207,199,180,.4);border-radius:2em;cursor:pointer}#xmstart input{display:none}#xmstart p{margin:.9em 0 0;font-size:.8em;opacity:.7}'; document.head.appendChild(css);
-    const d = document.createElement('div'); d.id = 'xmstart'; d.innerHTML = '<label><span>Choose your song</span><input type="file" accept="audio/*"></label><p></p>'; document.body.appendChild(d);
-    const lab = d.querySelector('span'), note = d.querySelector('p'), has = () => { lab.textContent = 'Choose another song'; note.textContent = 'Your song is kept on this device. Touch anywhere to begin.'; };
-    note.textContent = 'or touch anywhere to begin without one'; songGet().then(b => { if (b) has(); });
-    d.querySelector('input').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; songPut(f).then(() => { SONG.blob = f; SONG.el = null; has(); }); });
+    const css = document.createElement('style'); css.textContent = 'body.xmas #ribbon,body.xmas #trBook,body.xmas #trRoll,body.xmas #trWhistle,body.xmas #trLantern,body.xmas #trLetter,body.xmas #snd,body.xmas #autoWalk{display:none!important}html.linked.xmlink #sub{visibility:hidden}#xmstart{position:fixed;left:0;right:0;top:38%;z-index:70;text-align:center;font:italic clamp(15px,2.4vw,22px) Georgia,serif;color:#cfc7b4}#xmstart label{display:inline-block;position:relative;overflow:hidden;padding:14px 18px;cursor:pointer}#xmstart span{display:inline-block;padding:.7em 1.2em;border:1px solid rgba(207,199,180,.4);border-radius:2em}#xmstart input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px;cursor:pointer}#xmstart p{margin:.2em auto 0;max-width:26em;padding:0 1em;font-size:.8em;opacity:.7}'; document.head.appendChild(css);
+    const d = document.createElement('div'); d.id = 'xmstart'; d.innerHTML = '<label><span>Choose your song</span><input type="file"></label><p></p>'; document.body.appendChild(d);
+    const lab = d.querySelector('span'), note = d.querySelector('p'), has = r => { lab.textContent = SONG.blob ? 'Choose another song' : 'Choose your song'; note.textContent = SONG_SAY[r] + ' Touch anywhere to begin.'; };
+    note.textContent = 'or touch anywhere to begin without one'; songGet().then(b => { if (b && !SONG.blob) { SONG.blob = b; has('kept'); } });
+    /* THE BUTTON ON AN IPHONE: the finger lands on the file input itself (it lies clear over the whole label, never display:none), the engine never sees the touch, and if the phone makes no click of it
+       (a slow or sliding finger) the picker is opened all the same a moment after the finger lifts. The words change at once, so a touch is always answered. */
+    const box = d.querySelector('label'), inp = d.querySelector('input'), was = { t: '', c: 0 }, opening = () => { was.c = performance.now(); if (note.textContent !== OPENING) was.t = note.textContent; note.textContent = OPENING; }, OPENING = 'Touch Choose Files, then your song';
+    for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'click']) box.addEventListener(ev, e => e.stopPropagation());
+    inp.addEventListener('click', opening); inp.addEventListener('cancel', () => { note.textContent = was.t; });
+    box.addEventListener('touchend', () => { const t0 = performance.now(); setTimeout(() => { if (was.c < t0 && !inp.disabled) inp.click(); }, 400); });
+    d.querySelector('input').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; note.textContent = 'One moment'; e.target.disabled = true; songChoose(f).then(r => { e.target.disabled = false; e.target.value = ''; if (r) has(r); }); });
   }
   songAsk();
-  function songEl() { if (SONG.el || !SONG.blob) return; const a = new Audio(); a.src = URL.createObjectURL(SONG.blob); a.preload = 'auto'; a.loop = false; SONG.el = a; SONG.g = null; SONG.primed = false; }
-  function songPrime() { const a = SONG.el; if (!a || SONG.primed) return; SONG.primed = true; try { if (audio() && !SONG.g) { const s = AC.createMediaElementSource(a); SONG.g = AC.createGain(); SONG.g.gain.value = 0; s.connect(SONG.g); SONG.g.connect(OUT); } } catch (e) {} if (!SONG.part) { const p = a.play(); if (p && p.then) p.then(() => { if (!SONG.part) a.pause(); }).catch(() => {}); } }
+  /* ONE <audio> FOR THE WHOLE VISIT, OPENED BY A FINGER LIFTED. An iPhone lets an <audio> play from a timer only once play() was called on that very element inside a touch that counts, and a finger
+     going DOWN does not count, only one lifted (pointerup, touchend, click). So the first touch (the choosing, or the one that begins) plays a tenth of a second of silence on it, and the song is put
+     on the same element after. If a song is due and stands still all the same, the next touch starts it. */
+  const songTag = () => SONG.tag || (SONG.tag = Object.assign(new Audio(), { preload: 'auto', loop: false }));
+  function songEl() { if (SONG.el || !SONG.blob) return; const a = songTag(); if (SONG.url) URL.revokeObjectURL(SONG.url); a.src = SONG.url = URL.createObjectURL(SONG.blob); SONG.el = a; }
+  function songSilence() { const n = 800, v = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, s.charCodeAt(i)); }; w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128); return URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' })); }
+  function songWire() { if (SONG.g || !SONG.el) return; try { if (audio()) { const s = AC.createMediaElementSource(SONG.el); SONG.g = AC.createGain(); SONG.g.gain.value = 0; s.connect(SONG.g); SONG.g.connect(OUT); } } catch (e) {} }
+  function songPrime(e) { if (e && e.target && e.target.closest && e.target.closest('#xmstart label')) return; const due = SONG.part && SONG.el && SONG.el.paused && !SONG.el.ended; if (SONG.open && !due) return; const a = songTag(); if (SONG.el) songWire(); else if (!a.getAttribute('src')) a.src = songSilence();
+    try { const p = a.play(); if (p && p.then) p.then(() => { SONG.open = true; if (!SONG.part) a.pause(); }).catch(() => {}); } catch (e) {} }
   const songVol = v => { if (SONG.g) SONG.g.gain.value = v * .8; else if (SONG.el) try { SONG.el.volume = Math.max(0, Math.min(1, v)); } catch (e) {} };
-  function songPlay(n) { const p = part(n), a = SONG.el; if (!a || SONG.done[n]) return false; SONG.done[n] = 1; songPrime(); SONG.part = { n, from: p.from, to: p.to, t0: performance.now(), out: null }; try { a.currentTime = p.from; } catch (e) {} songVol(0); const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); return true; }
+  function songPlay(n) { const p = part(n), a = SONG.el; if (!a || SONG.done[n]) return false; SONG.done[n] = 1; songWire(); SONG.sh = isFinite(a.duration) && p.from > a.duration - 5 ? p.from : 0; p.from -= SONG.sh; if (p.to != null) p.to -= SONG.sh;      /* a song too short to have this part: from its beginning */ SONG.part = { n, from: p.from, to: p.to, t0: performance.now(), out: null }; try { a.currentTime = p.from; } catch (e) {} songVol(0); const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); return true; }
   function songOut() { if (SONG.part && SONG.part.out == null) SONG.part.out = performance.now(); }
-  function songTick() { const P = SONG.part, a = SONG.el; if (!P || !a) return; const now = performance.now(), end = P.to == null || isNaN(P.to) ? (isFinite(a.duration) ? a.duration : 1e9) : P.to;
+  function songTick() { const P = SONG.part, a = SONG.el; if (!P || !a) return; if (a.paused && !a.ended) { if ((P.still = (P.still || 0) + 1) > 600) { SONG.part = null; return; } } else P.still = 0;      /* ten seconds and it will not play: the story goes on without it (the stable waits on the song's seconds) */ const now = performance.now(), end = P.to == null || isNaN(P.to) ? (isFinite(a.duration) ? a.duration : 1e9) : P.to;
     if (P.out == null && a.currentTime >= end - 4) P.out = now - Math.max(0, a.currentTime - (end - 4)) * 1000;
     let v = Math.min(1, (now - P.t0) / 2000); if (P.out != null) v = Math.min(v, 1 - (now - P.out) / 4000);
     if (v <= 0 && P.out != null || a.ended) { a.pause(); songVol(0); SONG.part = null; return; } songVol(v); }
-  const songOn = () => !!SONG.part, songAt = () => SONG.el ? SONG.el.currentTime : 0;
+  const songOn = () => !!SONG.part, songAt = () => SONG.el ? SONG.el.currentTime + (SONG.sh || 0) : 0;
   // ---------- drawing the baked pieces ----------
   let c = null, GLO = null, SHD = null, MSK = null, RIM = null, HX = {};
   function view(Z, hz) { c.setTransform(DPR * Z, 0, 0, DPR * Z, DPR * 480, DPR * hz); }
@@ -646,7 +671,7 @@ function drawDescent(S) {
     if (st.ready && MAP) { if (st.scene === 'hills') drawHills(st); else if (st.scene === 'descent') drawDescent(st); else if (st.scene === 'lane') drawLane(st); else if (st.scene === 'inside') drawInside(st); }
     c.setTransform(DPR, 0, 0, DPR, 0, 0); const a = st.ready ? fade.a : 1; if (a > 0) { c.fillStyle = 'rgba(3,4,8,' + a + ')'; c.fillRect(0, 0, VW, VH); }
   }
-  function touch(sx, sy) { songPrime(); }
+  function touch(sx, sy) {}
   function music() { if (!st || !st.ready) return null; const S = st; if (S.scene === 'hills') return S.ph === 'light' || S.ph === 'chorus' || S.ph === 'fadeL' ? null : 'xmHills'; if (S.scene === 'descent') return S.song1 ? null : 'xmHills'; if (S.scene === 'lane') return S.ph === 'out' || S.ph === 'run' ? (S.song2 ? null : 'xmStable') : 'xmTown'; return S.song2 ? null : 'xmStable'; }
   function go() { CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start(); }
   function start() {
@@ -659,7 +684,7 @@ function drawDescent(S) {
     if (m === 'light') { st.ph = 'light'; st.hz = HILL_HZ; } if (m === 'host') { st.ph = 'light'; st.hz = HILL_HZ; st.timer = LIGHT_UP; st.L = 1; st.rt = 999; st.mh = 1; }
   }
   function stop() { L.on = false; document.body.classList.remove('xmas'); SEQ.q.length = 0; SEQ.cur = null; G.capGo = false; if (wordsOff) document.body.classList.add('nowords'); wordsOff = false; if (SONG.el) { try { SONG.el.pause(); } catch (e) {} } SONG.part = null; for (const k in IMG) delete IMG[k]; GLO = SHD = MSK = RIM = null; HX = {}; st = null; }
-  window.addEventListener('pointerdown', () => { if (L.on) songPrime(); }, true);
+  if (Q.get('lay') === 'xmas') for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, songPrime, true);
   /* &quick=1: a TAP (down and up within 300 ms; a hold walks, as ever) skips the line being read, the opening, or the chorus's hold */
   if (QK) { let dn = 0; window.addEventListener('pointerdown', () => { dn = performance.now(); }, true); window.addEventListener('pointerup', () => { if (!L.on || !st || !st.ready || performance.now() - dn > 300) return; if (SEQ.cur) SEQ.cur.skip = 1; if (st.scene === 'hills' && st.ph === 'intro') st.timer = Math.max(st.timer, OPEN_HOLD + OPEN_TILT); if (st.scene === 'hills' && st.ph === 'hush') st.timer = Math.max(st.timer, HUSH); if (st.ph === 'chorus') st.timer += 600; }, true); }
   Object.assign(L, { dbg: () => st, go, start, stop, update, draw, touch, pick, music, next: null, words: XMAS_WORDS, song: SONG, quick: false, tapskip: QK, busy: seqBusy });
