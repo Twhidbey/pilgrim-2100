@@ -1,4 +1,4 @@
-// LEVEL 4, THE 2100 TELLING: "The gate" (the script app's Level 4 tab, scenes s20 to s25: DRAFTED, not yet approved).
+// LEVEL 4, THE 2100 TELLING: "The gate" (the script app's Level 4 tab, scenes s20 to s25: APPROVED Dec 27 2026, recorded in build 989).
 // The book's idea ({60} to {67}): the wicket-gate, "Knock, and it shall be opened"; Good-will gives him a pull, because from a
 // castle near by Beelzebub's archers shoot at those who come up to the gate; the shining light leads only to the gate.
 // In 2100 (owner, Dec 11 2026: "Tiger mt sounds good, light can go away after that"): West Tiger Mountain, the far light a
@@ -15,9 +15,7 @@
 // pictures), and lying flat the beam passes over him; two boulders on the hill are where he goes back to when caught. The
 // helicopter, not a drone, sweeps the empty doorstep after he is pulled in.
 // BUILD (owner, Dec 17: "think we just need to build it, and then we can come in and do changes ... make sure it's not using a
-// lot of memory"): everything is code and the pictures we own (his walk, run, drop and get-up). The keeper is not drawn yet (his
-// still waits on the owner's yes to the cost): only his lantern's warm light. No line is recorded yet, so while Level 4 is on
-// its words show on screen (the note's words switch is put back as it was when the level ends). Memory: the scenery is three
+// lot of memory"): everything is code and the pictures we own (his walk, run, drop and get-up). Memory: the scenery is three
 // small canvases baked once at one pixel per unit (the far mountains, two bands of forest), about 15 MB in all, freed when
 // the level stops; everything else is drawn live and cheaply. Opened by ?lay=l4; not offered on the note yet.
 const L4 = (() => {
@@ -54,7 +52,7 @@ const L4 = (() => {
   const IN_START = 150, IN_KEEP = 290, ROOM_W = 860, ROOM_OUT = 735, IN_TOWER = 640, YARD_KEEP = 780, TX = 1180, IN_LEN = 2300, IN_END = 1900;
   // ---------- colours: the approved look (sources/level4/look/look.html) ----------
   const C = { sky0: [18, 21, 38], sky1: [38, 42, 64], sky2: [53, 57, 84], far: [60, 64, 90], squak: [36, 38, 58], tiger: [27, 29, 43], woodA: [30, 33, 52], woodB: [24, 26, 42], ground: [22, 24, 38], cut: [44, 47, 69], dark: [10, 11, 17], fig: [58, 62, 82], figOut: [47, 50, 67] };      /* figOut: build 697 (owner: "he should be shade darker, no?") outside in the storm */
-  let mode = 'out', cam = 0, camY = 0, bakes = null, st = null, prevNoWords = null, wind = null;
+  let mode = 'out', cam = 0, camY = 0, bakes = null, st = null, wind = null;
   // a seeded smooth noise along a line (sampled at fixed places on the land, never from the screen)
   function noise(seed) { const r = rng(seed), v = []; for (let i = 0; i < 256; i++) v.push(r()); return x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return v[i & 255] * (1 - u) + v[(i + 1) & 255] * u; }; }
   function fbm(n) { return x => { let s = 0, a = 1, t = 0; for (let k = 0; k < 4; k++) { s += a * n(x * Math.pow(2, k) + k * 13); t += a; a *= .5; } return s / t; }; }
@@ -290,8 +288,8 @@ const L4 = (() => {
   function doorTick() {
     const d = st.door; d.t++;
     if (d.ph === 'wait1' && d.t > 130) { d.ph = 'knock'; d.t = 0; G.state = 'play'; hint('l4', 'Knock again.'); }
-    if (d.ph === 'please' && d.t === 40) caption(L4_WORDS.please);
-    if (d.ph === 'please' && d.t > 120) { d.ph = 'hatch'; d.t = 0; }
+    if (d.ph === 'please' && d.t === 40) { G.capGo = st.capGo = true; caption(L4_WORDS.please); }      // capGo: said while the door holds him ('wait'), or it would never be heard
+    if (d.ph === 'please' && d.t > 120) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; G.state = 'wait'; }); }
     if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
     if (d.ph === 'shut') { d.open = Math.max(0, d.open - .08); d.hatch = Math.max(0, d.hatch - .08); }
@@ -342,7 +340,7 @@ const L4 = (() => {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
     if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); boughLoad(); keepLoad();
     if (!DRP.length) { loadPack('pilgrim-drop', DRP).catch(() => {}); loadPack('pilgrim-getup', GUP).catch(() => {}); }
-    if (prevNoWords == null) { prevNoWords = document.body.classList.contains('nowords'); document.body.classList.remove('nowords'); }      // no line is recorded yet: the words show
+    l4Voices();      // recorded (build 989): the words follow the note's switch, as in every level
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
     document.body.classList.add('playing'); document.body.classList.remove('slough'); G.opening = null; hush();
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
@@ -353,9 +351,11 @@ const L4 = (() => {
     FIG_TINT = C.fig; cam = camFor(P.x); camY = P.x > START ? camYFor(P.x) : 0;
     hint('l4', 'Hold anywhere to walk.');
   }
+  // every line fetched quietly in story order while he walks the valley, so none is late
+  async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
     L.on = false; windOff(); heliOff(); bakes = null; YARD = null; CLOUD = null; FIG_TINT = null;
-    if (prevNoWords) document.body.classList.add('nowords'); prevNoWords = null;
+    if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
   const camFor = x => clamp(x - VW * (x > TREE - 300 ? .3 : .36), 0, LEN - VW);
