@@ -20,7 +20,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 23, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, UPK = { old: null, young: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
+  const V = 24, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, RSX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
@@ -56,9 +56,8 @@ const XM = (() => {
     if (scene === 'hills') { if (!CH.p) CH.p = fetch('assets/sfx/xmas-hallelujah.mp3?v=' + V).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => { CH.b = b; CH.done = true; return b; });
       if (!IMG['hills-fire']) jobs.push(pic('assets/xmas-fire.webp?v=' + V).then(im => { IMG['hills-fire'] = im; }));
       for (const k in RX) if (!RX[k]) { RX[k] = []; jobs.push(loadPack('xmas-' + k + '-react', RX[k]).catch(() => {})); }
-      for (const k in WX) if (!WX[k]) { WX[k] = []; jobs.push(loadPack('xmas-' + k + '-wonder', WX[k]).catch(() => {})); }      /* their second reaction, when the host comes (react), and the two men's getting up after (rise): the stable's kneeling, backwards */
-      if (!ST) jobs.push(fetch('assets/xmas-stable.json?v=' + V).then(r => r.json()).then(j => { ST = j; }));
-      for (const k in UPK) if (!UPK[k]) { UPK[k] = []; jobs.push(loadPack('xmas-' + k + '-kneel', UPK[k]).catch(() => {})); } }      /* THE HOOK for the men's animated reaction to the light: see react() */
+      for (const k in WX) if (!WX[k]) { WX[k] = []; jobs.push(loadPack('xmas-' + k + '-wonder', WX[k]).catch(() => {})); }      /* their second reaction, when the host comes (react) */
+      for (const k in RSX) if (!RSX[k]) { RSX[k] = []; jobs.push(loadPack('xmas-' + k + '-rise', RSX[k]).catch(() => {})); } }      /* their getting up after it (react, RISE_AT). THE HOOK for the men's animated reaction to the light: see react() */
     if (scene === 'descent') { if (!WKM) jobs.push(fetch('assets/xmas-walk.json?v=' + V).then(r => r.json()).then(j => { WKM = j; }));      /* the walk down's own pictures (drawDescent); let go when the lane loads */
       for (const [k, f] of [['walk', 'walk'], ['walkTown', 'walk-town']]) if (!IMG[k]) jobs.push(pic('assets/xmas-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; })); }
     if (scene === 'lane') { if (!TWN) jobs.push(fetch('assets/xmas-town.json?v=' + V).then(r => r.json()).then(j => { TWN = j; })); if (!IMG.laneTown) jobs.push(pic('assets/xmas-town.webp?v=' + V).then(im => { IMG.laneTown = im; })); }
@@ -70,7 +69,7 @@ const XM = (() => {
     for (const k of ['boy', 'old', 'young']) if (!PK[k]) { PK[k] = []; jobs.push(loadPack('xmas-' + k + (k === 'old' ? '-walk2' : '-walk'), PK[k]).catch(() => {})); }
     await Promise.all(jobs);
   }
-  function free(scene, keep) { for (const k in IMG) if (k.startsWith(scene) && k !== keep) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; HX = {}; for (const k in RX) RX[k] = null; for (const k in WX) WX[k] = null; for (const k in UPK) UPK[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; if (scene === 'walk') { for (const k in WK_TC) delete WK_TC[k]; WK_R = null; } }
+  function free(scene, keep) { for (const k in IMG) if (k.startsWith(scene) && k !== keep) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; HX = {}; for (const k in RX) RX[k] = null; for (const k in WX) WX[k] = null; for (const k in RSX) RSX[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; if (scene === 'walk') { for (const k in WK_TC) delete WK_TC[k]; WK_R = null; } }
   // ---------- the owner's own song: kept in this browser only ----------
   const SONG = { blob: null, el: null, tag: null, url: null, g: null, part: null, open: false, done: {} };
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open('pp-xmas', 1); r.onupgradeneeded = () => r.result.createObjectStore('song'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -386,21 +385,14 @@ const XM = (() => {
      ticks after it (the boy lowers his hand, the old shepherd lifts his head and opens his hands, the younger one comes up onto his knees, the watchman goes down on one knee), and holds
      the last. The figure, its rim and its hard shadow all come from this one frame (react). */
   const WON_AT = { boy: 0, old: 15, young: 80, watch: 115 };
-  function react(S, e) { const wx = WX[e.name], won = S.host && wx && wx.ready && wx.length, pk = won ? wx : RX[e.name], i = won ? Math.max(0, Math.floor((S.ht - WON_AT[e.name]) / REACT_TICKS)) : Math.floor(S.rt / REACT_TICKS), im = pk[Math.min(pk.length - 1, i)]; if (!im) return null; const s = 75 * e.p / REACT_PX[e.name]; return { im, x: e.cx - S.cam * e.p - REACT_AX * s, y: e.cy - REACT_GROUND * s, w: im.width * s, h: im.height * s }; }
-  /* THEY GET UP SLOWLY (S.ph 'rise', the light fallen; owner: "just everyone gets up slowly"), one after another, RISE_AT ticks into it, RISE_T ticks a picture, from frames we own:
-     - the watchman: his wonder pack's kneeling, backwards (pictures RISE_W[0] down to RISE_W[1]: off his knee, standing with his staff);
-     - the old and the younger shepherd: the stable's walk-in-and-kneel (xmas-{old,young}-kneel.pack, UPK; its places from xmas-stable.json) played backwards from the kneel to standing,
-       MIRRORED (they face left here), each picture's own foot (it is cut to the figure: his knee, his soles or his staff's end) a little into the ground at his place (RISE_SINK px of the pack: never floating), sc its size against his wonder pack, ax the x (the stable picture's, over k) laid on his place, sh how far it is
-       darkened to the hill's night, end its last picture (standing); his wonder hold melts into its first picture in RISE_BL ticks, no longer (the poses are NOT the same: a short honest blend, not a long cross-fade);
-     - the boy is on his feet already: he stands.
-     Draws the man and returns true; false if his frames are not there (he keeps his wonder hold). */
-  const RISE_AT = { watch: 0, old: 40, young: 80 }, RISE_T = 6, RISE_BL = 12, RISE_W = [43, 24], RISE_END = 262, RISE = { old: { sc: 1, ax: 623.5, sh: .2, end: 24 }, young: { sc: 1.08, ax: 589.4, sh: .6, end: 30 } }, RISE_SINK = 6;
-  function rise(S, e) { const t = S.timer - RISE_AT[e.name]; if (!(t >= 0)) return false;
-    if (e.name === 'watch') { const wx = WX.watch; if (!wx || !wx.ready || wx.length <= RISE_W[0]) return false; const im = wx[Math.max(RISE_W[1], RISE_W[0] - Math.floor(t / RISE_T))], s = 75 * e.p / REACT_PX.watch; c.drawImage(im, e.cx - S.cam * e.p - REACT_AX * s, e.cy - REACT_GROUND * s, im.width * s, im.height * s); return true; }
-    const U = UPK[e.name], E = ST && ST.packs[e.name], R = RISE[e.name]; if (!R || !U || !U.ready || !E || U.length <= E.kneel[1]) return false;
-    const j = t < RISE_BL ? E.kneel[1] : Math.max(R.end, E.kneel[1] - Math.floor((t - RISE_BL) / RISE_T)), im = U[j], s = 75 * e.p / REACT_PX[e.name] * R.sc;
-    if (t < RISE_BL) { const r = react(S, e); if (r) c.drawImage(r.im, r.x, r.y, r.w, r.h); }
-    c.save(); c.translate(e.cx - S.cam * e.p, e.cy); c.scale(-s, s); c.globalAlpha = Math.min(1, (t + 1) / RISE_BL); c.drawImage(R.sh ? shade(im, R.sh) : im, 0, 0, im.width, im.height, E.at[j][0] / E.k - R.ax, RISE_SINK - im.height, im.width, im.height); c.restore(); return true; }
+  function react(S, e) { const wx = WX[e.name], won = S.host && wx && wx.ready && wx.length, pk = won ? wx : RX[e.name], i = won ? Math.max(0, Math.floor((S.ht - WON_AT[e.name]) / REACT_TICKS)) : Math.floor(S.rt / REACT_TICKS), rs = RSX[e.name], up = S.ph === 'rise' && rs && rs.ready && rs.length && S.timer >= RISE_AT[e.name], f = up ? Math.min(rs.length - 1, (S.timer - RISE_AT[e.name]) / RISE_T) : 0, j = Math.floor(f), im = up ? rs[j] : pk[Math.min(pk.length - 1, i)]; if (!im) return null; const s = 75 * e.p / REACT_PX[e.name]; return { im, im2: up && f > j ? rs[j + 1] : null, a2: f - j, x: e.cx - S.cam * e.p - REACT_AX * s, y: e.cy - REACT_GROUND * s, w: im.width * s, h: im.height * s }; }
+  /* THEY GET UP SLOWLY (S.ph 'rise', the light fallen; owner: "just everyone gets up slowly"), one after another, from their own filmed getting up (assets/xmas-{boy,old,young,watch}-rise.pack, RSX,
+     cut by sources/bonus-christmas/clip/rise/cut-rise.py; the same frame, anchor, size and night colours as the wonder packs, picture 0 of each his wonder pack's held picture ITSELF, so there is no join):
+     RISE_AT ticks into the phase each man begins (the watchman off his knee, the old shepherd takes his staff up from the ground and stands, the younger one stands; the boy, on his feet already,
+     only lowers his face), RISE_T ticks a picture (the clip's own speed: every fourth filmed picture), each picture melting into the next (im2, a2: the next one laid over it, so a slow rise is not
+     steppy), the last held; RISE_END: all four stand a beat, then the fade to the walk down (once the narrator has done). react() gives the picture, so the figure and anything made from it (rim,
+     shadow) follow the one pose. A man whose pack is not there keeps his wonder hold. Do not bring back the stable's kneeling played backwards and mirrored (a change of pose at the join). */
+  const RISE_AT = { watch: 0, boy: 10, old: 30, young: 60 }, RISE_T = 10, RISE_END = 320;
   const FIRE_T = 9, FIRE_ORD = [0, 1, 2, 0, 2, 1, 2];
   /* a far thing's TOP EDGE lit from above (the host's light on the ridges and the valley's rises): its own outline, pale, less itself moved down a little; made once for each and kept (HX.rt) */
   function rimTop(im, e, x, a) { if (a <= .01) return; if (!HX.rt) HX.rt = new Map(); let o = HX.rt.get(e);
@@ -464,7 +456,7 @@ const XM = (() => {
       /* each man: his reaction's own frames if its pack is there (react), else the cross-fade between his two painted poses */
       if (k < 1) pieces('hills', 'n', S.cam, S.Z, { skip: e => e.t !== 'man' || rx(e.name), al: () => 1 - k, lit });
       if (k > 0) pieces('hills', 'a', S.cam, S.Z, { skip: e => e.t !== 'man' || rx(e.name), al: () => k, lit });
-      for (const e of sp) if (e.t === 'man' && rx(e.name)) { if (S.ph === 'rise' && rise(S, e)) continue; const r = react(S, e); if (!r) continue; c.drawImage(r.im, r.x, r.y, r.w, r.h); if (L > 0) litUp(r.im, 0, 0, r.im.width, r.im.height, r.x, r.y, r.w, r.h, L, gx, gy); } };
+      for (const e of sp) if (e.t === 'man' && rx(e.name)) { const r = react(S, e); if (!r) continue; c.drawImage(r.im, r.x, r.y, r.w, r.h); if (r.im2) { c.globalAlpha = r.a2; c.drawImage(r.im2, r.x, r.y, r.w, r.h); c.globalAlpha = 1; } if (L > 0) litUp(r.im, 0, 0, r.im.width, r.im.height, r.x, r.y, r.w, r.h, L, gx, gy); } };
     /* the grass lips over the men's feet: a man with a reaction pack keeps his first one, the others' change with their poses */
     at[ix.lip] = () => { if (k > 0) pieces('hills', 'a', S.cam, S.Z, { skip: e => e.t !== 'lip' || rx(e.man), al: () => k, lit }); };
     pieces('hills', 'n', S.cam, S.Z, { at, lit, al: e => e.t === 'lip' ? (rx(e.man) ? 1 : 1 - k) : e.t === 'vmist' ? VAL_MIST : e.t === 'stars' ? (1 - .93 * HH) * (1 - STAR_DK * dk) : 1, skip: e => e.t === 'man' || e.t === 'lip' && !rx(e.man) && k >= 1 || hidden(e) });
