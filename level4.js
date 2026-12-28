@@ -261,14 +261,26 @@ const L4 = (() => {
     }
     return false;
   }
+  // THE HEAVY STEEL DOOR (owner, Dec 28 2026: "Heavy door that you can do into 3d for opening"; "Be sure to do both sides"; the pick: "Door 2"): one slab with two painted faces and a thick edge (assets/l4-doors.webp, sources/level4/door/),
+  // turning on its hinge through each place's own camera, so it narrows and runs to the one vanishing point as it swings. The same door outside in the ring wall and, twice, in the room.
+  let DOORI = null, DOORN = null; function doorLoad() { if (DOORI) return; const im = DOORI = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { DOORI = null; }; im.src = 'assets/l4-doors.webp?v=1'; }
+  const doorAng = u => 1.45 * u * u * (3 - 2 * u), doorIn = () => DOORI && DOORI.ok ? [DOORI, 422] : null;
+  function doorNight() { if (DOORN) return DOORN; if (!DOORI || !DOORI.ok) return null; const n = mk(420, 708), q = n.getContext('2d'); q.drawImage(DOORI, 0, 0, 420, 708, 0, 0, 420, 708); q.globalCompositeOperation = 'multiply'; const g = q.createLinearGradient(0, 0, 0, 708); g.addColorStop(0, '#c0a08a'); g.addColorStop(.3, '#8d8088'); g.addColorStop(1, '#4b5070'); q.fillStyle = g; q.fillRect(0, 0, 420, 708); return DOORN = [n, 0]; }
+  // P(x, y, z): metres along the wall from the hinge, up, and away behind the wall -> the screen; w, h the slab; dir: which way it lies from its hinge; away: 1 opens from us, -1 toward us; th its thickness; F, B its two faces [picture, where across it]
+  function slab(c, P, w, h, dir, away, a, th, F, B, edge) { const sn = Math.sin(a), cs = Math.cos(a), at = (s, t, y) => P(dir * (s * cs - away * sn * t), y, away * s * sn + cs * t), poly = p => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); };
+    c.fillStyle = edge; poly([at(w, 0, 0), at(w, 0, h), at(w, th, h), at(w, th, 0)]); const front = (at(w, 0, 1)[0] - at(0, 0, 1)[0]) * dir > 0, t = front ? 0 : th, G = front ? F : B, left = at(w, t, 1)[0] < at(0, t, 1)[0], N = a < .01 ? 1 : 64;
+    for (let i = 0; i < N; i++) { const p = at(w * i / N, t, h), q = at(w * (i + 1) / N, t, h), b = at(w * (i + .5) / N, t, 0), m = (p[1] + q[1]) / 2, x0 = Math.min(p[0], q[0]), x1 = Math.max(p[0], q[0]), u = left ? 1 - (i + 1) / N : i / N; c.drawImage(G[0], G[1] + u * 420, 0, 420 / N, 708, x0, m, x1 - x0 + (N > 1 ? .35 : 0), b[1] - m); }
+    if (a > .01) { c.fillStyle = `rgba(8,8,14,${(.42 * sn).toFixed(3)})`; poly([at(0, t, 0), at(0, t, h), at(w, t, h), at(w, t, 0)]); } }
+  // its latch giving, and its weight coming home: a dull steel thud with a short ring (its body over 400 Hz, for a phone's speaker)
+  let CLK = null; function doorClunk(k) { if (!audio()) return; if (!CLK) { const R = AC.sampleRate, n = R * .7 | 0; CLK = AC.createBuffer(1, n, R); const o = CLK.getChannelData(0); let lp = 0; for (let i = 0; i < n; i++) { const t = i / R; lp += ((Math.random() * 2 - 1) - lp) * .11; let v = lp * 2.2 * Math.exp(-t * 34); for (const [f, a, d] of [[96, .7, 16], [417, .3, 13], [563, .17, 11], [881, .08, 15]]) v += a * Math.sin(6.2832 * f * t) * Math.exp(-t * d); o[i] = v * Math.min(1, t * 900) * .6; } } fxPlay(CLK, 0, .5 * k, .3); }
   function doorTick() {
     const d = st.door; d.t++;
     if (d.ph === 'wait1' && d.t > 130) { d.ph = 'knock'; d.t = 0; G.state = 'play'; hint('l4', 'Knock again.'); }
     if (d.ph === 'please' && d.t === 40) { G.capGo = st.capGo = true; caption(L4_WORDS.please); }      // capGo: said while the door holds him ('wait'), or it would never be heard
     if (d.ph === 'please' && d.t > 120) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; G.state = 'wait'; }); }
-    if (d.t === 1) roomLoad(), keepFilm(2); if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
-    if (d.ph === 'shut') { d.open = Math.max(0, d.open - .08); d.hatch = Math.max(0, d.hatch - .08); }
+    if (d.t === 1) roomLoad(), keepFilm(2); if (d.ph === 'open') { if (d.t === 2) doorClunk(.5); d.open = Math.min(1, d.open + .026); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
+    if (d.ph === 'shut') { if (d.open > 0 && d.open <= .03) doorClunk(1); d.open = Math.max(0, d.open - .03); d.hatch = Math.max(0, d.hatch - .08); }
     if (d.ph === 'shut') heroTick.col = 4;      // out of sight, he takes his own colours for indoors
     if (d.ph === 'shut' && d.t > 360) { d.ph = 'inside'; veil(() => goInside()); }      // the helicopter's light sweeps the empty doorstep, then it goes
   }
@@ -286,7 +298,7 @@ const L4 = (() => {
     });
   }
   // out of the room's far door: a short dark, then the yard, the keeper already there before him
-  function goYard() { roomFree(); keepFree([2]); keepFilm(3); keepFilm(4); BOOKC = null; const I = st.inside; Object.assign(I, { ph: 'walk', room: false, pose: 0, t: 0 }); P.x = 190; P.face = 1; P.vx = 0; P.stand = { t: 0, st: 0 }; I.s = yardView(I); I.v = [0, 0, 0, 0, 0]; G.state = 'play'; G.calm = 0; windSet(.4, false); }
+  function goYard() { roomFree(); keepFree([2]); keepFilm(3); keepFilm(4); BOOKC = null; const I = st.inside; Object.assign(I, { ph: 'walk', room: false, pose: 0, t: 0, lv: 0 }); P.x = 190; P.face = 1; P.vx = 0; P.stand = { t: 0, st: 0 }; I.s = yardView(I); I.v = [0, 0, 0, 0, 0]; G.state = 'play'; G.calm = 0; windSet(.4, false); }
   function toTower() { keepFilm(3); keepFilm(4); st.inside.ph = 'out'; st.inside.pose = 0; G.state = 'play'; G.calm = 0; hint('l4', 'Touch things to look at them. Hold to walk on.'); }
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
@@ -296,8 +308,10 @@ const L4 = (() => {
   }
   function insideTick(want) {
     const I = st.inside; I.t++;
+    if (I.room && I.t === 78) doorClunk(.8);
     if (!I.room) { const v = yardView(I); for (let i = 0; i < 5; i++) { I.v[i] += (v[i] - I.s[i]) * .00042 - I.v[i] * .041; I.s[i] += I.v[i]; } }      // a heavy camera: it starts and stops softly
-    if (I.ph === 'out') { if (I.big) want = false; walk(want ? 1 : 0, ROOM_OUT, false); if (want) clearHint('l4'); if (P.x >= ROOM_OUT - 1) { I.ph = 'leave'; G.state = 'wait'; P.vx = 0; P.stand = { t: 0, st: 0 }; veil(goYard); } }
+    if (I.ph === 'out') { if (I.big) want = false; walk(want ? 1 : 0, ROOM_OUT, false); if (want) clearHint('l4'); if (P.x >= ROOM_OUT - 1) { I.ph = 'leave'; I.lv = st.t; doorClunk(.5); G.state = 'wait'; P.vx = 0; P.stand = { t: 0, st: 0 }; } }
+    else if (I.ph === 'leave') { if (!I.gone && st.t - I.lv > 34) { I.gone = true; veil(goYard); } }
     else if (I.ph === 'walk') { walk(want ? 1 : 0, IN_TOWER, false); if (want) clearHint('l4'); if (P.x >= IN_TOWER - 1) { I.ph = 'light'; G.state = 'wait'; P.stand = { t: 0, st: 0 }; P.vx = 0;
       I.pose = 4; talk(L4_WORDS.light, () => { I.ph = 'pack'; I.pose = 0; talk(L4_WORDS.pack, () => { I.pose = 3; talk(L4_WORDS.road, () => { I.ph = 'go'; G.state = 'play'; G.calm = 0; }); }); }); } }
     else if (I.ph === 'go') { walk(want ? 1 : 0, IN_LEN - 40, false); if (P.x >= IN_END) finish(); }
@@ -317,7 +331,7 @@ const L4 = (() => {
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
     heroTick.col = 0; roomFree();      // also on "Walk again"
-    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); keepLoad(); layLoad();
+    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); doorLoad(); gunLoad(); keepLoad(); layLoad();
     if (!DRP.length) { const T4 = fetch('assets/pack-crops.json?v=' + PACK_V).then(r => r.ok ? r.json() : {}).catch(() => ({})), lp = (n, a) => T4.then(T => { const w = []; w.cropT = T[n]; return loadPack(n, w).then(() => { a.length = 0; for (const b of w) a.push(b && b.__crop ? new PackCrop(b, ...b.__crop) : b); }); }).catch(() => {});      /* each cut picture keeps its place in the whole one (PackCrop), or he floats (build 1016's fault) */  lp('pilgrim-drop', DRP); lp('pilgrim-getup', GUP);      /* cropped to the figure as they load, as in Level 2 */ }
     l4Voices();      // recorded (build 989): the words follow the note's switch, as in every level
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
@@ -337,7 +351,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); DOORI = DOORN = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -413,12 +427,15 @@ const L4 = (() => {
     if (wx < VW + 10) { const wg = c.createLinearGradient(wx, 0, wx + 300, 0); wg.addColorStop(0, '#4a4e64'); wg.addColorStop(1, '#30334a'); c.fillStyle = wg; c.fillRect(wx, 0, VW - wx + 400, top + 4);
       c.fillStyle = 'rgba(16,18,28,.4)'; for (let x = WALLX + 40; x < WALLX + 1200; x += 64) if (x - cam < VW) c.fillRect(x - cam, 0, 1.4, top);
       c.fillStyle = 'rgba(130,136,160,.35)'; c.fillRect(wx, 0, 2, top + 4);
-      const d = st.door, dx = DOOR - cam - 44, dw = 88, dh = 180;
-      c.fillStyle = '#14151d'; c.fillRect(dx, top - dh, dw, dh);
-      if (d.open > 0) { const og = c.createLinearGradient(dx, 0, dx + dw, 0); og.addColorStop(0, `rgba(255,190,110,${(.85 * d.open).toFixed(3)})`); og.addColorStop(1, `rgba(255,160,80,${(.5 * d.open).toFixed(3)})`); c.fillStyle = og; c.fillRect(dx + 4, top - dh + 4, (dw - 8) * d.open, dh - 4); }
-      c.fillStyle = '#24252f'; c.fillRect(dx + 4 + (dw - 8) * d.open, top - dh + 4, (dw - 8) * (1 - d.open), dh - 4);
-      if (d.open < .5) { c.fillStyle = d.hatch > 0 ? `rgba(255,200,130,${(.3 + .6 * d.hatch).toFixed(3)})` : '#0e0f15'; c.fillRect(dx + 26, top - dh + 56, 36, 11); if (d.hatch > .6 && KEEP) { c.save(); c.beginPath(); c.rect(dx + 26, top - dh + 56, 36, 11); c.clip(); keeper(c, 0, dx + 49, top - dh + 192, -1); c.restore(); } }
-      const lx = DOOR - cam, ly = top - dh - 22, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 150); lg.addColorStop(0, 'rgba(255,196,120,.75)'); lg.addColorStop(.15, 'rgba(255,170,90,.32)'); lg.addColorStop(1, 'rgba(255,150,70,0)'); c.fillStyle = lg; c.fillRect(lx - 150, ly - 150, 300, 300);
+      const d = st.door, dx = DOOR - cam - 44, dw = 104, dh = 182, lw = dw - 10, lh = dh - 5, ang = doorAng(d.open), N = doorNight();
+      c.fillStyle = '#1d1f2c'; c.fillRect(dx, top - dh, dw, dh); c.fillStyle = 'rgba(150,158,186,.28)'; c.fillRect(dx, top - dh, dw, 1.2); c.fillRect(dx, top - dh, 1.2, dh);      // its steel frame
+      c.save(); c.beginPath(); c.rect(dx + 5, top - lh, lw, lh); c.clip(); c.fillStyle = '#0d0c12'; c.fillRect(dx + 5, top - lh, lw, lh);
+      if (ang > 0) { if (ROOMI && ROOMI.ok) { const q = ROOMI.width / ROOMP.w; c.drawImage(ROOMI, 300 * q, (ROOMP.foot - 160) * q, lw * q, (lh + 6) * q, dx + 5, top - lh, lw, lh); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#8a6246'; c.fillRect(dx + 5, top - lh, lw, lh); c.globalCompositeOperation = 'source-over'; }      // the boards of the warm room
+        const og = c.createLinearGradient(dx, 0, dx + dw, 0); og.addColorStop(0, 'rgba(255,170,90,.1)'); og.addColorStop(1, 'rgba(255,170,90,.3)'); c.fillStyle = og; c.fillRect(dx + 5, top - lh, lw, lh); }
+      if (N) { const vx = VW / 2, ey = top - 133, h0 = (dx + 5 - vx) / 83; slab(c, (x, y, z) => { const k = 12.5 / (12.5 + z); return [vx + (h0 + x) * 83 * k, ey + (133 - y * 83) * k]; }, lw / 83, lh / 83, 1, 1, ang, .11, N, N, '#15161f'); }
+      if (ang < .06 && d.hatch > 0) { const sx = dx + 5 + lw * .357, sy = top - lh + lh * .253, sw = lw * .29, sh = lh * .045; c.fillStyle = `rgba(255,200,130,${(.3 + .6 * d.hatch).toFixed(3)})`; c.fillRect(sx, sy, sw * d.hatch, sh); if (d.hatch > .6 && KEEP) { c.beginPath(); c.rect(sx, sy, sw, sh); c.clip(); keeper(c, 0, sx + 20, sy + 142, -1); } }
+      c.restore();
+      const lx = DOOR - cam + 8, ly = top - dh - 22, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 150); lg.addColorStop(0, 'rgba(255,196,120,.75)'); lg.addColorStop(.15, 'rgba(255,170,90,.32)'); lg.addColorStop(1, 'rgba(255,150,70,0)'); c.fillStyle = lg; c.fillRect(lx - 150, ly - 150, 300, 300);
       c.fillStyle = '#ffdcaa'; c.fillRect(lx - 7, ly - 3, 14, 6); c.fillStyle = '#22232c'; c.fillRect(lx - 9, ly - 6, 18, 3);
       c.save(); c.translate(lx - 30, top + 2); c.scale(1, .28); const pg = c.createRadialGradient(0, 0, 0, 0, 0, 130); pg.addColorStop(0, 'rgba(255,175,95,.3)'); pg.addColorStop(1, 'rgba(255,175,95,0)'); c.fillStyle = pg; c.fillRect(-130, -130, 260, 260); c.restore(); }
     // the ground: the valley floor and the wood floor dark, the open cut a step paler
@@ -703,8 +720,8 @@ const L4 = (() => {
     KM.t = st.t;
     const R = 74, g = c.createRadialGradient(lx, ly, 0, lx, ly, R), fl = 1 + .05 * Math.sin(st.t * .21) + .03 * Math.sin(st.t * .37); g.addColorStop(0, `rgba(255,206,132,${(.5 * fl).toFixed(3)})`); g.addColorStop(.25, `rgba(255,176,92,${(.2 * fl).toFixed(3)})`); g.addColorStop(1, 'rgba(255,150,70,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - R, ly - R, 2 * R, 2 * R); c.restore(); }
   // at the open door his arm comes out and pulls the traveler in: only what the doorway does not hide of him is seen
-  function keeperAtDoor(c) { const d = st.door; if (d.ph !== 'open' || !KEEP || d.t < 10) return; const x = DOOR - cam, y = GY + camY - RISE + 4, dx = x - 44, pull = clamp((d.t - 22) / 26); c.save(); c.globalAlpha = clamp((d.t - 10) / 8) * (1 - clamp((d.t - 50) / 14));
-    c.beginPath(); c.rect(dx - 160, y - 240, 160 + 4 + 80 * d.open, 241); c.clip(); c.translate(x + 57 + 14 * pull, y + 9); c.rotate(-.27 + .1 * pull); keeper(c, 1, 0, 0, -1, false); c.restore(); }      // turned a little toward him, so the hand takes his jacket at the chest, never his face
+  function keeperAtDoor(c) { const d = st.door; if (d.ph !== 'open' || !KEEP || d.t < 20) return; const x = DOOR - cam, y = GY + camY - RISE + 4, dx = x - 44, pull = clamp((d.t - 22) / 26); c.save(); c.globalAlpha = clamp((d.t - 20) / 9) * (1 - clamp((d.t - 50) / 14));
+    c.beginPath(); c.rect(dx - 160, y - 240, 160 + 99, 241); c.clip(); c.translate(x + 57 + 14 * pull, y + 9); c.rotate(-.27 + .1 * pull); keeper(c, 1, 0, 0, -1, false); c.restore(); }      // turned a little toward him, so the hand takes his jacket at the chest, never his face
   // ---------- THE GATEHOUSE ROOM: painted (owner, Dec 28 2026: "needs painted with faint or no lines ... The furniture can be drawn separately ... need perspective vanishing point"; sources/level4/room/) ----------
   // The empty room is one picture (assets/l4-room.webp), ROOMP.w units wide (83 to a metre at the path), seen from the middle of the camera's range (ROOMP.cx), its eye row at ey; the back wall is 1.5 m beyond the
   // path, seen from 12 m (k of its size). As the camera moves the wall slides at its own pace and the floor and ceiling are sheared from its foot and top, which is exactly how a level plane moves.
@@ -712,7 +729,7 @@ const L4 = (() => {
   const ROOMP = { w: 970, cx: 430, ey: 188, top: 103.2, foot: 306, k: 12 / 13.5, fire: [630, 279] }, THINGS = {stove: [0, 0, 374, 747, 579.17, 101.64, 116.86, 233.4, 0.9], kettle: [542, 1217, 66, 67, 587.32, 233.48, 20.62, 20.88, 1.02], hat: [228, 1217, 80, 90, 413.36, 175.22, 25.06, 28.06, 1.38], coat: [514, 751, 180, 429, 382.14, 166.14, 56.25, 133.94, 1.38], pegs: [612, 1217, 292, 48, 354.64, 170.68, 91.3, 15.0, 1.47], shelf: [0, 1217, 224, 101, 667.69, 181.84, 70.0, 31.64, 1.3], table: [698, 751, 220, 199, 475.93, 250.66, 68.87, 62.27, 0.88], bench: [922, 751, 269, 128, 662.92, 270.83, 83.93, 40.0, 1.08], boots: [312, 1217, 89, 80, 695.71, 286.74, 27.95, 25.09, 1.12], book: [405, 1217, 133, 73, 483.0, 239.59, 41.55, 22.95, 0.98], bootsBig: [0, 751, 510, 462], open: [378, 0, 764, 479], fire: [1195, 751, 100, 115]};
   let ROOMI = null, THI = null, THS = null, CPI = null, roomX = 0;
   const pic = src => { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = src; return im; };
-  function roomLoad() { if (ROOMI) return; ROOMI = pic('assets/l4-room.webp?v=2'); THI = pic('assets/l4-things.webp?v=1'); CPI = pic('assets/l4-compass.webp?v=2'); gh3Load(); }
+  function roomLoad() { doorLoad(); if (ROOMI) return; ROOMI = pic('assets/l4-room.webp?v=2'); THI = pic('assets/l4-things.webp?v=1'); CPI = pic('assets/l4-compass.webp?v=2'); gh3Load(); }
   function roomFree() { ROOMI = THI = THS = null; gh3Free(); }
   // a solid's place on the screen: x, y metres, out from the wall -> the picture before the closeness (z)
   const atR = (x, y, o) => { const k = GH3.D / (GH3.D + GH3.WZ - o) * 83; return [ROOMP.cx + roomM() + (x - roomM() / 83) * k, GY - 1.6 * 83 + (1.6 - y) * k, k]; }, boxR = n => { const [x0, x1, y0, y1, o] = GH3.box[n], a = atR(x0, y1, o), b = atR(x1, y0, o); return [a[0], a[1], b[0] - a[0], b[1] - a[1]]; };
@@ -723,12 +740,18 @@ const L4 = (() => {
     if (THS && o.sh) { const q = THS.width / THI.width; c.globalAlpha = o.sh; c.drawImage(THS, t[0] * q, t[1] * q, t[2] * q, t[3] * q, px + (x + w / 2 < 600 + roomM() * .1 ? -5 : 5), py + 3, w, h); c.globalAlpha = 1; }      // its soft shadow on the boards behind, away from the fire
     c.drawImage(THI, t[0], t[1], t[2], t[3], px, py, w, h); c.restore(); }
   const swing = (t0, k) => { const t = st.t - (t0 == null ? -1e4 : t0); return t > 260 ? 0 : k * Math.sin(t * .085) * Math.exp(-t / 70); };
+  const doorEase = v => { v = clamp(v); return v * v * (3 - 2 * v); };
   function drawRoom(c) { const X = x => x, z = zRoom(), w = VW / z, RT = st.inside.touch || (st.inside.touch = {}); c.fillStyle = '#0d0e16'; c.fillRect(0, 0, VW, VH); if (!ROOMI || !ROOMI.ok || !THI.ok) return;
     if (!THS) { THS = mk(THI.width / 5 | 0, THI.height / 5 | 0); const q = THS.getContext('2d'); q.drawImage(THI, 0, 0, THS.width, THS.height); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#0c0a10'; q.fillRect(0, 0, THS.width, THS.height); }
     roomX += (clamp(P.x - w * .32, 0, Math.max(0, ROOM_W - w)) - roomX) * .06; c.save(); c.translate(0, GY); c.scale(z, z); c.translate(-roomX, -GY);      // drawn close, so the small room fills the picture
     const R = ROOMP, m = roomM(), q = ROOMI.width / R.w, h = ROOMI.height / q, x0 = R.cx + m - R.w / 2, eh = 1.6 * 83, y0 = GY - R.ey - eh;
     const part = (a, b, sk, at) => { c.save(); c.transform(1, 0, sk, 1, x0 + at, y0 + R.ey); c.drawImage(ROOMI, 0, a * q, ROOMI.width, (b - a) * q, 0, a - R.ey, R.w, b - a + (b < h ? .6 : 0)); c.restore(); };
     part(0, R.top, m / eh, 0); part(R.top, R.foot, 0, -m * R.k); part(R.foot, h, -m / eh, 0);
+    // its two steel doors: the left one swings shut behind him as he comes in, the far one opens for him as he goes
+    const DF = doorIn(), I = st.inside; if (DF) for (const [cx, away, a] of [[-3.55, -1, .85 * (1 - doorEase((I.t - 26) / 52))], [4.05, 1, I.lv ? 1.3 * doorEase((st.t - I.lv) / 46) : 0]]) {
+      const r = (x0, x1, y1, col) => { const p = atR(cx + x0, y1, 0), b = atR(cx + x1, 0, 0); c.fillStyle = col; c.fillRect(p[0], p[1], b[0] - p[0], b[1] - p[1]); return [p[0], p[1], b[0], b[1]]; }; r(-.69, .69, 2.31, '#3d4047'); r(-.67, .67, 2.29, '#73777f'); r(-.615, .615, 2.2, '#17181d');
+      if (a > .01) { const e = atR(cx - .6, 2.18, 0), g = c.createLinearGradient(0, e[1], 0, GY); g.addColorStop(0, '#1c2238'); g.addColorStop(.75, '#39415f'); g.addColorStop(1, '#1a1d2b'); r(-.6, .6, 2.18, g); }
+      slab(c, (x, y, z) => atR(cx + .6 + x, y, -z), 1.2, 2.18, -1, away, a, .11, DF, DF, '#4c4f57'); }
     const kt = st.t - (RT.kettle == null ? -1e4 : RT.kettle), boil = kt < 200 ? Math.min(1, kt / 40) * clamp((200 - kt) / 60) : 0;
     // the solids, their true shadows on the wall and boards, and the live fire (room3d.js)
     const ft = st.t - (RT.stove == null ? -1e4 : RT.stove), flare = ft < 240 ? Math.min(1, ft / 14) * clamp((240 - ft) / 150) : 0;
