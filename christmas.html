@@ -2124,7 +2124,7 @@ function walkTick(dir, max) {
   // room instead, owner: "maybe we should put more space between things so timing works out")
   // build 948 (owner: "let's have him start by walking but when you hold he starts to run like level 2"): from standing he sets off at a walk; held on for two thirds of a second he breaks into the run. A short touch is a few steps
   if (G.runZone && dir > 0) P.held = (P.held || 0) + 1; else if (!dir || dir < 0) P.held = 0; if (P.stand && P.held > 1 && !P.run) P.held = 1;
-  const run = !!(((G.runZone && dir > 0 && (P.run || P.held > 95 || G.autoRun)) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0) || (G.runZone && dir < 0 && G.blo != null)) && (pwOn() ? PR.ready : RUN.ready));      // build 248: the 2100 run needs only its own pictures (the old run is no longer fetched for Level 1)      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
+  const run = !!(((waysOn() ? G.wayRun && dir > 0 : G.runZone && dir > 0 && (P.run || P.held > 95 || G.autoRun)) || (G.train && G.train.ph === 'back' && dir < 0) || (G.tank && G.tank.ret === 'hide' && dir < 0) || (G.runZone && dir < 0 && G.blo != null)) && (pwOn() ? PR.ready : RUN.ready));      // build 248: the 2100 run needs only its own pictures (the old run is no longer fetched for Level 1)      // build 119: and back to the drums for the tank      // build 78: he also runs back to the train
   if (run !== P.run) {
     poseChange(6, true); P.run = run;
     P.rv = 0; if (run) P.ranim = runNow()[1].start || 0;      // he sets off from the run's narrowest stride, the frame nearest a standing figure
@@ -2381,7 +2381,7 @@ function update() {
   // place where new words begin: he comes to a stop there and goes on (if still held) as soon as the words are done.
   G.blo = null; G.bkz = false;
   if (waysOn() && typeof CS !== 'undefined') {      /* ?play=ways: the fork at the yard's gate */
-    if (G.state === 'play' && !G.wayTold && G.evanGone && !P.stand) { G.wayTold = G.t; hint('ways', 'He walks on by himself. Touch to stop him.'); } if (G.wayTold && G.hint === 'ways' && G.t - G.wayTold > 330) clearHint('ways');
+    if (G.state === 'play' && !G.wayTold && G.evanGone && !P.stand) { G.wayTold = G.t; hint('ways', 'He walks on by himself. Touch the road to run.'); } if (G.wayTold && G.hint === 'ways' && G.t - G.wayTold > 330) clearHint('ways');
     if (CS.atPile && !CS.wayAsked && !CS.push && !CS.st && G.state === 'play' && (CS.L + CS.R) / 2 - G.cam * .88 < VW * .7) {      /* once the gate stands well in the picture */ CS.wayAsked = 1; G.wayHold = 'fork'; hint('fork', 'Two ways. Touch one.'); }
     if (G.wayHold === 'fork' && (G.state !== 'play' || CS.st || CS.yard)) G.wayHold = null;
     if (G.wayIn) { if (CS.st || CS.yard || G.state === 'end') G.wayIn = false; else if (CS.push) CS.then = 1; }
@@ -3120,7 +3120,8 @@ function drawWorld() {
   for (const m of G.motes) { const x = m.x - cam, tw = (.75 + .25 * Math.sin(G.t / 9 + m.tw)) * (m.a ?? 1); glow(x, m.y, 26, .5 * tw * dim); glow(x, m.y, 8.5, tw * dim); }
   for (const g of G.glints) { const x = g.x - cam * g.par, a = Math.sin(Math.PI * g.t / 56); glow(x, g.y, 34, .6 * a); glow(x, g.y, 12, .8 * a); }      // build 102: a soft round glint only (its four-pointed star of lines read as a cross)
   for (const t of G.taps) { ctx.globalAlpha = .5 * (1 - t.t / 26); ctx.strokeStyle = '#fff3d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.x, t.y, 6 + t.t * 1.3, 0, 6.2832); ctx.stroke(); }
-  if (G.wayHold === 'fork' && waysOn()) for (const [x, y] of waySpots()) { ctx.strokeStyle = '#ffe6ae'; ctx.lineWidth = 2; for (const k of [0, .5]) { const ph = (G.t / 80 + k) % 1; ctx.globalAlpha = .7 * (1 - ph); ctx.beginPath(); ctx.arc(x, y, 16 + ph * 44, 0, 6.2832); ctx.stroke(); } ctx.globalAlpha = 1; }
+  if (G.wayHold === 'fork' && waysOn()) { const pu = .5 + .5 * Math.sin(G.t * .05), [g, r] = waySpots(); ctx.save(); ctx.globalCompositeOperation = 'lighter';      /* the two ways breathe with a soft warm light, as Level 3's bikes do (owner, of the rings: "good but maybe a bit much") */
+    for (const [x, y, rx, ry, k] of [[g[0], g[1] - 30, 70, 120, 1], [r[0] - 40, r[1] - 6, 190, 40, 1.7]]) { ctx.save(); ctx.translate(x, y); ctx.scale(rx, ry); const q = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(240,214,160,${k * (.20 + .16 * pu)})`); q.addColorStop(.55, `rgba(240,214,160,${k * (.08 + .06 * pu)})`); q.addColorStop(1, 'rgba(236,218,170,0)'); ctx.fillStyle = q; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); } ctx.restore(); }
   if (G.ring) { const [x, y] = G.ring(); ctx.strokeStyle = '#ffe6ae'; ctx.lineWidth = 2; for (const k of [0, .5]) { const ph = (G.t / 80 + k) % 1; ctx.globalAlpha = .65 * (1 - ph); ctx.beginPath(); ctx.arc(x, y, 14 + ph * 40, 0, 6.2832); ctx.stroke(); } }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   // zoomed out (see draw()): the rain falls through the sky above the old top edge too
@@ -3432,7 +3433,7 @@ stage.addEventListener('pointerdown', e => {
   if (G.state === 'maze') { if (typeof mzTouch === 'function') mzTouch(sx, sy); return; }      // Dec 20 2026: in the container yard seen from above, a touch sends him along the aisle
   if (G.state !== 'play') return;
   if (waysOn() && !newLevelOn() && !SL.on) { if (G.wayHold === 'fork') { const [g, r] = waySpots(), dg = Math.hypot(sx - g[0], sy - g[1]), dr = Math.hypot(sx - r[0], sy - r[1]); if (Math.min(dg, dr) < 110) { G.wayHold = null; clearHint('fork'); if (dg <= dr) { G.wayIn = true; csFence(); } else CS.skip = true; } return; }
-    if (!touchAt(sx, sy)) { G.wayHold = G.wayHold ? null : 'stop'; if (G.wayHold) hint('stop', 'Touch to go on.'); else clearHint('stop'); } return; }
+    if (!touchAt(sx, sy) || sy >= GY - 8) { G.wayRun = !G.wayRun; clearHint('ways'); } return; }      /* a touch on the road (or on nothing): he runs; another, he walks again (owner: "click to run (and don't have him run after certain time like before)") */
   downs.set(e.pointerId, G.t); downX.set(e.pointerId, sx); const NL = newLevelOn(); if (NL) NL.touch(sx, sy); else if (HL.on) HL.touch(sx, sy); else if (SL.on) SL.touch(sx, sy); else if (CR.on) CR.touch(sx, sy); else touchAt(sx, sy);
 });
 // HOLD ANYWHERE (build 663; owner: "especially on iphone (its hard to hold right side of screen)"): a finger down anywhere
