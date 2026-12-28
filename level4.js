@@ -49,7 +49,7 @@ const L4 = (() => {
   const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const u = (x - CUT0) / (CUT1 - CUT0); return RISE * (u * .85 + .15 * u * u * (3 - 2 * u)); };      // how high the ground stands above the valley floor
   // ---------- the inside: under the beacon tower ----------
   // two places: the gatehouse ROOM he is pulled into (the talk by the stove, then its far door), and the YARD beyond it with the beacon tower
-  const IN_START = 196, IN_KEEP = 384, ROOM_W = 860, ROOM_OUT = 735, IN_TOWER = 640, YARD_KEEP = 780, TX = 1330, IN_LEN = 2600, IN_END = 2150;
+  const IN_START = 196, IN_KEEP = 398, ROOM_W = 860, ROOM_OUT = 735, IN_TOWER = 640, YARD_KEEP = 780, TX = 1330, IN_LEN = 2600, IN_END = 2150;
   // ---------- colours: the approved look (sources/level4/look/look.html) ----------
   const C = { sky0: [18, 21, 38], sky1: [38, 42, 64], sky2: [53, 57, 84], far: [60, 64, 90], squak: [36, 38, 58], tiger: [27, 29, 43], woodA: [30, 33, 52], woodB: [24, 26, 42], ground: [22, 24, 38], cut: [44, 47, 69], dark: [10, 11, 17], fig: [58, 62, 82], figOut: [47, 50, 67] };      /* figOut: build 697 (owner: "he should be shade darker, no?") outside in the storm */
   let mode = 'out', cam = 0, camY = 0, bakes = null, st = null, wind = null;
@@ -284,8 +284,8 @@ const L4 = (() => {
     });
   }
   // out of the room's far door: a short dark, then the yard, the keeper already there before him
-  function goYard() { ROOMI = null; const I = st.inside; Object.assign(I, { ph: 'walk', room: false, pose: 0, t: 0 }); P.x = 190; P.face = 1; P.vx = 0; P.stand = { t: 0, st: 0 }; I.s = yardView(I); I.v = [0, 0, 0, 0, 0]; G.state = 'play'; G.calm = 0; windSet(.4, false); }
-  function toTower() { st.inside.ph = 'out'; st.inside.pose = 0; G.state = 'play'; G.calm = 0; hint('l4', 'Hold anywhere to walk.'); }
+  function goYard() { roomFree(); BOOKC = null; const I = st.inside; Object.assign(I, { ph: 'walk', room: false, pose: 0, t: 0 }); P.x = 190; P.face = 1; P.vx = 0; P.stand = { t: 0, st: 0 }; I.s = yardView(I); I.v = [0, 0, 0, 0, 0]; G.state = 'play'; G.calm = 0; windSet(.4, false); }
+  function toTower() { st.inside.ph = 'out'; st.inside.pose = 0; G.state = 'play'; G.calm = 0; hint('l4', 'Touch things to look at them. Hold to walk on.'); }
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     const i = home === true ? 0 : home === false ? 1 : 2;
@@ -295,7 +295,7 @@ const L4 = (() => {
   function insideTick(want) {
     const I = st.inside; I.t++;
     if (!I.room) { const v = yardView(I); for (let i = 0; i < 5; i++) { I.v[i] += (v[i] - I.s[i]) * .00042 - I.v[i] * .041; I.s[i] += I.v[i]; } }      // a heavy camera: it starts and stops softly
-    if (I.ph === 'out') { walk(want ? 1 : 0, ROOM_OUT, false); if (want) clearHint('l4'); if (P.x >= ROOM_OUT - 1) { I.ph = 'leave'; G.state = 'wait'; P.vx = 0; P.stand = { t: 0, st: 0 }; veil(goYard); } }
+    if (I.ph === 'out') { if (I.big) want = false; walk(want ? 1 : 0, ROOM_OUT, false); if (want) clearHint('l4'); if (P.x >= ROOM_OUT - 1) { I.ph = 'leave'; G.state = 'wait'; P.vx = 0; P.stand = { t: 0, st: 0 }; veil(goYard); } }
     else if (I.ph === 'walk') { walk(want ? 1 : 0, IN_TOWER, false); if (want) clearHint('l4'); if (P.x >= IN_TOWER - 1) { I.ph = 'light'; G.state = 'wait'; P.stand = { t: 0, st: 0 }; P.vx = 0;
       I.pose = 4; talk(L4_WORDS.light, () => { I.ph = 'pack'; I.pose = 0; talk(L4_WORDS.pack, () => { I.pose = 3; talk(L4_WORDS.road, () => { I.ph = 'go'; G.state = 'play'; G.calm = 0; }); }); }); } }
     else if (I.ph === 'go') { walk(want ? 1 : 0, IN_LEN - 40, false); if (P.x >= IN_END) finish(); }
@@ -314,7 +314,7 @@ const L4 = (() => {
   }
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
-    heroTick.col = 0; ROOMI = null;      // also on "Walk again"
+    heroTick.col = 0; roomFree();      // also on "Walk again"
     if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); keepLoad(); layLoad();
     if (!DRP.length) { const T4 = fetch('assets/pack-crops.json?v=' + PACK_V).then(r => r.ok ? r.json() : {}).catch(() => ({})), lp = (n, a) => T4.then(T => { const w = []; w.cropT = T[n]; return loadPack(n, w).then(() => { a.length = 0; for (const b of w) a.push(b && b.__crop ? new PackCrop(b, ...b.__crop) : b); }); }).catch(() => {});      /* each cut picture keeps its place in the whole one (PackCrop), or he floats (build 1016's fault) */  lp('pilgrim-drop', DRP); lp('pilgrim-getup', GUP);      /* cropped to the figure as they load, as in Level 2 */ }
     l4Voices();      // recorded (build 989): the words follow the note's switch, as in every level
@@ -335,7 +335,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; ROOMI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -685,31 +685,80 @@ const L4 = (() => {
   // at the open door his arm comes out and pulls the traveler in: only what the doorway does not hide of him is seen
   function keeperAtDoor(c) { const d = st.door; if (d.ph !== 'open' || !KEEP || d.t < 10) return; const x = DOOR - cam, y = GY + camY - RISE + 4, dx = x - 44, pull = clamp((d.t - 22) / 26); c.save(); c.globalAlpha = clamp((d.t - 10) / 8) * (1 - clamp((d.t - 50) / 14));
     c.beginPath(); c.rect(dx - 160, y - 240, 160 + 4 + 80 * d.open, 241); c.clip(); c.translate(x + 57 + 14 * pull, y + 9); c.rotate(-.27 + .1 * pull); keeper(c, 1, 0, 0, -1, false); c.restore(); }      // turned a little toward him, so the hand takes his jacket at the chest, never his face
-  // ---------- THE GATEHOUSE ROOM: painted (owner, Dec 28 2026: "Paint the room"; sources/level4/room/, assets/l4-room.webp), old planks, one iron stove, two doors ----------
-  // The picture is ROOMP.w units wide (83 to a metre at the path), seen from the middle of the camera's range (ROOMP.cx), its eye row at ey; the back wall is 2 m beyond the path (k of its size). As the camera
-  // moves the wall slides at its own pace and the floor and ceiling are sheared from the wall's foot and top toward us, which is exactly how a level plane moves: one vanishing point all the way.
-  const ROOMP = { w: 970, cx: 430, ey: 187.9, top: 89.6, foot: 286, k: .737, fire: [582, 243] }; let ROOMI = null;
-  function roomLoad() { if (ROOMI) return; const im = new Image(); ROOMI = im; im.onload = () => { im.ok = true; }; im.src = 'assets/l4-room.webp?v=' + PACK_V; }
-  let roomX = 0;
-  function drawRoom(c) { const X = x => x, z = Math.max(1.5, VW / ROOM_W), w = VW / z; c.fillStyle = '#0d0e16'; c.fillRect(0, 0, VW, VH); if (!ROOMI || !ROOMI.ok) return;
+  // ---------- THE GATEHOUSE ROOM: painted (owner, Dec 28 2026: "needs painted with faint or no lines ... The furniture can be drawn separately ... need perspective vanishing point"; sources/level4/room/) ----------
+  // The empty room is one picture (assets/l4-room.webp), ROOMP.w units wide (83 to a metre at the path), seen from the middle of the camera's range (ROOMP.cx), its eye row at ey; the back wall is 1.5 m beyond the
+  // path, seen from 12 m (k of its size). As the camera moves the wall slides at its own pace and the floor and ceiling are sheared from its foot and top, which is exactly how a level plane moves.
+  // Each thing in it (THINGS: its place on assets/l4-things.webp; left, top and size in the room's units; metres beyond the path) was painted over a box of its own drawn through the same camera, and slides at its own depth.
+  const ROOMP = { w: 970, cx: 430, ey: 188, top: 103.2, foot: 306, k: 12 / 13.5, fire: [630, 279] }, THINGS = {stove: [0, 0, 374, 747, 579.17, 101.64, 116.86, 233.4, 0.9], kettle: [542, 1217, 66, 67, 587.32, 233.48, 20.62, 20.88, 1.02], hat: [228, 1217, 80, 90, 413.36, 175.22, 25.06, 28.06, 1.38], coat: [514, 751, 180, 429, 382.14, 166.14, 56.25, 133.94, 1.38], pegs: [612, 1217, 292, 48, 354.64, 170.68, 91.3, 15.0, 1.47], shelf: [0, 1217, 224, 101, 667.69, 181.84, 70.0, 31.64, 1.3], table: [698, 751, 220, 199, 475.93, 250.66, 68.87, 62.27, 0.88], bench: [922, 751, 269, 128, 662.92, 270.83, 83.93, 40.0, 1.08], boots: [312, 1217, 89, 80, 695.71, 286.74, 27.95, 25.09, 1.12], book: [405, 1217, 133, 73, 483.0, 239.59, 41.55, 22.95, 0.98], bootsBig: [0, 751, 510, 462], open: [378, 0, 764, 479], fire: [1195, 751, 100, 115]};
+  let ROOMI = null, THI = null, THS = null, CPI = null, roomX = 0;
+  const pic = src => { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = src; return im; };
+  function roomLoad() { if (ROOMI) return; ROOMI = pic('assets/l4-room.webp?v=2'); THI = pic('assets/l4-things.webp?v=1'); CPI = pic('assets/l4-compass.webp?v=1'); }
+  function roomFree() { ROOMI = THI = THS = null; }
+  // where a thing is now, in the picture before the closeness (z): [x, y, w, h]
+  const zRoom = () => Math.max(1.5, VW / ROOM_W), roomM = () => roomX + VW / zRoom() / 2 - ROOMP.cx, thAt = n => { const t = THINGS[n], x0 = ROOMP.cx + roomM() - ROOMP.w / 2; return [x0 - roomM() * 12 / (12 + t[8]) + t[4], GY - ROOMP.ey - 1.6 * 83 + t[5], t[6], t[7]]; };
+  for (const n of ['pegs', 'coat', 'hat']) THINGS[n][4] -= 44;      // clear of the keeper
+  const CP_AT = [527, 254.3];      // the compass, lying on the table by the book, until he takes it
+  function thing(c, n, o = {}) { const t = THINGS[n], [x, y, w, h] = thAt(n); c.save(); c.translate(x + w / 2, y + (o.top ? 3 : h)); if (o.rot) c.rotate(o.rot); if (o.sy) c.scale(1, o.sy); const px = -w / 2, py = o.top ? -3 : -h;
+    if (THS && o.sh) { const q = THS.width / THI.width; c.globalAlpha = o.sh; c.drawImage(THS, t[0] * q, t[1] * q, t[2] * q, t[3] * q, px + (x + w / 2 < 600 + roomM() * .1 ? -5 : 5), py + 3, w, h); c.globalAlpha = 1; }      // its soft shadow on the boards behind, away from the fire
+    c.drawImage(THI, t[0], t[1], t[2], t[3], px, py, w, h); c.restore(); }
+  const swing = (t0, k) => { const t = st.t - (t0 == null ? -1e4 : t0); return t > 260 ? 0 : k * Math.sin(t * .085) * Math.exp(-t / 70); };
+  function drawRoom(c) { const X = x => x, z = zRoom(), w = VW / z, RT = st.inside.touch || (st.inside.touch = {}); c.fillStyle = '#0d0e16'; c.fillRect(0, 0, VW, VH); if (!ROOMI || !ROOMI.ok || !THI.ok) return;
+    if (!THS) { THS = mk(THI.width / 5 | 0, THI.height / 5 | 0); const q = THS.getContext('2d'); q.drawImage(THI, 0, 0, THS.width, THS.height); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#0c0a10'; q.fillRect(0, 0, THS.width, THS.height); }
     roomX += (clamp(P.x - w * .32, 0, Math.max(0, ROOM_W - w)) - roomX) * .06; c.save(); c.translate(0, GY); c.scale(z, z); c.translate(-roomX, -GY);      // drawn close, so the small room fills the picture
-    const R = ROOMP, cx = roomX + w / 2, m = cx - R.cx, q = ROOMI.width / R.w, h = ROOMI.height / q, x0 = cx - R.w / 2, y0 = GY - R.ey - 1.6 * 83, eh = 1.6 * 83;
+    const R = ROOMP, m = roomM(), q = ROOMI.width / R.w, h = ROOMI.height / q, x0 = R.cx + m - R.w / 2, eh = 1.6 * 83, y0 = GY - R.ey - eh;
     const part = (a, b, sk, at) => { c.save(); c.transform(1, 0, sk, 1, x0 + at, y0 + R.ey); c.drawImage(ROOMI, 0, a * q, ROOMI.width, (b - a) * q, 0, a - R.ey, R.w, b - a + (b < h ? .6 : 0)); c.restore(); };
     part(0, R.top, m / eh, 0); part(R.top, R.foot, 0, -m * R.k); part(R.foot, h, -m / eh, 0);
-    // the fire breathes: a little light added over the painted glow
-    const fx = x0 - m * R.k + R.fire[0], fy = y0 + R.fire[1], fl = .5 + .28 * Math.sin(st.t * .13) + .22 * Math.sin(st.t * .29 + 1), sg = c.createRadialGradient(fx, fy, 2, fx, fy, 190); sg.addColorStop(0, `rgba(255,170,90,${(.2 * fl).toFixed(3)})`); sg.addColorStop(.3, `rgba(226,128,70,${(.08 * fl).toFixed(3)})`); sg.addColorStop(1, 'rgba(160,90,70,0)');
-    c.globalCompositeOperation = 'lighter'; c.fillStyle = sg; c.fillRect(fx - 190, fy - 190, 380, 380); c.globalCompositeOperation = 'source-over';
+    const foot = (n, dx, wd, a = .5) => { const [x, y, tw, th] = thAt(n); c.save(); c.translate(x + tw / 2 + dx, y + th - 2); c.scale(1, .13); const r = tw * wd, g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(10,8,12,${a})`); g.addColorStop(.6, `rgba(10,8,12,${a * .5})`); g.addColorStop(1, 'rgba(10,8,12,0)'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore(); };
+    thing(c, 'pegs', { sh: .4 }); thing(c, 'coat', { sh: .45, top: 1, rot: swing(RT.coat, .11) }); thing(c, 'hat', { sh: .4, top: 1, rot: swing(RT.hat, .3) }); thing(c, 'shelf', { sh: .4 });
+    foot('table', 0, .62, .42); thing(c, 'table', { sh: .3 }); thing(c, 'book', { sy: .62 }); foot('bench', 0, .6, .5); foot('boots', 0, .6, .6); thing(c, 'boots'); thing(c, 'bench');
+    if (!hasCompass() && CPI.ok) { const s = c.globalAlpha; c.save(); c.translate(x0 - m * 12 / 12.95 + CP_AT[0], y0 + CP_AT[1]); c.scale(1, .42); c.drawImage(CPI, -5, -11.5, 10, 13); c.globalCompositeOperation = 'lighter'; const gp = Math.max(0, Math.sin(st.t * .035)) ** 3 * .55, gg = c.createRadialGradient(0, -5, 0, 0, -5, 15); gg.addColorStop(0, `rgba(255,226,160,${gp.toFixed(3)})`); gg.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = gg; c.fillRect(-15, -20, 30, 30); c.restore(); c.globalAlpha = s; }
+    foot('stove', -10, .5, .7); thing(c, 'stove', { sh: .35 }); const kt = st.t - (RT.kettle == null ? -1e4 : RT.kettle), boil = kt < 200 ? Math.min(1, kt / 40) * clamp((200 - kt) / 60) : 0; thing(c, 'kettle', { rot: boil * .035 * Math.sin(st.t * 1.9) });
+    // the fire in its open mouth: the painted flames (from the first painting of the room), two of them breathing out of step, light only
+    const fx = x0 - m * 12 / 12.9 + R.fire[0], fy = y0 + R.fire[1], ft = st.t - (RT.stove == null ? -1e4 : RT.stove), flare = ft < 240 ? Math.min(1, ft / 14) * clamp((240 - ft) / 150) : 0, fl = .55 + .25 * Math.sin(st.t * .13) + .2 * Math.sin(st.t * .29 + 1), F = THINGS.fire;
+    // FIRELIGHT: the painting's plain even light turned to the stove's: warm close to it, cool and dim at the ends of the room
+    c.globalCompositeOperation = 'multiply'; let g = c.createRadialGradient(fx, fy, 10, fx, fy, 600 + 60 * flare); g.addColorStop(0, '#ffe6bd'); g.addColorStop(.16, '#f0b98a'); g.addColorStop(.36, '#a5786a'); g.addColorStop(.62, '#5d4c58'); g.addColorStop(1, '#2a2839'); c.fillStyle = g; c.fillRect(roomX - 2, GY - 300, w + 4, 380);
+    c.globalCompositeOperation = 'lighter'; c.save(); c.beginPath(); c.rect(fx - 17.5, fy - 16, 35.5, 32.5); c.clip(); for (const [d, ph] of [[1, 0], [-1, 2.1]]) { const hh = 31 * (1 + .12 * Math.sin(st.t * .17 + ph) + .06 * Math.sin(st.t * .41 + ph * 2) + .45 * flare); c.save(); c.translate(fx, fy + 16); c.scale(d, 1); c.globalAlpha = clamp(.42 + .2 * Math.sin(st.t * .11 + ph) + .3 * flare); c.drawImage(THI, F[0], F[1], F[2], F[3], -18.5, -hh, 37, hh); c.restore(); } c.restore();
+    const gl = (x, y, r, sy, a) => { c.save(); c.translate(x, y); c.scale(1, sy); const g = c.createRadialGradient(0, 0, 2, 0, 0, r); g.addColorStop(0, `rgba(255,172,92,${a.toFixed(3)})`); g.addColorStop(.35, `rgba(232,130,70,${(a * .36).toFixed(3)})`); g.addColorStop(1, 'rgba(160,90,70,0)'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore(); };
+    gl(fx, fy, 170 + 60 * flare, 1, .13 + .05 * fl + .2 * flare); gl(fx + 4, fy + 72, 150 + 40 * flare, .2, .34 + .1 * fl + .25 * flare); c.globalCompositeOperation = 'source-over';
+    // steam from the kettle's spout
+    if (boil > 0) { const [kx, ky] = thAt('kettle'); for (let i = 0; i < 7; i++) { const u = ((st.t * .012 + i / 7) % 1), x = kx + 1 - u * 13 + 3 * Math.sin(st.t * .05 + i * 2), y = ky + 6 - u * 34, r = 3 + u * 11, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(226,208,190,${(.2 * boil * (1 - u)).toFixed(3)})`); g.addColorStop(1, 'rgba(226,208,190,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }
     // each man's soft shadow on the boards, thrown a little away from the stove
-    for (const [px, s] of [[P.x, 1], [IN_KEEP, 1]]) { c.save(); c.translate(px - 10 * s, GY + 4); c.scale(1, .16); const g = c.createRadialGradient(0, 0, 2, 0, 0, 46); g.addColorStop(0, 'rgba(10,8,12,.62)'); g.addColorStop(.5, 'rgba(10,8,12,.3)'); g.addColorStop(1, 'rgba(10,8,12,0)'); c.fillStyle = g; c.fillRect(-46, -46, 92, 92); c.restore(); }
-    keeper(c, st.inside.pose, X(IN_KEEP), GY + 7, -1); const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [30, 22, 18, .7, .25] }; const col = !!heroTick.cur, tl = TCOL_LOOK; if (col) TCOL_LOOK = [.05, 0]; FIG_TINT = col ? [204, 176, 148] : [66, 54, 54]; drawChristian(X(P.x), GY + 2, P.face, 1); FIG_TINT = C.fig; TCOL_LOOK = tl; NO_PATCH = np0; FIG_LOOK = fl0; c.restore(); }
+    for (const px of [P.x, IN_KEEP]) { c.save(); c.translate(px + (px < fx ? -10 : 10), GY + 4); c.scale(1, .16); const g = c.createRadialGradient(0, 0, 2, 0, 0, 46); g.addColorStop(0, 'rgba(10,8,12,.62)'); g.addColorStop(.5, 'rgba(10,8,12,.3)'); g.addColorStop(1, 'rgba(10,8,12,0)'); c.fillStyle = g; c.fillRect(-46, -46, 92, 92); c.restore(); }
+    keeper(c, st.inside.pose, X(IN_KEEP), GY + 7, -1); const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [30, 22, 18, .7, .25] }; const col = !!heroTick.cur, tl = TCOL_LOOK; if (col) TCOL_LOOK = [.05, 0]; const nr = .62 + .38 * Math.exp(-(((P.x - fx) / 260) ** 2)); FIG_TINT = col ? [214 * nr, 182 * nr, 152 * nr + 8] : [66, 54, 54]; drawChristian(X(P.x), GY + 2, P.face, 1); FIG_TINT = C.fig; TCOL_LOOK = tl; NO_PATCH = np0; FIG_LOOK = fl0; c.restore(); drawBig(c); }
+  // ---------- WHAT HE CAN TOUCH IN THE ROOM (owner: "Should be several items he can click in room and maybe an item he can collect with icon") ----------
+  // once the talk is done: the stove's fire leaps up, the kettle boils, the coat and hat swing on their pegs; the boots someone left and the book of names are looked at close by; the compass he takes with him (pp-compass).
+  // Quiet, never a counter; he may walk on by them all
+  const TOUCH = [['compass'], ['kettle', 4], ['book', 7], ['stove', 2], ['hat', 4], ['coat', 0], ['boots', 6]];
+  function roomTouch(sx, sy) { const I = st.inside, T = I.touch || (I.touch = {}); if (I.big) { if (I.big.t > 25 && I.big.k !== 'compass') I.big.out = I.big.out || I.big.t; return; } if (I.ph !== 'out' || !ROOMI || !ROOMI.ok) return; const z = zRoom(), x = sx / z + roomX, y = GY + (sy - GY) / z, m = roomM();
+    for (const [n, pad] of TOUCH) { if (n === 'compass') { if (hasCompass()) continue; const cx = ROOMP.cx + m - ROOMP.w / 2 - m * 12 / 12.95 + CP_AT[0], cy = GY - ROOMP.ey - 1.6 * 83 + CP_AT[1]; if (Math.hypot(x - cx, y - cy) < 13) { I.big = { k: 'compass', t: 0, x: (cx - roomX) * z, y: GY + (cy - GY) * z }; clearHint('l4'); if (audio()) hiss(3200, .5, .012, .2); return; } continue; }
+      const [tx, ty, tw, th] = thAt(n), y0 = n === 'stove' ? ty + th * .62 : ty; if (x < tx - pad || x > tx + tw + pad || y < y0 - pad || y > ty + th + pad) continue; clearHint('l4');
+      if (n === 'book' || n === 'boots') { I.big = { k: n, t: 0 }; if (audio()) hiss(n === 'book' ? 2600 : 700, .6, .02, .35); return; }
+      T[n] = st.t; if (audio()) { if (n === 'stove') { hiss(900, .7, .05, .9, 'bandpass'); for (let i = 0; i < 5; i++) hiss(2200 + 700 * (i % 3), 1.5, .035, .05, 'bandpass', .12 + i * .17); } else if (n === 'kettle') { hiss(3400, 1.2, .022, 2.2, 'bandpass'); for (let i = 0; i < 9; i++) hiss(4200, 4, .02, .04, 'bandpass', .3 + i * .17); } else hiss(1500, .5, .02, .4); } return; } }
+  const hasCompass = () => !!(st && st.inside && st.inside.compass);
+  // the book of those who came through, in their own hands, the last one Phillip; the lines under him are empty
+  const NAMES_L = ['Tomas Beck', 'Ana Ruiz', 'June', 'Mr. and Mrs. Lind, and Peter', 'D. Okafor', 'Sam', 'Mei Tanaka', 'Old Walt', 'Ruth and the baby'], NAMES_R = ['Ivan P.', 'Cora Hale', 'Two brothers from Tacoma', 'Elias', 'Nell', 'Phillip'];
+  let BOOKC = null; function bookPage() { if (BOOKC) return BOOKC; const t = THINGS.open, n = mk(t[2], t[3]), q = n.getContext('2d'); q.drawImage(THI, t[0], t[1], t[2], t[3], 0, 0, t[2], t[3]); let sd = 19; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; q.textBaseline = 'alphabetic';
+    for (const [names, x, y] of [[NAMES_L, 104, 86], [NAMES_R, 416, 86]]) names.forEach((s, i) => { q.save(); q.translate(x + r() * 26, y + 7 + i * 41 + r() * 3); q.rotate((r() - .5) * .035 - .012); q.transform(1, 0, -.12 - r() * .22, 1, 0, 0); q.font = `${(25 + r() * 9) | 0}px 'Nanum Pen Script', 'Bradley Hand', cursive`; q.fillStyle = ['#2b2a38', '#23304f', '#3a2c26', '#33323a'][r() * 4 | 0]; q.globalAlpha = .72 + r() * .2; q.fillText(s, 0, 0, 238); q.restore(); }); return (BOOKC = n); }
+  function drawBig(c) { const B = st.inside && st.inside.big; if (!B) return; B.t++; const cx = VW / 2, cy = VH * .47, inn = clamp(B.t / 24), e = inn * inn * (3 - 2 * inn);
+    if (B.k === 'compass') { const u = clamp((B.t - 170) / 70), f = u * u * (3 - 2 * u), port = document.body.classList.contains('portrait'), [tx, ty] = compassSpot(port), x = lerp(lerp(B.x, cx, e), tx, f), y = lerp(lerp(B.y, cy, e), ty, f) - Math.sin(Math.PI * f) * 40, H = lerp(lerp(26, VH * .62, e), 20, f), W = H * CPI.width / CPI.height; c.save(); c.globalAlpha = .55 * e * (1 - f); c.fillStyle = '#08080c'; c.fillRect(0, 0, VW, VH); c.globalAlpha = u > .8 ? (1 - u) * 5 : 1; c.drawImage(CPI, x - W / 2, y - H / 2, W, H); c.restore();
+      if (B.t >= 240) { st.inside.compass = true; st.inside.big = null; try { localStorage.setItem('pp-compass', '1'); } catch (er) {} } return; }
+    if (B.k === 'boots' && B.t > 230 && !B.out) B.out = B.t; const o = B.out ? clamp((B.t - B.out) / 20) : 0, a = e * (1 - o); c.save(); c.globalAlpha = .62 * a; c.fillStyle = '#08080c'; c.fillRect(0, 0, VW, VH); c.globalAlpha = a;
+    if (B.k === 'book') { if (document.fonts && !B.f) { B.f = 1; document.fonts.load("30px 'Nanum Pen Script'").then(() => { BOOKC = null; }).catch(() => {}); } const n = bookPage(), H = VH * .8, W = H * n.width / n.height, k = .94 + .06 * e; c.translate(cx, cy + 6); c.scale(k, k); c.drawImage(n, -W / 2, -H / 2, W, H); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(255,214,164,.75)'; c.fillRect(-W / 2, -H / 2, W, H); }
+    else { const t = THINGS.bootsBig, H = VH * .5, W = H * t[2] / t[3]; c.drawImage(THI, t[0], t[1], t[2], t[3], cx - W / 2, cy - H / 2, W, H); }
+    c.restore(); if (o >= 1) st.inside.big = null; }
   // ---------- THE BEACON TOWER: an old cell phone tower with a 20 ft lens raised into its top (owner: "Want in painted and like one of those old crane or cell phone tower
   // repurposed", chose 1 of four), 100 ft, painted (sources/level4/tower/, cut-chosen.py), 90 px a metre in the picture, 83 in the game. Toned to the night once, on loading
   // THE TOWER is a 3D model (tower3d.js, TW3), standing TD metres beyond the road, its middle straight behind TX; the firs are solid too (tw3Firs); the ground runs back WD metres
   const TM = 83, TD = 6.6, WD = 62;
-  let PUFF = null;
-  // low cloud driving across the mast in the gale: what is above the cloud is far up (owner: "how do we give it a sense of grand scale")
-  function puff() { PUFF = mk(400, 120); const q = PUFF.getContext('2d'), r = rng(63); for (let i = 0; i < 60; i++) { const x = 60 + r() * 280, y = 60 + (r() - .5) * 46 * (1 - Math.abs(x - 200) / 210), R = 18 + r() * 34, g = q.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(88,94,126,.14)'); g.addColorStop(1, 'rgba(88,94,126,0)'); q.fillStyle = g; q.fillRect(x - R, y - R, 2 * R, 2 * R); } }
-  const PUFFS = [[14, 26, 5.5, .9, 0], [18.5, 34, 7, .62, 31], [22.5, 24, 5, .78, 52], [16, 40, 8, .5, 66]];      // metres up, wide, high; metres a second; where it begins
+  // THE LOW CLOUD ROUND THE TOWER, driving across it in the gale (owner: "how do we give it a sense of grand scale"; then, Dec 28 2026: "mist around tower needs redoing"): torn banks of real cloud shapes (assets/l4-mist.webp,
+  // sources/level4/bake-mist.py), many thin ones at their own depth and pace, some behind the tower and some before it, so it stands IN the cloud; paler near the great light. The smeared level bands are out: do not bring back.
+  // MIST: [metres up, wide, high; metres a second; where it begins; metres beyond the road (over 7: behind the tower); which bank, mirrored if below 0; strength]
+  let MISTC = null;
+  function puff() { if (MISTC) return; MISTC = {}; const im = new Image(); im.onload = () => { const n = mk(im.width, im.height), q = n.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = 'rgb(118,126,166)'; q.fillRect(0, 0, n.width, n.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); MISTC = n; }; im.src = 'assets/l4-mist.webp?v=1'; }
+  const MIST = [[25, 74, 17, .8, 10, 30, 1, .8], [17, 88, 16, .62, 70, 34, -2, .75], [31, 66, 13, .95, 48, 26, 3, .55], [12, 80, 13, .5, 30, 22, -1, .6],
+    [15.5, 58, 11, .9, 22, 2.5, 2, .72], [21, 50, 9, 1.15, 66, 1.5, -3, .8], [24.5, 62, 10, .75, 96, 3, 1, .5], [10, 54, 8, 1, 84, 2, -1, .38]];
+  function mist(c, W, front) { if (!MISTC || !MISTC.width) return; const h1 = MISTC.height / 3; for (const [m, w, h, sp, o, d, b, al] of MIST) { if ((d < 7) !== front) continue; const R = 118, x = TX + (((st.t / 60 * sp * 1.5 + o) % R) - R / 2) * TM, a = W.at(x, m + h / 2, d), q = W.at(x, m - h / 2, d), k = W.at(x, m, d); if (q[1] < -10 || a[1] > VH) continue; const f = clamp((R / 2 - Math.abs(x - TX) / TM) / 14); if (f <= 0) continue;
+      const w2 = w * k[2], near = 1 + .35 * clamp(1 - Math.abs(m - TW3.LZ) / 16); c.save(); c.globalAlpha = Math.min(1, al * f * near); c.translate(k[0], a[1]); c.scale(b < 0 ? -1 : 1, 1); c.drawImage(MISTC, 0, (Math.abs(b) - 1) * h1, MISTC.width, h1, -w2 / 2, 0, w2, q[1] - a[1]); c.restore(); } }
   // THE YARD'S CAMERA is a true one (owner: "Needs more perspective I think... can we tilt camera??"): it stands on the ground at a man's eye, EYE metres up, DI metres from the men and the tower, with a lens
   // FL long, and TILTS. Everything upright is put on the screen through it (at), so looking up, the tower's legs spread below and the mast runs away to its lens, and all uprights lean to one point overhead.
   // I.s: [log of the distance, log of the lens, the tilt, the land straight ahead of it, the screen row the lens looks straight at]
@@ -720,7 +769,7 @@ const L4 = (() => {
   // the camera's sums for this frame: at(x on the land, metres up, metres beyond the road) gives the screen place and how many pixels a metre is there; up(row) the height seen at a screen row
   function lookFrom(I) { const D = Math.exp(I.s[0]), f = Math.exp(I.s[1]), sn = Math.sin(I.s[2]), cs = Math.cos(I.s[2]), cy = I.s[4];
     return { f, D, sn, cs, cy, eye: EYE, at: (x, h, d = 0) => { const H = h - EYE, z = Math.max(.3, (D + d) * cs + H * sn), k = f / z; return [VW / 2 + (x - I.s[3]) / TM * k, cy - k * (H * cs - (D + d) * sn), k]; }, up: (y, d = 0) => { const v = (cy - y) / f, q = cs - v * sn; return q < .02 ? 1e4 : EYE + (D + d) * (sn + v * cs) / q; } }; }
-  function drawYard(c) { const I = st.inside, W = lookFrom(I), F = W.at(P.x, 0), gy = F[1], z = F[2] / TM, tilt = I.s[2]; if (!PUFF) puff();
+  function drawYard(c) { const I = st.inside, W = lookFrom(I), F = W.at(P.x, 0), gy = F[1], z = F[2] / TM, tilt = I.s[2]; puff();
     c.fillStyle = css(C.sky0); c.fillRect(0, 0, VW, VH); c.save(); c.translate(0, tilt * 330); sky(c, true); c.restore(); if (tilt > .01) { const g = c.createLinearGradient(0, tilt * 330 - 2, 0, tilt * 330 + 90); g.addColorStop(0, css(C.sky0)); g.addColorStop(1, 'rgba(18,21,38,0)'); c.fillStyle = g; c.fillRect(0, 0, VW, tilt * 330 + 90); }
     const by = W.at(TX, 0, WD)[1]; if (by < VH + 200) { const mh = 190 * (.4 + .6 * z), mg = c.createLinearGradient(0, by - mh, 0, by + 4); mg.addColorStop(0, 'rgba(112,120,152,0)'); mg.addColorStop(1, 'rgba(112,120,152,.34)'); c.fillStyle = mg; c.fillRect(0, by - mh, VW, mh + 4); }      // mist low behind them, so they read
     // the ground runs back from the road and goes dark in under the trees
@@ -735,9 +784,10 @@ const L4 = (() => {
     // the ground's shade under its feet and hut, then the tower
     if (by < VH + 100) { const q = W.at(TX, 0, TD), e = W.at(TX, 0, TD - 5.4), u = W.at(TX, 0, TD + 5.4), ry = Math.max(2, (e[1] - u[1]) / 2), rx = 7.5 * q[2]; c.save(); c.translate(q[0], (e[1] + u[1]) / 2); c.scale(rx, ry); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(12,13,24,.75)'); g.addColorStop(.6, 'rgba(12,13,24,.55)'); g.addColorStop(1, 'rgba(12,13,24,0)'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }
     if (by < VH + 100) { const dg = W.at(TX - .25 * TM, 0, TD - 2.4), R = 3.6 * dg[2]; c.save(); c.translate(dg[0], dg[1]); c.scale(1, .2); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(255,176,100,.42)'); g.addColorStop(1, 'rgba(255,176,100,0)'); c.fillStyle = g; c.fillRect(-R, -R, 2 * R, 2 * R); c.restore(); }      // the lamp's warmth on the ground before the door
+    mist(c, W, false);
     tw3Draw(c, W, (TX - I.s[3]) / TM, TD, VW, VH, DPR, st.t, .5 + .5 * Math.sin(st.t / 190) * Math.sin(st.t / 71));
     c.save(); c.globalCompositeOperation = 'lighter'; bl(L[0], L[1], 6 * Lk, .5); c.restore();
-    for (const [m, w, h, sp, o] of PUFFS) { const x = TX + (((st.t / 60 * sp * 1.4 + o) % 84) - 42) * TM, a = W.at(x, m + h / 2, 3), b = W.at(x, m - h / 2, 3), k = W.at(x, m, 3); if (b[1] < -10 || a[1] > VH) continue; c.globalAlpha = .95 * clamp(1.25 - Math.abs(x - TX) / (42 * TM)); c.drawImage(PUFF, k[0] - w / 2 * k[2], a[1], w * k[2], b[1] - a[1]); } c.globalAlpha = 1;
+    mist(c, W, true);
     if (gy < VH + 330) {
       // the lamp over the small door in the tower's foot
       const ca = Math.cos(TW3.YAW), sa = Math.sin(TW3.YAW), lx = -1.0 * ca + 2.4 * sa, ly = -1.0 * sa - 2.4 * ca, dp = W.at(TX + lx * TM, 2.92, TD + ly), dk = dp[2] / 90; c.save(); c.translate(dp[0], dp[1]); c.scale(dk, dk); c.globalCompositeOperation = 'lighter'; let g = c.createRadialGradient(0, 0, 0, 0, 0, 170); g.addColorStop(0, 'rgba(255,196,120,.7)'); g.addColorStop(.12, 'rgba(255,176,96,.3)'); g.addColorStop(1, 'rgba(255,150,70,0)'); c.fillStyle = g; c.fillRect(-190, -190, 380, 380); c.restore();
@@ -756,10 +806,11 @@ const L4 = (() => {
     if (!L.on || !bakes) return;
     const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (mode === 'in') { cam = st.inside.room ? 0 : st.inside.s[3] * .2; drawIn(c); } else drawOut(c);
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; drawItems();      // his things in the corner, as in Levels 1 and 2 (the compass goes there)
   }
-  function touch(sx, sy) { if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); }
+  function touch(sx, sy) { if (mode === 'in' && st.inside && st.inside.room) return roomTouch(sx, sy); if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); }
   function music() { return null; }      // no music yet: the gale is the sound of this level
-  Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col }), go, start, stop, update, draw, touch, pick, music, jump, next: () => veil(go5), words: L4_WORDS });
+  Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col }), go, start, stop, update, draw, touch, pick, music, jump, hasCompass, roomX: () => roomX, next: () => veil(go5), words: L4_WORDS });
   // leaving for another level: the engine turns every plug off before starting one; give back what this one took then
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
   setInterval(() => { if (bakes && !L.on) stop(); else if (L.on && others()) stop(); }, 1000);
