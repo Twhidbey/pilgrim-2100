@@ -640,8 +640,9 @@ const L3 = (() => {
   // A CLIP THAT FITS THE SCENE AS IT IS (owner, Dec 28 2026, of the code advance: "Looks good... can we make.56 video the fits"): the old whole-hillside clips are gone;
   // this one (sources/level3/lahar-key/clip2/: the FREE video model, from the rib clean and the rib with painting 4) is the tongue coming down the gully and spreading at
   // the foot, 5 s, drawn over a part of the rib (LAHC.w, y0, h, box units) and only where its mud ever is (assets/l3-mud-mask.webp, bake-clip.py), so the rest of the
-  // hillside stays the game's own painting. No loop yet (LAHC.loop).
-  const LAHC = { off: false, loop: false, vid: null, lp: null, mi: null, cv: null, lcv: null, mk: null, last: -1, llast: -1, solo: false, at: 20, end: 4.9, lat: 99, dur: 4.6, W: 832, H: 480, w: 1140, y0: 69, h: 641 };
+  // hillside stays the game's own painting. THE MUD KEEPS SLIDING: a paid clip of the last frame flowing in place (clip2/loop1.mp4, make-loop.py: a 5.6 s seamless loop,
+  // assets/l3-lahar-loop) starts under the arrival's end (LAHC.lat) and plays on through the same mask until the ride.
+  const LAHC = { off: false, loop: true, vid: null, lp: null, mi: null, cv: null, lcv: null, mk: null, last: -1, llast: -1, solo: false, at: 20, end: 4.9, lat: 4.2, dur: 4.6, W: 832, H: 480, w: 1140, y0: 69, h: 641 };
   function lahcLoad() { if (LAHC.off || LAHC.vid) return; LAHC.vid = lahcVid('l3-lahar', false); LAHC.mi = img('assets/l3-mud-mask.webp'); if (LAHC.loop) LAHC.lp = lahcVid('l3-lahar-loop', true); }
   function lahcVid(name, loop) { const v = document.createElement('video'); v.loop = loop; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
     v.src = 'assets/' + name + '.' + (v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : 'webm') + '?v=' + PACK_V; try { v.load(); } catch (e) {} return v; }
