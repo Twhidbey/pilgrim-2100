@@ -18,7 +18,8 @@
 <meta name="apple-mobile-web-app-title" content="The Christmas Story">
 <meta name="theme-color" content="#1b1c22">
 <link rel="manifest" href="manifest-christmas.json">
-<link rel="apple-touch-icon" href="assets/icon-180.png?v=75">
+<link rel="apple-touch-icon" href="assets/xmas-icon-180.png?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/xmas-icon-192.png?v=1">
 <title>The Christmas Story</title>
 <style>
 html,body{margin:0;height:100%;background:#1b1c22;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -328,7 +329,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">Christmas 5 · Dec 28 2026</div>
+  <div id="build">Christmas 6 · Dec 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1865,7 +1866,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = '223c5';                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = '223c6';                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -4398,7 +4399,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="tower3d.js?v=16"></script>
 <script src="level4.js?v=56"></script>
 <script src="level5.js?v=19"></script>
-<script src="xmas.js?v=ced465eb4"></script>
+<script src="xmas.js?v=c65418f61"></script>
 <script src="arrange.js?v=1"></script>
 </body>
 </html>

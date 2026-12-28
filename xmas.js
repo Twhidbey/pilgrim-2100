@@ -17,20 +17,10 @@ const XMAS_WORDS = {
   n09: [XM_N, 'But Mary treasured up all these things, pondering them in her heart.'],
   n10: [XM_N, 'And when they saw it, they made known the saying that had been told them concerning this child. And all who heard it wondered at what the shepherds told them.'],
   n11: [XM_N, 'And the shepherds returned, glorifying and praising God for all they had heard and seen, as it had been told them.'],
-  old01: [XM_O, 'All there?'], boy01: [XM_B, 'All there.'], boy02: [XM_B, "It's cold."], old02: [XM_O, 'It is always cold before morning. Sit.'],
-  boy03: [XM_B, 'Did you hear it too?'], old03: [XM_O, 'Every word.'], old04: [XM_O, 'Come. We are going down to Bethlehem.'],
-  boy04: [XM_B, 'A Saviour. In a manger?'], yng02: [XM_Y, 'That is what it said.'], old05: [XM_O, 'Then we look where the animals are kept.'],
-  wom01: [XM_W, 'At this hour?'], boy05: [XM_B, 'Is there a baby here? Born tonight?'], wom02: [XM_W, 'Not here. We are full to the roof. There was a couple, from the north. She was near her time.'],
-  wom03: [XM_W, 'I sent them round the back. The stable, at the end of the lane.'], boy06: [XM_B, 'Thank you.'],
-  yng03: [XM_Y, 'Not here.'], boy07: [XM_B, 'Listen.'],
-  mar01: [XM_M, 'Someone is out there.'], jos01: [XM_J, 'Who is there?'], old06: [XM_O, 'Shepherds. From the hills.'],
-  old07: [XM_O, 'We were told to come. A light. A voice. It said: a Saviour, born tonight. A baby, lying in a manger.'],
-  mar02: [XM_M, 'Come in. Come and see.'], boy08: [XM_B, 'He is so small.'], mar03: [XM_M, 'Yes.'],
-  boy09: [XM_B, 'We have to tell them. Everyone.'], old08: [XM_O, 'Then run, boy.'],
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 20, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, UPK = { old: null, young: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
+  const V = 22, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, UPK = { old: null, young: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
@@ -243,7 +233,7 @@ const XM = (() => {
        the hill: one bright star of the painted sky (hstar: it swells once) and the fire (fire: sparks rise, simulated);
        the walk down: the star (dstar: it swells once) and the pool (water: rings spread on the water where it is touched, fixed on the water);
        the lane: the lamp in the wall's niche (niche: it flares and steadies) and the stable's door (sdoor: it opens, once they stand at it);
-       the stable: the lamp on its shelf (lamp: it flutters and steadies) and the manger (crib: the light about the child swells softly once).
+       the stable: the lamp on its shelf (lamp: it flutters and steadies) and the manger (crib: the light from inside it swells softly once; the child is never seen).
      MARKED SUBTLY: when a thing first comes into reach it gives ONE soft slow glimmer of its own light (the water one faint ring), GLIM_T ticks; again only if it has never been touched and
      GLIM_AGAIN ticks have gone; NEVER TWO AT ONCE (GLIM_GAP ticks between any two: one special thing at a time). No outline, icon, arrow or bounce: do not add one. One side message, once,
      with the first glimmer: "Touch what glimmers." (HINT_T ticks, or until a thing is touched or the narrator speaks). No sound answers a touch (silence is the ground).
@@ -693,11 +683,13 @@ function drawDescent(S) {
   /* THE LANE: end */
   /* THE STABLE, DRAWN LIVE (owner: "there should be simple motion in both joseph and mary and the animals"; "the baby should be more in the manger... maybe paint manger and him together"):
      the old stable's own painting, taken apart (sources/bonus-christmas/stable: bake-stable.py, cut-stable-packs.py): the room's far part, then its slabs in order with the living between them,
-     the lamp's and the child's light ADDED over all, the dark near posts last. The child lies IN the manger (one painted part, crib). Mary, Joseph, the ox and the donkey each play their own
+     the lamp's light ADDED over all, the dark near posts last.
+     THE CHILD IS NEVER SEEN (Christmas 6; owner: "The baby should be unseen just slight glow form manger interior"): the manger is painted empty (crib) and only a slight warm light comes up from
+     inside its trough (cribL, STB.crib its strength). MARY AND JOSEPH ARE IN THE SHADOWS ("can't be seen very well either"): their packs are baked dark (shadow-pair.py), under STB.gloom. Do not bring back the seen child or the lit pair. Mary, Joseph, the ox and the donkey each play their own
      few filmed pictures through, slowly, one melting into the next, then rest on the first a while (STB.pause), never in step with each other (STB.off). The three shepherds come from their filmed
      pictures too (the men's steps and kneeling, the boy's standing and kneeling) and the boy's walk; every picture is already in the stable's dark and lamplight, at its own place (ST.packs: at, k),
      so nothing is tinted but the dark by the door (dk). Feet on the floor's own line (base) with a contact shadow; each one's painted lamp shadow comes as he kneels. Do not bring back the one still. */
-  const STB = { walk: 150, stand: 90, kneel: 111, melt: 6, bx0: 700, back: 75, pause: { ox: 260, donkey: 420, mary: 600, joseph: 380 }, off: { ox: 380, donkey: 0, mary: 700, joseph: 200 } };
+  const STB = { crib: .62, gloom: [1590, 740, 330, .62], walk: 150, stand: 90, kneel: 111, melt: 6, bx0: 700, back: 75, pause: { ox: 260, donkey: 420, mary: 600, joseph: 380 }, off: { ox: 380, donkey: 0, mary: 700, joseph: 200 } };
   function drawInside(S) {
     const T = ST, R = IMG.stRoom, PM = IMG.stParts, TP = IMG.stTop; if (!T || !R || !PM || !TP) return; for (const k in T.packs) if (!PK['st_' + k] || !PK['st_' + k].ready) return;
     const e = ease(S.inT), k = 1.1 - .1 * e, w = VW * k, h = VH * k, q = w / 1920, pr = clamp(S.inT / .7, 0, 1);
@@ -710,6 +702,10 @@ function drawDescent(S) {
     /* a man: his steps by how far the boy has come, then his kneeling by the clock; kp: how far down he is */
     const man = who => { const E = T.packs[who], f = S.mk < 0 ? pr * E.walk[1] : Math.min(E.last, E.walk[1] + S.mk / E.ticks), i = Math.floor(f), im = PK['st_' + who][i], cx = E.at[i][0] + im.width * E.k / 2; return { who, E, f, i, cx, kp: clamp((f - E.walk[1]) / (E.kneel[1] - E.walk[1]), 0, 1) }; };
     const drawMan = m => { const col = dk(m.cx); foot(m.cx, m.E.base, 62, .34 * (1 - m.kp)); put(m.who, m.i, 1, col); if (m.f > m.E.walk[1] && m.i < m.E.last) put(m.who, m.i + 1, m.f - m.i, col); };
+    /* the dark they are in: one soft pool of shadow over the hay, the crate and the wall behind them (under the manger's light), so they are lost in it and not cut out against lit hay */
+    const gloom = () => { const [X, Y, R, a] = STB.gloom; c.save(); c.translate(X, Y); c.scale(.8, 1); const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(8,6,6,' + a + ')'); g.addColorStop(.45, 'rgba(8,6,6,' + a * .82 + ')'); g.addColorStop(.75, 'rgba(8,6,6,' + a * .3 + ')'); g.addColorStop(1, 'rgba(8,6,6,0)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore(); };
+    /* the light from inside the manger (cribL): one warm hue, only its strength changes: slight, and it swells once for a glimmer or a touch (tchCrib) */
+    const cribLight = () => { c.globalCompositeOperation = 'lighter'; part('cribL', Math.min(1, STB.crib + (1 - STB.crib) * tchCrib(q, (VW - w) / 2 + (1 - e) * 30, (VH - h) * .6))); c.globalCompositeOperation = 'source-over'; };
     const Y = man('young'), O = man('old'), B = T.packs.boy, bkp = S.bk < 0 ? 0 : clamp((S.bk - STB.melt) / (STB.kneel - STB.melt), 0, 1);
     /* the boy: his walk by distance to where he stands, a little back from the manger (STB.back: clear of the donkey's head behind him); there he stands looking down, and as he goes down onto his knees he comes forward to his place (bdx) */
     const boy = () => { const pk = PK.st_boy, x1 = B.at[6][0] + pk[6].width * B.k / 2 - STB.back, x = lerp(STB.bx0, x1, pr), pxm = 220 * B.k, m = S.bs < 0 ? 0 : clamp(S.bs / 12, 0, 1), col = rgb(mixc([0, 0, 0], T.boyCol, lerp(.5, 1, clamp((x - 620) / 300, 0, 1))));
@@ -718,7 +714,7 @@ function drawDescent(S) {
       const look = Math.min(B.look[1], Math.max(0, S.bs) / 10), stand = al => { if (S.bk < 0) { const i = look | 0; put('boy', i, al, 0, bdx); if (i < B.look[1]) put('boy', i + 1, al * (look - i), 0, bdx); }
         else if (S.bk < STB.melt) { put('boy', look | 0, al, 0, bdx); put('boy', B.kneel[0], al * S.bk / STB.melt, 0, bdx); } else { const i = kf | 0; put('boy', i, al, 0, bdx); if (i < B.last) put('boy', i + 1, al * (kf - i), 0, bdx); } };
       if (m <= 0) walk(1); else if (m < .5) { walk(1); stand(m * 2); } else if (m < 1) { walk((1 - m) * 2); foot(x1, B.base, 46, .3); stand(1); } else { foot(x1 + STB.back + bdx, B.base, 46, .3 * (1 - bkp)); stand(1); } };
-    idle('ox'); part('r1'); idle('donkey'); part('mid'); part('youngS', Y.kp); part('boyS', bkp); part('oldS', O.kp); idle('joseph'); part('r4'); drawMan(Y); part('crib'); idle('mary'); boy(); part('r6'); drawMan(O); part('r7');
+    idle('ox'); part('r1'); idle('donkey'); part('mid'); part('youngS', Y.kp); part('boyS', bkp); part('oldS', O.kp); idle('joseph'); part('r4'); gloom(); drawMan(Y); part('crib'); cribLight(); idle('mary'); boy(); part('r6'); drawMan(O); part('r7');
     { const g = T.glow; c.globalCompositeOperation = 'lighter'; c.drawImage(TP, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]); c.globalCompositeOperation = 'source-over'; tchInside(S, q, (VW - w) / 2 + (1 - e) * 30, (VH - h) * .6); const f = T.fore; c.drawImage(TP, f[0], f[1], f[2], f[3], 0, 0, 1920, 1080); }
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = 'rgba(2,2,6,' + (.45 * (1 - e)) + ')'; c.fillRect(0, 0, VW, VH); }
   function draw() {
@@ -755,11 +751,12 @@ function drawDescent(S) {
     const n = T.niche || (T.niche = T.e.find(e => e.t === 'niche')); if (n) { const [x, y] = P(n.x, n.y, n.z), g = x > 20 && x < 940 ? reach('niche', x, y, 36) : 0, t = since('niche'); TCH.lit.niche = Math.max(.9 * g, 1.6 * swell(t, 8, 110) * (1 + .25 * Math.sin(t * .6) * Math.exp(-t / 30))); }
     if (!S.openAt) { const D = I.stable, [x, y] = P(D.x0 + (D.leaf.u0 + D.leaf.u1) / 2, D.leaf.h / 2, D.z0); if (x > 20 && x < 940) TCH.lit.stglow = Math.max(1.3 * reach('sdoor', x, y, 48, () => { S.doorWant = 1; }, null, !S.there), .8 * swell(since('sdoor'), 8, 60)); } }
   const lnLit = t => TCH.lit[t] || 0;
-  /* the stable, in its painting's own measure (1920 x 1080; q, ox, oy: where that lies in the picture now), under the dark near posts: the lamp flutters and steadies; the light about the child swells softly once */
+  /* the stable, in its painting's own measure (1920 x 1080; q, ox, oy: where that lies in the picture now), under the dark near posts: the lamp flutters and steadies (the manger's light: tchCrib) */
   function tchInside(S, q, ox, oy) { c.save(); c.globalCompositeOperation = 'lighter';
     { const [X, Y] = ST_LAMP, g = reach('lamp', ox + q * X, oy + q * Y, 34), t = since('lamp'), k = Math.max(.6 * g, swell(t, 6, 120) * (.7 + .3 * Math.cos(t * .55) * Math.exp(-t / 28))); if (k > .01) { glow(X, Y, 150 * (1 + .3 * k), [255, 176, 96], .3 * k); glow(X, Y - 4, 26 + 10 * k, [255, 226, 170], .5 * k); } }
-    { const [X, Y] = ST_CRIB, g = reach('crib', ox + q * X, oy + q * Y, 44), k = Math.max(.6 * g, swell(since('crib'), 36, 150)); if (k > .01) { c.translate(X, Y); c.scale(1, .6); glow(0, 0, 330 * (1 + .2 * k), [255, 206, 140], .26 * k); glow(0, 0, 120, [255, 236, 200], .22 * k); } }
     c.restore(); }
+  /* the manger's light: how far it swells now (0 to 1), its glimmer or a touch's one slow swell. It only strengthens the light painted inside the trough: nothing is ever shown in it */
+  const tchCrib = (q, ox, oy) => Math.max(.6 * reach('crib', ox + q * ST_CRIB[0], oy + q * ST_CRIB[1], 44), swell(since('crib'), 36, 150));
   /* a TAP: down and up within TAP_MS with the finger still; a hold is never a tap (it quickens the walk, wherever it is) */
   { let d0 = null; const up = () => { TCH.dn = 0; }; window.addEventListener('pointercancel', up, true); window.addEventListener('blur', up); window.addEventListener('pointerdown', e => { TCH.dn = e.target && e.target.closest && e.target.closest('button,input,label,#xmstart,#xmsong') ? 0 : performance.now(); d0 = e.target && e.target.closest && e.target.closest('button,input,label,#xmstart,#xmsong') ? null : { t: performance.now(), x: e.clientX, y: e.clientY }; }, true);
     window.addEventListener('pointerup', e => { const d = d0; d0 = null; TCH.dn = 0; if (!d || !L.on || performance.now() - d.t > TAP_MS || Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_PX) return; const r = cv.getBoundingClientRect(); tchTap((d.x - r.left) / r.width * 960, (d.y - r.top) / r.height * 540); }, true); }
