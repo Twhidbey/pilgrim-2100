@@ -22,7 +22,10 @@ const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
   const V = 25, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, RSX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
-    boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
+    boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 },
+    /* THE RUN (Christmas 11; sources/bonus-christmas/clip/run/CUT.md): each man's loop of one whole stride and his two filmed changes of gait, anchored on his FEET's spot (he leans into the run), so ax is not the walk's */
+    boyRun: { ax: 193, ground: 488, n: 14 }, boyToRun: { ax: 193, ground: 488, n: 7 }, boyToWalk: { ax: 193, ground: 488, n: 9 }, oldRun: { ax: 203, ground: 488, n: 11 }, oldToRun: { ax: 203, ground: 488, n: 10 }, oldToWalk: { ax: 203, ground: 488, n: 8 },
+    youngRun: { ax: 189, ground: 488, n: 11 }, youngToRun: { ax: 189, ground: 488, n: 9 }, youngToWalk: { ax: 189, ground: 488, n: 9 } }, RUNPK = [['Run', '-run'], ['ToRun', '-torun'], ['ToWalk', '-towalk']];
   /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
      planted foot covers in one picture of his walk, measured on the packs (the boy 6.0 px, the young man 6.4, the old man 4.8; his walk is xmas-old-walk2, a whole stride of 46 pictures);
      wf: the picture for a distance walked, for a man drawn m metres tall. WSP: the ground a tick when they walk (about a metre a second), RSP: when the boy runs. */
@@ -55,7 +58,7 @@ const XM = (() => {
   const jget = (u, n = 4) => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { if (n > 1) return new Promise(r => setTimeout(r, 700)).then(() => jget(u, n - 1)); throw e; });      /* a layout file too: without it the scene never left the dark */
   const WARM_NEXT = { start: 'hills', hills: 'descent', descent: 'lane', lane: 'inside' }, WARM_DONE = {};      /* start: THE FIRST SCENE'S FILES ARE FETCHED WHILE THE START SCREEN WAITS (Christmas 10; owner: "Is there a way to get this to speed up?": the first picture took about 8 s after the touch on an ordinary connection, and nothing had been fetched before it) */
   function warm(scene) { const n = WARM_NEXT[scene]; if (!n || WARM_DONE[n]) return; WARM_DONE[n] = 1; const A = f => 'assets/xmas-' + f + '?v=' + V, P = f => 'assets/xmas-' + f + '.pack?v=' + PACK_V;
-    const u = n === 'hills' ? [A('map.json'), A('hills-n-0.webp'), A('hills-n-1.webp'), A('hills-n-2.webp'), A('hills-n-3.webp'), A('hills-a-0.webp'), A('fire.webp'), P('boy-walk'), P('old-walk2'), P('young-walk'), ...['boy', 'old', 'young', 'watch'].flatMap(k => [P(k + '-react'), P(k + '-wonder'), P(k + '-rise')]), 'assets/sfx/xmas-hallelujah.mp3?v=' + V] : n === 'descent' ? [A('walk.json'), A('walk.webp'), A('walk-town.webp')] : n === 'lane' ? [A('town.json'), A('town.webp')] : [A('stable.json'), A('stable-room.webp'), A('stable-parts.webp'), A('stable-top.webp'), P('boy-kneel'), P('old-kneel'), P('young-kneel'), P('mary-idle'), P('joseph-idle'), P('ox-idle'), P('donkey-idle')];
+    const u = n === 'hills' ? [A('map.json'), A('hills-n-0.webp'), A('hills-n-1.webp'), A('hills-n-2.webp'), A('hills-n-3.webp'), A('hills-a-0.webp'), A('fire.webp'), P('boy-walk'), P('old-walk2'), P('young-walk'), ...['boy', 'old', 'young', 'watch'].flatMap(k => [P(k + '-react'), P(k + '-wonder'), P(k + '-rise')]), 'assets/sfx/xmas-hallelujah.mp3?v=' + V] : n === 'descent' ? [A('walk.json'), A('walk.webp'), A('walk-town.webp'), ...['boy', 'old', 'young'].flatMap(k => RUNPK.map(r => P(k + r[1])))] : n === 'lane' ? [A('town.json'), A('town.webp')] : [A('stable.json'), A('stable-room.webp'), A('stable-parts.webp'), A('stable-top.webp'), P('boy-kneel'), P('old-kneel'), P('young-kneel'), P('mary-idle'), P('joseph-idle'), P('ox-idle'), P('donkey-idle'), P('boy-run'), P('boy-torun')];
     let i = 0; const step = () => { if (i < u.length) fetch(u[i++]).then(r => r.arrayBuffer()).catch(() => {}).then(step); }; step(); }
   async function need(scene) {
     const jobs = [];
@@ -68,7 +71,9 @@ const XM = (() => {
       for (const k in WX) if (!WX[k]) { WX[k] = []; jobs.push(lp('xmas-' + k + '-wonder', WX[k]).catch(() => {})); }      /* their second reaction, when the host comes (react) */
       for (const k in RSX) if (!RSX[k]) { RSX[k] = []; jobs.push(lp('xmas-' + k + '-rise', RSX[k]).catch(() => {})); } }      /* their getting up after it (react, RISE_AT). THE HOOK for the men's animated reaction to the light: see react() */
     if (scene === 'descent') { if (!WKM) jobs.push(jget('assets/xmas-walk.json?v=' + V).then(j => { WKM = j; }));      /* the walk down's own pictures (drawDescent); let go when the lane loads */
-      for (const [k, f] of [['walk', 'walk'], ['walkTown', 'walk-town']]) if (!IMG[k]) jobs.push(pic('assets/xmas-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; })); }
+      for (const [k, f] of [['walk', 'walk'], ['walkTown', 'walk-town']]) if (!IMG[k]) jobs.push(pic('assets/xmas-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; }));
+      for (const k of ['boy', 'old', 'young']) for (const [K, f] of RUNPK) if (!PK[k + K]) { PK[k + K] = []; jobs.push(lp('xmas-' + k + f, PK[k + K]).catch(() => {})); } }      /* their run down the open slope: held only on the walk down (scene() lets them go at the lane) */
+    if (scene === 'lane' && st && st.ph === 'out') for (const [K, f] of RUNPK.slice(0, 2)) if (!PK['boy' + K]) { PK['boy' + K] = []; jobs.push(lp('xmas-boy' + f, PK['boy' + K]).catch(() => {})); }      /* the morning: the boy's run back along the lane */
     if (scene === 'lane') { if (!TWN) jobs.push(jget('assets/xmas-town.json?v=' + V).then(j => { TWN = j; })); if (!IMG.laneTown) jobs.push(pic('assets/xmas-town.webp?v=' + V).then(im => { IMG.laneTown = im; })); }
     if (scene === 'inside') { delete IMG.extra; delete PK.boyM; for (const k in IMG) if (k.startsWith('lane')) delete IMG[k];      /* the lane's pictures are let go while they are in the stable, and fetched again in the dark on the way out */
       if (!ST) jobs.push(jget('assets/xmas-stable.json?v=' + V).then(j => { ST = j; }));
@@ -291,7 +296,7 @@ const XM = (() => {
   function fadeTick() { if (fade.a < fade.to) { fade.a = Math.min(fade.to, fade.a + fade.sp); if (fade.a >= 1 && fade.then) { const f = fade.then; fade.then = null; f(); } } else if (fade.a > fade.to && st.ready) fade.a = Math.max(fade.to, fade.a - fade.sp); }
   function scene(name, ph) { const old = st.scene; chorusOut(); st.ready = false; st.scene = name; st.ph = ph; st.timer = 0; G.state = 'wait'; hintOff(); tchReset();
     need(name).then(() => { setTimeout(() => warm(name), 5000); if (!st || st.scene !== name) return; if (name === 'descent') free('hills', 'hills-n-0');      /* the walk down keeps only the hills' first page, for its stars (wkStars): the same sky */
-      if (old === 'descent' && name === 'lane') { free('hills'); free('walk'); } if (old === 'inside') free('st'); st.ready = true; fade.to = 0; }); }
+      if (old === 'descent' && name === 'lane') { free('hills'); free('walk'); for (const k of ['boy', 'old', 'young']) for (const r of RUNPK) delete PK[k + r[0]]; } if (old === 'inside') free('st'); st.ready = true; fade.to = 0; }); }
   const want = () => G.state === 'play' && (keys.r || held() || TCH.dn > 0 && performance.now() - TCH.dn > TAP_MS);      /* TCH.dn: a finger that was already down when the walking began still counts (the engine's own hold begins only with a touch made in play) */
   function hintOff() { if (G.hint && String(G.hint).startsWith('xm')) clearHint(G.hint); }
   function step(k) { if (st.t % k === 0 && audio()) stepOn('dirt', L1_STEP * .5); }
@@ -318,11 +323,11 @@ const XM = (() => {
          the same way). Each tick: tl the ticks left (by the song's own clock while it plays, else counted, S.wt), R the way left in ticks at the pace 1, so R / tl is the pace that would
          end on time; a hold (or none) pulls it toward PACE_HOLD (PACE_EASY) by a share (PACE_KEEP of it at the start, nothing at the end: so the pace drifts no more than about a seventh either way along the walk); the pace is kept in PACE_LO to PACE_HI and
          EASED (S.pc), never a jump; in the last PACE_LOCK ticks it is left as it is (a small way left over a small time would make them hurry or dawdle at the very end). NO TALKING here (owner: "no talking cause the song is carrying it"): do not bring back the three lines (boy04, yng02, old05; kept, unused) */
-      const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.w0 = Math.max(0, 1 - T * WSP / WK_TRAVEL);
+      const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.wT = T; const WY = wkWay(S); S.way = WY.s;      /* S.d is the share of the walk down's TIME; where they are on the way for it, and their run down the open slope: wkWay (the walk down's own block) */
       if (S.ph === 'walk') { if (S.timer === 2) { if (songPlay(1)) S.song1 = 1; G.state = 'play'; }
         if (S.timer >= 2 && S.d < 1) { const P = SONG.part, a = SONG.el, live = S.song1 && P && a && !a.paused && P.to != null && !isNaN(P.to), tl = live ? ((isFinite(a.duration) ? Math.min(P.to, a.duration) : P.to) - 5 - a.currentTime) * 60 : T - S.wt;
           const R = (1 - S.d) * T, f = 1 + ((w ? PACE_HOLD : PACE_EASY) - 1) * PACE_KEEP * clamp(tl / T, 0, 1); if (tl > PACE_LOCK) S.pc += (clamp(R / tl * f, PACE_LO, PACE_HI) - S.pc) * PACE_EASE; S.wt++;
-          S.d = Math.min(1, S.d + S.pc / T + (L.quick ? .003 : 0)); step(30); }
+          S.d = Math.min(1, S.d + S.pc / T + (L.quick ? .003 : 0)); step(WY.v > 1.6 ? 16 : 30); }
         if (S.d >= 1 && !S.gone2) { if (songOn() && !S.outAt) { S.outAt = S.timer; songOut(); } if (!songOn() || S.timer - S.outAt > 250) { S.gone2 = 1; fadeTo(() => { scene('lane', 'walk'); S.x = LANE_X0; S.cam = LANE_C0; }); } } }
     } else if (S.scene === 'lane') {
       const D = TWN.info, SX = (D.stable.x0 + (D.stable.door.u0 + D.stable.door.u1) / 2) * 75;
@@ -541,7 +546,19 @@ const WK_KS = [0, .33, .66, 1], WK_TRAVEL = 4200, WK_PF = .35, WK_ZB = .667, WK_
   /* at the frame's foot, nearer than the men (the pace 1.3): [piece, world x, metres] */
   WK_FRONT = [['stalks', -40, 1.1], ['burnet', 1500, .45], ['rock3', 3300, .5], ['stalks', 4500, 1.2], ['grass', 6100, .5], ['stalks', 7300, 1.3]],
   /* the men: [who, units behind the boy, first frame] */
-  WK_MEN = [['young', 258, 9], ['old', 135, 0], ['boy', 0, 0]];
+  WK_MEN = [['young', 258, 9], ['old', 135, 0], ['boy', 0, 0]],
+  /* THEY RUN THE OPEN SLOPE (Christmas 11; owner: "Can we have shepherds and boys run in middle scene?"): they set off running, run to WK_RUN_TO of the way (the open slope),
+     and ease back to their walk toward the water. THE GROUP has one speed at each place of the way (wkSpeed: WSP, rising to WK_RUN over the first WK_RUN_UP units, falling back
+     between WK_RUN_DN[0] before and WK_RUN_DN[1] after the run's end), so the three keep their places; S.d stays the share of the walk down's TIME, and wkWay gives the place
+     on the way for it (a table for the length T: more ground is covered while they run; with a long T the whole is slowed by one share, with a short one they come in further
+     along, and with under WK_RUN_MIN units of slope left they only walk). EVERY PICTURE IS BY THE GROUND COVERED (wkGait), never by the clock: his filmed change to the run
+     (up: the ground at each of its pictures), the run's loop from the picture the change leads into (j[0]; st units a picture), his filmed change back in place of loop picture
+     j[1] (dn; each man at the join of his own stride nearest the run's end, so the three change within a stride of each other, as men do), then his walk from picture w.
+     All numbers measured on the clip: sources/bonus-christmas/clip/run/CUT.md (cut-run.py) */
+  WK_RUN = 2.0, WK_RUN_TO = .45, WK_RUN_UP = 90, WK_RUN_DN = [40, 200], WK_RUN_MIN = 500,
+  WK_GAIT = { boy: { st: 8.62, j: [0, 0], w: 20, up: [0, 4, 9, 15, 21, 27, 33, 39], dn: [0, 4, 9, 13, 17, 22, 26, 30, 35, 38] },
+    old: { st: 10.35, j: [1, 5], w: 16, up: [0, 3, 5, 8, 11, 15, 21, 28, 36, 46, 56], dn: [0, 5, 10, 15, 20, 25, 31, 36, 41] },
+    young: { st: 13.36, j: [7, 9], w: 21, up: [0, 10, 22, 33, 45, 57, 69, 83, 96, 110], dn: [0, 9, 17, 26, 35, 43, 49, 54, 58, 61] } };
 const wkSm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function wkKey(a, s) { let i = 0; while (i < WK_KS.length - 2 && s > WK_KS[i + 1]) i++; const t = wkSm(WK_KS[i], WK_KS[i + 1], s); return Array.isArray(a[0]) ? a[i].map((v, k) => v + (a[i + 1][k] - v) * t) : a[i] + (a[i + 1] - a[i]) * t; }
 /* THE NEAR LAND (down is +): the hill's shoulder and the open ridge (falling .115), the olive terrace (steeper, two steps), the dam (level, 2600 to 3350), the gentle rise to the town */
@@ -558,9 +575,26 @@ const WK_TC = {}; let WK_R = null;      /* WK_R: no longer used (the pool makes 
 function wkTint(name, e, col, gain) { let t = WK_TC[name]; if (!t) t = WK_TC[name] = { cv: mk(e.w, e.h), col: [-9, -9, -9] }; if (Math.abs(t.col[0] - col[0]) + Math.abs(t.col[1] - col[1]) + Math.abs(t.col[2] - col[2]) > 1.5) { t.col = col.slice(); const q = t.cv.getContext('2d');
     q.globalCompositeOperation = 'copy'; q.drawImage(IMG.walk, e.x, e.y, e.w, e.h, 0, 0, e.w, e.h); q.globalCompositeOperation = 'multiply'; q.fillStyle = rgb(col.map(v => Math.min(255, v * (gain || 2)))); q.fillRect(0, 0, e.w, e.h); q.globalCompositeOperation = 'destination-in'; q.drawImage(IMG.walk, e.x, e.y, e.w, e.h, 0, 0, e.w, e.h); q.globalCompositeOperation = 'source-over'; }
   return t.cv; }
+function wkSpeed(x, x0) { const W = typeof WSP === 'number' ? WSP : 1.2, x1 = WK_RUN_TO * WK_TRAVEL; return x1 - x0 < WK_RUN_MIN ? W : W + (WK_RUN - W) * wkSm(0, WK_RUN_UP, x - x0) * wkSm(x1 + WK_RUN_DN[1], x1 - WK_RUN_DN[0], x); }
+let WK_WAY = null;
+function wkWayTab(T) { if (WK_WAY && WK_WAY.T === T) return WK_WAY; const time = x0 => { let t = 0; for (let x = x0; x < WK_TRAVEL; x += 4) t += 4 / wkSpeed(x + 2, x0); return t; };
+  let x0 = 0; if (time(0) > T) { let lo = 0, hi = WK_TRAVEL; for (let k = 0; k < 24; k++) { x0 = (lo + hi) / 2; if (time(x0) > T) lo = x0; else hi = x0; } }
+  const N = 600, X = [x0], dt = time(x0) / (N * 8); let x = x0; for (let k = 1; k <= N; k++) { for (let i = 0; i < 8; i++) x = Math.min(WK_TRAVEL, x + wkSpeed(x, x0) * dt); X.push(x); } X[N] = WK_TRAVEL;
+  return WK_WAY = { T, x0, X, N, run: WK_RUN_TO * WK_TRAVEL - x0 >= WK_RUN_MIN }; }
+/* the place on the way (0 to 1) for S.d, the ground covered since they set off (g, units), and whether this walk down has a run in it */
+function wkWay(S) { const d = Math.max(0, Math.min(1, S.d)); if (!S.wT) { const s0 = S.w0 || 0; return { s: Math.max(0, Math.min(1, s0 + (1 - s0) * d)), g: 0, run: false }; }
+  const W = wkWayTab(S.wT), f = d * W.N, i = Math.min(W.N - 1, f | 0), x = W.X[i] + (W.X[i + 1] - W.X[i]) * (f - i); return { s: x / WK_TRAVEL, g: x - W.x0, run: W.run, g1: WK_RUN_TO * WK_TRAVEL - W.x0, v: wkSpeed(x, W.x0) }; }
+const wkStep = (a, g) => { let k = 0; while (k < a.length - 2 && g >= a[k + 1]) k++; return k; };
+/* a man's pack and picture for the ground g the group has covered (way: wkWay's answer); wx his own place, f0 his walk's first picture, for a walk down with no run */
+function wkGait(who, way, wx, f0) { const G = WK_GAIT[who], ok = k => typeof PK !== 'undefined' && PK[who + k] && PK[who + k].ready;
+  if (!way.run || !ok('Run') || !ok('ToRun') || !ok('ToWalk')) return [who, wf(who, wx) + f0];
+  const g = Math.max(0, way.g), n = META[who + 'Run'].n, gu = G.up[G.up.length - 1], gd = G.dn[G.dn.length - 1]; if (g < gu) return [who + 'ToRun', wkStep(G.up, g)];
+  let k1 = Math.max(1, Math.round((way.g1 + 40 - gu) / G.st)); k1 += ((G.j[1] - G.j[0] - k1) % n + n) % n; if (k1 * G.st + gu - way.g1 - 40 > n * G.st / 2 && k1 > n) k1 -= n; const g1 = gu + k1 * G.st;
+  if (g < g1) return [who + 'Run', G.j[0] + Math.floor((g - gu) / G.st)]; if (g < g1 + gd) return [who + 'ToWalk', wkStep(G.dn, g - g1)];
+  return [who, G.w + (g - g1 - gd) / STRIDE[who]]; }
 function drawDescent(S) {
   const im = IMG.walk, tim = IMG.walkTown, M = WKM; if (!im || !tim || !M) return;
-  const s0 = S.w0 || 0, s = Math.max(0, Math.min(1, s0 + (1 - s0) * S.d)), K = wkCam(s), { Z, HZ, MY, D, XC, HV, PT, SC, TX, TBASE, TTOP, FB } = K, C = {}; for (const k in WK_CS) C[k] = wkKey(WK_CS[k], s);
+  const WY = wkWay(S), s = WY.s, K = wkCam(s), { Z, HZ, MY, D, XC, HV, PT, SC, TX, TBASE, TTOP, FB } = K, C = {}; for (const k in WK_CS) C[k] = wkKey(WK_CS[k], s);
   const plane = p => HZ + HV * Z * p, sxw = (x, p) => 480 + (x - XC) * Z * (p || 1), landY = sx => MY + (LAND(D + (sx - WK_MX) / Z) - LAND(D)) * Z, ys = x => landY(sxw(x)), [SX, SY] = WK_STAR;
   const oval = (x, y, r, col, a, sy) => { c.save(); c.translate(x, y); c.scale(1, sy); glow(0, 0, r, col, a); c.restore(); };
   /* a strip of a far layer (its own world along it, baked at the zoom WK_ZB twice over): only the part of it that is in the frame is drawn */
@@ -623,7 +657,7 @@ function drawDescent(S) {
     for (const [lw, a] of [[12, .2], [6, .22]]) { c.strokeStyle = rgb(C.path, a); c.lineWidth = Math.max(.8, lw * Z); c.beginPath(); for (let x = -10; x <= 970; x += 10) c.lineTo(x, landY(x) + 9 * Z); c.stroke(); }
     for (const [k, w, dy, m, fl] of WK_SHEEP) piece(k, sxw(w), ys(w) + dy * Z, m * 75 * Z, fl); }
   /* 7. THE MEN: each one's frame is his own distance walked (wf), so no foot slides; feet a little into the ground (fig); never lit */
-  if (!S.nomen) for (const [who, back, f0] of WK_MEN) { const wx = D - back; fig(who, who, wf(who, wx) + f0, sxw(wx), ys(wx) + 9 * Z, Z, { col: rgb(C.man) }); }
+  if (!S.nomen) for (const [who, back, f0] of WK_MEN) { const wx = D - back, [pk, i] = wkGait(who, WY, wx, f0); fig(who, pk, i, sxw(wx), ys(wx) + 9 * Z, Z, { col: rgb(C.man) }); }
   /* 8. the frame's foot: a few dark shapes nearer than the men (the pace 1.3), sparse; and the dark at the very foot */
   for (const [k, x, m] of WK_FRONT) piece(k, 480 + (x - XC * 1.3) * Z, 545, m * 75 * Z * 1.3, 0);
   { const g = c.createLinearGradient(0, 450, 0, 540); g.addColorStop(0, 'rgba(2,3,8,0)'); g.addColorStop(1, 'rgba(2,3,8,.55)'); c.fillStyle = g; c.fillRect(0, 450, 960, 90); }
@@ -692,7 +726,10 @@ function drawDescent(S) {
       people: () => { const run = S.ph === 'run', bx = (S.x - S.cam) * p, col = rgb(I.man), Pp = I.people;
         if (S.ph === 'out' || run) { fig('young', 'young', 0, (S._ox1 - S.cam) * p, fy, p, { m: Pp.young, col }); fig('old', 'old', 0, (S._ox2 - S.cam) * p, fy - 2, p, { m: Pp.old, col }); }
         else { S._ox1 = S.x - 176 / p; S._ox2 = S.x - 90 / p; fig('young', 'young', wf('young', S.wd, Pp.young) + 9, bx - 176, fy, p, { m: Pp.young, col }); fig('old', 'old', wf('old', S.wd, Pp.old), bx - 90, fy - 2, p, { m: Pp.old, col }); }
-        fig('boy', 'boy', wf('boy', S.wd, Pp.boy), bx, fy, p, { m: Pp.boy, col, flip: run || S.ph === 'out' && S.outW }); } };
+        /* THE MORNING'S RUN in his own filmed run (Christmas 11): once he runs, at the next time his walk shows the picture his change to the run starts from (WK_GAIT.boy.w), the change, then the loop; every picture by the ground covered, as his walk's */
+        let bp = 'boy', bi = wf('boy', S.wd, Pp.boy); if (run && PK.boyRun && PK.boyRun.ready && PK.boyToRun && PK.boyToRun.ready) { const G = WK_GAIT.boy, gu = G.up[G.up.length - 1]; if (S.wdR == null && (((bi | 0) - G.w) % META.boy.n + META.boy.n) % META.boy.n < 4) S.wdR = S.wd;
+          if (S.wdR != null) { const g = (S.wd - S.wdR) * META.boy.m / Pp.boy; if (g < gu) { bp = 'boyToRun'; bi = wkStep(G.up, g); } else { bp = 'boyRun'; bi = G.j[0] + (g - gu) / G.st; } } }
+        fig('boy', bp, bi, bx, fy, p, { m: Pp.boy, col, flip: run || S.ph === 'out' && S.outW }); } };
     for (const e of T.e) { const k = e.k;
       if (k === 'f') { const q = K / e.z * 75, x = (e.x - cam) * q, w = e.w * q; if (x > 484 || x + w < -484) continue; const y = (EY - e.y - e.h) * q, h = e.h * q;
         if (e.add) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = warm; }      /* light through the plank wall */
@@ -803,7 +840,7 @@ function drawDescent(S) {
     leaves(sxw, y => K.MY + (y - LAND(K.D)) * K.Z, K.Z * 1.5); }
   /* the walk down: the star swells; the pool's rings are born here and drawn by wkWater, inside the walk's own drawing (under the bank, the land and the men) */
   function ring(K, x, y, soft) { const p = (y - K.HZ) / (K.HV * K.Z); if (!(p > 0)) return; TCH.rip.push({ wx: K.XC + (x - 480) / (K.Z * p), p, t0: st.t, soft }); if (TCH.rip.length > 6) TCH.rip.shift(); }
-  function tchDescent(S) { if (!IMG.walk || !IMG.walkTown || !WKM) return; const s0 = S.w0 || 0, K = wkCam(Math.max(0, Math.min(1, s0 + (1 - s0) * S.d))), [SX, SY] = WK_STAR, landY = sx => K.MY + (LAND(K.D + (sx - WK_MX) / K.Z) - LAND(K.D)) * K.Z;
+  function tchDescent(S) { if (!IMG.walk || !IMG.walkTown || !WKM) return; const K = wkCam(wkWay(S).s), [SX, SY] = WK_STAR, landY = sx => K.MY + (LAND(K.D + (sx - WK_MX) / K.Z) - LAND(K.D)) * K.Z;
     c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = reach('dstar', SX, SY, 44), k = Math.max(.6 * g, swell(since('dstar'), 18, 100));
     if (k > .01) { c.save(); c.globalCompositeOperation = 'lighter'; glow(SX, SY, 160 * (1 + .3 * k), WK_HALO, .2 * k); glow(SX, SY, 50 * (1 + .4 * k), WK_CORE, .36 * k); glow(SX, SY, 10 + 6 * k, [255, 250, 232], .6 * k); c.restore(); }
     tchWalk(S, K, landY);
