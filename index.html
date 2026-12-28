@@ -333,7 +333,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 1032 · Dec 28 2026</div>
+  <div id="build">build 1033 · Dec 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1057,6 +1057,7 @@ function pair(cool, warmer, off, q, A, y0 = 0, y1 = VH) {
 // cut by a soft left-to-right ramp that follows warm() exactly, and laid over the rain sky in one call; made again only when the
 // weather has moved (clearAt changes slowly as he walks), so most frames just draw it
 let SGC = null, SGK = -1, SGS = null;
+const GRUN = {}; function goldRun(n, im) { const k = [clearAt, goldIn, im.width, im.height].map(v => (+v).toFixed(3)).join(), r = GRUN[n] || (GRUN[n] = { c: mk(im.width, im.height) }); if (r.k === k) return r.c; r.k = k; const c = r.c.getContext('2d'), W = im.width; c.globalCompositeOperation = 'copy'; c.drawImage(im, 0, 0); c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, W, 0); for (let i = 0; i <= 64; i++) g.addColorStop(i / 64, `rgba(0,0,0,${warm(i / 64).toFixed(4)})`); c.fillStyle = g; c.fillRect(0, 0, W, im.height); c.globalCompositeOperation = 'source-over'; return r.c; }
 function smoothGold(GD) {
   const k = Math.round(clearAt * 2000); if (!SGC || SGS !== skyGold) { SGC = mk(skyGold.width, skyGold.height); SGK = -1; SGS = skyGold; }
   if (k !== SGK) { SGK = k; const c = SGC.getContext('2d'), W = SGC.width; c.globalCompositeOperation = 'copy'; c.drawImage(skyGold, 0, 0); c.globalCompositeOperation = 'destination-in';
@@ -1870,7 +1871,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 230;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 231;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -2907,11 +2908,10 @@ function drawWorld() {
   const TOPY = -OYD / DPR;
   if (OYD > 0) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); const H = Math.ceil(OYD) + 2, hs = Math.min(300, OYD / DPR * .5);      // hs: how much of the high sky shows (it is 600 scene units tall at half size)
-    for (const sg of SEG) { const sx = sg[0] / cv.width * 480, sw = Math.max(.5, (sg[1] - sg[0]) / cv.width * 480);
-      ctx.globalAlpha = 1; ctx.drawImage(hiRain, sx, 300 - hs, sw, hs, sg[0], 0, sg[1] - sg[0], H); if (sg[2] > .004) { ctx.globalAlpha = sg[2]; ctx.drawImage(hiGold, sx, 300 - hs, sw, hs, sg[0], 0, sg[1] - sg[0], H); } }
+    /* build 1033 (owner: "Fix vertical bands"): the gold comes over the rain in one smooth run here too (goldRun), not in strips 28 wide, whose steps showed as faint upright bands */
+    ctx.globalAlpha = 1; ctx.drawImage(hiRain, 0, 300 - hs, 480, hs, 0, 0, cv.width, H); ctx.drawImage(goldRun('hi', hiGold), 0, 300 - hs, 480, hs, 0, 0, cv.width, H);
     ctx.setTransform(1, 0, 0, 1, 0, OYD); const FH = 170 * DPR;      // the feather over the old top edge (build 112)
-    for (const sg of SEG) { const sx = sg[0] / cv.width * 480, sw = Math.max(.5, (sg[1] - sg[0]) / cv.width * 480);
-      ctx.globalAlpha = 1; ctx.drawImage(hiRainF, sx, 0, sw, 64, sg[0], -1, sg[1] - sg[0], FH); if (sg[2] > .004) { ctx.globalAlpha = sg[2]; ctx.drawImage(hiGoldF, sx, 0, sw, 64, sg[0], -1, sg[1] - sg[0], FH); } }
+    ctx.drawImage(hiRainF, 0, 0, 480, 64, 0, -1, cv.width, FH); ctx.drawImage(goldRun('hf', hiGoldF), 0, 0, 480, 64, 0, -1, cv.width, FH);
     ctx.globalAlpha = 1;
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, OYD); drawLight(); stormDraw(cam); ctx.setTransform(1, 0, 0, 1, 0, OYD);      // build 263: the thunderstorm's strikes and flash, behind the far layers
@@ -3242,7 +3242,7 @@ const trickStill = () => SL.on ? SL.still() : !!P.stand && !P.crouch && !P.climb
 function trickAsk(k) { P.trick = null; P.trickQ = { k, t: G.t }; trickPack(k); }
 function trickPose() { const q = P.trick && trickPack(P.trick.k); return q ? [q[Math.min(q.length - 1, Math.floor(P.trick.i))], TCOL && levelNo() === 1 ? TRICK_I : TRICK_META] : null; }
 function trickTick() {      /* once a tick, in every level */
-  if (G.t % 120 === 7) rxFree(); const still = G.state === 'play' && trickStill() && PST.ready && G.t - (P.seen || -99) < 6;
+  if (G.t % 120 === 7) rxFree(); const still = (G.state === 'play' || typeof CS !== 'undefined' && CS.st === 'raise') && trickStill() && PST.ready && G.t - (P.seen || -99) < 6;
   if (P.trickQ) { const Q = P.trickQ; if (still && trickPack(Q.k)) { P.trickQ = null; P.trick = { k: Q.k, i: 0 }; } else if (G.t - Q.t > (still ? 600 : 90)) { P.trickQ = null; if (Q.k === 'whistle') whistleBlow(); } }      /* he cannot now (in the boat, on the climb): the whistle only sounds */
   const T = P.trick; if (!T) return; if (!still) { P.trick = null; return; }
   const a = T.i; T.i += T.k === 'whistle' ? (a > 15 && a < 36 ? .5 : .25) : a > 42 && a < 60 ? .16 : .27; if (T.k === 'whistle' && a < 42 && T.i >= 42) whistleBlow(); const q = trickPack(T.k); if (q && T.i >= q.length - 1) { P.trick = null; if (P.stand) P.stand = { t: QUIET[0] }; } }
@@ -4403,9 +4403,10 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 </script>
 <script src="yard3d.js?v=12"></script>
 <script src="loader3d.js?v=7"></script>
+<script src="camp3d.js?v=1"></script>
 <script src="lodge3d.js?v=14"></script>
 <script src="dream-scene.js?v=3"></script>
-<script src="level1.js?v=197"></script>
+<script src="level1.js?v=198"></script>
 <script src="openings.js?v=12"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
@@ -4416,7 +4417,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="editor.js?v=667"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
-<script src="level3.js?v=911"></script>
+<script src="level3.js?v=912"></script>
 <script src="tower3d.js?v=18"></script><script src="room3d.js?v=1"></script>
 <script src="level4.js?v=61"></script>
 <script src="level5.js?v=19"></script>
