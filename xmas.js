@@ -20,7 +20,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 24, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, RSX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
+  const V = 25, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, RSX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
@@ -47,26 +47,35 @@ const XM = (() => {
   }
   function voices() { if (voices.done) return; voices.done = 1; for (const k in XMAS_WORDS) { const w = XMAS_WORDS[k]; if (w[0] === XM_B) { HAS[k] = false; continue; } try { vox(w[0], w[1]).raw.then(r => { HAS[k] = !!r; }); } catch (e) {} } }
   // ---------- loading: nothing is shown until a scene's pictures are in ----------
-  const pic = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  /* A PICTURE OR PACK THAT FAILS TO ARRIVE IS ASKED FOR AGAIN (Christmas 9; owner on a phone: "when entering the stable, screen went blank"): three tries each, so one dropped file on a phone's
+     connection is not a scene left dark. AND THE NEXT SCENE'S FILES ARE FETCHED QUIETLY WHILE THIS ONE PLAYS (warm): only fetched, never decoded or kept, so memory does not grow; the browser then has
+     them at hand and the dark between scenes is short. */
+  const pic = (src, n = 3) => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => { if (n > 1) setTimeout(() => pic(src, n - 1).then(res), 700); else res(null); }; im.src = src; });
+  const lp = (name, a, n = 3) => loadPack(name, a).catch(() => n > 1 ? new Promise(r => setTimeout(r, 700)).then(() => { a.length = 0; return lp(name, a, n - 1); }) : null);
+  const jget = (u, n = 4) => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { if (n > 1) return new Promise(r => setTimeout(r, 700)).then(() => jget(u, n - 1)); throw e; });      /* a layout file too: without it the scene never left the dark */
+  const WARM_NEXT = { hills: 'descent', descent: 'lane', lane: 'inside' }, WARM_DONE = {};
+  function warm(scene) { const n = WARM_NEXT[scene]; if (!n || WARM_DONE[n]) return; WARM_DONE[n] = 1; const A = f => 'assets/xmas-' + f + '?v=' + V, P = f => 'assets/xmas-' + f + '.pack?v=' + PACK_V;
+    const u = n === 'descent' ? [A('walk.json'), A('walk.webp'), A('walk-town.webp')] : n === 'lane' ? [A('town.json'), A('town.webp')] : [A('stable.json'), A('stable-room.webp'), A('stable-parts.webp'), A('stable-top.webp'), P('boy-kneel'), P('old-kneel'), P('young-kneel'), P('mary-idle'), P('joseph-idle'), P('ox-idle'), P('donkey-idle')];
+    let i = 0; const step = () => { if (i < u.length) fetch(u[i++]).then(r => r.arrayBuffer()).catch(() => {}).then(step); }; step(); }
   async function need(scene) {
     const jobs = [];
     voices();
-    if (!MAP) { MAP = await fetch('assets/xmas-map.json?v=' + V).then(r => r.json()); const I = MAP.hills.n.info, mb = I.men.find(m => m.k === 'boy'), top = x => { const f = clamp((x - I.kx) / I.kw, 0, .9999) * 60, i = f | 0; return I.ky + I.kh * (I.CR[i] + (I.CR[i + 1] - I.CR[i]) * (f - i)); };
+    if (!MAP) { MAP = await jget('assets/xmas-map.json?v=' + V); const I = MAP.hills.n.info, mb = I.men.find(m => m.k === 'boy'), top = x => { const f = clamp((x - I.kx) / I.kw, 0, .9999) * 60, i = f | 0; return I.ky + I.kh * (I.CR[i] + (I.CR[i + 1] - I.CR[i]) * (f - i)); };
       HB[0] = mb.x / .9; HB[1] = mb.y - 3; }
     if (scene === 'hills') { if (!CH.p) CH.p = fetch('assets/sfx/xmas-hallelujah.mp3?v=' + V).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => { CH.b = b; CH.done = true; return b; });
       if (!IMG['hills-fire']) jobs.push(pic('assets/xmas-fire.webp?v=' + V).then(im => { IMG['hills-fire'] = im; }));
-      for (const k in RX) if (!RX[k]) { RX[k] = []; jobs.push(loadPack('xmas-' + k + '-react', RX[k]).catch(() => {})); }
-      for (const k in WX) if (!WX[k]) { WX[k] = []; jobs.push(loadPack('xmas-' + k + '-wonder', WX[k]).catch(() => {})); }      /* their second reaction, when the host comes (react) */
-      for (const k in RSX) if (!RSX[k]) { RSX[k] = []; jobs.push(loadPack('xmas-' + k + '-rise', RSX[k]).catch(() => {})); } }      /* their getting up after it (react, RISE_AT). THE HOOK for the men's animated reaction to the light: see react() */
-    if (scene === 'descent') { if (!WKM) jobs.push(fetch('assets/xmas-walk.json?v=' + V).then(r => r.json()).then(j => { WKM = j; }));      /* the walk down's own pictures (drawDescent); let go when the lane loads */
+      for (const k in RX) if (!RX[k]) { RX[k] = []; jobs.push(lp('xmas-' + k + '-react', RX[k]).catch(() => {})); }
+      for (const k in WX) if (!WX[k]) { WX[k] = []; jobs.push(lp('xmas-' + k + '-wonder', WX[k]).catch(() => {})); }      /* their second reaction, when the host comes (react) */
+      for (const k in RSX) if (!RSX[k]) { RSX[k] = []; jobs.push(lp('xmas-' + k + '-rise', RSX[k]).catch(() => {})); } }      /* their getting up after it (react, RISE_AT). THE HOOK for the men's animated reaction to the light: see react() */
+    if (scene === 'descent') { if (!WKM) jobs.push(jget('assets/xmas-walk.json?v=' + V).then(j => { WKM = j; }));      /* the walk down's own pictures (drawDescent); let go when the lane loads */
       for (const [k, f] of [['walk', 'walk'], ['walkTown', 'walk-town']]) if (!IMG[k]) jobs.push(pic('assets/xmas-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; })); }
-    if (scene === 'lane') { if (!TWN) jobs.push(fetch('assets/xmas-town.json?v=' + V).then(r => r.json()).then(j => { TWN = j; })); if (!IMG.laneTown) jobs.push(pic('assets/xmas-town.webp?v=' + V).then(im => { IMG.laneTown = im; })); }
+    if (scene === 'lane') { if (!TWN) jobs.push(jget('assets/xmas-town.json?v=' + V).then(j => { TWN = j; })); if (!IMG.laneTown) jobs.push(pic('assets/xmas-town.webp?v=' + V).then(im => { IMG.laneTown = im; })); }
     if (scene === 'inside') { delete IMG.extra; delete PK.boyM; for (const k in IMG) if (k.startsWith('lane')) delete IMG[k];      /* the lane's pictures are let go while they are in the stable, and fetched again in the dark on the way out */
-      if (!ST) jobs.push(fetch('assets/xmas-stable.json?v=' + V).then(r => r.json()).then(j => { ST = j; }));
+      if (!ST) jobs.push(jget('assets/xmas-stable.json?v=' + V).then(j => { ST = j; }));
       for (const [k, f] of [['stRoom', 'room'], ['stParts', 'parts'], ['stTop', 'top']]) if (!IMG[k]) jobs.push(pic('assets/xmas-stable-' + f + '.webp?v=' + V).then(im => { IMG[k] = im; }));
-      for (const [k, f] of [['boy', 'boy-kneel'], ['old', 'old-kneel'], ['young', 'young-kneel'], ['mary', 'mary-idle'], ['joseph', 'joseph-idle'], ['ox', 'ox-idle'], ['donkey', 'donkey-idle']]) if (!PK['st_' + k]) { const a = PK['st_' + k] = []; jobs.push(loadPack('xmas-' + f, a).catch(() => {})); } }
+      for (const [k, f] of [['boy', 'boy-kneel'], ['old', 'old-kneel'], ['young', 'young-kneel'], ['mary', 'mary-idle'], ['joseph', 'joseph-idle'], ['ox', 'ox-idle'], ['donkey', 'donkey-idle']]) if (!PK['st_' + k]) { const a = PK['st_' + k] = []; jobs.push(lp('xmas-' + f, a).catch(() => {})); } }
     else if (scene !== 'lane') { const sc = scene === 'descent' ? 'hills' : scene; for (const s in MAP[sc]) { const S = MAP[sc][s]; if (scene === 'descent' && s !== 'n') continue; for (let i = 0; i < (scene === 'descent' ? 1 : S.pages); i++) { const k = sc + '-' + s + '-' + i; if (!IMG[k]) jobs.push(pic('assets/xmas-' + k + '.webp?v=' + V).then(im => { IMG[k] = im; })); } } }
-    for (const k of ['boy', 'old', 'young']) if (!PK[k]) { PK[k] = []; jobs.push(loadPack('xmas-' + k + (k === 'old' ? '-walk2' : '-walk'), PK[k]).catch(() => {})); }
+    for (const k of ['boy', 'old', 'young']) if (!PK[k]) { PK[k] = []; jobs.push(lp('xmas-' + k + (k === 'old' ? '-walk2' : '-walk'), PK[k]).catch(() => {})); }
     await Promise.all(jobs);
   }
   function free(scene, keep) { for (const k in IMG) if (k.startsWith(scene) && k !== keep) { delete IMG[k]; } if (scene === 'hills') { GLO = SHD = MSK = RIM = null; HX = {}; for (const k in RX) RX[k] = null; for (const k in WX) WX[k] = null; for (const k in RSX) RSX[k] = null; } if (scene === 'st') for (const k in PK) if (k.startsWith('st_')) delete PK[k]; if (scene === 'walk') { for (const k in WK_TC) delete WK_TC[k]; WK_R = null; } }
@@ -195,16 +204,24 @@ const XM = (() => {
   /* THE HEAVENLY HOST (owner, Dec 27 2026: "When heavenly host come should [be] even brighter and more majestic"): from the narrator's n06 ("a multitude of the heavenly host") the light rises a SECOND
      time, S.H, 0 to 1 in HOST_UP ticks, is held at least HOST_HOLD (and as long as the chorus), and falls in HOST_DOWN when n07 is read, the first light after it (the whole fall FALL ticks). No angels
      are seen. S.host is the tick (S.t) n06 began, and S.ht counts ticks from then, as S.rt does from the first light: THE HOOK FOR THE MEN'S SECOND REACTION (packs not made yet).
-     What the host's light does (all by S.H): the sky fills from the top down and the stars wash out; the valley and the far ridges are LIT for the first time, silver-blue, the far ridges'
-     top edges rim-lit (the furthest most; never the valley's rises: lines on every rise read as waves on water); five wide soft shafts fan down from above the frame's top (drawn once, HX.sh; they come slowly, H squared, and NEVER move or turn: do not animate them); the pool on the hill
-     wider and whiter, the shadows longer and darker; the frame's corners and foot kept deep (the light glows by the dark round it). One light, one hue family: silver-white, blue at its edges. */
-  const HOST_UP = 220, HOST_HOLD = 150, HOST_DOWN = 200, FALL = 250, HOST_SKY = [[228, 236, 255], [150, 174, 234], [92, 124, 204]], HOST_VAL = 'rgb(104,110,128)', HOST_RIM = '#dfe8ff';
+     What the host's light does (all by S.H): the sky fills from the top down and the stars wash out; the valley and the far ridges are LIT for the first time, the far ridges'
+     top edges rim-lit (the furthest most; never the valley's rises: lines on every rise read as waves on water); one wide soft cone of radiance comes down from above the frame's top (shafts(), drawn once, HX.sh; it comes slowly, H squared, and never moves or turns, only breathes a little in strength); the pool on the hill
+     wider; the frame's corners and foot kept deep (the light glows by the dark round it).
+     THE HOST IS GOLDEN (Christmas 9; owner: "I think the brighter light should be golden and not quite so pokey with rays"): the first light stays blue and silver; as S.H rises every part of the light
+     goes from silver to ONE pale warm gold (HOST_CORE, HOST_GLOW, HOST_SKY, HOST_POOL, HOST_RIM, LIT_RIM; the valley by HOST_WASH, its hue laid on the land, then HOST_VAL), changing only in strength, never
+     orange; the low sky keeps the night's blue, the corners go deep and warm (HOST_DEEP). The top of the frame keeps its gradation: only a small core is white. Do not bring back the blue-silver host or the five hard spoke rays.
+     THE SHADOWS (Christmas 9; owner: "shadows should probably just be on sheep since shepherds and boy are directly under light the almost shouldn't have shadow"): the light is high over the fire, so the
+     men under it throw none but a sliver at their feet (MAN_SHADOW of their height); the sheep, bushes, rocks and the tree throw SOFT shadows away from the place under the light, longer the further out
+     (SHADOW_D0, SHADOW_D, SHADOW_MIN to SHADOW_MAX of their height), drawn small and laid large so their edges are soft (SHADOW_SOFT screen px to one of the layer's), SHADOW_A dark; the same in both lights.
+     Do not bring back the men's long hard shadows. */
+  const HOST_UP = 220, HOST_HOLD = 150, HOST_DOWN = 200, FALL = 250, HOST_SKY = [[255, 226, 160], [196, 140, 66], [70, 52, 48]], HOST_VAL = 'rgb(70,60,42)', HOST_RIM = '#ffdf9e', HOST_CORE = [255, 244, 214], HOST_GLOW = [250, 208, 132], HOST_POOL = [[255, 244, 214], [255, 234, 186], [246, 208, 136], [200, 162, 100]], HOST_WASH = 'rgb(206,160,84)', HOST_WASH_A = .7, SHAFT_HINT = .3, HOST_DEEP = '12,8,6';
+  const SHADOW_SOFT = 4, SHADOW_A = .6, MAN_SHADOW = .1, SHADOW_D0 = 60, SHADOW_D = 220, SHADOW_MIN = .45, SHADOW_MAX = 1.8; let LIT_RIM = '#f2f6ff';
   /* SKIPPING BY A TAP (owner: "Need to test playing fast - is there a way to skip to next line"; then, on an iPhone: "Game starts clicking thru itself when I play"): TWO SWITCHES, never one.
      - &quick=1 on the link (QK, L.tapskip): NOTHING moves on by itself; every line, the opening, the hush and the chorus's hold keep their own pace UNLESS the owner TAPS (down and up
        within 300 ms; a hold walks, as ever, and is never a tap): one tap skips the one line being read, or the opening, the hush or the chorus's hold. The walk down is never hurried.
      - L.quick: the PLAYTEST's switch, set only from outside (m.quick): lines cut short by themselves, the chorus's hold and the walk down hurried. The link must never set it: do not bring back.
      Jumps: &m=light, host (a moment before n06), descent, lane, stable, inside, out. */
-  const QK = Q.get('quick') === '1', HOST_SHAFT = .55, HOST_VIG = .78, FIRE_DARK = .26;
+  const QK = Q.get('quick') === '1', HOST_SHAFT = .5, HOST_VIG = .78, FIRE_DARK = .26;
   /* THE VALLEY IS DARK AT NIGHT TOO (owner, of the higher camera: "The ground beyond and below should be dark too"). Since the hills were baked again in the walk down's colour script C
      (hills-layers.html, CN: the valley, its rises and its mist already a dark indigo, one family with the sky) the darkness is IN the baked pictures: VAL_NIGHT is 0 and the mist is drawn whole
      (VAL_MIST 1). Do not darken the valley twice; it must never read as a pale lake of water. */
@@ -256,7 +273,7 @@ const XM = (() => {
   function fadeTo(then, sp) { fade.to = 1; fade.then = then; fade.sp = sp || FADE; }
   function fadeTick() { if (fade.a < fade.to) { fade.a = Math.min(fade.to, fade.a + fade.sp); if (fade.a >= 1 && fade.then) { const f = fade.then; fade.then = null; f(); } } else if (fade.a > fade.to && st.ready) fade.a = Math.max(fade.to, fade.a - fade.sp); }
   function scene(name, ph) { const old = st.scene; chorusOut(); st.ready = false; st.scene = name; st.ph = ph; st.timer = 0; G.state = 'wait'; hintOff(); tchReset();
-    need(name).then(() => { if (!st || st.scene !== name) return; if (name === 'descent') free('hills', 'hills-n-0');      /* the walk down keeps only the hills' first page, for its stars (wkStars): the same sky */
+    need(name).then(() => { setTimeout(() => warm(name), 5000); if (!st || st.scene !== name) return; if (name === 'descent') free('hills', 'hills-n-0');      /* the walk down keeps only the hills' first page, for its stars (wkStars): the same sky */
       if (old === 'descent' && name === 'lane') { free('hills'); free('walk'); } if (old === 'inside') free('st'); st.ready = true; fade.to = 0; }); }
   const want = () => G.state === 'play' && (keys.r || held() || TCH.dn > 0 && performance.now() - TCH.dn > TAP_MS);      /* TCH.dn: a finger that was already down when the walking began still counts (the engine's own hold begins only with a touch made in play) */
   function hintOff() { if (G.hint && String(G.hint).startsWith('xm')) clearHint(G.hint); }
@@ -346,30 +363,32 @@ const XM = (() => {
   // ---------- the picture ----------
   /* THE GREAT LIGHT, drawn LIVE every frame (owner: "light should be sourced from a live frame and super bright - all figures should have a harsh shadow spreading out radially";
      do not bring back a baked picture of the light): a point high over the hilltop; the ground under it nearly white, falling off fast into the dark; every man, sheep, bush,
-     tree and rock on the hill throws a HARD dark shadow straight away from the place on the ground under the light (gx, gy), longer the further off it stands: its own
-     outline laid flat on the ground, all the shadows one layer (they never double), cut to the hill. cast: [{ fx, fy (its foot), h (its height), draw(q) }]. */
+     tree and rock on the hill throws a dark shadow straight away from the place on the ground under the light (gx, gy), longer the further off it stands: its own
+     outline laid flat on the ground, all the shadows one layer (they never double), cut to the hill. cast: [{ man, fx, fy (its foot), h (its height), draw(q) }].
+     Since Christmas 9 the shadows are SOFT and the men (man) throw almost none: see THE SHADOWS above. */
   function hillLight(S, hz, cast, hillDraw, gx, gy) {
     const W = Math.round(VW * DPR), H = Math.round(VH * DPR), L = S.L, HH = S.H || 0, sh = 1 + .025 * Math.sin(S.t * .045) + .012 * Math.sin(S.t * .13), keep = c;
-    if (!GLO || GLO.width !== W) { GLO = mk(W, H); SHD = mk(W, H); MSK = mk(W, H); }
+    const q4 = SHADOW_SOFT * DPR, SW = Math.ceil(W / q4), SH = Math.ceil(H / q4), gc = (a, b, al) => rgb(mixc(a, b, HH), al);
+    if (!GLO || GLO.width !== W) { GLO = mk(W, H); SHD = mk(SW, SH); MSK = mk(W, H); }
     c = MSK.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); view(S.Z, hz); hillDraw();      /* the hill's own shape: the light's pool and the shadows are cut to it */
     c = GLO.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); view(S.Z, hz);
-    c.save(); c.translate(gx, gy); c.scale(1, .52); const R = 660 * sh * (1 + .4 * HH), g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(250,252,255,1)'); g.addColorStop(.17 + .07 * HH, 'rgba(242,247,255,.97)'); g.addColorStop(.34 + .08 * HH, 'rgba(218,228,250,' + (.62 + .12 * HH) + ')'); g.addColorStop(.6 + .06 * HH, 'rgba(170,188,232,' + (.2 + .1 * HH) + ')'); g.addColorStop(1, 'rgba(150,170,226,0)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
+    c.save(); c.translate(gx, gy); c.scale(1, .52); const R = 660 * sh * (1 + .4 * HH), g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, gc([250, 252, 255], HOST_POOL[0], 1)); g.addColorStop(.17 + .07 * HH, gc([242, 247, 255], HOST_POOL[1], .97)); g.addColorStop(.34 + .08 * HH, gc([218, 228, 250], HOST_POOL[2], .62 + .12 * HH)); g.addColorStop(.6 + .06 * HH, gc([170, 188, 232], HOST_POOL[3], .2 + .02 * HH)); g.addColorStop(1, gc([150, 170, 226], HOST_POOL[3], 0)); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2); c.restore();
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.drawImage(MSK, 0, 0); c.globalCompositeOperation = 'source-over';
-    c = SHD.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
+    c = SHD.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, SW, SH);
     for (const k of cast) { const dx = k.fx - gx, dy = k.fy - gy, d = Math.hypot(dx, dy) || 1; let ux = dx / d, uy = dy / d; if (uy < .34) { uy = .34; ux = (ux < 0 ? -1 : 1) * Math.sqrt(1 - uy * uy); }
-      const len = k.h * clamp(.75 + d / 280, .75, 3.2) * (1 + .7 * HH), a = ux * len / k.h, b = uy * len * .6 / k.h;
-      view(S.Z, hz); c.transform(1, 0, -a, -b, k.fy * a, k.fy + k.fy * b); k.draw(c); }
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = 'rgb(3,4,10)'; c.fillRect(0, 0, W, H);
-    c.globalCompositeOperation = 'destination-in'; c.drawImage(MSK, 0, 0); c.globalCompositeOperation = 'source-over';
-    c = keep; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'color-dodge'; c.globalAlpha = L; c.drawImage(GLO, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = L * .8 * (.96 + .04 * Math.sin(S.t * .11)); c.drawImage(GLO, 0, 0);
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = (.66 + .26 * HH) * Math.min(1, L * 1.5); c.drawImage(SHD, 0, 0); c.restore();
+      const f = k.man ? MAN_SHADOW : clamp((d - SHADOW_D0) / SHADOW_D, SHADOW_MIN, SHADOW_MAX), a = ux * f, b = uy * f * .6;
+      c.setTransform(S.Z / SHADOW_SOFT, 0, 0, S.Z / SHADOW_SOFT, 480 / SHADOW_SOFT, hz / SHADOW_SOFT); c.transform(1, 0, -a, -b, k.fy * a, k.fy + k.fy * b); k.draw(c); }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = 'rgb(3,4,10)'; c.fillRect(0, 0, SW, SH);
+    c.globalCompositeOperation = 'destination-in'; c.drawImage(MSK, 0, 0, W, H, 0, 0, W / q4, H / q4); c.globalCompositeOperation = 'source-over';
+    c = keep; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'color-dodge'; c.globalAlpha = L * (1 - .6 * HH); c.drawImage(GLO, 0, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = L * (.8 - .1 * HH) * (.96 + .04 * Math.sin(S.t * .11)); c.drawImage(GLO, 0, 0);
+    c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.globalAlpha = SHADOW_A * Math.min(1, L * 1.5); c.drawImage(SHD, 0, 0, SW, SH, 0, 0, SW * q4, SH * q4); c.restore();
   }
   /* a thing in the great light: its own painting added to itself (brighter the nearer the light), and a pale edge along its top, where the light from above falls */
   function litUp(im, sx, sy, sw, sh, x, y, w, h, L, gx, gy) {
     const d = Math.hypot(x + w / 2 - gx, (y + h - gy) * 1.6), ga = c.globalAlpha, k = L * clamp(1.5 - d / 420, 0, 1.3) * ga; if (k <= .02) return;
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, k); c.drawImage(im, sx, sy, sw, sh, x, y, w, h); if (k > 1) { c.globalAlpha = k - 1; c.drawImage(im, sx, sy, sw, sh, x, y, w, h); }
     if (k > .2) { if (!RIM) RIM = mk(400, 400); const q = RIM.getContext('2d'), f = Math.min(2, 396 / Math.max(w, h)), rw = Math.ceil(w * f), rh = Math.ceil(h * f);
-      q.globalCompositeOperation = 'copy'; q.drawImage(im, sx, sy, sw, sh, 0, 0, rw, rh); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#f2f6ff'; q.fillRect(0, 0, rw, rh); q.globalCompositeOperation = 'destination-out'; q.drawImage(im, sx, sy, sw, sh, 0, 2.4 * f, rw, rh);
+      q.globalCompositeOperation = 'copy'; q.drawImage(im, sx, sy, sw, sh, 0, 0, rw, rh); q.globalCompositeOperation = 'source-in'; q.fillStyle = LIT_RIM; q.fillRect(0, 0, rw, rh); q.globalCompositeOperation = 'destination-out'; q.drawImage(im, sx, sy, sw, sh, 0, 2.4 * f, rw, rh);
       c.globalAlpha = Math.min(1, k * .8); c.drawImage(RIM, 0, 0, rw, rh, x, y, w, h); }
     c.globalAlpha = ga; c.globalCompositeOperation = 'source-over'; }
   /* THE HOOK FOR THE MEN'S ANIMATED REACTION (owner: "there needs to animation of their reactions and it should be smooth transition from their sprites"; not made yet, figures stay painted, so it needs a clip).
@@ -410,35 +429,35 @@ const XM = (() => {
   const SMOKE_H = 175, SMOKE_A = .16;
   function smoke(fx, y0, t, a) { if (a <= .01) return; if (!HX.sm) { const o = HX.sm = mk(64, 400), q = o.getContext('2d'); for (let y = 0; y < 400; y++) { const u = 1 - y / 400, w = 4 + 26 * Math.pow(u, 1.1), al = Math.min(1, u / .08) * Math.pow(1 - u, 1.6), g = q.createLinearGradient(32 - w, 0, 32 + w, 0); cl = Math.round(190 - 60 * Math.min(1, u * 2.2)) + ',' + Math.round(150 - 8 * Math.min(1, u * 2.2)) + ',' + Math.round(124 + 62 * Math.min(1, u * 2.2)); g.addColorStop(0, 'rgba(' + cl + ',0)'); g.addColorStop(.5, 'rgba(' + cl + ',' + al + ')'); g.addColorStop(1, 'rgba(' + cl + ',0)'); q.fillStyle = g; q.fillRect(32 - w, y, w * 2, 1); } }
     const N = 40, sl = 400 / N, ga = c.globalAlpha; c.globalAlpha = a * ga; for (let i = 0; i < N; i++) { const u = 1 - (i + .5) / N, h = u * SMOKE_H, dx = 20 * Math.pow(u, 1.5) + Math.pow(u, .8) * (7 * Math.sin(h * .034 - t * .0035) + 3.5 * Math.sin(h * .077 - t * .006 + 2)), wisp = .62 + .38 * Math.sin(h * .031 - t * .0045 + 1); c.globalAlpha = a * ga * wisp; c.drawImage(HX.sm, 0, i * sl, 64, sl, fx - 16 + dx, y0 - SMOKE_H + i * sl * SMOKE_H / 400, 32, sl * SMOKE_H / 400 + .4); } c.globalAlpha = ga; }
-  /* THE HOST'S SHAFTS: five wide soft shafts fanning down from one place above the frame's top, uneven in angle, width and length (nothing level, nothing paired: never a cross or a star of four), drawn
-     ONCE, small, and laid large so they are soft; they never move */
-  function shafts() { if (HX.sh) return HX.sh; const o = HX.sh = mk(240, 150), q = o.getContext('2d'); q.globalCompositeOperation = 'lighter';
-    for (const [an, wd, ln, al] of [[-58, 6, 150, .5], [-31, 10, 178, .8], [-9, 5.5, 150, .62], [15, 12, 186, .9], [44, 7, 160, .55]]) for (let j = 0; j < 5; j++) { const hw = wd * (1 - j * .19) * Math.PI / 180, a = an * Math.PI / 180, x1 = 120 + Math.sin(a - hw) * ln, y1 = -22 + Math.cos(a - hw) * ln, x2 = 120 + Math.sin(a + hw) * ln, y2 = -22 + Math.cos(a + hw) * ln;
-      const g = q.createRadialGradient(120, -22, 14, 120, -22, ln); g.addColorStop(0, 'rgba(214,226,255,' + al * .2 + ')'); g.addColorStop(.45, 'rgba(190,206,250,' + al * .11 + ')'); g.addColorStop(1, 'rgba(160,182,240,0)'); q.fillStyle = g; q.beginPath(); q.moveTo(120, -22); q.lineTo(x1, y1); q.lineTo(x2, y2); q.closePath(); q.fill(); }
-    return o; }
+  /* THE HOST'S RADIANCE (Christmas 9; it was five shafts, "pokey": do not bring back): ONE wide soft cone coming down from a place above the frame's top, with only a hint of three broad uneven swells in it
+     (SHAFT_HINT; nothing level, nothing paired, no edge anywhere: never a cross, a star or spikes), worked out point by point ONCE, small (with a grain of noise, so its slow fall never shows steps), and laid large so it is soft; it never moves */
+  function shafts() { if (HX.sh) return HX.sh; const o = HX.sh = mk(240, 150), q = o.getContext('2d'), im = q.createImageData(240, 150), D = im.data, bell = (t, m, w) => Math.exp(-(t - m) * (t - m) / (w * w));
+    for (let y = 0, i = 0; y < 150; y++) for (let x = 0; x < 240; x++, i += 4) { const dx = x - 120, dy = y + 22, r = Math.hypot(dx, dy), t = Math.atan2(dx, dy) * 180 / Math.PI, u = Math.max(0, 1 - r / 196), cone = bell(t, 2, 46), v = .7 * cone * Math.pow(u, 1.25) * Math.min(1, r / 60) * (1 + SHAFT_HINT * (bell(t, -25, 11) + .8 * bell(t, 8, 8) + bell(t, 33, 12))), k = Math.min(1, cone * u * 1.6);
+      D[i] = HOST_GLOW[0] + (HOST_CORE[0] - HOST_GLOW[0]) * k; D[i + 1] = HOST_GLOW[1] + (HOST_CORE[1] - HOST_GLOW[1]) * k; D[i + 2] = HOST_GLOW[2] + (HOST_CORE[2] - HOST_GLOW[2]) * k; D[i + 3] = Math.min(255, v * 255 + Math.random()); }
+    q.putImageData(im, 0, 0); return o; }
   function drawHills(S) {
-    const hz = S.hz || HILL_HZ, N = MAP.hills.n, I = N.info, sp = N.sp, L = S.L, HH = S.H || 0, dk = S.dk || 0, warm = (1 - L) * (1 - FIRE_DK * dk);
+    const hz = S.hz || HILL_HZ, N = MAP.hills.n, I = N.info, sp = N.sp, L = S.L, HH = S.H || 0, dk = S.dk || 0, warm = (1 - L) * (1 - FIRE_DK * dk); LIT_RIM = rgb(mixc([242, 246, 255], [255, 232, 176], HH));
     /* k: how far the men have changed to their poses in the light (sitting up, kneeling, an arm over the face); they keep them after it. */
     const k = S.after || S.ph === 'chorus' || S.ph === 'fadeL' ? 1 : clamp((L - .06) / .14, 0, 1), fl = .5 + .5 * Math.sin(S.t * .37) * Math.sin(S.t * .23 + 1), COLB = '#3c405a';
     if (!N.ix) { let hl = 0; sp.forEach((e, i) => { if (e.t === 'hill') hl = i; }); N.ix = { hill0: sp.findIndex(e => e.t === 'hill'), lip: sp.findIndex(e => e.t === 'lip'), fog: sp.findIndex(e => e.t === 'fog'), man: sp.findIndex(e => e.t === 'man'), hill: hl }; }
     const ix = N.ix, at = {}, gx = I.fire[0] - S.cam * .9, gy = I.fire[1] - 30, rx = n => !!(RX[n] && RX[n].ready && RX[n].length);
     const hidden = e => !!e.extra;      /* the stray sheep is out of the level (owner; do not bring back) */
     const fxr = I.fire[0] - S.cam * .9, lit = (e, im, x) => { if (L > 0 && (e.t === 'lip' || e.cy != null && e.p >= .9)) litUp(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h, L, gx, gy);
-      if (HH > 0 && (e.t === 'band' || e.t === 'town')) rimTop(im, e, x, HH * (e.t === 'town' ? .22 : e.p < .02 ? .42 : .16));
+      if (HH > 0 && (e.t === 'band' || e.t === 'town')) rimTop(im, e, x, HH * (e.t === 'town' ? .22 : e.p < .02 ? .32 : .16));
       if (warm > .02 && e.cy != null && e.p >= .9 && (e.t === 'man' || e.t === 'piece' && e.name !== 'thistle')) fireRim(im, e, x, fxr, warm * (.85 + .15 * fl) * clamp(1.3 - Math.hypot(x + e.w / 2 - fxr, (e.cy - I.fire[1]) * 2) / 210, 0, 1)); };
     sky(I.sky, H_STOPS, hz);
     /* the host: the sky fills from the top down (its lower edge comes down as S.H rises) */
-    if (HH > 0) { const r = .3 + .7 * HH, g = c.createLinearGradient(0, 0, 0, hz + 4); g.addColorStop(0, rgb(HOST_SKY[0], .7 * HH)); g.addColorStop(r * .45, rgb(HOST_SKY[1], .46 * HH)); g.addColorStop(r, rgb(HOST_SKY[2], .3 * HH * HH)); g.addColorStop(1, rgb(HOST_SKY[2], .3 * HH * HH)); c.fillStyle = g; c.fillRect(0, 0, VW, hz + 4); }
+    if (HH > 0) { const r = .3 + .7 * HH, g = c.createLinearGradient(0, 0, 0, hz + 4); g.addColorStop(0, rgb(HOST_SKY[0], .55 * HH)); g.addColorStop(r * .45, rgb(HOST_SKY[1], .42 * HH)); g.addColorStop(r, rgb(HOST_SKY[2], .3 * HH * HH)); g.addColorStop(1, rgb(HOST_SKY[2], .3 * HH * HH)); c.fillStyle = g; c.fillRect(0, 0, VW, hz + 4); }
     view(S.Z, hz);
     /* in the great light the valley and the far ridges go DARKER, one night blue (the light glows by the dark round it; it falls on the hilltop, not on the land a kilometre off), so the lit men read against them */
     at[ix.hill0] = () => { valNight(1); /* the men are dark on a dark land: a thin paler haze low behind their heads, in the valley's own blue (it replaces the old grey one), no more than tells them from it */ if (L < 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(gx + 60, gy - 44); c.scale(1, .2); glow(0, 0, 560, HEAD_HAZE, .58 * (1 - L)); c.restore(); } if (L <= 0) return; const hw = 480 / S.Z + 4, vd = VAL_DIM * L * (1 - HH), g = c.createLinearGradient(0, -70, 0, 0); g.addColorStop(0, 'rgba(' + VAL_DIMC + ',0)'); g.addColorStop(1, 'rgba(' + VAL_DIMC + ',' + vd + ')'); c.fillStyle = g; c.fillRect(-hw, -70, hw * 2, 71); c.fillStyle = 'rgba(' + VAL_DIMC + ',' + vd + ')'; c.fillRect(-hw, 0, hw * 2, 340);
       /* the host's light reaches the whole valley, out to the far ridges: the land's own painting brought up (the fields and the far flocks show for the first time), silver-blue */
-      if (HH > 0) { c.save(); c.globalCompositeOperation = 'color-dodge'; c.globalAlpha = HH; const d = c.createLinearGradient(0, -60, 0, -30); d.addColorStop(0, 'rgba(104,110,128,0)'); d.addColorStop(1, HOST_VAL); c.fillStyle = d; c.fillRect(-hw, -60, hw * 2, 31); c.fillStyle = HOST_VAL; c.fillRect(-hw, -29.5, hw * 2, 370); c.restore(); } };
+      if (HH > 0) { c.save(); c.globalCompositeOperation = 'color'; c.globalAlpha = HOST_WASH_A * HH; const w = c.createLinearGradient(0, -56, 0, -32); w.addColorStop(0, 'rgba(206,160,84,0)'); w.addColorStop(1, HOST_WASH); c.fillStyle = w; c.fillRect(-hw, -56, hw * 2, 396); c.globalCompositeOperation = 'color-dodge'; c.globalAlpha = HH; const d = c.createLinearGradient(0, -52, 0, -30); d.addColorStop(0, 'rgba(70,60,42,0)'); d.addColorStop(1, HOST_VAL); c.fillStyle = d; c.fillRect(-hw, -52, hw * 2, 23); c.fillStyle = HOST_VAL; c.fillRect(-hw, -29.5, hw * 2, 370); c.restore(); } };
     at[ix.man] = () => {
-      if (L > 0) { const cast = [], A = MAP.hills.a, add = (e, im) => { const x = e.x - S.cam * e.p; cast.push({ fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, e.cy - e.y), draw: q => q.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h) }); };
+      if (L > 0) { const cast = [], A = MAP.hills.a, add = (e, im, man) => { const x = e.x - S.cam * e.p; cast.push({ man, fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, e.cy - e.y), draw: q => q.drawImage(im, e.sx, e.sy, e.sw, e.sh, x, e.y, e.w, e.h) }); };
         for (let i = ix.hill + 1; i < sp.length; i++) { const e = sp[i]; if (e.t === 'piece' && e.cy != null && e.name !== 'thistle' && !hidden(e)) { const im = IMG['hills-n-' + e.pg]; if (im) add(e, im); } }
-        for (const e of (k >= .5 ? A.sp : sp)) if (e.t === 'man' && !rx(e.name)) { const im = IMG['hills-' + (k >= .5 ? 'a' : 'n') + '-' + e.pg]; if (im) add(e, im); }
-        for (const e of sp) if (e.t === 'man' && rx(e.name)) { const r = react(S, e); if (r) cast.push({ fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, r.h * .8), draw: q => q.drawImage(r.im, r.x, r.y, r.w, r.h) }); }
+        for (const e of (k >= .5 ? A.sp : sp)) if (e.t === 'man' && !rx(e.name)) { const im = IMG['hills-' + (k >= .5 ? 'a' : 'n') + '-' + e.pg]; if (im) add(e, im, 1); }
+        for (const e of sp) if (e.t === 'man' && rx(e.name)) { const r = react(S, e); if (r) cast.push({ man: 1, fx: e.cx - S.cam * e.p, fy: e.cy, h: Math.max(8, r.h * .8), draw: q => q.drawImage(r.im, r.x, r.y, r.w, r.h) }); }
         hillLight(S, hz, cast, () => pieces('hills', 'n', S.cam, S.Z, { skip: e => e.t !== 'hill' }), gx, gy); view(S.Z, hz); }
       const fx = I.fire[0] - S.cam * .9, fy = I.fire[1];
       /* THE FIRE IS THE ONE WARM LIGHT: it glows by the dark round it, not by being brighter: a soft dark ring lying flat on the hilltop about it (clear at the fire, deepest some 220 units out, clear again far off; FIRE_DARK), kept LOW, under the men's heads: over the valley behind them it took their lightness step away */
@@ -461,10 +480,10 @@ const XM = (() => {
     at[ix.lip] = () => { if (k > 0) pieces('hills', 'a', S.cam, S.Z, { skip: e => e.t !== 'lip' || rx(e.man), al: () => k, lit }); };
     pieces('hills', 'n', S.cam, S.Z, { at, lit, al: e => e.t === 'lip' ? (rx(e.man) ? 1 : 1 - k) : e.t === 'vmist' ? VAL_MIST : e.t === 'stars' ? (1 - .93 * HH) * (1 - STAR_DK * dk) : 1, skip: e => e.t === 'man' || e.t === 'lip' && !rx(e.man) && k >= 1 || hidden(e) });
     /* the light itself: a blaze at the top of the frame over the hilltop, with a slow gentle shimmer; no beams, no edges */
-    if (L > 0) { const sh = 1 + .03 * Math.sin(S.t * .045) + .015 * Math.sin(S.t * .13), lx = 480 + gx * S.Z; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(lx, -50, 820 * sh * (1 + .12 * HH), [214, 226, 255], .62 * L); glow(lx, -50, 330 * sh * (1 + .3 * HH), [244, 248, 255], .95 * L); glow(lx, hz + (gy - 6) * S.Z, 240 * S.Z * (1 + .1 * HH), [236, 242, 255], .3 * L);
-      if (HH > 0) { c.globalAlpha = HOST_SHAFT * HH * HH; c.drawImage(shafts(), lx - 960, 0, 1920, 1200); c.globalAlpha = 1; } c.restore();
+    if (L > 0) { const sh = 1 + .03 * Math.sin(S.t * .045) + .015 * Math.sin(S.t * .13), lx = 480 + gx * S.Z; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(lx, -50, 820 * sh * (1 + .12 * HH), mixc([214, 226, 255], HOST_GLOW, HH), (.62 - .2 * HH) * L); glow(lx, -50, 330 * sh * (1 + .16 * HH), mixc([244, 248, 255], HOST_CORE, HH), (.95 - .3 * HH) * L); glow(lx, hz + (gy - 6) * S.Z, 240 * S.Z * (1 + .1 * HH), mixc([236, 242, 255], HOST_POOL[1], HH), (.3 - .14 * HH) * L);
+      if (HH > 0) { c.globalAlpha = HOST_SHAFT * HH * HH * (1 + .05 * Math.sin(S.t * .02)); c.drawImage(shafts(), lx - 960, 0, 1920, 1200); c.globalAlpha = 1; } c.restore();
       /* the corners and the frame's foot kept deep, so the middle blazes */
-      if (HH > 0) { const g = c.createRadialGradient(lx, 250, 330, lx, 250, 760); g.addColorStop(0, 'rgba(3,4,16,0)'); g.addColorStop(1, 'rgba(3,4,16,' + HOST_VIG * HH + ')'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); const f = c.createLinearGradient(0, VH - 110, 0, VH); f.addColorStop(0, 'rgba(3,4,16,0)'); f.addColorStop(1, 'rgba(3,4,16,' + .5 * HH + ')'); c.fillStyle = f; c.fillRect(0, VH - 110, VW, 110); } }
+      if (HH > 0) { const g = c.createRadialGradient(lx, 250, 330, lx, 250, 760); g.addColorStop(0, 'rgba(' + HOST_DEEP + ',0)'); g.addColorStop(1, 'rgba(' + HOST_DEEP + ',' + HOST_VIG * HH + ')'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); const f = c.createLinearGradient(0, VH - 110, 0, VH); f.addColorStop(0, 'rgba(' + HOST_DEEP + ',0)'); f.addColorStop(1, 'rgba(' + HOST_DEEP + ',' + .5 * HH + ')'); c.fillStyle = f; c.fillRect(0, VH - 110, VW, 110); } }
     if (S.after) { view(S.Z, hz); const tw = sp.find(e => e.t === 'town'); star((tw ? tw.x + tw.w / 2 : 250) - S.cam * .05, -128, Math.min(1, S.ph === 'rise' ? S.timer / 120 : 1)); }
     tchStar(S, hz);
   }
