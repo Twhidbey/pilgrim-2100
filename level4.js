@@ -269,6 +269,8 @@ const L4 = (() => {
   // melts into the wall and in the room is its steel frame. LF: the leaf's place in the plate (420 x 708). Outside all is toned to the night with the wall's own colour
   const LF = [22, 20, 380, 668], NIGHT = '#777da0'; function doorSet() { if (DOORN) return DOORN; if (!DOORI || !DOORI.ok) return null; const cutout = (x, y, w, h, tone) => { const n = mk(w, h), q = n.getContext('2d'); if (tone) firm(q, q => q.drawImage(DOORI, x, y, w, h, 0, 0, w, h)); else q.drawImage(DOORI, x, y, w, h, 0, 0, w, h); if (tone) { q.globalCompositeOperation = tone[0]; q.fillStyle = tone[1]; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(DOORI, x, y, w, h, 0, 0, w, h); } return n; };
     DOORN = { o: cutout(LF[0], LF[1], LF[2], LF[3], ['multiply', NIGHT]), i: cutout(420 + LF[0], LF[1], LF[2], LF[3]), oe: cutout(LF[0], LF[1], LF[2], LF[3], ['source-in', '#14151e']), ie: cutout(420 + LF[0], LF[1], LF[2], LF[3], ['source-in', '#47494f']), op: cutout(840, 0, 420, 708, ['multiply', NIGHT]), ip: cutout(1260, 0, 420, 708) }; return DOORN; }
+  // for the yard's solid gatehouse: the wall's paint, and its door shut in its plate, neither toned (the 3D lights them)
+  TW3.wallPic = () => { if (!WALLI || !WALLI.ok || !DOORI || !DOORI.ok) return null; const n = mk(512, 1024), q = n.getContext('2d'); q.drawImage(DOORI, 840, 0, 420, 708, 0, 0, 512, 1024); q.drawImage(DOORI, 0, 0, 420, 708, 0, 0, 512, 1024); return [WALLI, n]; };
   const hole = (c, x, y, w, h) => { const q = w / 420; c.beginPath(); c.roundRect(x + LF[0] * q, y + LF[1] * h / 708, LF[2] * q, LF[3] * h / 708, 66 * q); };
   // the ring wall's paint, four of its pixels to a unit, laid from (x, y) up and to the right; u: pixels to a unit there
   function wallPaint(c, x, y, x0, y0, w, h, u = 1) { if (!WALLI || !WALLI.ok) return false; if (!WALLN) { WALLN = mk(1024, 1024); const q = WALLN.getContext('2d'); q.drawImage(WALLI, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = NIGHT; q.fillRect(0, 0, 1024, 1024); } const p = c.createPattern(WALLN, 'repeat'); c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip(); c.translate(x, y); c.scale(u / 4, u / 4); c.fillStyle = p; c.fillRect((x0 - x) * 4 / u, (y0 - y) * 4 / u, w * 4 / u, h * 4 / u); c.restore(); return true; }
@@ -280,13 +282,15 @@ const L4 = (() => {
     face(front ? F : B, front ? 0 : th); if (a > .01) { c.save(); c.globalAlpha = .5 * sn; face(E, front ? 0 : th); c.restore(); } }
   // its latch giving, and its weight coming home: a dull steel thud with a short ring (its body over 400 Hz, for a phone's speaker)
   let CLK = null; function doorClunk(k) { if (!audio()) return; if (!CLK) { const R = AC.sampleRate, n = R * .7 | 0; CLK = AC.createBuffer(1, n, R); const o = CLK.getChannelData(0); let lp = 0; for (let i = 0; i < n; i++) { const t = i / R; lp += ((Math.random() * 2 - 1) - lp) * .11; let v = lp * 2.2 * Math.exp(-t * 34); for (const [f, a, d] of [[96, .7, 16], [417, .3, 13], [563, .17, 11], [881, .08, 15]]) v += a * Math.sin(6.2832 * f * t) * Math.exp(-t * d); o[i] = v * Math.min(1, t * 900) * .6; } } fxPlay(CLK, 0, .5 * k, .3); }
+  const PULL_T = 60;
   function doorTick() {
     const d = st.door; d.t++;
     if (d.ph === 'wait1' && d.t > 130) { d.ph = 'knock'; d.t = 0; G.state = 'play'; hint('l4', 'Knock again.'); }
     if (d.ph === 'please' && d.t === 40) { G.capGo = st.capGo = true; caption(L4_WORDS.please); }      // capGo: said while the door holds him ('wait'), or it would never be heard
     if (d.ph === 'please' && d.t > 120) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; G.state = 'wait'; }); }
-    if (d.t === 1) roomLoad(), keepFilm(2); if (d.ph === 'open') { if (d.t === 2) doorClunk(.5); d.open = Math.min(1, d.open + .026); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
+    if (d.t === 1) roomLoad(), keepFilm(2); if (d.ph === 'open') { if (d.t === 2) doorClunk(.5); d.open = Math.min(1, d.open + .026);      // HE IS DRAWN IN (owner, Dec 28 2026: "the pull in by doorkeeper could also be more natural/smooth"): the door swings open on the keeper, his arm comes out and takes hold, and the traveler walks in with him, by his own steps
+      d.tau = d.t < PULL_T ? 9.6 * doorEase((d.t - 22) / 34) : Math.max(8.2, d.tau - .03); d.kx = d.t < PULL_T ? 5413 - 8 * clamp((d.t - 24) / 30) : Math.max(d.kx, P.x + 54); if (d.t > PULL_T) { walk(1, 5474, false); if (P.x > 5463) { d.ph = 'shut'; d.t = 0; d.fade = 1; P.vx = 0; P.sp = null; P.stand = { t: 0, st: 0 }; } } }
     if (d.ph === 'shut') { if (d.open > 0 && d.open <= .03) doorClunk(1); d.open = Math.max(0, d.open - .03); d.hatch = Math.max(0, d.hatch - .08); }
     if (d.ph === 'shut') heroTick.col = 4;      // out of sight, he takes his own colours for indoors
     if (d.ph === 'shut' && d.t > 360) { d.ph = 'inside'; veil(() => goInside()); }      // the helicopter's light sweeps the empty doorstep, then it goes
@@ -394,7 +398,7 @@ const L4 = (() => {
     // the first time he lies flat and the light comes swinging toward him, he prays in a whisper (owner: "When he lays on ground he prays
     // in a whisper - you are my shelter in the storm"); once only, so it stays a quiet moment
     if (!st.prayed && st.atTree && !st.caught && st.door.ph === 'none' && st.lie && st.lie.k === 'down' && st.lie.t > 20 && (st.beam.ph === 'come' || st.beam.ph === 'glare')) { st.prayed = true; caption(L4_WORDS.shelter); }
-    if (st.caught) { caughtTick(); } else if (st.door.ph !== 'none') { doorTick(); walk(0, STAND, false); }
+    if (st.caught) { caughtTick(); } else if (st.door.ph !== 'none') { const o = st.door.ph === 'open'; doorTick(); if (!o && st.door.ph !== 'open') walk(0, st.door.ph === 'shut' ? 5474 : STAND, false); }
     else {
       if (want) clearHint('l4');
       const onHill = st.atTree;
@@ -412,7 +416,7 @@ const L4 = (() => {
       if (P.x >= STAND - .5 && !st.lie) { P.run = false; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.ph = 'knock'; st.door.t = 0; hint('l4', 'Touch the door to knock.'); }
     }
     if (!st.lampOut || st.lamp) lampTick();
-    cam += (camFor(P.x) - cam) * .06;
+    cam += (camFor(st.door.ph === 'none' ? P.x : Math.min(P.x, STAND)) - cam) * .06;
     camY += (camYFor(P.x) - camY) * .05;
   }
   // ---------- drawing ----------
@@ -457,14 +461,17 @@ const L4 = (() => {
       c.fillStyle = 'rgba(16,18,28,.4)'; for (let x = WALLX + 40; x < WALLX + 1200; x += 64) if (x - cam < VW) c.fillRect(x - cam, 0, 1.4, top);
       c.fillStyle = 'rgba(130,136,160,.35)'; c.fillRect(wx, 0, 2, top + 4);
       const d = st.door, dx = DOOR - cam - 44, dw = 104, dh = 175, q4 = dw / 420, ang = doorAng(d.open), N = doorSet(), hx = dx + LF[0] * q4, hb = top - dh + (LF[1] + LF[3]) * dh / 708, lw = LF[2] * q4, lh = LF[3] * dh / 708;
+      // A TRUE SOLID TOO: its end runs back from the corner to the one vanishing point (nine metres deep), and the door stands a hand's depth in the wall
+      if (wx > VW / 2) { const vx = VW / 2, ey = top - 133, z = d => vx + (wx - vx) * 12.5 / (12.5 + d), n = 48; for (let i = n - 1; i >= 0; i--) { const d0 = 9 * i / n, d1 = 9 * (i + 1) / n, x1 = z(d0), x0 = z(d1), k = 12.5 / (12.5 + (d0 + d1) / 2); if (!WALLN) continue; c.drawImage(WALLN, (d0 * 332 + 300) % 1000, 0, Math.max(1, (d1 - d0) * 332), 1024, x0, ey - 256 * 2 * k + 133 * k, x1 - x0 + .4, 256 * k); c.drawImage(WALLN, (d0 * 332 + 300) % 1000, 0, Math.max(1, (d1 - d0) * 332), 1024, x0, ey - 256 * k + 133 * k, x1 - x0 + .4, 256 * k + 400); }
+        const g = c.createLinearGradient(z(9), 0, wx, 0); g.addColorStop(0, 'rgba(17,19,32,.86)'); g.addColorStop(1, 'rgba(17,19,32,.62)'); c.fillStyle = g; c.fillRect(z(9), 0, wx - z(9), top + 4); }
       wallPaint(c, WALLX - cam, top + 4, wx, 0, VW - wx + 4, top + 4); { const g = c.createLinearGradient(wx, 0, wx + 330, 0); g.addColorStop(0, 'rgba(24,27,44,0)'); g.addColorStop(1, 'rgba(24,27,44,.42)'); c.fillStyle = g; c.fillRect(wx, 0, VW - wx + 4, top + 4); c.fillStyle = 'rgba(150,158,186,.35)'; c.fillRect(wx, 0, 2, top + 4); }
       if (N) c.drawImage(N.op, dx, top - dh, dw, dh);
-      c.save(); hole(c, dx, top - dh, dw, dh); c.clip(); c.fillStyle = '#0d0c12'; c.fillRect(dx, top - dh, dw, dh);
+      c.save(); hole(c, dx, top - dh, dw, dh); c.clip(); c.fillStyle = '#2b2f42'; c.fillRect(dx, top - dh, dw, dh); { const k = 12.5 / 12.72, vx = VW / 2, ey = top - 133; c.save(); c.fillStyle = 'rgba(8,9,16,.8)'; c.translate(vx, ey); c.scale(k, k); c.translate(-vx, -ey); hole(c, dx, top - dh, dw, dh); c.fill(); c.clip(); }
       if (ang > 0) { if (ROOMI && ROOMI.ok) { const q = ROOMI.width / ROOMP.w; c.drawImage(ROOMI, 300 * q, (ROOMP.foot - 160) * q, dw * q, (dh + 2) * q, dx, top - dh, dw, dh); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#8a6246'; c.fillRect(dx, top - dh, dw, dh); c.globalCompositeOperation = 'source-over'; }      // the boards of the warm room
         const og = c.createLinearGradient(dx, 0, dx + dw, 0); og.addColorStop(0, 'rgba(255,170,90,.1)'); og.addColorStop(1, 'rgba(255,170,90,.3)'); c.fillStyle = og; c.fillRect(dx, top - dh, dw, dh); }
-      if (N) { const vx = VW / 2, ey = top - 133, h0 = (hx - vx) / 83; slab(c, (x, y, z) => { const k = 12.5 / (12.5 + z); return [vx + (h0 + x) * 83 * k, ey + (hb - ey - y * 83) * k]; }, lw / 83, lh / 83, 1, 1, ang, .12, N.o, N.i, N.oe); }
+      if (N) { const vx = VW / 2, ey = top - 133, h0 = (hx - vx) / 83; slab(c, (x, y, z) => { const k = 12.5 / (12.72 + z); return [vx + (h0 + x) * 83 * k, ey + (hb - ey - y * 83) * k]; }, lw / 83, lh / 83, 1, 1, ang, .12, N.o, N.i, N.oe); }
       if (ang < .06 && d.hatch > 0) { const sx = dx + 149 * q4, sy = top - dh + 178 * dh / 708, sw = 123 * q4, sh = 33 * dh / 708; c.fillStyle = `rgba(255,200,130,${(.3 + .6 * d.hatch).toFixed(3)})`; c.fillRect(sx, sy, sw * d.hatch, sh); if (d.hatch > .6 && KEEP) { c.beginPath(); c.rect(sx, sy, sw, sh); c.clip(); keeper(c, 0, sx + 20, sy + 142, -1, false); } }
-      c.restore();
+      c.restore(); c.restore();
       const lx = DOOR - cam + 8, ly = top - dh - 22, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 150); lg.addColorStop(0, 'rgba(255,196,120,.7)'); lg.addColorStop(.12, 'rgba(255,170,90,.3)'); lg.addColorStop(.4, 'rgba(255,150,76,.17)'); lg.addColorStop(1, 'rgba(255,150,70,0)'); c.save(); c.beginPath(); c.rect(wx, 0, VW, top + 4); c.clip(); c.globalCompositeOperation = 'lighter'; c.fillStyle = lg; c.fillRect(lx - 150, ly - 150, 300, 300); c.restore();
       c.fillStyle = '#ffdcaa'; c.fillRect(lx - 7, ly - 3, 14, 6); c.fillStyle = '#22232c'; c.fillRect(lx - 9, ly - 6, 18, 3);
       c.save(); c.translate(lx - 30, top + 2); c.scale(1, .28); const pg = c.createRadialGradient(0, 0, 0, 0, 0, 130); pg.addColorStop(0, 'rgba(255,175,95,.3)'); pg.addColorStop(1, 'rgba(255,175,95,0)'); c.fillStyle = pg; c.fillRect(-130, -130, 260, 260); c.restore(); }
@@ -488,7 +495,7 @@ const L4 = (() => {
     // the traveler
     const a = 1 - st.door.fade;
     // A BREATH OF MIST BEHIND HIM wherever he goes dark against dark: the open hill, and the road before his lantern is lit; it lies along the ground and drifts through in the wind (never a light on him)
-    if (a > .5) { const hill = clamp((P.x - CUT0 + 40) / 160), k = Math.max(hill, 1 - clamp((P.x - 900) / 500)) * (1 - (st.lamp ? st.lamp.on : 0)) * (1 - st.glare), y = sy(P.x), low = st.lie ? .55 : 1; if (k > .02) { c.save(); if (hill > 0) { c.beginPath(); c.moveTo(-2, -2); c.lineTo(VW + 2, -2); for (let x = VW + 2; x > -14; x -= 12) c.lineTo(x, gtop(x + cam) + 3); c.closePath(); c.clip(); }
+    if (a > .5) { const hill = clamp((P.x - CUT0 + 40) / 160), k = Math.max(hill, 1 - clamp((P.x - 900) / 500)) * (1 - (st.lamp ? st.lamp.on : 0)) * (1 - st.glare) * (1 - clamp((P.x - WALLX + 260) / 170)), y = sy(P.x), low = st.lie ? .55 : 1; if (k > .02) { c.save(); if (hill > 0) { c.beginPath(); c.moveTo(-2, -2); c.lineTo(VW + 2, -2); for (let x = VW + 2; x > -14; x -= 12) c.lineTo(x, gtop(x + cam) + 3); c.closePath(); c.clip(); }
       for (let i = 0; i < 4; i++) { const u = (st.t / 420 + i / 4) % 1, w = Math.sin(Math.PI * u); lampBlob(c, P.x - cam + (u - .5) * 190, y - (62 + 14 * Math.sin(i * 2.4)) * low, 175, 88 * low, '124,132,166', .2 * k * w); } lampBlob(c, P.x - cam, y - 66 * low, 120, 96 * low, '124,132,166', .24 * k); c.restore(); } }
     if (a > 0) { if (P.x > CUT0 - 60 && P.x < CUT0 + 120) { const lg = c.createRadialGradient(P.x - cam, sy(P.x) - 70, 0, P.x - cam, sy(P.x) - 70, 120); lg.addColorStop(0, 'rgba(110,118,146,.24)'); lg.addColorStop(1, 'rgba(110,118,146,0)'); c.fillStyle = lg; c.fillRect(P.x - cam - 120, sy(P.x) - 190, 240, 240); }
       FIG_TINT = st.caught ? mix(C.figOut, [8, 9, 14], .85) : st.glare > .02 ? mix(C.figOut, [8, 9, 14], .85 * st.glare) : C.figOut;      /* build 711 (owner: "when light shine on him, he should turn black not light (cause it's behind him)"): caught in the light he goes black, never lit pale */      // in the glare he stands black against it
@@ -498,7 +505,7 @@ const L4 = (() => {
       // his own long shadow in the glare, thrown toward us as the trees' are (owner: "pilgrim should have long shadow"; build 711's quadrilateral was turned down): his moving figure itself, laid over on the ground from his feet
       if (st.glare > .02 && !st.lie && GUNSIL) { const fx = P.x - cam, fy = sy(P.x) - 3, lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0], Vy = Math.min(sy(st.beam.x) - 60, fy - 150), LN = 1.7, k = clamp((fx - lx) / (fy - Vy), -2.4, 2.4) * LN, t0 = FIG_TINT;
         c.save(); c.clip(groundPath()); c.transform(1, 0, -k, -LN, k * fy, fy + LN * fy); FIG_TINT = [10, 11, 18]; drawChristian(fx, sy(P.x) + 2, P.face, a * .5 * st.glare); FIG_TINT = t0; c.restore(); }
-      if (st.lie && lieReady()) drawLying(c, a); else { const lk = lampOk() && a > .9, lx = P.x - cam, ly = sy(P.x) + 2; if (lk) { lampGlow(c, lx, ly); if (!st.lamp.run) lampDraw(c, lx, ly); Object.assign(FIG_LOOK, { side: 1, body: P.run ? [.2, .78] : [.22, .7], rim: [176, 104, 52, +(.36 * st.lamp.on).toFixed(3)] }); }
+      if (st.lie && lieReady()) drawLying(c, a); else if (st.door.ph === 'open' && P.x > STAND + 1) drawGoing(c); else { const lk = lampOk() && a > .9, lx = P.x - cam, ly = sy(P.x) + 2; if (lk) { lampGlow(c, lx, ly); if (!st.lamp.run) lampDraw(c, lx, ly); Object.assign(FIG_LOOK, { side: 1, body: P.run ? [.2, .78] : [.22, .7], rim: [176, 104, 52, +(.36 * st.lamp.on).toFixed(3)] }); }
         drawChristian(lx, ly, P.face, a); if (lk && st.lamp.run) lampDraw(c, lx, ly); }
       NO_PATCH = np0; FIG_LOOK = fl0; }
     keeperAtDoor(c);
@@ -749,9 +756,15 @@ const L4 = (() => {
       if (u < 1) { one(-KM.f, u < .5 ? 1 : 1 - e((u - .5) / .5)); one(KM.f, u < .5 ? e(u / .5) : 1); } else one(KM.f, 1); }
     else still(0, face);
     KM.t = st.t; }
-  // at the open door his arm comes out and pulls the traveler in: only what the doorway does not hide of him is seen
-  function keeperAtDoor(c) { const d = st.door; if (d.ph !== 'open' || !KEEP || d.t < 20) return; const x = DOOR - cam, y = GY + camY - RISE + 4, dx = x - 44, pull = clamp((d.t - 22) / 26); c.save(); c.globalAlpha = clamp((d.t - 20) / 9) * (1 - clamp((d.t - 50) / 14));
-    c.beginPath(); c.rect(dx - 160, y - 240, 160 + 99, 241); c.clip(); c.translate(x + 57 + 14 * pull, y + 9); c.rotate(-.27 + .1 * pull); keeper(c, 1, 0, 0, -1, false); c.restore(); }      // turned a little toward him, so the hand takes his jacket at the chest, never his face
+  // the doorway as a place: a point x on the land, z metres in behind the wall, standing on the sill -> [screen x, y, scale]
+  function doorPt(x, z) { const top = GY + camY - RISE, vx = VW / 2, ey = top - 133, k = 12.5 / (12.5 + z), hb = top - 175 + (LF[1] + LF[3]) * 175 / 708; return [vx + (x - cam - vx) * k, ey + (hb - ey) * k, k]; }
+  const doorClip = c => { hole(c, DOOR - cam - 44, GY + camY - RISE - 175, 104, 175); c.clip(); };
+  // the traveler going in: over the sill and a little away from us, warmer as the room's light takes him, then behind the wall
+  function drawGoing(c) { const u = clamp((P.x - STAND - 12) / 30), e = u * u * (3 - 2 * u), [x, y, k] = doorPt(P.x, .5 * e), y0 = sy(STAND) + 2, t0 = FIG_TINT, fl = FIG_LOOK; c.save(); if (P.x > STAND + 20) doorClip(c); FIG_TINT = mix(C.figOut, [150, 112, 88], e); FIG_LOOK = { deep: false, foot: [16 + 20 * e, 18 + 8 * e, 32 - 8 * e, .9 - .5 * e, .42], side: 1, body: [.22, .7], rim: [170, 100, 48, +(.5 * e).toFixed(3)] };
+    c.translate(x, lerp(y0, y - FEET_SINK + 1, e)); c.scale(k, k); drawChristian(0, 0, 1, 1); c.restore(); FIG_TINT = t0; FIG_LOOK = fl; }
+  // the keeper in the doorway, by his filmed reach (the pointing move, stopped as his hand is level)
+  function keeperAtDoor(c) { const d = st.door; if (d.ph !== 'open' || d.kx == null) return; const A = keepFilm(2); if (!A) return; const m = KFILM[2], [w, h, C2, bx, by] = m.s; let j = 0; while (j < m.t.length - 1 && m.t[j + 1] <= d.tau) j++; const n = j + 1 < m.t.length ? clamp((d.tau - m.t[j]) / (m.t[j + 1] - m.t[j])) : 0, [x, y, k] = doorPt(d.kx, .5), K = KEEPS.k * k;
+    c.save(); doorClip(c); c.translate(x, y + 1); c.scale(-1, 1); const one = i => c.drawImage(A, i % C2 * w, (i / C2 | 0) * h, w, h, -bx * K, -by * K, w * K, h * K); one(j); if (n > .5 && j + 1 < m.t.length) one(j + 1); c.restore(); }
   // ---------- THE GATEHOUSE ROOM: painted (owner, Dec 28 2026: "needs painted with faint or no lines ... The furniture can be drawn separately ... need perspective vanishing point"; sources/level4/room/) ----------
   // The empty room is one picture (assets/l4-room.webp), ROOMP.w units wide (83 to a metre at the path), seen from the middle of the camera's range (ROOMP.cx), its eye row at ey; the back wall is 1.5 m beyond the
   // path, seen from 12 m (k of its size). As the camera moves the wall slides at its own pace and the floor and ceiling are sheared from its foot and top, which is exactly how a level plane moves.
@@ -868,9 +881,11 @@ const L4 = (() => {
       const ca = Math.cos(TW3.YAW), sa = Math.sin(TW3.YAW), lx = -1.0 * ca + 2.4 * sa, ly = -1.0 * sa - 2.4 * ca, dp = W.at(TX + lx * TM, 2.92, TD + ly), dk = dp[2] / 90; c.save(); c.translate(dp[0], dp[1]); c.scale(dk, dk); c.globalCompositeOperation = 'lighter'; let g = c.createRadialGradient(0, 0, 0, 0, 0, 170); g.addColorStop(0, 'rgba(255,196,120,.7)'); g.addColorStop(.12, 'rgba(255,176,96,.3)'); g.addColorStop(1, 'rgba(255,150,70,0)'); c.fillStyle = g; c.fillRect(-190, -190, 380, 380); c.restore();
       // the ground: dark, the narrow road straight on along its top a step paler (rule 8), the door's warmth lying on it
       if (!GD && gy < VH) { g = c.createLinearGradient(0, gy, 0, VH + 1); g.addColorStop(0, '#2b2f48'); g.addColorStop(.35, css(C.ground)); g.addColorStop(1, '#0d0e17'); c.fillStyle = g; c.fillRect(0, gy, VW, VH - gy); g = c.createLinearGradient(0, gy, 0, gy + 5 + 14 * z); g.addColorStop(0, 'rgba(128,136,170,.5)'); g.addColorStop(1, 'rgba(128,136,170,0)'); c.fillStyle = g; c.fillRect(0, gy, VW, 5 + 14 * z); }
-      // the gatehouse he came out of, at the left
+      // the gatehouse he came out of, at the left: a solid in the tower's scene (tower3d.js); these flat shapes only if it cannot be drawn
+      if (!(GD && TW3.gd.wall)) {
       const wall = (x0, x1, col) => { const p = [W.at(x0, 0), W.at(x0, 7.7), W.at(x1, 7.7), W.at(x1, 0)]; c.fillStyle = col; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1] + 1) : c.moveTo(q[0], q[1] + 1)); c.fill(); }; wall(-4000, -58, '#1d2035'); wall(-60, 110, '#262941'); if (tilt < .02) { const a = W.at(-60, 7.7), b = W.at(110, 0), u = b[2] / 83; wallPaint(c, b[0], b[1] + 1, Math.max(0, W.at(-4000, 0)[0]), a[1], b[0] - Math.max(0, W.at(-4000, 0)[0]), b[1] + 1 - a[1], u); const g = c.createLinearGradient(b[0] - 170 * u, 0, b[0], 0); g.addColorStop(0, 'rgba(20,23,38,.5)'); g.addColorStop(1, 'rgba(20,23,38,.12)'); c.fillStyle = g; c.fillRect(0, a[1], b[0], b[1] + 1 - a[1]); } wall(107, 110, '#5a6080');
       if (W.D > 20) { const bx = (x0, x1, h0, h1, col) => { const a = W.at(x0, h1), b = W.at(x1, h0); c.fillStyle = col; c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); }; bx(-4000, 150, 7.5, 7.95, '#33374f'); bx(-560, -515, 7.9, 10.6, '#1b1e31'); bx(-575, -500, 10.5, 10.8, '#2b2f48'); for (const x of [-430]) { const q = W.at(x + 40, 3.6); bl2(c, q[0], q[1], 2.2 * q[2]); bx(x, x + 80, 3.1, 4.2, '#e9b173'); } }      // from far off: its coping, the stove's pipe, a warm window
+      } else { const q = W.at(TX - 14.42 * TM, 2.62, 0), k = q[2] / 90; if (k > .2) { c.save(); c.globalCompositeOperation = 'lighter'; lampBlob(c, q[0], q[1], 80 * k, 80 * k, '255,170,90', .34); c.restore(); const h = 5 * q[2] / 62; c.fillStyle = '#22232c'; c.fillRect(q[0] - 3 * h, q[1] - 1.5 * h, 4 * h, .8 * h); c.fillStyle = '#ffdcaa'; c.fillRect(q[0] - 2.4 * h, q[1] - .7 * h, 2.8 * h, 1.4 * h); } }
       for (const mx of [P.x, YARD_KEEP]) { const q = W.at(mx, 1.15), k = q[2]; if (k > 9 && W.D * W.cs - EYE * W.sn > .6) { c.save(); c.beginPath(); c.rect(0, 0, VW, gy + 1); c.clip(); c.translate(q[0], q[1]); c.scale(1, .5); const mg = c.createRadialGradient(0, 0, 0, 0, 0, 3.6 * k); mg.addColorStop(0, 'rgba(116,126,164,.4)'); mg.addColorStop(.45, 'rgba(104,113,150,.22)'); mg.addColorStop(1, 'rgba(96,104,140,0)'); c.fillStyle = mg; c.fillRect(-3.6 * k, -3.6 * k, 7.2 * k, 7.2 * k); c.restore(); } }      // a breath of mist behind him, so he reads against the dark wood
       const man = (x, f) => { if (W.D * W.cs - EYE * W.sn < .6) return; const p = W.at(x, 0), k = p[2] / TM; c.save(); c.translate(p[0], p[1]); c.scale(k, k * (W.cs + .3 * W.sn)); f(); c.restore(); }, kp = I.pose; man(YARD_KEEP, () => keeper(c, kp, 0, 7, kp === 3 || kp === 4 ? 1 : -1));
       man(P.x, () => { const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [16, 18, 32, .85, .3] }; FIG_TINT = C.figOut; drawChristian(0, 2, P.face, 1); FIG_TINT = C.fig; NO_PATCH = np0; FIG_LOOK = fl0; }); }
