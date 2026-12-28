@@ -267,14 +267,14 @@ const L4 = (() => {
     if (d.ph === 'please' && d.t === 40) { G.capGo = st.capGo = true; caption(L4_WORDS.please); }      // capGo: said while the door holds him ('wait'), or it would never be heard
     if (d.ph === 'please' && d.t > 120) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; G.state = 'wait'; }); }
-    if (d.t === 1) roomLoad(); if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
+    if (d.t === 1) roomLoad(), keepFilm(2); if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
     if (d.ph === 'shut') { d.open = Math.max(0, d.open - .08); d.hatch = Math.max(0, d.hatch - .08); }
     if (d.ph === 'shut') heroTick.col = 4;      // out of sight, he takes his own colours for indoors
     if (d.ph === 'shut' && d.t > 360) { d.ph = 'inside'; veil(() => goInside()); }      // the helicopter's light sweeps the empty doorstep, then it goes
   }
   // ---------- inside the gate ----------
   function goInside(past) {      // past: a jump beyond the room
-    roomLoad(); heroTick.col = 4;
+    roomLoad(); keepFilm(2); keepFree([3, 4]); heroTick.col = 4;
     mode = 'in'; roomX = 0; cam = 0; camY = 0; st.inside = { ph: 'talk', t: 0, room: true, pose: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff();
     G.state = 'wait'; windSet(.06, false); tw3Load(); BKS = []; LIM = null; LYA = 0; DRP.length = 0; GUP.length = 0; SHC = null;      /* what is outside is let go once he is in */
     if (past !== true) setTimeout(() => L.on && talk(L4_WORDS.inside, () => talk(L4_WORDS.sent, () => { L.asking = 'sent'; G.state = 'wait'; offer('l4', 'A man named Phillip.', 'The light.', '(show the slip)'); })), 500);
@@ -286,8 +286,8 @@ const L4 = (() => {
     });
   }
   // out of the room's far door: a short dark, then the yard, the keeper already there before him
-  function goYard() { roomFree(); BOOKC = null; const I = st.inside; Object.assign(I, { ph: 'walk', room: false, pose: 0, t: 0 }); P.x = 190; P.face = 1; P.vx = 0; P.stand = { t: 0, st: 0 }; I.s = yardView(I); I.v = [0, 0, 0, 0, 0]; G.state = 'play'; G.calm = 0; windSet(.4, false); }
-  function toTower() { st.inside.ph = 'out'; st.inside.pose = 0; G.state = 'play'; G.calm = 0; hint('l4', 'Touch things to look at them. Hold to walk on.'); }
+  function goYard() { roomFree(); keepFree([2]); keepFilm(3); keepFilm(4); BOOKC = null; const I = st.inside; Object.assign(I, { ph: 'walk', room: false, pose: 0, t: 0 }); P.x = 190; P.face = 1; P.vx = 0; P.stand = { t: 0, st: 0 }; I.s = yardView(I); I.v = [0, 0, 0, 0, 0]; G.state = 'play'; G.calm = 0; windSet(.4, false); }
+  function toTower() { keepFilm(3); keepFilm(4); st.inside.ph = 'out'; st.inside.pose = 0; G.state = 'play'; G.calm = 0; hint('l4', 'Touch things to look at them. Hold to walk on.'); }
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     const i = home === true ? 0 : home === false ? 1 : 2;
@@ -337,7 +337,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -681,12 +681,26 @@ const L4 = (() => {
       q.drawImage(im, x, y, w, h, 0, 0, w, h); z.drawImage(lit, 0, 0); z.globalCompositeOperation = 'multiply'; z.fillStyle = 'rgb(92,92,116)'; z.fillRect(0, 0, w, h); z.globalCompositeOperation = 'destination-in'; z.drawImage(lit, 0, 0);
       const g = q.createRadialGradient(fx, fy, 0, fx, fy, 190); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.12, 'rgba(0,0,0,.95)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = g; q.fillRect(0, 0, w, h);
       z.globalCompositeOperation = 'source-over'; z.drawImage(lit, 0, 0); return n; }); }; im.src = KEEPS.src; }
-  // HE MOVES BETWEEN HIS POSES SOFTLY (owner, Dec 28 2026: "sprit of doorman jumps around a bit ... can you make very smooth transitions"): each new pose comes up over the old one, then the old one goes, his boots on the same spot, while the
-  // lantern's light glides from the one place to the other. KM: the pose he is in and the one he left
-  const KM_T = 36; let KM = null;
-  function keeper(c, i, x, y, face, glow = true) { if (!KEEP) return; const K = KEEPS.k, IN = st.inside && st.inside.room, one = (n, f, a) => { const [, , w, h, bx, by] = KEEPS.r[n]; c.save(); c.globalAlpha *= a; c.translate(x, y); c.scale(n === 4 ? -f : f, 1); c.drawImage(IN && KEEPIN[n] || KEEP[n], -bx * K, -by * K, w * K, h * K); c.restore(); }, at = (n, f) => { const [, , , , bx, by, fx, fy] = KEEPS.r[n]; return [x + (fx - bx) * K * (n === 4 ? -f : f), y + (fy - by) * K]; };
-    if (!glow) { one(i, face, 1); return; } if (!KM || KM.st !== st.inside || KM.room !== IN) KM = { st: st.inside, room: IN, i, f: face, t: -1e4 }; if (KM.i !== i || KM.f !== face) KM = { st: st.inside, room: IN, i, f: face, t: st.t, i0: KM.i, f0: KM.f };
-    const u = clamp((st.t - KM.t) / KM_T), e = v => v * v * (3 - 2 * v); let [lx, ly] = at(i, face); if (u < 1) { one(KM.i0, KM.f0, u < .55 ? 1 : 1 - e((u - .55) / .45)); one(i, face, u < .55 ? e(u / .55) : 1); const [ax, ay] = at(KM.i0, KM.f0), q = e(u); lx = lerp(ax, lx, q); ly = lerp(ay, ly, q); } else one(i, face, 1);
+  // HE MOVES BY FILMED FRAMES (owner, Dec 28 2026: "can you make very smooth transitions"; "film the keeper"): one film of him (sources/level4/keeper/film/, cut by cut-film.py), three moves, each beginning in his standing pose and played backwards
+  // to come back to it: 2 lifts the lantern and looks down, 3 points, 4 looks up. s: frame w, h, columns, boots x, soles y; t: each frame's time (24 a second); f: the flame in each. KM: the move he is in, how far into it, the way he faces
+  const KFILM = { 2: { src: 'lift', s: [229, 425, 15, 121, 423], t: [0, 5, 8, 10, 11, 13, 14, 16, 17, 19, 20, 22, 24, 26, 28, 29, 31, 33, 35, 37, 39, 41, 42, 44, 47, 49, 52, 55, 59, 62], f: [[175, 282], [175, 278], [179, 269], [182, 260], [184, 255], [188, 245], [190, 241], [194, 231], [196, 226], [200, 217], [202, 213], [204, 204], [206, 197], [206, 190], [204, 182], [203, 179], [199, 174], [195, 171], [191, 170], [187, 170], [184, 170], [181, 170], [180, 170], [177, 170], [174, 169], [173, 168], [171, 167], [171, 167], [173, 167], [174, 167]] }, 3: { src: 'point', s: [207, 424, 10, 67, 422], t: [0, 2, 4, 5, 7, 8, 9, 11, 12, 13, 14, 16, 17, 19, 21, 22, 24, 25, 27, 29], f: [[122, 280], [122, 279], [122, 278], [123, 278], [124, 277], [125, 276], [126, 276], [128, 275], [129, 274], [130, 273], [131, 272], [131, 271], [131, 271], [131, 270], [130, 269], [129, 269], [127, 268], [126, 268], [125, 268], [123, 267]] }, 4: { src: 'look', s: [153, 424, 16, 68, 422], t: [0, 5, 8, 10, 13, 15, 17, 19, 21, 22, 24, 26, 29, 31, 33, 36], f: [[122, 281], [122, 281], [122, 282], [122, 282], [123, 282], [123, 282], [124, 281], [125, 280], [125, 280], [126, 280], [127, 280], [129, 279], [130, 279], [130, 278], [131, 278], [131, 277]] } }, KF_V = 1, KM_TURN = 22; let KM = null;
+  // toned as the stills are: warm in the room, in the yard dark but near his lantern. One place's moves are held at a time
+  function keepFilm(i) { const m = KFILM[i], IN = i === 2; if (m.c) return m.c; if (m.w) return null; m.w = true; const im = new Image(); im.onerror = () => { m.w = false; }; im.onload = () => { const [w, h, C] = m.s, a = mk(im.width, im.height), z = a.getContext('2d'); m.w = false;
+      z.drawImage(im, 0, 0); z.globalCompositeOperation = 'multiply'; z.fillStyle = IN ? 'rgb(206,180,152)' : 'rgb(92,92,116)'; z.fillRect(0, 0, a.width, a.height); z.globalCompositeOperation = 'destination-in'; z.drawImage(im, 0, 0); z.globalCompositeOperation = 'source-over';
+      if (!IN) { const lit = mk(w, h), q = lit.getContext('2d'); m.f.forEach(([fx, fy], j) => { const X = j % C * w, Y = (j / C | 0) * h; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h); q.drawImage(im, X, Y, w, h, 0, 0, w, h); const g = q.createRadialGradient(fx, fy, 0, fx, fy, 190); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.12, 'rgba(0,0,0,.95)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = g; q.fillRect(0, 0, w, h); z.drawImage(lit, X, Y); }); }
+      m.c = a; }; im.src = 'assets/l4-keep-' + m.src + '.webp?v=' + KF_V; return null; }
+  function keepFree(ks) { for (const k of ks) KFILM[k].c = null; }
+  function keeper(c, i, x, y, face, glow = true) { if (!KEEP) return; const K = KEEPS.k, IN = st.inside && st.inside.room;
+    const still = (n, f) => { const [, , w, h, bx, by, fx, fy] = KEEPS.r[n], d = n === 4 ? -f : f; c.save(); c.translate(x, y); c.scale(d, 1); c.drawImage(IN && KEEPIN[n] || KEEP[n], -bx * K, -by * K, w * K, h * K); c.restore(); return [x + (fx - bx) * K * d, y + (fy - by) * K]; };
+    if (!glow) { still(i, face); return; } if (!KM || KM.st !== st.inside || KM.room !== IN) { KM = { st: st.inside, room: IN, m: i || (IN ? 2 : 4), s: i ? 99 : 0, f: face, t: st.t, turn: 0 }; }
+    const A = keepFilm(IN ? 2 : 4), B = IN ? A : keepFilm(3); let lx, ly;
+    if (A && B) { let dt = clamp(st.t - KM.t, 0, 4); const end = m => KFILM[m].t[KFILM[m].t.length - 1]; KM.s = Math.min(KM.s, end(KM.m));
+      if (KM.turn > 0) KM.turn = Math.max(0, KM.turn - dt); else if (KM.s > 0 && (KM.m !== i || KM.f !== face)) KM.s = Math.max(0, KM.s - .4 * dt); else if (KM.f !== face) { KM.f = face; KM.turn = KM_TURN; } else if (i) { KM.m = i; KM.s = Math.min(end(i), KM.s + .4 * dt); }
+      const m = KFILM[KM.m], [w, h, C, bx, by] = m.s; let j = 0; while (j < m.t.length - 1 && m.t[j + 1] <= KM.s + .01) j++;
+      const one = (f, a) => { c.save(); c.globalAlpha *= a; c.translate(x, y); c.scale(f, 1); c.drawImage(m.c, j % C * w, (j / C | 0) * h, w, h, -bx * K, -by * K, w * K, h * K); c.restore(); }, u = 1 - KM.turn / KM_TURN, e = v => v * v * (3 - 2 * v);
+      if (u < 1) { one(-KM.f, u < .5 ? 1 : 1 - e((u - .5) / .5)); one(KM.f, u < .5 ? e(u / .5) : 1); } else one(KM.f, 1); lx = x + (m.f[j][0] - bx) * K * lerp(-KM.f, KM.f, e(u)); ly = y + (m.f[j][1] - by) * K; }
+    else [lx, ly] = still(i, face);
+    KM.t = st.t;
     const R = 74, g = c.createRadialGradient(lx, ly, 0, lx, ly, R), fl = 1 + .05 * Math.sin(st.t * .21) + .03 * Math.sin(st.t * .37); g.addColorStop(0, `rgba(255,206,132,${(.5 * fl).toFixed(3)})`); g.addColorStop(.25, `rgba(255,176,92,${(.2 * fl).toFixed(3)})`); g.addColorStop(1, 'rgba(255,150,70,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - R, ly - R, 2 * R, 2 * R); c.restore(); }
   // at the open door his arm comes out and pulls the traveler in: only what the doorway does not hide of him is seen
   function keeperAtDoor(c) { const d = st.door; if (d.ph !== 'open' || !KEEP || d.t < 10) return; const x = DOOR - cam, y = GY + camY - RISE + 4, dx = x - 44, pull = clamp((d.t - 22) / 26); c.save(); c.globalAlpha = clamp((d.t - 10) / 8) * (1 - clamp((d.t - 50) / 14));
