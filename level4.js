@@ -21,8 +21,18 @@
 const L4 = (() => {
   const K = 'Keeper';      // the book's Good-will, never named
   const L4_WORDS = {
-    there: [[PG, 'There it is.']],
-    wind: [[PG, 'They can\'t see in this.']],
+    // WHAT HE WHISPERS TO HIMSELF on the way (owner, Dec 28 2026: "he should have some lines (to himself) explaining what is happening... all whispering"; "just gate that he wants in"); `mutter` says each once
+    start: [[PG, 'There\'s the light I\'ve been following.']],
+    gate: [[PG, 'That\'s the gate up there. I have to get in.']],
+    wood: [[PG, 'Stay on the path. One step at a time.']],
+    heli: [[PG, 'A helicopter. They\'re looking for me.']],
+    lampout: [[PG, 'Lantern out. They\'ll see it.']],
+    trees: [[PG, 'Stay behind the trees.']],
+    still: [[PG, 'Don\'t move. It\'s going by.']],
+    there: [[PG, 'There it is. The gate. Top of the hill, right under the light.']],
+    edge: [[PG, 'No more trees. When the light turns away, I\'ll run.']],
+    wind: [[PG, 'The rain is hiding me. Go now.']],
+    near: [[PG, 'The gate. Please, let me in.']],
     notyet: [[PG, 'Not yet.']],
     shelter: [[PG, 'You are my shelter in the storm.']],      /* the owner's line (Isaiah 25:4), whispered once, flat in the grass as the light swings toward him */
     please: [[PG, 'Please.']],
@@ -100,7 +110,7 @@ const L4 = (() => {
     return wind; }
   function windSet(k, gust) { const w = windBed(); if (!w) return; const t = AC.currentTime;
     // how much of the storm reaches the ear (owner, Dec 28 2026: "Rain and wind sounds needs to go way down in room, and then ... again still pretty far down to hear dialogue"): almost nothing indoors, a little in the yard, less again while anyone speaks
-    const say = G.state === 'dialog' || G.state === 'choice', V = mode === 'in' && st && st.inside ? st.inside.room ? .05 : say ? .11 : .24 : say ? .5 : 1;
+    const say = G.state === 'dialog' || G.state === 'choice', low = mode !== 'in' && !say && saying(), V = mode === 'in' && st && st.inside ? st.inside.room ? .05 : say ? .11 : .24 : say ? .5 : low ? .36 : 1;      // low: he whispers to himself, and the storm lets it be heard
     w.g.gain.setTargetAtTime((.05 + .2 * k) * V, t, V < 1 ? .5 : .25); w.bp.frequency.setTargetAtTime(520 + 900 * k, t, .3);
     if (rainG) rainG.gain.setTargetAtTime((.05 + .12 * k + (gust ? .1 : 0)) * V, t, .4); }
   function windOff() { if (wind) { wind.g.gain.setTargetAtTime(0, AC.currentTime, .3); } if (rainG && AC) rainG.gain.setTargetAtTime(0, AC.currentTime, .5); }
@@ -383,7 +393,7 @@ const L4 = (() => {
   // drawn again over the wire, so his fingers close round it. Never the far hand, which cannot be seen: do not bring back
   function lampHand() { const [im] = chrPose(), i = PW.indexOf(im), j = i < 0 ? PST.indexOf(im) : -1, k = i < 0 && j < 0 ? runNow()[0].indexOf(im) : -1; return i >= 0 ? [LAMP.w[2 * i] - 3, LAMP.w[2 * i + 1] + 2] : j >= 0 ? [LAMP.s[2 * j] - 3, LAMP.s[2 * j + 1] + 2] : k >= 0 ? [LAMP.r[2 * k] + 6, LAMP.r[2 * k + 1] + 7] : [LAMP.s[0] - 3, LAMP.s[1] + 2]; }
   function lampTick() { let M = st.lamp; if (!M) { if (st.atTree || P.x > THERE || !hasLantern()) { st.lampOut = true; return; } if (st.beam.ph !== 'far') return; if (st.lampLit === 'pull') { if (P.trick ? P.trick.i > 14 : !P.trickQ) { if (P.trick) { poseChange(8, true); P.trick = null; } st.lampLit = true; } } if (st.lampLit !== true) return; if (st.lampHint) { st.lampHint = false; if (P.x < START + 60 && !P.vx) hint('l4', 'Hold anywhere to walk.'); } M = st.lamp = { on: .15, a: 0, v: 0, hx: null, hv: 0 }; if (!LAMP.im) { const im = LAMP.im = new Image(); im.src = 'assets/l4-lantern.webp?v=1'; } }
-    if (!st.lampOut && (st.beam.ph !== 'far' || P.x > THERE - 40 || st.atTree || st.caught)) { st.lampOut = true; if (audio()) hiss(1500, .35, .008, .2); }
+    if (!st.lampOut && (st.beam.ph !== 'far' || P.x > THERE - 40 || st.atTree || st.caught)) { st.lampOut = st.lampWas = true; if (audio()) hiss(1500, .35, .008, .2); }
     M.on = clamp(M.on + (st.lampOut ? -.045 : .02)); if (st.lampOut && M.on <= 0) { st.lamp = null; LAMP.im = null; return; }
     M.p = lampHand();
     const wx = (P.x + (M.p[0] - 132) * CHR_K * P.face) / 83, hv = M.hx == null ? 0 : wx - M.hx, ac = M.hx == null ? 0 : hv - M.hv; M.hx = wx; M.hv = hv; M.v += -.0056 * Math.sin(M.a) - clamp(ac, -.006, .006) / .5 * Math.cos(M.a) * .55 - M.v * .035 + st.sq * .0009 * Math.sin(st.t * .09); M.a = clamp(M.a + M.v, -.5, .5); }
@@ -396,9 +406,14 @@ const L4 = (() => {
     c.save(); c.globalCompositeOperation = 'lighter'; lampBlob(c, fx, fy, 7.5, 9, '255,206,130', .95 * on); lampBlob(c, fx, fy, 40, 40, '255,176,92', .34 * on); c.restore(); }
   // its light on what stands round him, laid before he is drawn, so he is dark against it: a wide soft warmth on the wood, and a pool on the ground
   function lampGlow(c, x, y) { const [, , fx, fy] = lampAt(x, y), on = st.lamp.on * (1 - .05 * (.5 + .5 * Math.sin(st.t / 5.3) * Math.sin(st.t / 13.7))); c.save(); c.globalCompositeOperation = 'lighter'; for (const up of [1, 0]) { c.save(); c.beginPath(); c.rect(fx - 200, up ? fy - 170 : fy, 400, 170); c.clip(); lampBlob(c, fx, fy, 190, up ? 156 : y + 22 - fy, '255,150,72', .2 * on); c.restore(); } lampBlob(c, fx, y + 8, 150, 17, '255,166,88', .3 * on); c.restore(); }
+  // each once, and never one on top of another waiting: a line whose moment has gone by is not said late
+  function mutter(k) { const M = st.said || (st.said = {}); if (M[k]) return; if (G.capQ.length) return; M[k] = 1; caption(L4_WORDS[k]); }
+  function mutters() { const x = P.x; if (mode !== 'out' || st.caught) return; if (x < THERE) { if (x > 300 && x < 1100) mutter('start'); else if (x > 1250 && x < 2100) mutter('gate'); else if (x > WOOD + 40 && x < HELI_IN) mutter('wood'); if (st.heliOn && st.beam.ph === 'far' && x > HELI_IN + 20) mutter('heli');
+      if (st.beam.ph === 'come' && inWood() && !(st.said || {}).lampout) { if (st.lamp || st.lampWas) mutter('lampout'); else if (st.beam.d > .3) mutter('trees'); } if (st.beam.ph === 'glare') mutter('still'); }
+    else { mutter('there'); if (st.atTree && x < CUT0) mutter('edge'); if (x > NEAR_DOOR - 330) mutter('near'); } }
   function update() {
     if (!L.on) return;
-    st.t++; gustTick();
+    st.t++; gustTick(); mutters();
     const want = G.state === 'play' && (keys.r || held());
     if (mode === 'in') { insideTick(want); return; }
     heliTick(); lieTick(want);
@@ -415,9 +430,9 @@ const L4 = (() => {
       // build 708 (owner: "can we have option to run or walk in first part", then chose: keep holding to break into a run): before the trees a hold
       // walks him, and held on for about 2 s he picks up into a run (the engine eases the pose over); let go and he stops. On the hill a hold runs, as before
       else walk(want ? 1 : 0, !st.atTree ? TREE : STAND, want && (onHill || st.holdT > 110));
-      if (!st.sawThere && P.x > THERE) { st.sawThere = true; caption(L4_WORDS.there); }
+      if (!st.sawThere && P.x > THERE) st.sawThere = true;
       if (!st.atTree && P.x >= TREE - .5) { st.atTree = true; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Hold to run. Let go to lie flat.'); }
-      if (st.atTree && !st.windSaid && st.gust.ph === 'squall' && st.gust.t > 20 && P.x < CUT0) { st.windSaid = true; caption(L4_WORDS.wind); }
+      if (st.atTree && !st.windSaid && st.gust.ph === 'squall' && st.gust.t > 20 && P.x < CUT1 - 500 && !G.capQ.length) { st.windSaid = true; mutter('wind'); }
       if (onCut() && !hidden() && !doorNear() && beamSees()) seen();
       if (onCut() && st.tries === 0 && st.sq > .6) { remember('wait', 'wind'); st.tries = -1; }
       if (P.x >= STAND - .5 && !st.lie) { P.run = false; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.ph = 'knock'; st.door.t = 0; hint('l4', 'Touch the door to knock.'); }
