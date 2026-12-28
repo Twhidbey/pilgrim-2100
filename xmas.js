@@ -20,7 +20,7 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 22, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, UPK = { old: null, young: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
+  const V = 23, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, UPK = { old: null, young: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 } };
   /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
@@ -685,7 +685,7 @@ function drawDescent(S) {
      the old stable's own painting, taken apart (sources/bonus-christmas/stable: bake-stable.py, cut-stable-packs.py): the room's far part, then its slabs in order with the living between them,
      the lamp's light ADDED over all, the dark near posts last.
      THE CHILD IS NEVER SEEN (Christmas 6; owner: "The baby should be unseen just slight glow form manger interior"): the manger is painted empty (crib) and only a slight warm light comes up from
-     inside its trough (cribL, STB.crib its strength). MARY AND JOSEPH ARE IN THE SHADOWS ("can't be seen very well either"): their packs are baked dark (shadow-pair.py), under STB.gloom. Do not bring back the seen child or the lit pair. Mary, Joseph, the ox and the donkey each play their own
+     inside its trough (cribL, STB.crib its strength). It is ONE STONE BLOCK down to the ground (Christmas 7; stone_down in bake-stable.py): do not bring back the feet. MARY AND JOSEPH ARE IN THE SHADOWS ("can't be seen very well either"): their packs are baked dark (shadow-pair.py), under STB.gloom. Do not bring back the seen child or the lit pair. Mary, Joseph, the ox and the donkey each play their own
      few filmed pictures through, slowly, one melting into the next, then rest on the first a while (STB.pause), never in step with each other (STB.off). The three shepherds come from their filmed
      pictures too (the men's steps and kneeling, the boy's standing and kneeling) and the boy's walk; every picture is already in the stable's dark and lamplight, at its own place (ST.packs: at, k),
      so nothing is tinted but the dark by the door (dk). Feet on the floor's own line (base) with a contact shadow; each one's painted lamp shadow comes as he kneels. Do not bring back the one still. */
