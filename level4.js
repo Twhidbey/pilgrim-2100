@@ -245,7 +245,7 @@ const L4 = (() => {
   // seen: standing in the pool as it crosses the path, or upright in the glare when it points at us
   // how open the lamp is to us: once the gunship flies on behind the ring wall the wall blocks its light, fading over a few metres (1 open, 0 hidden)
   function lampOpen() { if (!GUNSIL) return 1; const sx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0]; return clamp((wallEdge(heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[1]) - 10 - sx) / 80, 0, 1); }
-  function wallEdge(y) { if (!wallOn()) return VW + 500; const wx = VW + 500; for (const [x, t] of SDE) if (t <= y) return Math.min(x, wx); return wx; }      // where the ring wall begins at that height
+  function wallEdge(y) { if (!wallOn()) return VW + 500; for (const [x, t] of SDE) if (t <= y) return x; return VW + 500; }      // where the ring wall begins at that height
   function beamSees() { const B = st.beam; if (B.a <= .6 || lampOpen() < .5) return false; if (st.glare > .55) return true; const pl = poolOf(B.d); return Math.abs(B.d - D_PATH) < .1 && Math.abs(B.x - P.x) < pl.rx * .75; }
   // the pool's offset below the path (up on the far wood when far, down toward us when near), its size and brightness, for a depth d
   function poolOf(d) { const k = d <= D_PATH ? d / D_PATH : 0, n = d > D_PATH ? Math.min(1, (d - D_PATH) / .25) : 0, e = k * k * (3 - 2 * k);
@@ -316,12 +316,22 @@ const L4 = (() => {
     if (N && ang > 0) slab(g, (x, y, z) => { const k = E[1] / (E[1] + z * 83); return [E[0] + (hx + lw + x * 83 - E[0]) * k, ey + (hb - ey - y * 83) * k]; }, lw / 83, lh / 83, -1, 1, ang, .12, N.o, N.i, N.oe);      // hinged at its near side, so it swings away behind the wall and leaves the way in clear
     if (ang < .06 && d.hatch > 0) { const sx = dx + 149 * q4, sy = top - dh + 178 * dh / 708, sw = 123 * q4, sh = 33 * dh / 708; g.fillStyle = `rgba(255,200,130,${(.3 + .6 * d.hatch).toFixed(3)})`; g.fillRect(sx, sy, sw * d.hatch, sh); if (d.hatch > .6 && KEEP) { g.beginPath(); g.rect(sx, sy, sw, sh); g.clip(); keeper(g, 0, sx + 20, sy + 142, -1, false); } }
     g.restore(); lay2(c, DWC, u0, u0 + w, y0, y0 + h, 14); }
-  // TOPH: the wall's height; SD: the ground under it falls away to the left over the mountain's shoulder (far: how many metres off the mist has it); SDE: its outline this frame, [x, top, foot], for the helicopter and its light are always behind it
-  const TOPH = 500, SD = { far: 50, drop: .3 }, REST = { W0: 196, ey: 295.5, w: 960, h: 535.8 }; let SDE = [];
-  const sideAt = (x, y, E) => { const t = Math.max(0, -gU(x, E)) / 83, k = GW.D / (GW.D + GW.z0 - t * 83 * E[4]), dn = 83 * SD.drop * t * (t / (t + 5)); return [k, t, E[5] + (y - E[5] + dn) * k]; };
-  // The painting is of a flat upright wall, so a place on it keeps its distance, and so its size and its height, as the camera slides by: each column of the picture is that place's own column of the painting, only moved (REST: the camera it was painted from)
-  function ringWall(c, E) { const up = wallUp(), k = u => GW.D / (GW.D + GW.z0 + u * E[4]), TF = c.getTransform(), X0 = Math.round(Math.max(-2, gPt(-4700, 0, E)[0]) * TF.a), X1 = Math.ceil((VW + 2) * TF.a), n = Math.max(6, Math.ceil((X1 - X0) / 64)), sc = WHOLE.width / REST.w, at = X => { const x = X / TF.a, u = gU(x, E); return [x, x + (REST.W0 - E[2]) * k(u), u]; }; SDE = [];
-    c.globalAlpha = up; let A = at(X0); for (let X = X0; X < X1; X += n) { const B = at(X + n), a = clamp(A[1] * sc, 0, WHOLE.width - 1), b = clamp(B[1] * sc, a + .5, WHOLE.width); if (B[1] > 0 && A[1] < REST.w + 40) c.drawImage(WHOLE, a, 0, b - a, WHOLE.height, A[0], E[5] - REST.ey, B[0] - A[0], REST.h); if (A[1] * up > 95) SDE.push([A[0], gPt(A[2], GY + camY - RISE - TOPH, E)[1], sideAt(A[0], GY + camY - RISE, E)[2]]); A = B; } c.globalAlpha = 1; }
+  // IT GOES DOWN THE HILL AS A WALL DOES, PANEL BY PANEL (owner: "wall should vanish to the left more rapidly and it should not appear but be loaded and visible on the approach... it could roll down the hill a little ... still has same vanishing
+  // point but we're on a hill so can go down"): cut at its painted ribs (BAY units apart, from BAY0), each panel stands a step lower than the last (dropAt), so every row of plates stays level and runs to the same point while the wall falls away.
+  // TOPH: its height; SD.far: how many metres off the mist has it all; SDE: its outline this frame, [x, top, foot], for the helicopter and its light are always behind it
+  const TOPH = 500, BAY = 196, BAY0 = 16, SD = { far: 84, drop: .5 }, REST = { W0: 196, ey: 295.5, w: 960, h: 535.8 }; let SDE = [];
+  const dropAt = t => 83 * SD.drop * t * (t / (t + 4));
+  const sideAt = (x, y, E) => { const t = Math.max(0, -gU(x, E)) / 83, k = GW.D / (GW.D + GW.z0 - t * 83 * E[4]), dn = dropAt(t); return [k, t, E[5] + (y - E[5] + dn) * k]; };
+  // The painting is of a flat upright wall, so a place on it keeps its distance, and so its size, as the camera slides by: each column of the picture is that place's own column of the painting, only moved (REST: the camera it was painted from).
+  // Past the eighth panel the painting is all mist, so the far panels are its middle ones over again, small and dim. far: true, those beyond the fourth, which stand behind the wood's trees; false, the near ones and the door, before them
+  function ringWall(c, E, far) { const kk = u => GW.D / (GW.D + GW.z0 + u * E[4]), sc = WHOLE.width / REST.w, sv = WHOLE.height / REST.h, TF = c.getTransform(), px = x => (Math.round(x * TF.a + TF.e) - TF.e) / TF.a, xr = u => 480 + (REST.W0 + u * E[3]) * kk(u), base = GY + camY - RISE; if (far) SDE = [];
+    const part = (ua, ub, src, dn, n, m) => { for (let i = 0; i < n; i++) { const u0 = ua + (ub - ua) * i / n, u1 = ua + (ub - ua) * (i + 1) / n, x0 = px(gPt(u0, 0, E)[0]), x1 = px(gPt(u1, 0, E)[0]); if (x1 <= x0 || x1 < -2 || x0 > VW + 2) continue; const um = (u0 + u1) / 2, k = kk(um), ks = kk(um + src), q = k / ks, a = clamp(xr(u0 + src) * sc, 0, WHOLE.width - 1), b = clamp(xr(u1 + src) * sc, a + .5, WHOLE.width); if (!dn) { c.drawImage(WHOLE, a, 0, b - a, WHOLE.height, x0, E[5] - REST.ey * q, x1 - x0, REST.h * q); continue; } const d0 = dn * kk(u0); c.save(); c.transform(1, (dn * kk(u1) - d0) / (x1 - x0), 0, 1, x0, E[5] - REST.ey * q + d0); c.drawImage(WHOLE, a, 0, b - a, WHOLE.height, 0, 0, x1 - x0, REST.h * q); c.restore(); } };      // its step down grows toward us like all else, so the plate lines run on unbroken
+    const N = Math.floor((SD.far * 83 + BAY0) / BAY); for (let n = far ? N : 4; n > (far ? 4 : 0); n--) { const ub = BAY0 - BAY * (n - 1), ua = ub - BAY, xb = gPt(ub, 0, E)[0], xa = gPt(ua, 0, E)[0]; if (xb < -4 || xa > VW + 4) continue; const m = n <= 7 ? n : 3 + (n * 5 + (n >> 2)) % 5, t = -ua / 83, dn = dropAt(t - 1.3), al = clamp((SD.far - t) / 30), f = 1 - Math.exp(-Math.max(0, t - 2.4) / 21);
+      const k0 = kk(ua), k1 = kk(ub), ya = E[5] + (base - TOPH - E[5] + dn) * k0, yb = E[5] + (base - TOPH - E[5] + dn) * k1, fa = E[5] + (base - E[5] + dn) * k0, fb = E[5] + (base - E[5] + dn) * k1; if (al > .6) SDE.push([xa, ya, fa], [xb, yb, fb]);
+      c.globalAlpha = al; part(ua, ub, BAY * (n - m), dn, xb - xa > 60 ? 4 : xb - xa > 14 ? 2 : 1); if (f > .02) { c.globalAlpha = al * f * .78; c.fillStyle = '#34384f'; c.beginPath(); c.moveTo(px(xa), ya); c.lineTo(px(xb), yb); c.lineTo(px(xb), fb + 60 * k1); c.lineTo(px(xa), fa + 60 * k0); c.fill(); } }
+    c.globalAlpha = 1; if (far) {      // the mountain's shoulder it stands on, a dark slope going down behind the trees, into the same mist
+      const L = []; for (let t = SD.far; t > 4; t -= t > 20 ? 4 : 1.5) { const u = -t * 83, k = kk(u); L.push([gPt(u, 0, E)[0], E[5] + (base - 10 - E[5] + dropAt(t)) * k, t]); } const x0 = L[0][0], x1 = L[L.length - 1][0]; if (x0 > VW + 4) return; const g = c.createLinearGradient(x0, 0, x1, 0); for (let i = 0; i < L.length; i += 3) { const m = 1 - Math.exp(-Math.max(0, L[i][2] - 6) / 26); g.addColorStop(clamp((L[i][0] - x0) / (x1 - x0)), `rgba(${22 + 18 * m | 0},${24 + 19 * m | 0},${39 + 26 * m | 0},${clamp((SD.far - L[i][2]) / 26).toFixed(3)})`); }
+      c.fillStyle = g; c.beginPath(); for (const [x, y] of L) c.lineTo(x, y); c.lineTo(x1, VH + 4); c.lineTo(x0, VH + 4); c.fill(); return; } const xb = gPt(BAY0, 0, E)[0]; if (xb < VW + 4) { part(BAY0, 430, 0, 0, 14); SDE.push([xb, gPt(BAY0, base - TOPH, E)[1], gPt(BAY0, base, E)[1]], [VW + 420, -200, base + 60]); } }
   // P(x, y, z): metres along the wall from the hinge, up, and away behind the wall -> the screen; w, h the slab; dir: which way it lies from its hinge; away: 1 opens from us, -1 toward us; th its thickness; F, B its two faces, E its edge
   function slab(c, P, w, h, dir, away, a, th, F, B, E) { const sn = Math.sin(a), cs = Math.cos(a), at = (s, t, y) => P(dir * (s * cs - away * sn * t), y, away * s * sn + cs * t), front = (at(w, 0, 1)[0] - at(0, 0, 1)[0]) * dir > 0, N = a < .01 ? 1 : 64;
     const TF = c.getTransform(), px = v => (Math.round(v * TF.a + TF.e) - TF.e) / TF.a;      // its columns meet on whole pixels, or fine stripes show
@@ -480,10 +490,10 @@ const L4 = (() => {
   // ---------- drawing ----------
   // the top edge of the ground as we see it: in the wood it runs back from his path up to the hill's brow, one surface (owner: "There's line on ground between trees in opening walk"), easing down to the path at the wood's two ends
   let GPATH = null, GKEY = ''; const groundPath = () => { const k = cam + ',' + camY; if (k !== GKEY) { GKEY = k; GPATH = new Path2D(); GPATH.moveTo(-2, VH + 2); for (let x = -8; x <= VW + 8; x += 8) GPATH.lineTo(x, gtop(x + cam)); GPATH.lineTo(VW + 2, VH + 2); } return GPATH; };      // the ground's outline, built once a frame
-  // the wall comes looming out of the rain as he climbs past the middle of the hill, so the lower hill keeps its open sky and its helicopter
-  const wallUp = () => { const v = clamp((P.x - CUT0 - 900) / 430); return v * v * (3 - 2 * v); }, wallOn = () => P.x > CUT0 + 900;
+  // it stands there from the first (owner: "it should not appear but be loaded and visible on the approach"): far off in the mist beyond the wood, nearer and nearer as he climbs
+  const wallOn = () => P.x > 1200;
   // the slope from his path up to the wall's foot, one piece with the hill; f: its top edge at x on the screen
-  const landTop = (X, E) => { const y = sy(X + cam), u = gU(X, E), foot = GY + camY - RISE + 3; if (u >= 0) return gPt(u, foot, E)[1]; const [, t, f] = sideAt(X, foot, E), w = clamp((SD.far - t) / 34); return f >= y ? y : y + (f - y) * w * w * (3 - 2 * w); };
+  const landTop = (X, E) => { const y = sy(X + cam), u = gU(X, E), foot = GY + camY - RISE + 3; if (u >= 0) return gPt(u, foot, E)[1]; const [, t, f] = sideAt(X, foot, E), w = clamp((8 - t) / 6); return f >= y ? y : y + (f - y) * w * w * (3 - 2 * w); };
   const LIFT = 31, gtop = x => { const e = v => { v = clamp(v); return v * v * (3 - 2 * v); }; const y = sy(x) - LIFT * e((x - WOOD + 620) / 560) * e((CUT0 + 90 - x) / 330); if (!wallOn() || x < WALLX) return y; const E = gEye(); return Math.max(y, gPt(gU(x - cam, E), GY + camY - RISE + 3, E)[1]); };
   const sy = x => GY + camY - hAt(x);      // the ground's height on the screen at world x
   function sky(c, inside) {
@@ -511,6 +521,7 @@ const L4 = (() => {
       const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * FAR_D, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); }
     if (ready) { c.globalAlpha = LYA; drawWA(c); c.globalAlpha = 1; }
     farRain(c);
+    if (ready && wallOn() && WHOLE && WHOLE.ok) ringWall(c, gEye(), true);      // the wall far off, down over the mountain's shoulder, beyond the trees
     if (ready) { c.globalAlpha = LYA; drawWood(c); c.globalAlpha = 1; }
     // mist along the foot of the wood, behind him; build 704 (owner: "the base of the trees in forest needs to blend into ground (just lots of dark down there is fine)"): only a breath of it now
     const mg = c.createLinearGradient(0, GY - 90 + camY, 0, GY + 10 + camY); mg.addColorStop(0, 'rgba(110,118,146,0)'); mg.addColorStop(1, `rgba(110,118,146,${(.06 + .05 * st.sq).toFixed(3)})`); c.fillStyle = mg; c.fillRect(0, GY - 90 + camY, VW, 100);
@@ -519,21 +530,21 @@ const L4 = (() => {
     // the ring wall itself at the top of the cut, rising out of the picture, and the steel door with its lamp
     const top = GY + camY - RISE;
     if (wallOn() && WHOLE && WHOLE.ok) {
-      const E = gEye(), [lx, ly] = gPt(fx(632), gy(961), E), fl = .1 + .05 * Math.sin(st.t / 7.3) * Math.sin(st.t / 17.9); ringWall(c, E); doorway(c);
+      const E = gEye(), [lx, ly] = gPt(fx(632), gy(961), E), fl = .1 + .05 * Math.sin(st.t / 7.3) * Math.sin(st.t / 17.9); ringWall(c, E, false); if (gPt(BAY0, 0, E)[0] < VW + 4) { doorway(c);
       // the painted lamp breathes a little, and its light lies on the ground at the door
       c.save(); c.globalCompositeOperation = 'lighter'; lampBlob(c, lx - 3, ly + 8, 58, 74, '255,176,96', fl); c.restore();
-      c.save(); c.translate(lx - 22, top + 2); c.scale(1, .28); const pg = c.createRadialGradient(0, 0, 0, 0, 0, 130); pg.addColorStop(0, 'rgba(255,175,95,.3)'); pg.addColorStop(1, 'rgba(255,175,95,0)'); c.fillStyle = pg; c.fillRect(-130, -130, 260, 260); c.restore(); }
+      c.save(); c.translate(lx - 22, top + 2); c.scale(1, .28); const pg = c.createRadialGradient(0, 0, 0, 0, 0, 130); pg.addColorStop(0, 'rgba(255,175,95,.3)'); pg.addColorStop(1, 'rgba(255,175,95,0)'); c.fillStyle = pg; c.fillRect(-130, -130, 260, 260); c.restore(); } }
     // the ground: the valley floor and the wood floor dark, the open cut a step paler
     c.fillStyle = css(C.ground); c.fill(groundPath());
     const c0 = CUT0 - cam; if (c0 < VW) { c.save(); c.beginPath(); c.moveTo(c0, VH); for (let x = Math.max(c0, -8); x <= VW + 8; x += 8) c.lineTo(x, gtop(x + cam)); c.lineTo(VW + 2, VH); c.clip();
       const gg = c.createLinearGradient(0, GY + camY - RISE, 0, VH); gg.addColorStop(0, css(C.cut)); gg.addColorStop(.5, css(mix(C.cut, C.ground, .5))); gg.addColorStop(1, css(C.ground)); c.fillStyle = gg; c.fillRect(c0, 0, VW - c0 + 10, VH); c.restore();
-      if (wallOn()) { const E = gEye(); c.save(); c.globalAlpha = wallUp(); c.fillStyle = gg; c.beginPath(); for (let x = -8; x <= VW + 8; x += 6) c.lineTo(x, landTop(x, E)); for (let x = VW + 8; x >= -8; x -= 6) c.lineTo(x, gtop(x + cam) + 1); c.fill(); c.restore(); }
+      if (wallOn()) { const E = gEye(); c.save(); c.fillStyle = gg; c.beginPath(); for (let x = -8; x <= VW + 8; x += 6) c.lineTo(x, landTop(x, E)); for (let x = VW + 8; x >= -8; x -= 6) c.lineTo(x, gtop(x + cam) + 1); c.fill(); c.restore(); }
       /* build 711 (owner: "path on ground up hill need not be there"): the pale track up the cut taken out */ }
     // build 711 (owner: "if trees are dark like that then ground should be dark too"): the wood floor as dark as its trunks, easing in and out at the wood's edges
     { const x0 = WOOD - 260 - cam, x1 = CUT0 - 40 - cam; if (x1 > -300 && x0 < VW + 300) { const gw = c.createLinearGradient(x0, 0, x1 + 200, 0), e = 260 / (x1 + 200 - x0);
       gw.addColorStop(0, 'rgba(13,14,21,0)'); gw.addColorStop(e, 'rgba(13,14,21,.92)'); gw.addColorStop(1 - 200 / (x1 + 200 - x0) - .02, 'rgba(13,14,21,.92)'); gw.addColorStop(1, 'rgba(13,14,21,0)');
       c.fillStyle = gw; c.fill(groundPath()); } }
-    grass(c); if (wallUp() > .5) { const E = gEye(); grass(c, x => landTop(x - cam, E), 2 * wallUp() - 1); }      // and along the wall's foot
+    grass(c); if (WALLX - cam < VW + 900) { const E = gEye(); grass(c, x => landTop(x - cam, E)); }      // and along the wall's foot
     // the two tumbled road barriers before the wood are out (owner, Dec 28 2026: "remove stumps before forest"): do not bring back
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
