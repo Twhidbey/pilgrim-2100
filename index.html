@@ -333,7 +333,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 1043 · Dec 28 2026</div>
+  <div id="build">build 1044 · Dec 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -2067,7 +2067,7 @@ function drawFrame(im, meta, x, y, face, alpha, K = CHR_K, sy = 1) { if (SKIP.pe
   if (meta.s) { c.globalCompositeOperation = 'source-over'; c.fillStyle = css(tint0.map(v => v * .62), TCOL_LOOK[1]); c.fillRect(0, 0, W, H); }      /* his lights and darks drawn together, so he reads as one dark flat shape in the wet dusk (owner: "more like before. Dark and flatter") */
   if (meta.lift) { c.globalAlpha = meta.lift; c.drawImage(im, 0, 0, W, H); c.globalAlpha = 1; }      /* build 956: a figure in a near-black coat (Phillip, under his lamp) keeps some of his own paint, or he sinks into the dark */
   if (FIG_LOOK && FIG_LOOK.rim) {           // build 481: the light ahead catches his edge on that side (the picture is not yet turned: face decides which side)
-    const [r, gg, bb, ra] = FIG_LOOK.rim, side = FIG_LOOK.side * face > 0 ? W : 0, g = c.createLinearGradient(side, 0, side ? W * .66 : W * .34, 0);
+    const [r, gg, bb, ra] = FIG_LOOK.rim, side = FIG_LOOK.side * face > 0 ? W : 0, B = FIG_LOOK.body, g = B ? c.createLinearGradient(W * B[side ? 1 : 0], 0, W * (B[0] + B[1]) / 2, 0) : c.createLinearGradient(side, 0, side ? W * .66 : W * .34, 0);      /* body: where he himself begins and ends across his picture (0 to 1), for a pack with wide margins */
     g.addColorStop(0, `rgba(${r},${gg},${bb},${ra})`); g.addColorStop(.45, `rgba(${r},${gg},${bb},${ra * .25})`); g.addColorStop(1, `rgba(${r},${gg},${bb},0)`);
     c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
@@ -4430,8 +4430,8 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
 <script src="level3.js?v=912"></script>
-<script src="tower3d.js?v=21"></script><script src="room3d.js?v=2"></script>
-<script src="level4.js?v=67"></script>
+<script src="tower3d.js?v=22"></script><script src="room3d.js?v=2"></script>
+<script src="level4.js?v=68"></script>
 <script src="level5.js?v=21"></script>
 <script src="xmas.js?v=18"></script>
 <script src="arrange.js?v=1"></script>
