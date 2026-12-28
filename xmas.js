@@ -40,8 +40,8 @@ const XM = (() => {
   MUS.xmHills = 'xmas-carol-hills'; MUS.xmTown = 'xmas-carol-town'; MUS.xmStable = 'xmas-carol-stable'; MUSV.xmHills = .1; MUSV.xmTown = .1; MUSV.xmStable = .1;
   /* THE LINES (third pass, owner: "feels too slow"): every line of the level, the narrator's too, is said as words at the foot of the picture while the scene goes on; NOTHING here stops the child.
      One line at a time, in the order asked (a line never starts over another voice). A line's time on the screen is its RECORDING'S OWN LENGTH (the engine sets G.capEnd when it starts) and then GAP;
-     a line with no recording (the Boy's, or one not recorded yet) gets a reading time from its length. Nothing else may depend on how long a passage is: new recordings and new texts drop in. */
-  const GAP = 15, READ = 2.7, HAS = {}, SEQ = { q: [], cur: null };
+     a line with no recording (the Boy's, or one not recorded yet) gets a reading time from its length. EVERY LINE MOVES ON BY ITSELF (Christmas 5): GAP is the breath after a recording ends (three quarters of a second), no tap is waited for, and a tap skips nothing (but with &quick=1); a recording that has not started in 5 s is given its reading time. Nothing else may depend on how long a passage is: new recordings and new texts drop in. */
+  const GAP = 45, READ = 2.7, HAS = {}, SEQ = { q: [], cur: null };
   function seq(keys, then) { keys.forEach((k, i) => { const o = typeof k === 'string' ? { k } : { k: k[0], fn: k[1] }; if (i === keys.length - 1 && then) o.then = then; SEQ.q.push(o); }); if (!keys.length && then) then(); }
   const seqBusy = () => !!(SEQ.cur || SEQ.q.length);
   function seqTick() {
@@ -224,22 +224,56 @@ const XM = (() => {
   /* NO WALK ON THE HILL after the angels leave (owner, Dec 27 2026: "We don't need walk after angels leave, just everyone gets up slowly"): the boy's way off the hill (HWAY, HP) and its
      phase are out: do not bring back. HB: the boy's place by the fire [world x, feet under the horizon, pace], from the baked hill (need); the camera rests on it */
   const HB = [-88.8, 150, .9];
-  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, L: 0, H: 0, host: 0, ht: 0, dk: 0, Z: HILL_Z, hz: HILL_HZ, rt: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0, wd: 0, bw: 0, mk: -1, bs: -1, bk: -1 });
+  const fresh = () => ({ t: 0, scene: null, ph: '', ready: false, timer: 0, cam: 0, d: 0, fr: 0, face: 1, L: 0, H: 0, host: 0, ht: 0, dk: 0, Z: HILL_Z, hz: HILL_HZ, rt: 0, said: {}, dawn: 0, x: 0, wom: 0, doorA: 0, bz: 0, knock: -1, inT: 0, run: 0, wd: 0, bw: 0, mk: -1, bs: -1, bk: -1, pc: PACE_EASY, wt: 0, rv: LSP, atDoor: 0 });
   /* the third pass's times, each in ticks (60 a second): a hand-over between scenes is about a quarter second down to the dark and a quarter up; the great light comes and goes in two seconds */
-  const DOOR_STAY = 170, DOOR_IN = 10, DOOR_WAIT = 150, DOOR_OPEN = 80;      /* the woman in her doorway; the beat at the stable's door before going in, and when he waits there (ticks) */
-  const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 1200, DOOR_T = 100, LANE_X0 = 300, LANE_C0 = 495, LANE_CL = 112;      /* THE LANE, walked whole and without a stop (owner: "just remove inn door and stoppage there"): where the boy and the camera start in it, and the camera's left end on the run back; from town/town-model.js by paste-lane.py */
+  const DOOR_STAY = 170, DOOR_IN = 30, DOOR_WAIT = 230;      /* the beat at the stable's open door before going in, and when they wait there (ticks) */
+  const FADE = .07, LIGHT_UP = 120, LIGHT_DOWN = 120, DESCENT = 3300, DOOR_T = 100, LANE_X0 = 300, LANE_C0 = 495, LANE_CL = 112;      /* THE LANE, walked whole and without a stop (owner: "just remove inn door and stoppage there"): where the boy and the camera start in it, and the camera's left end on the run back; from town/town-model.js by paste-lane.py */
+  /* THE STORY CARRIES ITSELF, AND THE CHILD'S TOUCH ADDS TO IT BUT NEVER HOLDS IT UP (Christmas 5; owner: "I want it playable but also keep moving and paced right"; for this story only,
+     the game's rule "nothing moves on its own" is lifted by the owner). With no touch at all the story reaches its end card.
+     - THEY WALK BY THEMSELVES in every walked part (the walk down, the lane, into the stable, the boy's way back in the morning): S.pc is the pace against each part's own (1): it goes to
+       PACE_HOLD while the screen is held and to PACE_EASY when it is let go, eased (PACE_EASE a tick), never a stop and never a jump. Their pictures still follow the ground covered (wf).
+     - THE WALK DOWN KEEPS TIME: it lasts the song's first part (or DESCENT ticks with no song) whatever the child does: see the walk down in update (PACE_LO, PACE_HI).
+     - AT THE STABLE'S DOOR: DOOR_SELF ticks and it opens by itself; CHOICE_SELF ticks and the choice takes 'Go in.' by itself. STABLE_STAY: with no song, the quiet at the manger after the narrator's passage (it was half a second); OUT_STAND: they stand this long in the morning before the
+       boy sets off; RUN_END: where he stops if the reading is long (off the picture's left). */
+  const PACE_HOLD = 1.25, PACE_EASY = .8, PACE_EASE = .03, PACE_LO = .7, PACE_HI = 1.4, PACE_KEEP = .6, PACE_LOCK = 300, STABLE_STAY = 300, DOOR_SELF = 360, CHOICE_SELF = 600, OUT_STAND = 150, RUN_END = -420;
+  const pace = S => { S.pc += ((want() ? PACE_HOLD : PACE_EASY) - S.pc) * PACE_EASE; return S.pc; };
+  /* THINGS THAT ANSWER A TOUCH, A FEW AND QUIET (Christmas 5; owner: "should we put in lots of touchable things and make sure they are marked that way"; advised: about two a scene, each a
+     real thing already in the picture, never an icon, a counter or a score). A short tap (down and up within TAP_MS, the finger not moved TAP_PX) on one gives a small answer that stops
+     nothing; a hold anywhere, on a thing too, only quickens the walk. They are all LIGHTS, or the water:
+       the hill: one bright star of the painted sky (hstar: it swells once) and the fire (fire: sparks rise, simulated);
+       the walk down: the star (dstar: it swells once) and the pool (water: rings spread on the water where it is touched, fixed on the water);
+       the lane: the lamp in the wall's niche (niche: it flares and steadies) and the stable's door (sdoor: it opens, once they stand at it);
+       the stable: the lamp on its shelf (lamp: it flutters and steadies) and the manger (crib: the light about the child swells softly once).
+     MARKED SUBTLY: when a thing first comes into reach it gives ONE soft slow glimmer of its own light (the water one faint ring), GLIM_T ticks; again only if it has never been touched and
+     GLIM_AGAIN ticks have gone; NEVER TWO AT ONCE (GLIM_GAP ticks between any two: one special thing at a time). No outline, icon, arrow or bounce: do not add one. One side message, once,
+     with the first glimmer: "Touch what glimmers." (HINT_T ticks, or until a thing is touched or the narrator speaks). No sound answers a touch (silence is the ground).
+     reach(id, x, y, r, fn, on, quiet): a scene's drawing names each thing in reach every frame, at its place in the 960 x 540 picture (r its finger's reach, or on(x, y) for an area);
+     it answers the thing's glimmer now (0 to 1). since(id): ticks since it was last touched. Left out: the ox and the donkey (their filmed motion already plays most of the time, so a
+     touch would show nothing), the sheep (no frames; a still made to move in code looks cheap), the olives and a shuttered window (nothing painted to answer with). */
+  const GLIM_T = 90, GLIM_AGAIN = 1200, GLIM_GAP = 150, TAP_MS = 300, TAP_PX = 16, HINT_T = 330, RIP_T = 130, HSTAR = [-174, -170.5], ST_LAMP = [1305, 603], ST_CRIB = [1290, 826];
+  const TCH = { list: [], m: {}, gl: null, g0: -1e9, sparks: [], rip: [], lit: {}, hint: 0, dn: 0 };
+  const swell = (t, up, dn) => t < 0 ? 0 : t < up ? ease(t / up) : 1 - ease((t - up) / dn), since = id => TCH.m[id] ? st.t - TCH.m[id].hit : 1e9;
+  function tchReset() { TCH.list.length = 0; TCH.m = {}; TCH.gl = null; TCH.g0 = (st ? st.t : 0) - 180;      /* a scene's first glimmer comes about a second after it is seen */ TCH.sparks.length = 0; TCH.rip.length = 0; TCH.lit = {}; }
+  function reach(id, x, y, r, fn, on, quiet) { const t = st.t, m = TCH.m[id] || (TCH.m[id] = { seen: t, last: -1e9, hit: -1e9 }); TCH.list.push({ id, x, y, r, fn, on });
+    if (!quiet && m.hit < 0 && fade.a < .05 && t - m.seen > 30 && t - m.last > GLIM_AGAIN && t - TCH.g0 > GLIM_T + GLIM_GAP) { TCH.gl = id; TCH.g0 = m.last = t;
+      if (!TCH.hint && !G.cap && !G.capQ.length && !seqBusy() && G.state !== 'choice') { TCH.hint = t; G.hint = 'xmTouch'; words('', 'Touch what glimmers.', 'cap hint'); document.body.classList.add('capped'); } }
+    const u = (t - TCH.g0) / GLIM_T; return TCH.gl === id && u < 1 ? Math.pow(Math.sin(Math.PI * u), 2) : 0; }
+  function tchTap(x, y) { if (!L.on || !st || !st.ready || fade.a > .3 || G.state === 'end') return; let best = null, bd = 1;
+    for (const o of TCH.list) { const d = o.on ? (o.on(x, y) ? .6 : 9) : Math.hypot(x - o.x, y - o.y) / o.r; if (d < bd) { bd = d; best = o; } } if (!best) return;
+    TCH.m[best.id].hit = st.t; if (TCH.gl === best.id) TCH.g0 = Math.min(TCH.g0, st.t - GLIM_T); hintOff(); if (best.fn) best.fn(x, y); }
+  function tchTick() { for (let i = TCH.sparks.length - 1; i >= 0; i--) { const p = TCH.sparks[i]; p.x += p.vx + .1 * Math.sin(p.t * .17 + p.ph); p.y += p.vy; p.vy *= .986; p.vx *= .985; if (++p.t >= p.life) TCH.sparks.splice(i, 1); }
+    while (TCH.rip.length && st.t - TCH.rip[0].t0 > RIP_T + 40) TCH.rip.shift(); if (TCH.hint > 0 && st.t - TCH.hint > HINT_T) { TCH.hint = -1; hintOff(); } }
   const fade = { a: 1, to: 0, then: null, sp: .05 };
   function fadeTo(then, sp) { fade.to = 1; fade.then = then; fade.sp = sp || FADE; }
   function fadeTick() { if (fade.a < fade.to) { fade.a = Math.min(fade.to, fade.a + fade.sp); if (fade.a >= 1 && fade.then) { const f = fade.then; fade.then = null; f(); } } else if (fade.a > fade.to && st.ready) fade.a = Math.max(fade.to, fade.a - fade.sp); }
-  function scene(name, ph) { const old = st.scene; chorusOut(); st.ready = false; st.scene = name; st.ph = ph; st.timer = 0; G.state = 'wait'; hintOff();
+  function scene(name, ph) { const old = st.scene; chorusOut(); st.ready = false; st.scene = name; st.ph = ph; st.timer = 0; G.state = 'wait'; hintOff(); tchReset();
     need(name).then(() => { if (!st || st.scene !== name) return; if (name === 'descent') free('hills', 'hills-n-0');      /* the walk down keeps only the hills' first page, for its stars (wkStars): the same sky */
       if (old === 'descent' && name === 'lane') { free('hills'); free('walk'); } if (old === 'inside') free('st'); st.ready = true; fade.to = 0; }); }
-  const want = () => G.state === 'play' && (keys.r || held());
-  function hintOn(txt) { if (G.state === 'play' && G.hint !== 'xm' + txt && !G.cap && !G.capQ.length) hint('xm' + txt, txt); }
+  const want = () => G.state === 'play' && (keys.r || held() || TCH.dn > 0 && performance.now() - TCH.dn > TAP_MS);      /* TCH.dn: a finger that was already down when the walking began still counts (the engine's own hold begins only with a touch made in play) */
   function hintOff() { if (G.hint && String(G.hint).startsWith('xm')) clearHint(G.hint); }
   function step(k) { if (st.t % k === 0 && audio()) stepOn('dirt', L1_STEP * .5); }
   function update() {
-    if (!L.on || !st) return; st.t++; G.capGo = true; fadeTick(); songTick(); seqTick(); if (!st.ready) return; st.timer++;
+    if (!L.on || !st) return; st.t++; G.capGo = true; fadeTick(); songTick(); seqTick(); if (!st.ready) return; st.timer++; tchTick();
     const w = want(), S = st;
     if (S.scene === 'hills') {
       /* the hills open on the fire: the narrator's first passage and the few words by the fire, then the light at once. No errand before it (owner: "the going down and getting sheep thing unnecessary": do not bring back) */
@@ -256,43 +290,53 @@ const XM = (() => {
       if (L.quick && S.ph === 'chorus') S.timer += 4;
       S.Z = HILL_Z - (HILL_Z - HILL_ZL) * S.L; const tc = clamp(HB[0] + 80 / HB[2], 0, 540) * (1 - S.L); S.cam += (tc - S.cam) * .05;
     } else if (S.scene === 'descent') {
-      /* THE WALK DOWN IS WALKED AT A WALKING PACE, never quicker legs: with the owner's song it lasts the song's first part, and the whole way (WK_TRAVEL) is made for about 58 s of it;
-         without a song it is 20 s, and they come in FURTHER ALONG the same way (S.w0: onto the dam, at the water), not the whole way hurried. NO TALKING here (owner: "no talking cause the
-         song is carrying it"): do not bring back the three lines (boy04, yng02, old05; their words and recordings are kept, unused) */
+      /* THE WALK DOWN IS WALKED AT A WALKING PACE, never quicker legs, AND KEEPS TIME (Christmas 5): they walk by themselves and reach its end as the song's first part ends, whatever the
+         child does. T: its length in ticks (the song's part less 5 s; DESCENT with no song), the whole way (WK_TRAVEL) made for about 58 s of it (S.w0: a shorter part comes in further along
+         the same way). Each tick: tl the ticks left (by the song's own clock while it plays, else counted, S.wt), R the way left in ticks at the pace 1, so R / tl is the pace that would
+         end on time; a hold (or none) pulls it toward PACE_HOLD (PACE_EASY) by a share (PACE_KEEP of it at the start, nothing at the end: so the pace drifts no more than about a seventh either way along the walk); the pace is kept in PACE_LO to PACE_HI and
+         EASED (S.pc), never a jump; in the last PACE_LOCK ticks it is left as it is (a small way left over a small time would make them hurry or dawdle at the very end). NO TALKING here (owner: "no talking cause the song is carrying it"): do not bring back the three lines (boy04, yng02, old05; kept, unused) */
       const T = SONG.el ? Math.max(1500, (part(1).to - part(1).from - 5) * 60) : DESCENT; S.w0 = Math.max(0, 1 - T * WSP / WK_TRAVEL);
       if (S.ph === 'walk') { if (S.timer === 2) { if (songPlay(1)) S.song1 = 1; G.state = 'play'; }
-        if (w && S.d < 1) { S.d += 1 / T + (L.quick ? .003 : 0); step(30); hintOff(); S.dw = 1; } else if (!S.dw) hintOn('Hold to walk.');
+        if (S.timer >= 2 && S.d < 1) { const P = SONG.part, a = SONG.el, live = S.song1 && P && a && !a.paused && P.to != null && !isNaN(P.to), tl = live ? ((isFinite(a.duration) ? Math.min(P.to, a.duration) : P.to) - 5 - a.currentTime) * 60 : T - S.wt;
+          const R = (1 - S.d) * T, f = 1 + ((w ? PACE_HOLD : PACE_EASY) - 1) * PACE_KEEP * clamp(tl / T, 0, 1); if (tl > PACE_LOCK) S.pc += (clamp(R / tl * f, PACE_LO, PACE_HI) - S.pc) * PACE_EASE; S.wt++;
+          S.d = Math.min(1, S.d + S.pc / T + (L.quick ? .003 : 0)); step(30); }
         if (S.d >= 1 && !S.gone2) { if (songOn() && !S.outAt) { S.outAt = S.timer; songOut(); } if (!songOn() || S.timer - S.outAt > 250) { S.gone2 = 1; fadeTo(() => { scene('lane', 'walk'); S.x = LANE_X0; S.cam = LANE_C0; }); } } }
     } else if (S.scene === 'lane') {
       const D = TWN.info, SX = (D.stable.x0 + (D.stable.door.u0 + D.stable.door.u1) / 2) * 75;
-      if (S.ph === 'walk') { if (S.timer === 2) G.state = 'play'; let moving = false;
-        if (w && S.x < SX - 70) { S.x += LSP; S.wd += LSP; moving = true; step(28); hintOff(); } S.moving = moving;
+      if (S.ph === 'walk') { if (S.timer === 2) G.state = 'play'; let moving = false; const pc = pace(S);
+        if (S.timer >= 2 && S.x < SX - 70) { S.x += LSP * pc; S.wd += LSP * pc; moving = true; step(28); } S.moving = moving;
         /* ONLY THE NARRATOR SPEAKS IN THIS LEVEL (owner, Dec 27 2026: "Remove them all - only narrator and sound effects and music.. remove Mary and Joseph too"): no shepherd, woman, Mary or Joseph says a line; what happens is SHOWN. Their words and recordings are kept, unused: do not bring them back without the owner's word. The baby's far cry is a sound and stays */
         if (S.x > LANE_X0 + 110 && !S.said.b7) { S.said.b7 = 1; cry(); }
         if (S.x > 1500 && !S.said.n8) { S.said.n8 = 1; seq(['n08'], () => { S.said.n8 = 2; }); }      /* read as they come to the stable, never a stop */
-        if (S.x >= SX - 70 && S.said.n8 === 2 && !seqBusy() && !S.said.c2 && G.state === 'play') { S.said.c2 = 1; L.asking = 'door'; offer('xmas', 'Go in.', 'Wait at the door.'); }
-        /* after the choice at the stable's door: a short beat (go in) or a held one (wait at the door), then in; no words */
+        /* AT THE STABLE'S DOOR (Christmas 5): once they stand there and the narrator has done, a touch on the door opens it (S.doorWant; a touch on it earlier is kept), and untouched it opens
+           by itself after DOOR_SELF ticks. With the door open the one choice is asked; left alone CHOICE_SELF ticks it takes 'Go in.' by itself (nothing counts down on the screen).
+           Then a short beat (go in) or a held one (wait at the door), and in; no words */
+        S.there = S.x >= SX - 70 && S.said.n8 === 2 && !seqBusy();
+        if (S.there && !S.openAt && G.state === 'play') { S.atDoor++; if (S.doorWant || S.atDoor > DOOR_SELF || L.quick) S.openAt = S.t; }
+        if (S.openAt && !S.said.c2 && S.t - S.openAt > LN_SWING + 25 && G.state === 'play') { S.said.c2 = 1; S.askAt = S.t; L.asking = 'door'; offer('xmas', 'Go in.', 'Wait at the door.'); }
+        if (L.asking === 'door' && G.state === 'choice' && S.t - S.askAt > CHOICE_SELF) window.pick(true);
         if (S.doorAt && S.t >= S.doorAt && !S.gone4) { S.gone4 = 1; fadeTo(() => { scene('inside', 'in'); st.inT = 0; }); } }
-      /* the grey morning: the narrator reads while the boy may already start back along the lane; when the reading ends he may run, and the end card comes soon after the last passage */
-      else if (S.ph === 'out') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (S.timer === 2) G.state = 'play'; if (S.timer === 20) seq(['n10'], () => { S.ph = 'run'; }); if (w) { S.x -= LSP; S.wd += LSP; S.outW = 1; step(28); } S.moving = w; }
-      else if (S.ph === 'run') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (w) { S.x -= RSP; S.wd += RSP; S.run++; step(15); hintOff(); } else if (!S.run) hintOn('Hold to run.'); S.moving = w;
-        if (S.run > 20 && !S.said.n11) { S.said.n11 = 1; S.n11 = S.t; hintOff(); seq(['n11'], () => { S.endAt = S.t + 30; }); }
+      /* the grey morning: they stand a moment (OUT_STAND), then the boy starts back along the lane by himself while the narrator reads; when that reading ends he runs, and the end card comes soon after the last passage */
+      else if (S.ph === 'out') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (S.timer === 2) G.state = 'play'; if (S.timer === 20) seq(['n10'], () => { S.ph = 'run'; }); const pc = pace(S); if (S.timer > OUT_STAND) { S.x -= LSP * pc; S.wd += LSP * pc; S.outW = 1; step(28); } S.moving = S.timer > OUT_STAND; }
+      /* he runs by himself (S.rv: from the walk's pace up to the run's, eased, never a jump); the men stay at the door */
+      else if (S.ph === 'run') { S.dawn = Math.min(1, S.dawn + 1 / 420); const pc = pace(S); S.rv += (RSP - S.rv) * .04; if (S.x > RUN_END) { S.x -= S.rv * pc; S.wd += S.rv * pc; step(15); } S.run++; S.outW = 1; S.moving = true;
+        if (S.run > 20 && !S.said.n11) { S.said.n11 = 1; S.n11 = S.t; seq(['n11'], () => { S.endAt = S.t + 30; }); }
         if (S.endAt && S.t >= S.endAt || S.said.n11 && S.t - S.n11 > 1500) finish(); }
       const tc = clamp(Math.max(S.x + 195, S.ph === 'walk' ? LANE_C0 : 0), LANE_CL, SX); S.cam += (tc - S.cam) * (S.ph === 'run' ? .08 : .06);
     } else if (S.scene === 'inside') {
       /* THE WALK IN (owner: "when they reach the stable they should walk in a kneel and assume the positions they are in"; "stand a moment then kneel"): the three are just inside, at the left in the dark.
-         The child holds: the boy walks to the manger (S.inT 0 to .7, over STB.walk ticks of holding) and the two men come with him, their own steps played by how far he has come. As he gets there
+         The boy walks to the manger by himself (S.inT 0 to .7, over STB.walk ticks at the pace 1; a hold quickens it, see pace) and the two men come with him, their own steps played by how far he has come. As he gets there
          the men kneel (S.mk, their clip's own time) and he STANDS looking down (S.bs), then kneels (S.bk).
          WITHOUT a song: he stands STB.stand ticks, then kneels; the narrator's passage is read over it, and the scene moves on after it.
          WITH the owner's song (its timings stand): its second part plays from the moment the inside is shown; a silent beat before the kneel (no one speaks), the narrator after, in the quiet; the boy's kneel
          STARTS STB.kneel ticks before the song's own moment (kneel), so that he is down at it; the scene stays until the part has faded */
       if (S.mk >= 0) S.mk++; if (S.bs >= 0) S.bs++; if (S.bk >= 0) S.bk++;
-      if (S.ph === 'in') { if (S.timer === 2) { G.state = 'play'; S.song2 = songPlay(2); } if (w) { S.inT = Math.min(.7, S.inT + .7 / STB.walk); step(34); hintOff(); } else if (S.inT < .05) hintOn('Hold to walk.');
+      if (S.ph === 'in') { if (S.timer === 2) { G.state = 'play'; S.song2 = songPlay(2); } if (S.timer >= 2) { S.inT = Math.min(.7, S.inT + .7 / STB.walk * pace(S)); step(34); }
         if (S.inT >= .7) { S.ph = S.song2 ? 'near' : 'kneel'; S.timer = 0; S.mk = 0; S.bs = 0; G.state = 'wait'; hintOff(); if (!S.song2) seq(['n09'], () => { S.said.done = 1; }); } }
       else if (S.ph === 'near') { if (S.timer === 130) S.said.small = 1; if (S.said.small && (!songOn() || songAt() >= num('kneel') - STB.kneel / 60)) { S.ph = 'kneel'; S.timer = 0; } }
       else if (S.ph === 'kneel') { const lead = S.song2 ? 0 : STB.stand, KN = lead + (S.song2 ? 200 : STB.kneel + 20); if (S.timer >= lead && S.bk < 0) S.bk = 0; S.inT = .7 + .3 * ease(S.timer / KN); if (S.timer >= KN) { S.ph = 'still'; S.timer = 0; } }
       else if (S.ph === 'still') { if (S.song2 && S.timer === 50) seq(['n09'], () => { S.said.done = 1; }); if (S.said.done) { S.ph = 'hold'; S.timer = 0; } }
-      else if (S.ph === 'hold') { if (S.timer > (S.song2 ? 200 : 30) && !songOn() && !S.gone3) { S.gone3 = 1; fadeTo(() => { scene('lane', 'out'); S.dawn = 0; }, S.song2 ? .012 : 0); } }
+      else if (S.ph === 'hold') { if (S.timer > (S.song2 ? 200 : L.quick ? 30 : STABLE_STAY) && !songOn() && !S.gone3) { S.gone3 = 1; fadeTo(() => { scene('lane', 'out'); S.dawn = 0; }, S.song2 ? .012 : 0); } }
     }
   }
   /* the Hallelujah chorus: its hook; silent until a recording we may use is put at assets/sfx/xmas-hallelujah.mp3 (asked for with the hills' pictures: with none, the light holds under a second and goes) */
@@ -307,7 +351,7 @@ const XM = (() => {
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking'); G.state = 'play'; downs.clear(); keys.r = false;
     if (kind === 'door') { try { localStorage.setItem('pp-xmas-door', home ? 'in' : 'wait'); } catch (e) {} st.route2 = home ? 'in' : 'wait';
-      G.state = 'wait'; st.openAt = st.t + (home ? DOOR_IN : DOOR_WAIT); st.doorAt = st.openAt + DOOR_OPEN; }
+      G.state = 'wait'; st.doorAt = st.t + (home ? DOOR_IN : DOOR_WAIT); }
   }
   function finish() { if (G.state === 'end') return; hintOff(); songOut(); G.state = 'end'; G.ended = false; const e = document.getElementById('endc'); e.querySelector('h1').textContent = ''; const ps = e.querySelectorAll('p'); ps[0].textContent = 'They found him, just as they were told.'; if (ps[1]) { ps[1].innerHTML = '<span style="font-size:.55em;opacity:.6">Scripture quotations are from the ESV\u00ae Bible, \u00a9 2001 by Crossway.</span>'; } const b = document.getElementById('on2'); if (b) b.style.display = 'none'; }
   // ---------- the picture ----------
@@ -425,7 +469,7 @@ const XM = (() => {
           c.drawImage(fim, hh.sx, hh.sy, hh.sw, hh.sh, fx - hw / 2, by - hv * .8, hw, hv);
           const u = S.t / FIRE_T, i = Math.floor(u), a = ease(u - i), qf = q * (1 - .38 * dk), put = (f, al) => { if (al <= .01) return; c.globalAlpha = al; c.drawImage(fim, f.sx, f.sy, f.sw, f.sh, fx - f.ax * qf, by - hv * .42 - f.sh * qf, f.sw * qf, f.sh * qf); c.globalAlpha = 1; };
           const A = F.flames[FIRE_ORD[i % FIRE_ORD.length]], B = F.flames[FIRE_ORD[(i + 1) % FIRE_ORD.length]]; put(A, 1 - a * a); put(B, 1 - (1 - a) * (1 - a));
-          c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, by - hv * .42 - 12 * (1 - .38 * dk), (30 + 3 * fl) * (1 - .3 * dk), [255, 152, 72], .5 * (1 - .4 * dk)); c.restore(); }
+          c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, by - hv * .42 - 12 * (1 - .38 * dk), (30 + 3 * fl) * (1 - .3 * dk), [255, 152, 72], .5 * (1 - .4 * dk)); c.restore(); tchFire(S, fx, by - hv * .42, hz); }
         else { c.save(); c.globalCompositeOperation = 'lighter'; glow(fx, fy - 5, 16 + 3 * fl, [255, 152, 72], .85); glow(fx, fy - 9, 7, [255, 214, 176], .9); c.restore(); } }
       /* each man: his reaction's own frames if its pack is there (react), else the cross-fade between his two painted poses */
       if (k < 1) pieces('hills', 'n', S.cam, S.Z, { skip: e => e.t !== 'man' || rx(e.name), al: () => 1 - k, lit });
@@ -440,6 +484,7 @@ const XM = (() => {
       /* the corners and the frame's foot kept deep, so the middle blazes */
       if (HH > 0) { const g = c.createRadialGradient(lx, 250, 330, lx, 250, 760); g.addColorStop(0, 'rgba(3,4,16,0)'); g.addColorStop(1, 'rgba(3,4,16,' + HOST_VIG * HH + ')'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); const f = c.createLinearGradient(0, VH - 110, 0, VH); f.addColorStop(0, 'rgba(3,4,16,0)'); f.addColorStop(1, 'rgba(3,4,16,' + .5 * HH + ')'); c.fillStyle = f; c.fillRect(0, VH - 110, VW, 110); } }
     if (S.after) { view(S.Z, hz); const tw = sp.find(e => e.t === 'town'); star((tw ? tw.x + tw.w / 2 : 250) - S.cam * .05, -128, Math.min(1, S.ph === 'rise' ? S.timer / 120 : 1)); }
+    tchStar(S, hz);
   }
   /* THE WALK DOWN: begin (copied from sources/bonus-christmas/descent/walk-draw.js by paste-walk.py: change it THERE) */
 /* THE WALK DOWN, the game's drawing (the Christmas bonus level). THIS IS THE SOURCE OF THE BLOCK IN xmas.js (between its marks
@@ -451,6 +496,7 @@ const XM = (() => {
    IT RELIES ON these of xmas.js, as they are named there on Dec 27 2026: c (the 2D context in use), DPR, rgb(a, al), mixc(a, b, t), glow(x, y, r, col, a), mk(w, h) (a new canvas),
    fig(who, pack, frame, x, y, p, o) (o.col a CSS colour the painting is multiplied by; it sinks his feet itself), wf(who, distance) (his frame for a distance walked), IMG (IMG.walk, IMG.walkTown: the two baked pictures) and WKM (assets/xmas-walk.json).
    Optional: wkStars(k, hz) draws the sky's stars at k times their size about the vanishing point (in xmas.js: the hills' own 'stars' piece).
+   Optional: wkWater(K) draws on the pool, cut to it, under the near bank, the land and the men (in xmas.js: the rings where the water is touched; K is wkCam's answer).
    It draws in the 960 x 540 picture (c.setTransform(DPR, 0, 0, DPR, 0, 0)); the vanishing point is (480, HZ).
    HOW THE WORLD IS MEASURED (75 units a metre at the pace 1): the NEAR LAND is one long profile LAND(x), WK_TRAVEL long; the boy is at D = way x WK_TRAVEL and every man's frame
    is his own distance over his pack's units a frame, so no foot slides. The camera's zoom Z, horizon HZ and the men's foot line MY are smooth functions of the way (wkKey).
@@ -541,7 +587,7 @@ function drawDescent(S) {
     for (const [dy, a] of [[0, .5], [1.6, .3]]) { c.save(); c.translate(0, 2 * FB + dy); c.scale(1, -1.08); c.translate(0, FB * (1 / 1.08 - 1)); c.globalAlpha = a; strip(im, M.bank, WK_PF, FB); c.restore(); } c.globalAlpha = 1;
     /* a few level slips of the water's own tone across the reflections: fixed on the water, so they pass with it; no ripple moves */
     for (let k = 0; k < 7; k++) { const y = FB + (5 + k * k * 2.3) * zz, p = HV * Z / (y - HZ) * WK_PF * (FB - HZ) / (HV * Z), x = 480 + (2300 + k * 517 % 1900 - XC) * Z * p; c.fillStyle = rgb(skyAt(2 * HZ - y).map(v => v * .8), .5); c.fillRect(x - (60 + k * 23) * zz, y, (120 + k * 46) * zz, 1.1); }
-    c.globalCompositeOperation = 'lighter'; const r = M.road[0], rw = 64 * zz, len = Math.min(92 * zz, hgt); c.drawImage(im, r.x, r.y, r.w, r.h, SX - rw / 2, FB + 3, rw, len); oval(SX, 2 * HZ - SY, 110 * zz, WK_HALO, .055, .5); c.globalCompositeOperation = 'source-over'; c.restore();
+    c.globalCompositeOperation = 'lighter'; const r = M.road[0], rw = 64 * zz, len = Math.min(92 * zz, hgt); c.drawImage(im, r.x, r.y, r.w, r.h, SX - rw / 2, FB + 3, rw, len); oval(SX, 2 * HZ - SY, 110 * zz, WK_HALO, .055, .5); c.globalCompositeOperation = 'source-over'; if (typeof wkWater === 'function') wkWater(K); c.restore();
     strip(im, M.bank, WK_PF, FB); }
   /* 5. on the near land behind the men: the olives (the pace 1); the fire they leave, a small warm point; the haze along the path */
   for (const [k, x, m, dy, fl] of WK_BACK) piece(k, sxw(x), ys(x) + dy * Z, m * 75 * Z, fl);
@@ -589,6 +635,7 @@ function drawDescent(S) {
      town/town-model.js (THE ONE PLACE THE NUMBERS LIVE) and the painted sheet's pieces. The map's pieces are in drawing order: f a face square on (one drawImage at its pace),
      s a wall running away (drawn out about the vanishing point), g a face on the ground or a slope (sheared about its line), q a flat tone, l a small warm light,
      sc fixed on the screen, m a mark where this file draws by hand (the star, the morning's veil, the stable's door, the people).
+     Optional: lnLit(name) answers how much more one of the lane's own lights shines just now (0: as painted), for 'niche' (the lamp in the wall) and 'stglow' (the stable's door); in xmas.js: a touch, and the soft glimmer that marks a thing as touchable.
      IT RELIES ON these of xmas.js: c, DPR, rgb, mixc, glow, ease, fig, wf, IMG, TWN. Metres: x = S.x / 75; the walkers are TWN.info.walk off (11 m; a man of 1.7 m is
      139 units tall, 278 px of his pack's 383 on the sharpest screen). The lane is LEVEL: one foot line. */
   const LN_GREY = [[58, 66, 84], [86, 96, 112], [128, 136, 146], [168, 170, 168]], LN_SWING = 55, LN_AJAR = .5;
@@ -596,7 +643,7 @@ function drawDescent(S) {
   function drawLane(S) {
     const T = TWN, im = IMG.laneTown; if (!T || !im) return;
     const I = T.info, K = I.K, EY = I.EYE, p = K / I.walk, fy = EY * 75 * p, dn = ease(S.dawn), cam = S.cam / 75, warm = 1 - dn * .6, U = 75 * K, op = S.ph === 'walk' ? (S.openAt ? ease((S.t - S.openAt) / LN_SWING) : 0) : LN_AJAR;
-    const P = (x, y, z) => [(x - cam) * U / z, (EY - y) * U / z], put = e => c.drawImage(im, e.s[0], e.s[1], e.s[2], e.s[3], e.x, e.y, e.w, e.h);
+    const P = (x, y, z) => [(x - cam) * U / z, (EY - y) * U / z], lb = t => t && typeof lnLit === 'function' ? lnLit(t) : 0, put = e => c.drawImage(im, e.s[0], e.s[1], e.s[2], e.s[3], e.x, e.y, e.w, e.h);
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     /* the sky (the walk down's last sky, greying toward morning on the way out); two far ridges; the dark land under the horizon */
     { const g = c.createLinearGradient(0, 0, 0, 304); [0, .45, .8, 1].forEach((s, i) => g.addColorStop(s, rgb(mixc(I.sky[i], LN_GREY[i], dn * .8)))); c.fillStyle = g; c.fillRect(0, 0, 960, 304);
@@ -611,7 +658,7 @@ function drawDescent(S) {
       dawn: () => { if (dn > 0) { c.fillStyle = 'rgba(118,126,142,' + dn * .34 + ')'; c.fillRect(-480, -300, 960, 480); } },
       /* the stable's door: the room behind it (only light: a far wall, straw on the floor, the lamp's glow off to the right, the jambs dark), then the leaf, hung on the right jamb and swung in by th, in upright slices each run to the one vanishing point */
       sdoor: () => { const D = I.stable, Lf = D.leaf, z0 = D.z0, a = D.x0 + Lf.u0, b = D.x0 + Lf.u1, h = Lf.h, q = U / z0, xa = (a - cam) * q, xb = (b - cam) * q; if (xa > 484 || xb < -484) return;
-        const yt = (EY - h) * q, yb = EY * q, zb = z0 + 2.6, fl = EY * U / zb, k = dn * .55, gr = [52, 44, 40], w = b - a - .02, th = op * 1.3, cs = Math.cos(th), sn = Math.sin(th), at = (f, y) => P(b - w * f * cs, y, z0 + w * f * sn), lit = (1 - Math.min(1, op * 2.5)) * warm, sp = T.n.sleaf.s, n = 6;
+        const yt = (EY - h) * q, yb = EY * q, zb = z0 + 2.6, fl = EY * U / zb, k = dn * .55, gr = [52, 44, 40], w = b - a - .02, th = op * 1.3, cs = Math.cos(th), sn = Math.sin(th), at = (f, y) => P(b - w * f * cs, y, z0 + w * f * sn), lit = (1 - Math.min(1, op * 2.5)) * warm * (1 + .7 * lb('stglow')), sp = T.n.sleaf.s, n = 6;
         c.save(); c.beginPath(); c.rect(xa, yt, xb - xa, yb - yt); c.clip();
         { let g = c.createLinearGradient(0, yt, 0, fl); g.addColorStop(0, rgb(mixc([22, 13, 10], gr, k))); g.addColorStop(1, rgb(mixc([96, 58, 30], gr, k))); c.fillStyle = g; c.fillRect(xa, yt, xb - xa, fl - yt + 1);
           g = c.createLinearGradient(0, fl, 0, yb); g.addColorStop(0, rgb(mixc([112, 72, 36], gr, k))); g.addColorStop(1, rgb(mixc([176, 118, 58], gr, k))); c.fillStyle = g; c.fillRect(xa, fl, xb - xa, yb - fl);
@@ -636,7 +683,7 @@ function drawDescent(S) {
       else if (k === 'g') { let cm = cam; if (e.per) cm = ((cam % e.per) + e.per) % e.per; const kk = -(cm - e.c0) / e.e, xa = e.x + kk * (e.y + e.h - e.yv), xb = e.x + kk * (e.y - e.yv); if (!e.per && Math.min(xa, xb) > 484 || Math.max(xa, xb) + e.w < -484) continue;
         /* light on the ground: the strips under the wall's joints always; the door's own pool (spill3) only as it opens */
         if (e.add) { const o = e.t === 'spill3' ? op : 1; if (o <= 0) continue; c.globalCompositeOperation = 'lighter'; c.globalAlpha = warm * o; } c.save(); c.transform(1, 0, kk, 1, -kk * e.yv, 0); put(e); c.restore(); if (e.add) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; } }
-      else if (k === 'l') { const s = P(e.x, e.y, e.z); if (s[0] > 480 + e.r || s[0] < -480 - e.r) continue; c.globalCompositeOperation = 'lighter'; glow(s[0], s[1], e.r, e.c, e.a * warm * (e.t === 'stglow' ? .8 + .2 * op : 1)); c.globalCompositeOperation = 'source-over'; }
+      else if (k === 'l') { const s = P(e.x, e.y, e.z); if (s[0] > 480 + e.r || s[0] < -480 - e.r) continue; const b = lb(e.t); c.globalCompositeOperation = 'lighter'; glow(s[0], s[1], e.r * (1 + .35 * b), e.c, Math.min(1, e.a * warm * (e.t === 'stglow' ? .8 + .2 * op : 1) * (1 + b))); c.globalCompositeOperation = 'source-over'; }
       else if (k === 'sc') { if (dn < 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - dn * .9; c.drawImage(im, e.s[0], e.s[1], e.s[2], e.s[3], e.x - 480, e.y - 300, e.w, e.h); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } }
       else if (k === 'm') hand[e.t](); }
     /* the dark at the picture's foot; the grey of morning, thin */
@@ -672,13 +719,50 @@ function drawDescent(S) {
         else if (S.bk < STB.melt) { put('boy', look | 0, al, 0, bdx); put('boy', B.kneel[0], al * S.bk / STB.melt, 0, bdx); } else { const i = kf | 0; put('boy', i, al, 0, bdx); if (i < B.last) put('boy', i + 1, al * (kf - i), 0, bdx); } };
       if (m <= 0) walk(1); else if (m < .5) { walk(1); stand(m * 2); } else if (m < 1) { walk((1 - m) * 2); foot(x1, B.base, 46, .3); stand(1); } else { foot(x1 + STB.back + bdx, B.base, 46, .3 * (1 - bkp)); stand(1); } };
     idle('ox'); part('r1'); idle('donkey'); part('mid'); part('youngS', Y.kp); part('boyS', bkp); part('oldS', O.kp); idle('joseph'); part('r4'); drawMan(Y); part('crib'); idle('mary'); boy(); part('r6'); drawMan(O); part('r7');
-    { const g = T.glow; c.globalCompositeOperation = 'lighter'; c.drawImage(TP, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]); c.globalCompositeOperation = 'source-over'; const f = T.fore; c.drawImage(TP, f[0], f[1], f[2], f[3], 0, 0, 1920, 1080); }
+    { const g = T.glow; c.globalCompositeOperation = 'lighter'; c.drawImage(TP, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]); c.globalCompositeOperation = 'source-over'; tchInside(S, q, (VW - w) / 2 + (1 - e) * 30, (VH - h) * .6); const f = T.fore; c.drawImage(TP, f[0], f[1], f[2], f[3], 0, 0, 1920, 1080); }
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = 'rgba(2,2,6,' + (.45 * (1 - e)) + ')'; c.fillRect(0, 0, VW, VH); }
   function draw() {
-    if (!st) return; c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#05060a'; c.fillRect(0, 0, VW, VH);
-    if (st.ready && MAP) { if (st.scene === 'hills') drawHills(st); else if (st.scene === 'descent') drawDescent(st); else if (st.scene === 'lane') drawLane(st); else if (st.scene === 'inside') drawInside(st); }
+    if (!st) return; TCH.list.length = 0; c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#05060a'; c.fillRect(0, 0, VW, VH);
+    if (st.ready && MAP) { if (st.scene === 'hills') drawHills(st); else if (st.scene === 'descent') { drawDescent(st); tchDescent(st); } else if (st.scene === 'lane') { drawLane(st); tchLane(st); } else if (st.scene === 'inside') drawInside(st); }
     c.setTransform(DPR, 0, 0, DPR, 0, 0); const a = st.ready ? fade.a : 1; if (a > 0) { c.fillStyle = 'rgba(3,4,8,' + a + ')'; c.fillRect(0, 0, VW, VH); }
   }
+  // ---------- the touchable things: their glimmers and their answers (see TCH) ----------
+  function sparks() { for (let i = 0; i < 16; i++) TCH.sparks.push({ x: (Math.random() - .5) * 9, y: -4 - Math.random() * 8, vx: (Math.random() - .5) * .5, vy: -(.55 + Math.random() * .85), r: .8 + Math.random() * .6, life: 70 + Math.random() * 80, t: 0, ph: Math.random() * 6 }); }
+  /* the fire, drawn at it in the hill's own units (fx, fy: the foot of its flames), before the men: its glow swells (the glimmer, and a touch) and its sparks rise and die */
+  function tchFire(S, fx, fy, hz) { const ok = S.L <= 0 && !S.H && (S.ph === 'intro' || S.ph === 'fire' || S.ph === 'hush' || S.ph === 'rise'), sy = hz + S.Z * (fy - 10);
+    const g = ok && sy < 520 ? reach('fire', 480 + S.Z * fx, sy, 38, sparks) : 0, k = Math.max(.8 * g, swell(since('fire'), 10, 70)); if (k <= .01 && !TCH.sparks.length) return;
+    c.save(); c.globalCompositeOperation = 'lighter'; if (k > .01) glow(fx, fy - 10, 46 + 22 * k, [255, 152, 72], .5 * k);
+    for (const p of TCH.sparks) { const a = Math.pow(1 - p.t / p.life, 1.3); c.fillStyle = 'rgba(255,' + Math.round(150 + 60 * a) + ',' + Math.round(70 + 50 * a) + ',' + a + ')'; c.beginPath(); c.arc(fx + p.x, fy + p.y, p.r, 0, 7); c.fill(); }
+    c.restore(); }
+  /* one bright star of the hill's painted sky (HSTAR: its place in the hill's units, from the baked stars): round, never arms */
+  function tchStar(S, hz) { const ok = S.L <= 0 && !S.H && !S.after && (S.ph === 'intro' || S.ph === 'fire' || S.ph === 'hush'), x = 480 + S.Z * HSTAR[0], y = hz + S.Z * HSTAR[1];
+    const g = ok && y > 12 && y < 520 ? reach('hstar', x, y, 34) : 0, k = Math.max(.7 * g, swell(since('hstar'), 16, 90)) * (1 - STAR_DK * (S.dk || 0)); if (k <= .01) return;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(x, y, 14 + 34 * k, [150, 170, 220], .34 * k); glow(x, y, 4 + 5 * k, [255, 250, 235], .85 * k); c.restore(); }
+  /* the walk down: the star swells; the pool's rings are born here and drawn by wkWater, inside the walk's own drawing (under the bank, the land and the men) */
+  function ring(K, x, y, soft) { const p = (y - K.HZ) / (K.HV * K.Z); if (!(p > 0)) return; TCH.rip.push({ wx: K.XC + (x - 480) / (K.Z * p), p, t0: st.t, soft }); if (TCH.rip.length > 6) TCH.rip.shift(); }
+  function tchDescent(S) { if (!IMG.walk || !IMG.walkTown || !WKM) return; const s0 = S.w0 || 0, K = wkCam(Math.max(0, Math.min(1, s0 + (1 - s0) * S.d))), [SX, SY] = WK_STAR, landY = sx => K.MY + (LAND(K.D + (sx - WK_MX) / K.Z) - LAND(K.D)) * K.Z;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = reach('dstar', SX, SY, 44), k = Math.max(.6 * g, swell(since('dstar'), 18, 100));
+    if (k > .01) { c.save(); c.globalCompositeOperation = 'lighter'; glow(SX, SY, 160 * (1 + .3 * k), WK_HALO, .2 * k); glow(SX, SY, 50 * (1 + .4 * k), WK_CORE, .36 * k); glow(SX, SY, 10 + 6 * k, [255, 250, 232], .6 * k); c.restore(); }
+    const gx = 590, y1 = Math.min(536, landY(gx)); if (K.FB < 520 && y1 - K.FB > 26) { const gy = (K.FB + y1) / 2 + 2; reach('water', gx, gy, 0, (x, y) => ring(K, x, y, 0), (x, y) => y > K.FB + 5 && y < Math.min(538, landY(x)) - 3);
+      const m = TCH.m.water; if (m.last !== m.rl) { m.rl = m.last; if (m.last > 0) ring(K, gx, gy, 1); } } }
+  /* the rings on the pool: each fixed on the water's plane where it was touched (wx along it, p its pace), three thin ovals spreading and fading, flat as the water lies; soft: the one faint ring of the glimmer */
+  function wkWater(K) { if (!TCH.rip.length) return; const zz = K.Z / .533; c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = 1.1;
+    for (const r of TCH.rip) { const age = st.t - r.t0, y = K.HZ + K.HV * K.Z * r.p, x = 480 + (r.wx - K.XC) * K.Z * r.p, fl = clamp((y - K.HZ) / 300, .12, .3);
+      for (let i = 0; i < (r.soft ? 1 : 3); i++) { const a = age - i * 18; if (a <= 0 || a >= RIP_T) continue; const rad = (5 + a * .42) * zz, al = (r.soft ? .24 * Math.sin(Math.PI * a / RIP_T) : .36 * Math.pow(1 - a / RIP_T, 1.4)) * (1 - i * .22); c.beginPath(); c.ellipse(x, y, rad, rad * fl, 0, 0, 7); c.lineWidth = 3.4; c.strokeStyle = 'rgba(150,184,236,' + al * .32 + ')'; c.stroke(); c.lineWidth = 1; c.strokeStyle = 'rgba(176,202,242,' + al * .7 + ')'; c.stroke(); } }
+    c.restore(); }
+  /* the lane: its two lights shine a little more through lnLit (the lane's drawing asks it): the niche's lamp flares and steadies; the stable's door glimmers once they stand at it, and a touch opens it */
+  function tchLane(S) { const T = TWN; TCH.lit = {}; if (!T || !IMG.laneTown || S.ph !== 'walk') return; const I = T.info, U = 75 * I.K, cam = S.cam / 75, P = (x, y, z) => [480 + (x - cam) * U / z, 300 + (I.EYE - y) * U / z];
+    const n = T.niche || (T.niche = T.e.find(e => e.t === 'niche')); if (n) { const [x, y] = P(n.x, n.y, n.z), g = x > 20 && x < 940 ? reach('niche', x, y, 36) : 0, t = since('niche'); TCH.lit.niche = Math.max(.9 * g, 1.6 * swell(t, 8, 110) * (1 + .25 * Math.sin(t * .6) * Math.exp(-t / 30))); }
+    if (!S.openAt) { const D = I.stable, [x, y] = P(D.x0 + (D.leaf.u0 + D.leaf.u1) / 2, D.leaf.h / 2, D.z0); if (x > 20 && x < 940) TCH.lit.stglow = Math.max(1.3 * reach('sdoor', x, y, 48, () => { S.doorWant = 1; }, null, !S.there), .8 * swell(since('sdoor'), 8, 60)); } }
+  const lnLit = t => TCH.lit[t] || 0;
+  /* the stable, in its painting's own measure (1920 x 1080; q, ox, oy: where that lies in the picture now), under the dark near posts: the lamp flutters and steadies; the light about the child swells softly once */
+  function tchInside(S, q, ox, oy) { c.save(); c.globalCompositeOperation = 'lighter';
+    { const [X, Y] = ST_LAMP, g = reach('lamp', ox + q * X, oy + q * Y, 34), t = since('lamp'), k = Math.max(.6 * g, swell(t, 6, 120) * (.7 + .3 * Math.cos(t * .55) * Math.exp(-t / 28))); if (k > .01) { glow(X, Y, 150 * (1 + .3 * k), [255, 176, 96], .3 * k); glow(X, Y - 4, 26 + 10 * k, [255, 226, 170], .5 * k); } }
+    { const [X, Y] = ST_CRIB, g = reach('crib', ox + q * X, oy + q * Y, 44), k = Math.max(.6 * g, swell(since('crib'), 36, 150)); if (k > .01) { c.translate(X, Y); c.scale(1, .6); glow(0, 0, 330 * (1 + .2 * k), [255, 206, 140], .26 * k); glow(0, 0, 120, [255, 236, 200], .22 * k); } }
+    c.restore(); }
+  /* a TAP: down and up within TAP_MS with the finger still; a hold is never a tap (it quickens the walk, wherever it is) */
+  { let d0 = null; const up = () => { TCH.dn = 0; }; window.addEventListener('pointercancel', up, true); window.addEventListener('blur', up); window.addEventListener('pointerdown', e => { TCH.dn = e.target && e.target.closest && e.target.closest('button,input,label,#xmstart,#xmsong') ? 0 : performance.now(); d0 = e.target && e.target.closest && e.target.closest('button,input,label,#xmstart,#xmsong') ? null : { t: performance.now(), x: e.clientX, y: e.clientY }; }, true);
+    window.addEventListener('pointerup', e => { const d = d0; d0 = null; TCH.dn = 0; if (!d || !L.on || performance.now() - d.t > TAP_MS || Math.hypot(e.clientX - d.x, e.clientY - d.y) > TAP_PX) return; const r = cv.getBoundingClientRect(); tchTap((d.x - r.left) / r.width * 960, (d.y - r.top) / r.height * 540); }, true); }
   function touch(sx, sy) {}
   function music() { if (!st || !st.ready) return null; const S = st; if (S.scene === 'hills') return S.ph === 'light' || S.ph === 'chorus' || S.ph === 'fadeL' ? null : 'xmHills'; if (S.scene === 'descent') return S.song1 ? null : 'xmHills'; if (S.scene === 'lane') return S.ph === 'out' || S.ph === 'run' ? (S.song2 ? null : 'xmStable') : 'xmTown'; return S.song2 ? null : 'xmStable'; }
   function go() { CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start(); }
@@ -687,7 +771,7 @@ function drawDescent(S) {
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card'; document.body.classList.add('playing'); document.body.classList.remove('slough'); document.body.classList.add('xmas'); { const x = document.getElementById('xmstart'); if (x) x.remove(); }
     wordsOff = document.body.classList.contains('nowords'); document.body.classList.remove('nowords');      /* no voices are recorded for the people yet: every line is shown */
     G.opening = null; hush(); Object.assign(G, { t: 0, state: 'wait', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null }); downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null;
-    st = fresh(); SEQ.q.length = 0; SEQ.cur = null; fade.a = 1; fade.to = 0; fade.then = null; fade.sp = .05; SONG.done = {}; SONG.part = null; songSetup();
+    st = fresh(); SEQ.q.length = 0; SEQ.cur = null; fade.a = 1; fade.to = 0; fade.then = null; fade.sp = .05; SONG.done = {}; SONG.part = null; TCH.hint = 0; songSetup();
     const m = Q.get('m'); if (m === 'descent') scene('descent', 'walk'); else if (m === 'lane') { scene('lane', 'walk'); st.x = LANE_X0; st.cam = LANE_C0; } else if (m === 'stable') { scene('lane', 'walk'); st.x = 1900; st.cam = 2000; st.said.c1 = 1; st.route1 = 'knock'; } else if (m === 'inside') scene('inside', 'in'); else if (m === 'out') { scene('lane', 'out'); st.x = 2160; st.cam = 2230; st._ox1 = 2040; st._ox2 = 2100; } else { scene('hills', 'intro'); st.hz = HZ_OPEN; }
     if (m === 'light') { st.ph = 'light'; st.hz = HILL_HZ; } if (m === 'host') { st.ph = 'light'; st.hz = HILL_HZ; st.timer = LIGHT_UP; st.L = 1; st.rt = 999; st.mh = 1; }
   }
@@ -695,7 +779,7 @@ function drawDescent(S) {
   if (Q.get('lay') === 'xmas') for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, songPrime, true);
   /* &quick=1: a TAP (down and up within 300 ms; a hold walks, as ever) skips the line being read, the opening, or the chorus's hold */
   if (QK) { let dn = 0; window.addEventListener('pointerdown', () => { dn = performance.now(); }, true); window.addEventListener('pointerup', () => { if (!L.on || !st || !st.ready || performance.now() - dn > 300) return; if (SEQ.cur) SEQ.cur.skip = 1; if (st.scene === 'hills' && st.ph === 'intro') st.timer = Math.max(st.timer, OPEN_HOLD + OPEN_TILT); if (st.scene === 'hills' && st.ph === 'hush') st.timer = Math.max(st.timer, HUSH); if (st.ph === 'chorus') st.timer += 600; }, true); }
-  Object.assign(L, { dbg: () => st, go, start, stop, update, draw, touch, pick, music, next: null, words: XMAS_WORDS, song: SONG, quick: false, tapskip: QK, busy: seqBusy });
+  Object.assign(L, { dbg: () => st, tch: TCH, go, start, stop, update, draw, touch, pick, music, next: null, words: XMAS_WORDS, song: SONG, quick: false, tapskip: QK, busy: seqBusy });
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
   setInterval(() => { if (st && !L.on) stop(); else if (L.on && others()) stop(); }, 1000);
   return addLevel(L);
