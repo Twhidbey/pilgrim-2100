@@ -32,7 +32,7 @@ const L5 = (() => {
   const L = { n: 5, key: 'l5', name: 'The Cross', on: false };
   const remember = (k, v) => { try { localStorage.setItem('pp-l5-' + k, v); } catch (e) {} };
   // ---------- the pictures (loaded as each place is reached, let go once it is behind him) ----------
-  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', top: 'l5-top', pack: 'l5-pack', nopack: 'l5-nopack', coat: 'l5-coat', letter: 'l5-letter', letterUp: 'l5-letter-up', sun: 'l5-sunrise' }, IMG = {};
+  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', top: 'l5-top', pack: 'l5-pack', nopack: 'l5-nopack', coat: 'l5-coat', letter: 'l5-letter', letterUp: 'l5-letter-up', sun: 'l5-sunrise', anorak: 'l5-anorak', leap1: 'l5-leap1', leap2: 'l5-leap2' }, IMG = {};
   function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=13'; IMG[k] = im; } }
   function drop(...ks) { for (const k of ks) delete IMG[k]; }
   const ok = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
@@ -91,7 +91,7 @@ const L5 = (() => {
   function fadeTo(then, speed = .035) { st.fade = { a: st.fade.a, to: 1, then, sp: speed }; }
   function fadeTick() { const F = st.fade, sp = F.sp || .035; if (F.to > F.a) { F.a = Math.min(1, F.a + sp); if (F.a >= 1 && F.then) { const f = F.then; F.then = null; f(); F.to = 0; } } else F.a = Math.max(0, F.a - sp); }
   // ---------- the places, one after another ----------
-  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
+  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
   function toSummit() { st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
   // CHOICE 1 WITH THE COMPASS (owner, Dec 28 2026: "Yes" to the compass working at the gully): if he took it from the keeper's table he may look at it first; the needle swings and settles along the trail, never up the
   // gully, he says the keeper's "Every turning that looks easier." (not "Straight on.": the other answer is "Straight up the gully."), and once it is put away the two ways are asked again. It tells; the child still chooses
@@ -149,8 +149,8 @@ const L5 = (() => {
     want('night', 'forest', 'front', 'band1', 'band2');
     const mq = new URLSearchParams(location.search).get('m') || '';      // quick jumps for testing and links
     if (/^(forest|switchbacks)$/.test(mq)) { toForest(); st.fade.a = 1; }
-    else if (/^(summit|haystack)$/.test(mq)) { want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack'); toSummit(); }
-    else if (/^(cross|the-cross)$/.test(mq)) { want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
+    else if (/^(summit|haystack)$/.test(mq)) { want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); toSummit(); }
+    else if (/^(cross|the-cross)$/.test(mq)) { want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
     if (st.ph !== 'arrive') hint('l5', 'Hold anywhere to walk.');
   }
   function stop() { L.on = false; for (const k in IMG) delete IMG[k]; st = null; }
@@ -206,7 +206,12 @@ const L5 = (() => {
     else if (st.ph === 'voice') { st.coatShown = Math.min(1, st.coatShown + .01); st.letterShown = st.coatShown; if (st.coatShown >= 1 && !st.said.voice) { st.said.voice = 1; st.dawnTo = .45; talk(L5_WORDS.voice, () => { st.ph = 'coat'; G.state = 'play'; hint('l5', 'Touch the coat.'); }); } }
     else if (st.ph === 'coatOn') { if (++st.timer === 50) talk(L5_WORDS.letter, () => { st.ph = 'letter'; G.state = 'play'; hint('l5', 'Touch the letter.'); }); }
     else if (st.ph === 'letterUp') { const F = st.letterFly; F.t++; if (F.t === 200) { try { localStorage.setItem('pp-letter', '1'); } catch (e) {} } if (F.t > 260) { st.letterFly = null; st.ph = 'light'; st.timer = 0; st.dawnTo = .75; } }
-    else if (st.ph === 'light') { st.face2 = Math.min(1, st.face2 + .006); if (++st.timer === 220) talk(L5_WORDS.starts, () => { st.ph = 'back'; st.timer = 0; G.state = 'wait'; st.dawnTo = 1; }); }
+    else if (st.ph === 'light') { st.face2 = Math.min(1, st.face2 + .006); if (++st.timer === 220) talk(L5_WORDS.starts, () => { st.ph = 'leaps'; st.leap = { n: 0, t: 0, y: 0, v: 0, up: false }; G.state = 'wait'; }); }
+    else if (st.ph === 'leaps') {      // the three leaps for joy (owner, Dec 28 2026: "Put leaps in now"): his two painted poses (the hop, fists up; the spring, head back), simulated: thrown up, gravity brings him down; a breath on his feet between
+      const L5 = st.leap, g = 9.8 * S_MAN / 1.8 / 3600, HIGH = [.3, .42, .55];      // the gravity in units a frame; each leap higher, in metres
+      if (L5.up) { L5.v -= g; L5.y += L5.v; if (L5.y <= 0) { L5.y = 0; L5.up = false; L5.n++; L5.t = 0; } }
+      else if (++L5.t > (L5.n === 0 ? 40 : L5.n < 3 ? 34 : 70)) { if (L5.n < 3) { L5.up = true; L5.v = Math.sqrt(2 * g * HIGH[L5.n] * S_MAN / 1.8); L5.y = L5.v; } else { st.leap = null; st.ph = 'back'; st.timer = 0; st.dawnTo = 1; } }
+    }
     else if (st.ph === 'back') {      // the camera draws back all the way, then the wide frame at sunrise comes in over it
       st.timer++; if (st.timer > 60) st.viewTo = V_WIDE.slice();
       if (st.view[2] > 1200) st.sunA = Math.min(1, st.sunA + .006);
@@ -248,14 +253,14 @@ const L5 = (() => {
   // warm edge on the side toward the light behind the summit; his feet sunk a little into the ground (cut at it)
   function man(c, x, y, h, o) {
     const walking = st.moving && PW5.ready && st.turnT == null; let im = walking ? PW5[Math.floor(st.anim) % 46] : PS5.ready ? PS5[st.turnT != null ? Math.min(34, Math.floor(st.turnT)) : 0] : null; if (!im) return;
-    const bare = o.noPack && !walking && ok('nopack'); if (bare) im = IMG.nopack;      // build 939: him without the pack, painted (sources/level5/props/), in the turn pack's first frame's layout
+    const bare = (o.noPack || o.img) && !walking && ok(o.img || 'nopack'); if (bare) im = IMG[o.img || 'nopack'];      // build 939: him without the pack, painted (sources/level5/props/), in the turn pack's first frame's layout; o.img: the anorak and the leaps, laid out the same (bake-leaps.py)      // build 939: him without the pack, painted (sources/level5/props/), in the turn pack's first frame's layout
     const meta = walking ? PW5_META : PS5_META, K = h / (meta.ground - TOP), W = im.width, H = im.height, R = 2;
     if (fc.width !== W * R || fc.height !== H * R) { fc.width = W * R; fc.height = H * R; }
     fq.setTransform(R, 0, 0, R, 0, 0); fq.globalCompositeOperation = 'source-over'; fq.globalAlpha = 1; fq.clearRect(0, 0, W, H); fq.drawImage(im, 0, 0, W, H);
     fq.globalCompositeOperation = 'saturation'; fq.fillStyle = `rgba(128,128,128,${o.desat})`; fq.fillRect(0, 0, W, H);
     fq.globalCompositeOperation = 'multiply'; fq.fillStyle = css(o.tint); fq.fillRect(0, 0, W, H);
     fq.globalCompositeOperation = 'source-atop';
-    if (o.coat) { fq.fillStyle = 'rgba(214,208,194,.38)'; fq.fillRect(96, 122, 90, 112); }
+    if (o.coat && !o.img) { fq.fillStyle = 'rgba(214,208,194,.38)'; fq.fillRect(96, 122, 90, 112); }
     if (o.rim) { const g = fq.createLinearGradient(W * .45, 0, W * .8, 0); g.addColorStop(0, 'rgba(255,190,140,0)'); g.addColorStop(1, `rgba(255,190,140,${o.rim})`); fq.fillStyle = g; fq.fillRect(0, 0, W, H); }
     if (o.face) { const g = fq.createRadialGradient(198, 98, 0, 198, 98, 46); g.addColorStop(0, `rgba(255,200,150,${.75 * o.face})`); g.addColorStop(1, 'rgba(255,200,150,0)'); fq.fillStyle = g; fq.fillRect(0, 0, W, H); }
     fq.globalCompositeOperation = 'destination-in'; fq.drawImage(im, 0, 0, W, H); fq.globalCompositeOperation = 'source-over';      // cut back to his own shape
@@ -320,7 +325,8 @@ const L5 = (() => {
       if (st.letterShown > 0 && st.ph !== 'letterUp' && !st.letterFly && !st.gotLetter) letterPic(c, CROSS[0] + 7, CROSS[1] + 2, .2, st.letterShown);
       const [px, py] = st.at || (st.ph === 'climb' || st.ph === 'see' || st.ph === 'seeing' ? here() : AT);
       if (st.ph === 'climb' || st.ph === 'see' || st.ph === 'seeing') man(c, px, py, S_MAN, Object.assign({}, lk));
-      else man(c, px, py, S_MAN, Object.assign({}, lk, { noPack: st.noPack, coat: st.coat, face: st.face2, face0: 1 }));
+      else { const lp = st.leap && st.leap.up ? st.leap : null, img = lp ? (lp.n === 0 ? 'leap1' : 'leap2') : st.coat && ok('anorak') ? 'anorak' : null;      // in the anorak from the coat on (bake-leaps.py), in the air in his leap poses
+        man(c, px, lp ? py - lp.y : py, S_MAN, Object.assign({}, lk, { noPack: st.noPack, coat: st.coat, face: st.face2, face0: 1, img, sink: lp ? 1e-6 : undefined })); }
       if (st.pack && st.pack.k !== 'gone') packPic(c, st.pack.x, st.pack.y, st.pack.a, S_MAN);
       // the wide frame at sunrise comes in through a soft dip of the light (the two paintings are not the same shape: they must never show at once)
       if (st.sunA > 0 && ok('sun')) { c.setTransform(DPR, 0, 0, DPR, 0, 0); const u = st.sunA, sw = clamp((u - .45) / .1);
@@ -339,7 +345,7 @@ const L5 = (() => {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; drawItems();      // his things in the corner (the compass is used here)
   }
   function music() { return null; }      // silence and the world's own sounds (the owner's rule); music may come later at the cross
-  Object.assign(L, { dbg: () => st, go, start, stop, update, draw, touch, pick, music, next: null, compassAsk: () => { if (!st) return false; if (st.cmp) return true; if (st.ph !== 'fork' || G.state !== 'choice') return G.state === 'choice'; G.state = 'choice'; window.pick('third'); return true; }, compassWay: () => st && st.mode === 'forest' && st.face < 0 ? -Math.PI / 2 : Math.PI / 2, words: L5_WORDS, hasLetter: () => !!(st && (st.ph === 'light' || st.ph === 'back' || (st.letterFly && st.letterFly.t >= 200))) });
+  Object.assign(L, { dbg: () => st, go, start, stop, update, draw, touch, pick, music, next: null, compassAsk: () => { if (!st) return false; if (st.cmp) return true; if (st.ph !== 'fork' || G.state !== 'choice') return G.state === 'choice'; G.state = 'choice'; window.pick('third'); return true; }, compassWay: () => st && st.mode === 'forest' && st.face < 0 ? -Math.PI / 2 : Math.PI / 2, words: L5_WORDS, hasLetter: () => !!(st && (st.ph === 'light' || st.ph === 'leaps' || st.ph === 'back' || (st.letterFly && st.letterFly.t >= 200))) });
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
   setInterval(() => { if (st && !L.on) stop(); else if (L.on && others()) stop(); }, 1000);
   return addLevel(L);
