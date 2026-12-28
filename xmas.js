@@ -53,9 +53,9 @@ const XM = (() => {
   const pic = (src, n = 3) => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => { if (n > 1) setTimeout(() => pic(src, n - 1).then(res), 700); else res(null); }; im.src = src; });
   const lp = (name, a, n = 3) => loadPack(name, a).catch(() => n > 1 ? new Promise(r => setTimeout(r, 700)).then(() => { a.length = 0; return lp(name, a, n - 1); }) : null);
   const jget = (u, n = 4) => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { if (n > 1) return new Promise(r => setTimeout(r, 700)).then(() => jget(u, n - 1)); throw e; });      /* a layout file too: without it the scene never left the dark */
-  const WARM_NEXT = { hills: 'descent', descent: 'lane', lane: 'inside' }, WARM_DONE = {};
+  const WARM_NEXT = { start: 'hills', hills: 'descent', descent: 'lane', lane: 'inside' }, WARM_DONE = {};      /* start: THE FIRST SCENE'S FILES ARE FETCHED WHILE THE START SCREEN WAITS (Christmas 10; owner: "Is there a way to get this to speed up?": the first picture took about 8 s after the touch on an ordinary connection, and nothing had been fetched before it) */
   function warm(scene) { const n = WARM_NEXT[scene]; if (!n || WARM_DONE[n]) return; WARM_DONE[n] = 1; const A = f => 'assets/xmas-' + f + '?v=' + V, P = f => 'assets/xmas-' + f + '.pack?v=' + PACK_V;
-    const u = n === 'descent' ? [A('walk.json'), A('walk.webp'), A('walk-town.webp')] : n === 'lane' ? [A('town.json'), A('town.webp')] : [A('stable.json'), A('stable-room.webp'), A('stable-parts.webp'), A('stable-top.webp'), P('boy-kneel'), P('old-kneel'), P('young-kneel'), P('mary-idle'), P('joseph-idle'), P('ox-idle'), P('donkey-idle')];
+    const u = n === 'hills' ? [A('map.json'), A('hills-n-0.webp'), A('hills-n-1.webp'), A('hills-n-2.webp'), A('hills-n-3.webp'), A('hills-a-0.webp'), A('fire.webp'), P('boy-walk'), P('old-walk2'), P('young-walk'), ...['boy', 'old', 'young', 'watch'].flatMap(k => [P(k + '-react'), P(k + '-wonder'), P(k + '-rise')]), 'assets/sfx/xmas-hallelujah.mp3?v=' + V] : n === 'descent' ? [A('walk.json'), A('walk.webp'), A('walk-town.webp')] : n === 'lane' ? [A('town.json'), A('town.webp')] : [A('stable.json'), A('stable-room.webp'), A('stable-parts.webp'), A('stable-top.webp'), P('boy-kneel'), P('old-kneel'), P('young-kneel'), P('mary-idle'), P('joseph-idle'), P('ox-idle'), P('donkey-idle')];
     let i = 0; const step = () => { if (i < u.length) fetch(u[i++]).then(r => r.arrayBuffer()).catch(() => {}).then(step); }; step(); }
   async function need(scene) {
     const jobs = [];
@@ -139,7 +139,9 @@ const XM = (() => {
     }
     inp.addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; note.textContent = 'One moment'; e.target.disabled = true; songChoose(f).then(r => { e.target.disabled = false; e.target.value = ''; if (r) has(r); }); });
   }
-  songAsk();
+  /* NO WRITTEN WORDS OVER THE PICTURE (Christmas 10; owner, on a computer: "Can you not have script in desktop since it covers scene"): on a wide screen the narrator is heard and not written; the small side messages stay. Held upright the words lie in the dark under the picture, as before. Do not bring back the words over the scene. */
+  { const css = document.createElement('style'); css.textContent = 'body.xmas:not(.portrait) #dlg:not(.hint){visibility:hidden}'; document.head.appendChild(css); }
+  songAsk(); if (Q.get('lay') === 'xmas') setTimeout(() => warm('start'), 300);
   /* ONE <audio> FOR THE WHOLE VISIT, OPENED BY A FINGER LIFTED. An iPhone lets an <audio> play from a timer only once play() was called on that very element inside a touch that counts, and a finger
      going DOWN does not count, only one lifted (pointerup, touchend, click). So the first touch (the choosing, or the one that begins) plays a tenth of a second of silence on it, and the song is put
      on the same element after. If a song is due and stands still all the same, the next touch starts it. */
@@ -243,23 +245,36 @@ const XM = (() => {
        boy sets off; RUN_END: where he stops if the reading is long (off the picture's left). */
   const PACE_HOLD = 1.25, PACE_EASY = .8, PACE_EASE = .03, PACE_LO = .7, PACE_HI = 1.4, PACE_KEEP = .6, PACE_LOCK = 300, STABLE_STAY = 300, DOOR_SELF = 360, CHOICE_SELF = 600, OUT_STAND = 150, RUN_END = -420;
   const pace = S => { S.pc += ((want() ? PACE_HOLD : PACE_EASY) - S.pc) * PACE_EASE; return S.pc; };
-  /* THINGS THAT ANSWER A TOUCH, A FEW AND QUIET (Christmas 5; owner: "should we put in lots of touchable things and make sure they are marked that way"; advised: about two a scene, each a
-     real thing already in the picture, never an icon, a counter or a score). A short tap (down and up within TAP_MS, the finger not moved TAP_PX) on one gives a small answer that stops
-     nothing; a hold anywhere, on a thing too, only quickens the walk. They are all LIGHTS, or the water:
-       the hill: one bright star of the painted sky (hstar: it swells once) and the fire (fire: sparks rise, simulated);
-       the walk down: the star (dstar: it swells once) and the pool (water: rings spread on the water where it is touched, fixed on the water);
-       the lane: the lamp in the wall's niche (niche: it flares and steadies) and the stable's door (sdoor: it opens, once they stand at it);
-       the stable: the lamp on its shelf (lamp: it flutters and steadies) and the manger (crib: the light from inside it swells softly once; the child is never seen).
+  /* THINGS THAT ANSWER A TOUCH, QUIETLY (Christmas 5; owner: "should we put in lots of touchable things and make sure they are marked that way"; then, Dec 28 2026: "Can you also make a
+     bunch of clickable things in the three scenes": some six to ten a scene, not all in reach at once; each a real thing already in the picture, never an icon, a counter or a score). A short tap (down and up within TAP_MS, the finger not moved TAP_PX) on one gives a small answer that stops
+     nothing; a hold anywhere, on a thing too, only quickens the walk. They are LIGHTS, the water, or a few loose leaves:
+       the hill: the brightest star (hstar) and any of the other bright stars (stars, SKY: the one touched swells once); the fire (fire: sparks rise, simulated); the far town (town: its
+         windows light one after another and go out); the flocks in the valley and on the near slope (flock, fold: a soft light passes over the sheep; these two answer in the great light too,
+         with no glimmer there); the tree (tree: its edge catches the light and a few leaves come loose, simulated); once the angels have gone, the star over the town (bstar);
+       the walk down: the star (dstar), the other stars (stars), the pool (water: rings spread where it is touched, fixed on the water), the star's road on it (road: a light goes down it once; untouched it lies
+         still), the town's windows (wtown), the two olives by the path (olive1, olive2: as the tree);
+       the lane: the star (lstar), the lamp in the wall's niche (niche: it flares and steadies), three high windows (win0, win1, win2: a warm light wakes behind one), two small lamps on the far
+         roofs (roof0, roof1), the alley's steps (steps: starlight climbs them), the stone basin (basin) and the stable's door (sdoor: it opens, once they stand at it);
+       the stable: the lamp on its shelf (lamp: it flutters and steadies), the manger (crib: the light from inside it swells softly once; the child is never seen), the star in the back wall's
+         opening (wstar), the donkey and the ox (donkey, ox: their own picture a little brighter a while). Mary and Joseph are never lit.
      MARKED SUBTLY: when a thing first comes into reach it gives ONE soft slow glimmer of its own light (the water one faint ring), GLIM_T ticks; again only if it has never been touched and
-     GLIM_AGAIN ticks have gone; NEVER TWO AT ONCE (GLIM_GAP ticks between any two: one special thing at a time). No outline, icon, arrow or bounce: do not add one. One side message, once,
+     GLIM_AGAIN ticks have gone (a minute: so every other thing in reach has its turn before one comes round again); NEVER TWO AT ONCE (GLIM_GAP ticks between any two: one special thing at a time). No outline, icon, arrow or bounce: do not add one. One side message, once,
      with the first glimmer: "Touch what glimmers." (HINT_T ticks, or until a thing is touched or the narrator speaks). No sound answers a touch (silence is the ground).
      reach(id, x, y, r, fn, on, quiet): a scene's drawing names each thing in reach every frame, at its place in the 960 x 540 picture (r its finger's reach, or on(x, y) for an area);
-     it answers the thing's glimmer now (0 to 1). since(id): ticks since it was last touched. Left out: the ox and the donkey (their filmed motion already plays most of the time, so a
-     touch would show nothing), the sheep (no frames; a still made to move in code looks cheap), the olives and a shuttered window (nothing painted to answer with). */
-  const GLIM_T = 90, GLIM_AGAIN = 1200, GLIM_GAP = 150, TAP_MS = 300, TAP_PX = 16, HINT_T = 330, RIP_T = 130, HSTAR = [-174, -170.5], ST_LAMP = [1305, 603], ST_CRIB = [1290, 826];
-  const TCH = { list: [], m: {}, gl: null, g0: -1e9, sparks: [], rip: [], lit: {}, hint: 0, dn: 0 };
+     it answers the thing's glimmer now (0 to 1). since(id): ticks since it was last touched. A sheep, an animal or a tree answers with light only: a painted
+     still is never moved, leaned or stretched in code. */
+  const GLIM_T = 90, GLIM_AGAIN = 3600, GLIM_GAP = 200, TAP_MS = 300, TAP_PX = 16, HINT_T = 330, RIP_T = 130, HSTAR = [-174, -170.5], ST_LAMP = [1305, 603], ST_CRIB = [1290, 826], ST_WIN = [536, 450];
+  /* the bright stars of the hill's painted sky that answer (besides HSTAR): [x, y in the hill's units, 1: a warm one, size]; the second is the one that glimmers */
+  const SKY = [[24.7, -231.6, 1, 1], [-72.8, -252.8, 1, 1.1], [114.7, -375.9, 0, 1.2], [-208.4, -309.1, 0, 1.1], [-70.3, -169.7, 0, 1.1], [-498.4, -332.8, 0, 1], [207.8, -293.4, 0, 1], [24.1, -316.6, 0, 1], [-207.8, -130.3, 0, .8], [-104.7, -141.6, 0, .8], [-47.2, -228.4, 0, .8],
+    [-76, -207, 0, 1.2], [88.7, -220.6, 0, 1.1], [227.8, -203.4, 0, .8], [157.2, -144.1, 0, .8], [384.1, -200.9, 0, .9], [560.3, -140.9, 0, .9], [357.2, -239.1, 0, .8], [239.1, -138.4, 1, .8], [-548.4, -187.2, 0, .8], [-419.1, -232.2, 1, .8], [-440.9, -124.7, 0, .8]];
+  /* the flocks painted in the hill's valley: [x, y, half its length, half its height, the pace of the land it lies on] (the hill's units); FOLD: the one on the near slope at the right */
+  const FLOCKS = [[-418, 82, 96, 22, .05], [-219, 50, 66, 14, .03], [434, 77, 62, 14, .04]], FOLD = [470, 106, 52, 30, .11], TOWN_W = [[303.7, -10.6], [330.6, -10], [277.5, -10.2], [346.9, -6.4]];
+  /* the lit windows painted in the walk down's town: [metres along it, metres up]; the lane's high windows: [x, foot, wide, tall, z] in metres (measured on its painted houses) */
+  const WALK_W = [[22.4, 6.5], [42.2, 6.4], [16.8, 3.9], [56.8, 1.8], [125.5, 4.9], [169.8, 3.5]], LANE_W = [[4.06, 1.81, .28, .82, 12.5], [12.09, 3.52, .25, .7, 12.8], [14.9, 3.58, .27, .66, 12.8]];
+  const ROOF_X = [[600, 792], [66, 238]];      /* where on the picture each far roof's lamp is in sight (nearer houses hide it before and after) */
+  const TCH = { list: [], m: {}, gl: null, g0: -1e9, sparks: [], rip: [], leaf: [], sky: {}, fk: 0, lit: {}, hint: 0, dn: 0 };
   const swell = (t, up, dn) => t < 0 ? 0 : t < up ? ease(t / up) : 1 - ease((t - up) / dn), since = id => TCH.m[id] ? st.t - TCH.m[id].hit : 1e9;
-  function tchReset() { TCH.list.length = 0; TCH.m = {}; TCH.gl = null; TCH.g0 = (st ? st.t : 0) - 180;      /* a scene's first glimmer comes about a second after it is seen */ TCH.sparks.length = 0; TCH.rip.length = 0; TCH.lit = {}; }
+  function tchReset() { TCH.list.length = 0; TCH.m = {}; TCH.gl = null; TCH.g0 = (st ? st.t : 0) - GLIM_T - GLIM_GAP + 60;      /* a scene's first glimmer comes about a second after it is seen */ TCH.sparks.length = 0; TCH.rip.length = 0; TCH.leaf.length = 0; TCH.sky = {}; TCH.fk = 0; TCH.lit = {}; }
   function reach(id, x, y, r, fn, on, quiet) { const t = st.t, m = TCH.m[id] || (TCH.m[id] = { seen: t, last: -1e9, hit: -1e9 }); TCH.list.push({ id, x, y, r, fn, on });
     if (!quiet && m.hit < 0 && fade.a < .05 && t - m.seen > 30 && t - m.last > GLIM_AGAIN && t - TCH.g0 > GLIM_T + GLIM_GAP) { TCH.gl = id; TCH.g0 = m.last = t;
       if (!TCH.hint && !G.cap && !G.capQ.length && !seqBusy() && G.state !== 'choice') { TCH.hint = t; G.hint = 'xmTouch'; words('', 'Touch what glimmers.', 'cap hint'); document.body.classList.add('capped'); } }
@@ -268,7 +283,9 @@ const XM = (() => {
     for (const o of TCH.list) { const d = o.on ? (o.on(x, y) ? .6 : 9) : Math.hypot(x - o.x, y - o.y) / o.r; if (d < bd) { bd = d; best = o; } } if (!best) return;
     TCH.m[best.id].hit = st.t; if (TCH.gl === best.id) TCH.g0 = Math.min(TCH.g0, st.t - GLIM_T); hintOff(); if (best.fn) best.fn(x, y); }
   function tchTick() { for (let i = TCH.sparks.length - 1; i >= 0; i--) { const p = TCH.sparks[i]; p.x += p.vx + .1 * Math.sin(p.t * .17 + p.ph); p.y += p.vy; p.vy *= .986; p.vx *= .985; if (++p.t >= p.life) TCH.sparks.splice(i, 1); }
+    for (let i = TCH.leaf.length - 1; i >= 0; i--) { const p = TCH.leaf[i]; if (++p.t < 0) continue; const s = Math.sin(p.t * .055 + p.ph); p.vy += (.62 - .3 * Math.abs(s) - p.vy) * .06; p.x += .22 + .75 * s; p.y += p.vy; p.a = p.ph + .9 * Math.cos(p.t * .055 + p.ph); if (p.t >= p.life) TCH.leaf.splice(i, 1); }      /* a loose leaf falls slowly from side to side */
     while (TCH.rip.length && st.t - TCH.rip[0].t0 > RIP_T + 40) TCH.rip.shift(); if (TCH.hint > 0 && st.t - TCH.hint > HINT_T) { TCH.hint = -1; hintOff(); } }
+  TCH.tick = tchTick;      /* for tests: the leaves, sparks and rings alone, with the story held */
   const fade = { a: 1, to: 0, then: null, sp: .05 };
   function fadeTo(then, sp) { fade.to = 1; fade.then = then; fade.sp = sp || FADE; }
   function fadeTick() { if (fade.a < fade.to) { fade.a = Math.min(fade.to, fade.a + fade.sp); if (fade.a >= 1 && fade.then) { const f = fade.then; fade.then = null; f(); } } else if (fade.a > fade.to && st.ready) fade.a = Math.max(fade.to, fade.a - fade.sp); }
@@ -485,7 +502,7 @@ const XM = (() => {
       /* the corners and the frame's foot kept deep, so the middle blazes */
       if (HH > 0) { const g = c.createRadialGradient(lx, 250, 330, lx, 250, 760); g.addColorStop(0, 'rgba(' + HOST_DEEP + ',0)'); g.addColorStop(1, 'rgba(' + HOST_DEEP + ',' + HOST_VIG * HH + ')'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); const f = c.createLinearGradient(0, VH - 110, 0, VH); f.addColorStop(0, 'rgba(' + HOST_DEEP + ',0)'); f.addColorStop(1, 'rgba(' + HOST_DEEP + ',' + .5 * HH + ')'); c.fillStyle = f; c.fillRect(0, VH - 110, VW, 110); } }
     if (S.after) { view(S.Z, hz); const tw = sp.find(e => e.t === 'town'); star((tw ? tw.x + tw.w / 2 : 250) - S.cam * .05, -128, Math.min(1, S.ph === 'rise' ? S.timer / 120 : 1)); }
-    tchStar(S, hz);
+    tchStar(S, hz); tchHills(S, hz);
   }
   /* THE WALK DOWN: begin (copied from sources/bonus-christmas/descent/walk-draw.js by paste-walk.py: change it THERE) */
 /* THE WALK DOWN, the game's drawing (the Christmas bonus level). THIS IS THE SOURCE OF THE BLOCK IN xmas.js (between its marks
@@ -636,7 +653,8 @@ function drawDescent(S) {
      town/town-model.js (THE ONE PLACE THE NUMBERS LIVE) and the painted sheet's pieces. The map's pieces are in drawing order: f a face square on (one drawImage at its pace),
      s a wall running away (drawn out about the vanishing point), g a face on the ground or a slope (sheared about its line), q a flat tone, l a small warm light,
      sc fixed on the screen, m a mark where this file draws by hand (the star, the morning's veil, the stable's door, the people).
-     Optional: lnLit(name) answers how much more one of the lane's own lights shines just now (0: as painted), for 'niche' (the lamp in the wall) and 'stglow' (the stable's door); in xmas.js: a touch, and the soft glimmer that marks a thing as touchable.
+     Optional: lnLit(name) answers how much more one of the lane's own lights shines just now (0: as painted), for 'niche' (the lamp in the wall) and 'stglow' (the stable's door); in xmas.js: a touch, and the soft glimmer that marks a thing as touchable. Also 'lstar' (the star), and the lamps on the far roofs (named by xmas.js).
+     Optional: lnTouch(P) draws, just under the people, the lights a touch wakes in the row (a window's, the alley's steps, the basin's); P(x, y, z) is this file's own measure, about the vanishing point.
      IT RELIES ON these of xmas.js: c, DPR, rgb, mixc, glow, ease, fig, wf, IMG, TWN. Metres: x = S.x / 75; the walkers are TWN.info.walk off (11 m; a man of 1.7 m is
      139 units tall, 278 px of his pack's 383 on the sharpest screen). The lane is LEVEL: one foot line. */
   const LN_GREY = [[58, 66, 84], [86, 96, 112], [128, 136, 146], [168, 170, 168]], LN_SWING = 55, LN_AJAR = .5;
@@ -653,8 +671,8 @@ function drawDescent(S) {
     c.setTransform(DPR, 0, 0, DPR, DPR * 480, DPR * 300);
     const hand = {
       /* the star as on the walk down (its size and halo: descent/walk-draw.js), round, never arms; it leads to the right and settles over the stable */
-      star: () => { const sd = ((I.stable.x0 + I.stable.w / 2) * 75 - S.cam) * (K / I.stable.z0), x = I.star.reach * Math.tanh(sd / I.star.reach), y = I.star.y - 300, a = 1 - dn * .85; if (a <= 0) return;
-        c.globalCompositeOperation = 'lighter'; glow(x, y, 160, [84, 131, 212], .2 * a); glow(x, y, 50, [190, 211, 239], .42 * a); glow(x, y, 10, [255, 250, 232], .95 * a); c.fillStyle = 'rgba(255,253,242,' + a + ')'; c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; },
+      star: () => { const sd = ((I.stable.x0 + I.stable.w / 2) * 75 - S.cam) * (K / I.stable.z0), x = I.star.reach * Math.tanh(sd / I.star.reach), y = I.star.y - 300, a = 1 - dn * .85, b = lb('lstar'); if (a <= 0) return;
+        c.globalCompositeOperation = 'lighter'; glow(x, y, 160 * (1 + .3 * b), [84, 131, 212], .2 * a * (1 + b)); glow(x, y, 50 * (1 + .4 * b), [190, 211, 239], .42 * a * (1 + .86 * b)); glow(x, y, 10 + 6 * b, [255, 250, 232], .95 * a); c.fillStyle = 'rgba(255,253,242,' + a + ')'; c.beginPath(); c.arc(x, y, 2.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; },
       /* morning: the sky and the tiers behind the row take its grey (one veil, drawn before the row) */
       dawn: () => { if (dn > 0) { c.fillStyle = 'rgba(118,126,142,' + dn * .34 + ')'; c.fillRect(-480, -300, 960, 480); } },
       /* the stable's door: the room behind it (only light: a far wall, straw on the floor, the lamp's glow off to the right, the jambs dark), then the leaf, hung on the right jamb and swung in by th, in upright slices each run to the one vanishing point */
@@ -686,7 +704,7 @@ function drawDescent(S) {
         if (e.add) { const o = e.t === 'spill3' ? op : 1; if (o <= 0) continue; c.globalCompositeOperation = 'lighter'; c.globalAlpha = warm * o; } c.save(); c.transform(1, 0, kk, 1, -kk * e.yv, 0); put(e); c.restore(); if (e.add) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; } }
       else if (k === 'l') { const s = P(e.x, e.y, e.z); if (s[0] > 480 + e.r || s[0] < -480 - e.r) continue; const b = lb(e.t); c.globalCompositeOperation = 'lighter'; glow(s[0], s[1], e.r * (1 + .35 * b), e.c, Math.min(1, e.a * warm * (e.t === 'stglow' ? .8 + .2 * op : 1) * (1 + b))); c.globalCompositeOperation = 'source-over'; }
       else if (k === 'sc') { if (dn < 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - dn * .9; c.drawImage(im, e.s[0], e.s[1], e.s[2], e.s[3], e.x - 480, e.y - 300, e.w, e.h); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } }
-      else if (k === 'm') hand[e.t](); }
+      else if (k === 'm') { if (e.t === 'people' && typeof lnTouch === 'function') lnTouch(P); hand[e.t](); } }
     /* the dark at the picture's foot; the grey of morning, thin */
     c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = c.createLinearGradient(0, 470, 0, 540); g.addColorStop(0, 'rgba(3,4,10,0)'); g.addColorStop(1, 'rgba(3,4,10,' + (.8 - dn * .3) + ')'); c.fillStyle = g; c.fillRect(0, 470, 960, 70);
     if (dn > 0) { c.fillStyle = 'rgba(150,160,176,' + (dn * .1) + ')'; c.fillRect(0, 0, 960, 540); }
@@ -707,7 +725,7 @@ function drawDescent(S) {
     c.setTransform(DPR * q, 0, 0, DPR * q, DPR * ((VW - w) / 2 + (1 - e) * 30), DPR * (VH - h) * .6); c.drawImage(R, 0, 0, 1920, 1080);
     const part = (n, al) => { const a = T.parts[n]; if (al != null) c.globalAlpha = al; c.drawImage(PM, a[0], a[1], a[2], a[3], a[4], a[5], a[2], a[3]); c.globalAlpha = 1; };
     const put = (who, j, al, col, dx) => { const E = T.packs[who], im = PK['st_' + who][j]; if (!im || al <= 0) return; c.globalAlpha = al; c.drawImage(col ? shade(im, col) : im, 0, 0, im.width, im.height, E.at[j][0] + (dx || 0), E.at[j][1], im.width * E.k, im.height * E.k); c.globalAlpha = 1; };
-    const idle = who => { const E = T.packs[who], n = E.n, f = (S.t + STB.off[who]) % (n * E.ticks + STB.pause[who]) / E.ticks; if (f >= n) return put(who, 0, 1); const i = f | 0; put(who, i, 1); put(who, (i + 1) % n, f - i); };
+    const idle = (who, lit) => { const E = T.packs[who], n = E.n, f = (S.t + STB.off[who]) % (n * E.ticks + STB.pause[who]) / E.ticks, i = f >= n ? 0 : f | 0, m = f >= n ? 0 : f - i; put(who, i, 1); put(who, (i + 1) % n, m); if (lit > .01) { c.globalCompositeOperation = 'lighter'; put(who, i, lit * (1 - m)); put(who, (i + 1) % n, lit * m); c.globalCompositeOperation = 'source-over'; } };      /* lit: a touch's soft light on an animal (tchBeast), its own picture added to itself */
     const dk = x => { const d = clamp((x - 560) / 330, 0, 1); return d > .98 ? 0 : (1 - d) * .55; };      /* by the door they are in the dark */
     const foot = (x, y, wd, al) => { if (al <= .01) return; c.fillStyle = 'rgba(0,0,0,' + al + ')'; c.beginPath(); c.ellipse(x, y - 2, wd, wd * .13, 0, 0, 7); c.fill(); };
     /* a man: his steps by how far the boy has come, then his kneeling by the clock; kp: how far down he is */
@@ -725,7 +743,8 @@ function drawDescent(S) {
       const look = Math.min(B.look[1], Math.max(0, S.bs) / 10), stand = al => { if (S.bk < 0) { const i = look | 0; put('boy', i, al, 0, bdx); if (i < B.look[1]) put('boy', i + 1, al * (look - i), 0, bdx); }
         else if (S.bk < STB.melt) { put('boy', look | 0, al, 0, bdx); put('boy', B.kneel[0], al * S.bk / STB.melt, 0, bdx); } else { const i = kf | 0; put('boy', i, al, 0, bdx); if (i < B.last) put('boy', i + 1, al * (kf - i), 0, bdx); } };
       if (m <= 0) walk(1); else if (m < .5) { walk(1); stand(m * 2); } else if (m < 1) { walk((1 - m) * 2); foot(x1, B.base, 46, .3); stand(1); } else { foot(x1 + STB.back + bdx, B.base, 46, .3 * (1 - bkp)); stand(1); } };
-    idle('ox'); part('r1'); idle('donkey'); part('mid'); part('youngS', Y.kp); part('boyS', bkp); part('oldS', O.kp); idle('joseph'); part('r4'); gloom(); drawMan(Y); part('crib'); cribLight(); idle('mary'); boy(); part('r6'); drawMan(O); part('r7');
+    const ox = (VW - w) / 2 + (1 - e) * 30, oy = (VH - h) * .6;
+    idle('ox', .95 * tchBeast('ox', ox + q * 570, oy + q * 780, 44)); part('r1'); idle('donkey', .6 * tchBeast('donkey', ox + q * 940, oy + q * 690, 50)); part('mid'); part('youngS', Y.kp); part('boyS', bkp); part('oldS', O.kp); idle('joseph'); part('r4'); gloom(); drawMan(Y); part('crib'); cribLight(); idle('mary'); boy(); part('r6'); drawMan(O); part('r7');
     { const g = T.glow; c.globalCompositeOperation = 'lighter'; c.drawImage(TP, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]); c.globalCompositeOperation = 'source-over'; tchInside(S, q, (VW - w) / 2 + (1 - e) * 30, (VH - h) * .6); const f = T.fore; c.drawImage(TP, f[0], f[1], f[2], f[3], 0, 0, 1920, 1080); }
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = 'rgba(2,2,6,' + (.45 * (1 - e)) + ')'; c.fillRect(0, 0, VW, VH); }
   function draw() {
@@ -745,27 +764,90 @@ function drawDescent(S) {
   function tchStar(S, hz) { const ok = S.L <= 0 && !S.H && !S.after && (S.ph === 'intro' || S.ph === 'fire' || S.ph === 'hush'), x = 480 + S.Z * HSTAR[0], y = hz + S.Z * HSTAR[1];
     const g = ok && y > 12 && y < 520 ? reach('hstar', x, y, 34) : 0, k = Math.max(.7 * g, swell(since('hstar'), 16, 90)) * (1 - STAR_DK * (S.dk || 0)); if (k <= .01) return;
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.save(); c.globalCompositeOperation = 'lighter'; glow(x, y, 14 + 34 * k, [150, 170, 220], .34 * k); glow(x, y, 4 + 5 * k, [255, 250, 235], .85 * k); c.restore(); }
+  /* the other bright stars (SKY), on the hill and on the walk down (the same sky): the one touched swells once, round; at(s): its place in the picture; dim: how far the night has darkened them */
+  function tchSky(at, ok, dim) { const near = (x, y) => { let b = -1, bd = 24; SKY.forEach((s, i) => { const p = at(s), d = Math.hypot(x - p[0], y - p[1]); if (p[1] > 4 && d < bd) { bd = d; b = i; } }); return b; }, p1 = at(SKY[1]);
+    const g = ok && p1[1] > 12 && p1[1] < 500 ? reach('stars', p1[0], p1[1], 0, (x, y) => { TCH.sky[near(x, y)] = st.t; }, (x, y) => near(x, y) >= 0) : 0; if (g <= .01 && since('stars') > 120) return;
+    c.save(); c.globalCompositeOperation = 'lighter'; SKY.forEach((s, i) => { const k = Math.max(i === 1 ? .7 * g : 0, TCH.sky[i] == null ? 0 : swell(st.t - TCH.sky[i], 16, 90)) * dim; if (k <= .01) return; const [x, y] = at(s), z = s[3]; glow(x, y, (12 + 30 * k) * z, s[2] ? [222, 170, 132] : [150, 170, 220], .34 * k); glow(x, y, (3.5 + 4.5 * k) * z, s[2] ? [255, 232, 205] : [246, 248, 255], .85 * k); }); c.restore(); }
+  /* a soft light passing over a flock, on the SHEEP only, never on the land round them (a lit patch of land read as a smudge: do not bring back). The sheep are picked out once from the land's own
+     painting by their paleness (HX.fk) and laid over themselves in light that goes along them. f: [x, y, half length, half height, pace]; at: how strong at u (0 to 1 along it) */
+  function flockLit(S, f, col, at) { const X0 = f[0] - f[2], Y0 = f[1] - f[3], W = f[2] * 2, H = f[3] * 2, F = 2; if (!HX.fk) HX.fk = new Map(); let o = HX.fk.get(f);
+    if (!o) { o = mk(W * F, H * F); const q = o.getContext('2d', { willReadFrequently: true }); for (const e of MAP.hills.n.sp) { const im = (e.t === 'rise' || e.t === 'spur') && IMG['hills-n-' + e.pg]; if (im) q.drawImage(im, e.sx, e.sy, e.sw, e.sh, (e.x - X0) * F, (e.y - Y0) * F, e.w * F, e.h * F); }
+      const d = q.getImageData(0, 0, o.width, o.height), D = d.data; for (let i = 0; i < D.length; i += 4) { const v = .3 * D[i] + .6 * D[i + 1] + .1 * D[i + 2]; D[i] = D[i + 1] = D[i + 2] = 255; D[i + 3] = D[i + 3] / 255 * clamp((v - 52) / 34, 0, 1) * 255; } q.putImageData(d, 0, 0); HX.fk.set(f, o); }
+    const n = 12, Z = S.Z, hz = S.hz || HILL_HZ, t = HX.fc || (HX.fc = mk(400, 160)), q = t.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(o, 0, 0); q.globalCompositeOperation = 'source-in'; const g = q.createLinearGradient(0, 0, o.width, 0); for (let i = 0; i <= n; i++) g.addColorStop(i / n, rgb(col, clamp(at(i / n), 0, 1))); q.fillStyle = g; q.fillRect(0, 0, o.width, o.height);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(t, 0, 0, o.width, o.height, 480 + Z * (X0 - S.cam * f[4]), hz + Z * Y0, W * Z, H * Z); c.restore(); }
+  /* the far light on a dark tree's edge, the side toward the star (right and above): from its own painting, made once and kept (HX.te) */
+  function treeEdge(key, im, s, x, y, w, h, flip, k) { if (k <= .01) return; if (!HX.te) HX.te = {}; let o = HX.te[key]; if (!o) { const f = Math.min(1, 520 / s[3]), rw = Math.ceil(s[2] * f), rh = Math.ceil(s[3] * f), d = flip ? 1 : -1, q = (o = HX.te[key] = mk(rw, rh)).getContext('2d'); q.drawImage(im, s[0], s[1], s[2], s[3], 0, 0, rw, rh); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#7f9bd6'; q.fillRect(0, 0, rw, rh);
+      q.globalCompositeOperation = 'destination-out'; for (let j = 0; j < 3; j++) q.drawImage(im, s[0], s[1], s[2], s[3], d * 2.4, 2, rw, rh); /* it dies toward the trunk */ const g = q.createLinearGradient(0, 0, 0, rh); g.addColorStop(.35, 'rgba(0,0,0,0)'); g.addColorStop(.8, 'rgba(0,0,0,1)'); q.fillStyle = g; q.fillRect(0, 0, rw, rh); const s1 = q.createLinearGradient(flip ? rw : 0, 0, flip ? 0 : rw, 0); s1.addColorStop(.3, 'rgba(0,0,0,1)'); s1.addColorStop(.75, 'rgba(0,0,0,0)'); q.fillStyle = s1; q.fillRect(0, 0, rw, rh); }      /* nothing on the side away from the star: never an outline all round */
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, k); c.translate(x + w / 2, y); if (flip) c.scale(-1, 1); c.drawImage(o, -w / 2, 0, w, h); c.restore(); }
+  /* a few leaves come loose from a tree's crown (x0 to x1, y0 to y1, in its own land's units), a moment apart; drawn by leaves (X, Y: those units to the picture) */
+  function shed(x0, x1, y0, y1) { for (let i = 0; i < 9; i++) TCH.leaf.push({ x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0), vy: .1, ph: Math.random() * 6.3, a: 0, t: -Math.floor(Math.random() * 45), life: 170 + Math.random() * 90, r: 2.3 + Math.random() * 1 }); }
+  function leaves(X, Y, Z) { for (const p of TCH.leaf) { if (p.t < 0) continue; const a = Math.min(1, p.t / 14, (p.life - p.t) / 50); c.fillStyle = 'rgba(118,136,178,' + .55 * a + ')'; c.beginPath(); c.ellipse(X(p.x), Y(p.y), p.r * Z, p.r * Z * (.2 + .22 * Math.abs(Math.sin(p.t * .055 + p.ph))), p.a, 0, 7); c.fill(); } }
+  /* the hill's other things, over its picture: see THINGS THAT ANSWER A TOUCH. In the great light only the flocks answer, and never glimmer */
+  function tchHills(S, hz) { const dark = S.L <= 0 && !S.H, Z = S.Z, dk = 1 - STAR_DK * (S.dk || 0), X = (x, p) => 480 + Z * (x - S.cam * p), Y = y => hz + Z * y, low = hz < 420; c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    tchSky(s => [X(s[0], .01), Y(s[1])], dark, dk);
+    { const f = FLOCKS[0], hit = (x, y) => FLOCKS.findIndex(q => Math.abs(x - X(q[0], q[4])) < q[2] * Z + 8 && Math.abs(y - Y(q[1])) < q[3] * Z + 7), g = low ? reach('flock', X(f[0], f[4]), Y(f[1]), 0, (x, y) => { TCH.fk = hit(x, y); }, (x, y) => hit(x, y) >= 0, !dark) : 0, t = since('flock'), q = FLOCKS[Math.max(0, TCH.fk)];
+      const col = S.H > .3 ? [150, 128, 84] : [132, 146, 176], wave = t => u => { const d = (u - (-.25 + 1.5 * t / 190)) / .3; return Math.exp(-d * d) + .35 * swell(t, 30, 160); }; if (g > .01) flockLit(S, f, col, () => .5 * g); if (t < 190) flockLit(S, q, col, wave(t));
+      const F = FOLD, fg = low ? reach('fold', X(F[0], F[4]), Y(F[1]), 0, null, (x, y) => Math.abs(x - X(F[0], F[4])) < F[2] * Z + 6 && Math.abs(y - Y(F[1])) < F[3] * Z + 4, !dark) : 0, ft = since('fold'); if (fg > .01) flockLit(S, F, col, () => .5 * fg); if (ft < 190) flockLit(S, F, col, wave(ft)); }
+    { const W = TOWN_W, g = dark && low ? reach('town', X(312, .05), Y(-9), 0, null, (x, y) => Math.abs(x - X(312, .05)) < 52 * Z + 8 && Math.abs(y - Y(-8)) < 20) : 0, t = since('town'); if (g > .01 || t < 320) panes(W.map((w, i) => [X(w[0], .05), Y(w[1]), Math.max(i ? 0 : .7 * g, swell(t - i * 22, 16, 170)) * dk]), 1.5 * Z); }
+    { const e = MAP.hills.n.sp.find(e => e.name === 'tree0'), im = e && IMG['hills-n-' + e.pg], g = dark && low && im ? reach('tree', 30, Y(90), 0, () => shed(-592, -538, 8, 120), (x, y) => x < X(-528, .9) && y > Y(2) && y < Y(185)) : 0; if (im && dark) treeEdge('tree0', im, [e.sx, e.sy, e.sw, e.sh], X(e.x, e.p), Y(e.y), e.w * Z, e.h * Z, 0, Math.max(.55 * g, .9 * swell(since('tree'), 20, 110)) * dk); if (dark) leaves(x => X(x, .9), Y, Z * 1.25); }
+    /* the star over the town, once the light has gone (star, above) */
+    if (S.after && S.ph === 'rise') { const tw = MAP.hills.n.sp.find(e => e.t === 'town'), x = X(tw ? tw.x + tw.w / 2 : 250, .05), y = Y(-128), g = S.timer > 60 ? reach('bstar', x, y, 40) : 0, k = Math.max(.6 * g, swell(since('bstar'), 18, 100)); if (k > .01) { c.save(); c.globalCompositeOperation = 'lighter'; glow(x, y, 42 * (1 + .5 * k), [150, 170, 220], .3 * k); glow(x, y, 9 + 5 * k, [255, 250, 235], .6 * k); c.restore(); } } }
+  /* small far windows lit: [x, y, how much] in the picture, each a point of amber with its own faint round glow; w: a window's width */
+  function panes(W, w) { c.save(); c.globalCompositeOperation = 'lighter'; for (const [x, y, k] of W) { if (k <= .01 || x < -10 || x > 970) continue; glow(x, y, 7 + 5 * k, [239, 153, 67], .42 * k); c.fillStyle = 'rgba(255,178,92,' + .9 * k + ')'; c.fillRect(x - w / 2, y - w * .75, w, w * 1.5); } c.restore(); }
+  /* the walk down's other things: the stars, the town's windows, the star's road (its light: wkWater) and the olives by the path. K is wkCam's answer, landY the near land's edge */
+  function tchWalk(S, K, landY) { const vz = Math.max(.69, .8 * Math.sqrt(K.Z / .533)), sxw = x => 480 + (x - K.XC) * K.Z; tchSky(s => [480 + vz * s[0], K.HZ + vz * s[1]], true, 1);
+    { const SC = K.SC, x0 = K.TX - 10 * SC, g = reach('wtown', K.TX + 40 * SC, K.TTOP - 4 * SC, 0, null, (x, y) => x > x0 && y > K.TTOP - 13 * SC - 6 && y < K.TTOP + 4 * SC + 6), t = since('wtown'); if (g > .01 || t < 340) panes(WALK_W.map((w, i) => [K.TX + w[0] * SC, K.TTOP - w[1] * SC, Math.max(i < 4 ? .5 * g : 0, swell(t - i * 22, 16, 170))]), Math.max(1.3, .42 * SC)); }
+    { const len = Math.min(92 * K.Z / .533, 540 - K.FB), sx = WK_STAR[0], y1 = Math.min(K.FB + len, landY(sx) - 2); TCH.lit.road = K.FB < 520 && y1 - K.FB > 26 ? .5 * reach('road', sx, (K.FB + y1) / 2, 0, null, (x, y) => Math.abs(x - sx) < 24 && y > K.FB + 1 && y < y1) : 0; }
+    WK_BACK.forEach(([n, wx, m, dy, fl], i) => { if (!i) return;      /* the first, by the fire, is gone in a moment */ const e = WKM.pieces[n], h = m * 75, w = h * e.w / e.h, x = sxw(wx), foot = landY(x) + (dy + h * .07) * K.Z, top = foot - h * K.Z, wd = w * K.Z, ly = LAND(wx) + dy, id = 'olive' + i;
+      const g = x > 30 && x < 930 ? reach(id, x, top + h * K.Z * .35, 0, () => shed(wx - w * .42, wx + w * .42, ly - h * .85, ly - h * .4), (px, py) => Math.abs(px - x) < wd * .46 && py > top && py < top + h * K.Z * .66) : 0; if (x + wd / 2 > 0 && x - wd / 2 < 960) treeEdge(id, IMG.walk, [e.x, e.y, e.w, e.h], x - wd / 2, top, wd, h * K.Z, fl, Math.max(.5 * g, .85 * swell(since(id), 20, 110))); });
+    leaves(sxw, y => K.MY + (y - LAND(K.D)) * K.Z, K.Z * 1.5); }
   /* the walk down: the star swells; the pool's rings are born here and drawn by wkWater, inside the walk's own drawing (under the bank, the land and the men) */
   function ring(K, x, y, soft) { const p = (y - K.HZ) / (K.HV * K.Z); if (!(p > 0)) return; TCH.rip.push({ wx: K.XC + (x - 480) / (K.Z * p), p, t0: st.t, soft }); if (TCH.rip.length > 6) TCH.rip.shift(); }
   function tchDescent(S) { if (!IMG.walk || !IMG.walkTown || !WKM) return; const s0 = S.w0 || 0, K = wkCam(Math.max(0, Math.min(1, s0 + (1 - s0) * S.d))), [SX, SY] = WK_STAR, landY = sx => K.MY + (LAND(K.D + (sx - WK_MX) / K.Z) - LAND(K.D)) * K.Z;
     c.setTransform(DPR, 0, 0, DPR, 0, 0); const g = reach('dstar', SX, SY, 44), k = Math.max(.6 * g, swell(since('dstar'), 18, 100));
     if (k > .01) { c.save(); c.globalCompositeOperation = 'lighter'; glow(SX, SY, 160 * (1 + .3 * k), WK_HALO, .2 * k); glow(SX, SY, 50 * (1 + .4 * k), WK_CORE, .36 * k); glow(SX, SY, 10 + 6 * k, [255, 250, 232], .6 * k); c.restore(); }
+    tchWalk(S, K, landY);
     const gx = 590, y1 = Math.min(536, landY(gx)); if (K.FB < 520 && y1 - K.FB > 26) { const gy = (K.FB + y1) / 2 + 2; reach('water', gx, gy, 0, (x, y) => ring(K, x, y, 0), (x, y) => y > K.FB + 5 && y < Math.min(538, landY(x)) - 3);
       const m = TCH.m.water; if (m.last !== m.rl) { m.rl = m.last; if (m.last > 0) ring(K, gx, gy, 1); } } }
   /* the rings on the pool: each fixed on the water's plane where it was touched (wx along it, p its pace), three thin ovals spreading and fading, flat as the water lies; soft: the one faint ring of the glimmer */
-  function wkWater(K) { if (!TCH.rip.length) return; const zz = K.Z / .533; c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = 1.1;
+  function wkWater(K) { const zz = K.Z / .533, rd = TCH.lit.road || 0, rt = since('road'); if (!TCH.rip.length && rd <= .01 && rt > 200) return; c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = 1.1;
+    /* the star's road, touched: its own painting laid over itself once more, brightest in a band that goes slowly down it one time toward us (rd: its even glimmer) */
+    if (rd > .01 || rt < 200) { const r = WKM.road[0], rw = 64 * zz, len = Math.min(92 * zz, 540 - K.FB), n = 23; for (let i = 0; i < n; i++) { const a = Math.max(rd, swell(rt - i * 3.2, 16, 80)); if (a <= .01) continue; c.globalAlpha = a; c.drawImage(IMG.walk, r.x, r.y + r.h * i / n, r.w, r.h / n, WK_STAR[0] - rw / 2, K.FB + 3 + len * i / n, rw, len / n); }
+      c.globalAlpha = 1; const k = Math.max(rd, swell(rt, 30, 110)); if (k > .01) { c.save(); c.translate(WK_STAR[0], K.FB + 3 + len * .4); c.scale(.42, 1); glow(0, 0, len * .75, WK_HALO, .3 * k); c.restore(); } }
     for (const r of TCH.rip) { const age = st.t - r.t0, y = K.HZ + K.HV * K.Z * r.p, x = 480 + (r.wx - K.XC) * K.Z * r.p, fl = clamp((y - K.HZ) / 300, .12, .3);
       for (let i = 0; i < (r.soft ? 1 : 3); i++) { const a = age - i * 18; if (a <= 0 || a >= RIP_T) continue; const rad = (5 + a * .42) * zz, al = (r.soft ? .24 * Math.sin(Math.PI * a / RIP_T) : .36 * Math.pow(1 - a / RIP_T, 1.4)) * (1 - i * .22); c.beginPath(); c.ellipse(x, y, rad, rad * fl, 0, 0, 7); c.lineWidth = 3.4; c.strokeStyle = 'rgba(150,184,236,' + al * .32 + ')'; c.stroke(); c.lineWidth = 1; c.strokeStyle = 'rgba(176,202,242,' + al * .7 + ')'; c.stroke(); } }
     c.restore(); }
   /* the lane: its two lights shine a little more through lnLit (the lane's drawing asks it): the niche's lamp flares and steadies; the stable's door glimmers once they stand at it, and a touch opens it */
   function tchLane(S) { const T = TWN; TCH.lit = {}; if (!T || !IMG.laneTown || S.ph !== 'walk') return; const I = T.info, U = 75 * I.K, cam = S.cam / 75, P = (x, y, z) => [480 + (x - cam) * U / z, 300 + (I.EYE - y) * U / z];
     const n = T.niche || (T.niche = T.e.find(e => e.t === 'niche')); if (n) { const [x, y] = P(n.x, n.y, n.z), g = x > 20 && x < 940 ? reach('niche', x, y, 36) : 0, t = since('niche'); TCH.lit.niche = Math.max(.9 * g, 1.6 * swell(t, 8, 110) * (1 + .25 * Math.sin(t * .6) * Math.exp(-t / 30))); }
-    if (!S.openAt) { const D = I.stable, [x, y] = P(D.x0 + (D.leaf.u0 + D.leaf.u1) / 2, D.leaf.h / 2, D.z0); if (x > 20 && x < 940) TCH.lit.stglow = Math.max(1.3 * reach('sdoor', x, y, 48, () => { S.doorWant = 1; }, null, !S.there), .8 * swell(since('sdoor'), 8, 60)); } }
+    if (!S.openAt) { const D = I.stable, [x, y] = P(D.x0 + (D.leaf.u0 + D.leaf.u1) / 2, D.leaf.h / 2, D.z0); if (x > 20 && x < 940) TCH.lit.stglow = Math.max(1.3 * reach('sdoor', x, y, 48, () => { S.doorWant = 1; }, null, !S.there), .8 * swell(since('sdoor'), 8, 60)); }
+    /* the star (as the lane's drawing places it: hand.star); the high windows; the far roofs' small lamps (named here); the alley's steps; the basin */
+    { const D = I.stable, sd = ((D.x0 + D.w / 2) * 75 - S.cam) * (I.K / D.z0); TCH.lit.lstar = Math.max(.6 * reach('lstar', 480 + I.star.reach * Math.tanh(sd / I.star.reach), I.star.y, 42), swell(since('lstar'), 18, 100)); }
+    LANE_W.forEach((w, i) => { const [x, y] = P(w[0] + w[2] / 2, w[1] + w[3] / 2, w[4]); TCH.lit['win' + i] = Math.max(x > 16 && x < 944 ? .5 * reach('win' + i, x, y, 34) : 0, swell(since('win' + i), 28, 200)); });
+    (T.roofs || (T.roofs = T.e.filter(e => e.k === 'l' && !e.t).map((e, i) => { e.t = 'roof' + i; return e; }))).forEach((e, i) => { const [x, y] = P(e.x, e.y, e.z), t = since(e.t); TCH.lit[e.t] = Math.max(x > ROOF_X[i][0] && x < ROOF_X[i][1] ? 1.6 * reach(e.t, x, y, 30) : 0, 3.4 * swell(t, 10, 130) * (1 + .2 * Math.sin(t * .5) * Math.exp(-t / 30))); });
+    if (!T.steps) T.steps = T.e.filter(e => e.k === 'q' && e.p.length === 12 && e.p[0] === 16.472 && e.p[3] === 18.272 && e.p[1] === e.p[10] && e.p[1] > 0 && e.p[2] < 22).reverse();
+    { const a = Math.max(20, P(16.472, 0, 12.8)[0]), b = Math.min(940, P(18.272, 0, 12.7)[0]), y0 = P(0, 1.7, 21)[1], y1 = P(0, 0, 12.9)[1]; TCH.lit.steps = b - a > 40 ? reach('steps', (a + b) / 2, (y0 + y1) / 2, 0, null, (x, y) => x > a && x < b && y > y0 - 14 && y < y1 + 4) : 0; }
+    { const e = T.basin || (T.basin = T.e.find(e => e.k === 'f' && e.z > 12.85 && e.z < 13 && e.w > 1 && e.w < 1.3)); if (e) { const [x, y] = P(e.x + e.w / 2, e.h * .45, e.z); TCH.lit.basin = Math.max(x > 20 && x < 940 ? .5 * reach('basin', x, y, 38) : 0, swell(since('basin'), 20, 120)); } } }
+  /* what a touch wakes in the row, drawn by the lane's drawing just under the people (P: metres to the picture, about its vanishing point) */
+  function lnTouch(P) { const T = TWN, L = TCH.lit, S = st; if (S.ph !== 'walk' || !T.steps) return; const cam = S.cam / 75; c.save(); c.globalCompositeOperation = 'lighter';
+    /* a warm light behind a high window: brightest low in it, where a lamp would stand, soft at its sides; a faint breath of it on the wall */
+    LANE_W.forEach((w, i) => { const k = L['win' + i] || 0; if (k <= .01) return; const [x0, y0] = P(w[0], w[1] + w[3], w[4]), [x1, y1] = P(w[0] + w[2], w[1], w[4]); if (x1 < -480 || x0 > 480) return; const X = (x0 + x1) / 2, h = y1 - y0; glow(X, (y0 + y1) / 2, 42, LN_WARM, .1 * k);
+      c.save(); c.beginPath(); c.rect(x0 + 1, y0 + 1.5, x1 - x0 - 2, h - 3); c.clip(); c.translate(X, y1 - h * .25); c.scale(.5, 1); const g = c.createRadialGradient(0, 0, 0, 0, 0, h * .85); g.addColorStop(0, 'rgba(255,186,108,' + .68 * k + ')'); g.addColorStop(.4, 'rgba(226,130,62,' + .42 * k + ')'); g.addColorStop(1, 'rgba(150,76,36,' + .1 * k + ')'); c.fillStyle = g; c.fillRect(-h, -h * 1.5, h * 2, h * 3); c.restore(); });
+    /* starlight on the alley's steps, one tread after another up it, seen only through the alley's mouth */
+    { const t = since('steps'), g = L.steps || 0; if (g > .01 || t < 260) { const a = cam < 16.472 ? P(16.472, 0, 12.8)[0] : -480, b = cam > 18.272 ? P(18.272, 0, 12.7)[0] : 480; c.save(); c.beginPath(); c.rect(a, -300, Math.max(0, b - a), 540); c.clip();
+      T.steps.forEach((e, i) => { const k = Math.max(i < 4 ? .7 * g * (1 - i * .15) : 0, swell(t - i * 13, 18, 95)); if (k <= .01) return; c.fillStyle = 'rgba(112,142,212,' + .27 * k + ')'; c.beginPath(); for (let j = 0; j < 12; j += 3) { const q = P(e.p[j], e.p[j + 1], e.p[j + 2]); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.fill(); }); c.restore(); } }
+    /* the stone basin: its own painting a little brighter (the lane's ground lies over its foot) */
+    { const e = T.basin, k = L.basin || 0; if (e && k > .01) { const [x, y] = P(e.x, e.h, e.z), [x1, y1] = P(e.x + e.w, 0, e.z); c.beginPath(); c.rect(-480, -300, 960, 423); c.clip(); c.globalAlpha = Math.min(1, k); c.drawImage(IMG.laneTown, e.s[0], e.s[1], e.s[2], e.s[3], x, y, x1 - x, y1 - y); } }
+    c.restore(); }
   const lnLit = t => TCH.lit[t] || 0;
   /* the stable, in its painting's own measure (1920 x 1080; q, ox, oy: where that lies in the picture now), under the dark near posts: the lamp flutters and steadies (the manger's light: tchCrib) */
   function tchInside(S, q, ox, oy) { c.save(); c.globalCompositeOperation = 'lighter';
     { const [X, Y] = ST_LAMP, g = reach('lamp', ox + q * X, oy + q * Y, 34), t = since('lamp'), k = Math.max(.6 * g, swell(t, 6, 120) * (.7 + .3 * Math.cos(t * .55) * Math.exp(-t / 28))); if (k > .01) { glow(X, Y, 150 * (1 + .3 * k), [255, 176, 96], .3 * k); glow(X, Y - 4, 26 + 10 * k, [255, 226, 170], .5 * k); } }
+    /* the star in the back wall's opening: it swells once, kept inside the opening */
+    { const [X, Y] = ST_WIN, g = reach('wstar', ox + q * 571, oy + q * 460, 46), k = Math.max(.65 * g, swell(since('wstar'), 18, 110)); if (k > .01) { c.beginPath(); c.rect(489, 441, 164, 44); c.clip(); glow(X, Y, 30 + 60 * k, [110, 146, 220], .5 * k); glow(X, Y, 5 + 9 * k, [236, 242, 255], .9 * k); } }
     c.restore(); }
+  /* the ox and the donkey: how much brighter their own picture is now (drawn in drawInside at their own depth: the men stay in front, unlit) */
+  const tchBeast = (id, x, y, r) => Math.max(.4 * reach(id, x, y, r), swell(since(id), 34, 160));
   /* the manger's light: how far it swells now (0 to 1), its glimmer or a touch's one slow swell. It only strengthens the light painted inside the trough: nothing is ever shown in it */
   const tchCrib = (q, ox, oy) => Math.max(.6 * reach('crib', ox + q * ST_CRIB[0], oy + q * ST_CRIB[1], 44), swell(since('crib'), 36, 150));
   /* a TAP: down and up within TAP_MS with the finger still; a hold is never a tap (it quickens the walk, wherever it is) */
