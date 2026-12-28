@@ -142,6 +142,7 @@ function drawHolds(toS, k) {
       if (c === 6 && i === 1 && /[?&]embed=1\b/.test(location.search)) return;      /* on the short climb this lip lay across a painted crack and made a faint plus */
       const cells = HOLD_CELLS[kind], cell = cells[(c * 7 + i * 3) % cells.length], sz = w / HOLD_FW * k, vx = dx * k, vy = dy * k;
       cx.save(); cx.translate(sx + vx * co - vy * si, sy + vx * si + vy * co); cx.rotate(ang);
+      if (/[?&]embed=1\b/.test(location.search)) cx.globalAlpha = .5;      /* the wall's light is already in the rock there */
       cx.globalCompositeOperation = 'overlay';                    // mid grey changes nothing: only its light and shade go into the rock under it
       cx.drawImage(HOLDS_IMG, cell * 300, 0, 300, 300, -sz / 2, -sz * .47, sz, sz); cx.restore();
     });
@@ -189,7 +190,7 @@ function drawMan(name, p, toS, k, rt, set) {
     c.drawImage(im, sx0, sy0, m.w * r, m.h * r, 0, 0, W, H);
     c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${FIG_DESAT})`; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(${FIG_FLATC},${FIG_FLAT})`; c.fillRect(0, 0, W, H);
-    c.globalCompositeOperation = 'multiply'; c.fillStyle = FIG_MUL; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'multiply'; c.fillStyle = EMB ? embFig(Ry + CL.rise * f) : FIG_MUL; c.fillRect(0, 0, W, H);
     if (shd > 0) { const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, `rgba(13,12,12,${E_N.dim[0] * shd})`); g.addColorStop(1, `rgba(13,12,12,${E_N.dim[1] * shd})`);   /* in the notch he is in its shade, deeper on the side of its wall */
       c.globalCompositeOperation = 'source-over'; c.fillStyle = g; c.fillRect(0, 0, W, H); }
     c.globalCompositeOperation = 'destination-in'; c.drawImage(im, sx0, sy0, m.w * r, m.h * r, 0, 0, W, H);
@@ -317,21 +318,21 @@ function frame(t) {
       if (y0 <= PH && y0 + pt.h * k >= 0 && pt.im.complete && pt.im.naturalWidth) { if (EMB) embTile(s, pt, (pt.x - camX + (s.dx || 0)) * k, y0, pt.w * k, pt.h * k, pt.y, k, pt.w); else cx.drawImage(pt.im, (pt.x - camX) * k, y0, pt.w * k, pt.h * k); }
     }
     if (sy > PH || sy + s.h * k < 0) continue;
-    if (showHolds) { cx.fillStyle = 'rgba(120,220,255,.55)'; for (const [x, y] of M.holds[s.n]) { const py = sy + y * k; if (py > -10 && py < PH + 10) { cx.beginPath(); cx.arc((x - camX) * k, py, 3 * Math.max(1, k * 1.5), 0, 7); cx.fill(); } } }
+    if (showHolds) { cx.fillStyle = 'rgba(120,220,255,.55)'; for (const [x, y] of M.holds[s.n] || []) { const py = sy + y * k; if (py > -10 && py < PH + 10) { cx.beginPath(); cx.arc((x - camX) * k, py, 3 * Math.max(1, k * 1.5), 0, 7); cx.fill(); } } }
   }
   if (CL && HOLDS_ON) drawHolds(p => [(p[0] - camX) * k, (camY + viewH - p[1]) * k], k);
   // build 559 (owner: "desaturate and lighten (more flat) background so we can see [him]"): the cliff behind the climbers made paler, greyer
   // and flatter: its colour held back (a grey laid on by 'saturation'), then a pale veil over it, which lifts its darks more than its lights
-  cx.globalCompositeOperation = 'saturation'; cx.fillStyle = `rgba(128,128,128,${BG_DESAT})`; cx.fillRect(0, 0, PW, PH);
-  cx.globalCompositeOperation = 'source-over'; cx.fillStyle = `rgba(214,211,206,${BG_VEIL})`; cx.fillRect(0, 0, PW, PH);
+  if (!EMB) { cx.globalCompositeOperation = 'saturation'; cx.fillStyle = `rgba(128,128,128,${BG_DESAT})`; cx.fillRect(0, 0, PW, PH);
+  cx.globalCompositeOperation = 'source-over'; cx.fillStyle = `rgba(214,211,206,${BG_VEIL})`; cx.fillRect(0, 0, PW, PH); }
   // build 622 (owner: "the entire rock backdrop should be a little darker ... too light to match the rest of the level"): less of the pale veil
   // (.22, was .38) and a warm dusk tone multiplied over the rock (Level 3's taupe), the climbers drawn on top untouched; build 624 (owner: "Darker"): veil .12, dusk .4
-  if (BG_MONO) {   // build 627 (owner: "more monochromatic and maybe even a hair darker, almost computer generated ... like the dark background we have in the other levels and not so painted and distinct"; "I like the top one for that more gray, granite looking shade"): all colour out, ONE cool granite grey in, a flat dark wash that quiets the painted lines
+  if (BG_MONO && !EMB) {   // build 627 (owner: "more monochromatic and maybe even a hair darker, almost computer generated ... like the dark background we have in the other levels and not so painted and distinct"; "I like the top one for that more gray, granite looking shade"): all colour out, ONE cool granite grey in, a flat dark wash that quiets the painted lines
     cx.globalCompositeOperation = 'saturation'; cx.fillStyle = '#808080'; cx.fillRect(0, 0, PW, PH);
     cx.globalCompositeOperation = 'color'; cx.fillStyle = `rgba(${BG_TONE},${BG_MONO})`; cx.fillRect(0, 0, PW, PH);
     cx.globalCompositeOperation = 'source-over'; cx.fillStyle = `rgba(${BG_FLATC},${BG_FLAT})`; cx.fillRect(0, 0, PW, PH);
   }
-  if (BG_DARK) { cx.globalCompositeOperation = 'multiply'; cx.fillStyle = `rgba(${BG_DARKC},${BG_DARK})`; cx.fillRect(0, 0, PW, PH); cx.globalCompositeOperation = 'source-over'; }
+  if (BG_DARK && !EMB) { cx.globalCompositeOperation = 'multiply'; cx.fillStyle = `rgba(${BG_DARKC},${BG_DARK})`; cx.fillRect(0, 0, PW, PH); cx.globalCompositeOperation = 'source-over'; }
   frameClimb(dt, k, viewH, p => [(p[0] - camX) * k, (camY + viewH - p[1]) * k], viewW);
   cx.restore();
   for (const L of [...Object.values(pics), ...Object.values(PATCH)]) for (const tl of L) if (tl.im && t - tl.seen > 8000) tl.im = null;   // far off a while: let it go
@@ -384,28 +385,25 @@ const eToFull = y => y < E_CUT - E_OV / 2 ? y : y + E_SKIP + E_OV;      // a hei
 function embBuild() {
   loops = 1; const P = M.pieces; E_CUT = P.foot.h + P.xfirst.h; E_SKIP = P.y.h + P.z.h;
   E_SX = lineFull(E_CUT - E_OV / 2) - lineFull(E_CUT + E_SKIP + E_OV / 2);
-  seq = [{ n: 'foot', y0: 0, h: P.foot.h }, { n: 'xfirst', y0: P.foot.h, h: P.xfirst.h }, { n: 'top', y0: E_CUT - E_OV, h: P.top.h, dx: E_SX, fade: E_OV }];
-  total = E_CUT - E_OV + P.top.h;
+  total = E_CUT - E_OV + P.top.h; seq = [{ n: 'wall', y0: 0, h: total }];
+  pics.wall = Array.from({ length: E_WALL }, (_, i) => ({ fn: `wall-${i}.webp?v=1`, h: Math.round((i + 1) * total / E_WALL) - Math.round(i * total / E_WALL), im: null, seen: 0 }));
 }
 function embLineX(y) {
   const a = E_CUT - E_OV, b = E_CUT, lo = lineFull(y), hi = lineFull(y + E_SKIP + E_OV) + E_SX;
   if (y <= a) return lo; if (y >= b) return hi; const t = (y - a) / (b - a), u = t * t * (3 - 2 * t); return lo * (1 - u) + hi * u;
 }
-// a tile of the painting on the short climb. The top piece is slid left to meet the crack (E_SX) and its foot fades in over the piece below: each of its tiles is
-// made ready once, as it loads (eBake): the last stretch at the right drawn wider, so it reaches the picture's edge (a dark bar showed there), and the fade one
-// smooth mask (40 see-through strips laid over one another drew lines across the join). Edges on whole screen pixels, so no hairline between two tiles.
-function eBake(s, tl, off, full) {
-  const im = tl.im, sc = im.naturalHeight / tl.h, gap = full ? Math.max(0, -(s.dx || 0)) : 0, band0 = s.h - s.fade, fades = off + tl.h > band0; tl.wide = gap; if (!gap && !fades) { tl.baked = true; return; }
-  const W = im.naturalWidth, H = im.naturalHeight, g = Math.round(gap * sc), e = Math.round(150 * sc), o = document.createElement('canvas'); o.width = W + g; o.height = H; const q = o.getContext('2d');
-  if (g) { q.drawImage(im, 0, 0, W - e, H, 0, 0, W - e, H); q.drawImage(im, W - e, 0, e, H, W - e, 0, e + g, H); } else q.drawImage(im, 0, 0);
-  if (fades) { const y0 = (band0 - off) * sc, m = q.createLinearGradient(0, y0, 0, y0 + s.fade * sc); for (let j = 0; j <= 16; j++) { const u = j / 16; m.addColorStop(u, `rgba(0,0,0,${1 - u * u * (3 - 2 * u)})`); } q.globalCompositeOperation = 'destination-in'; q.fillStyle = m; q.fillRect(0, 0, W + g, H); }
-  o.complete = true; o.naturalWidth = o.width; o.naturalHeight = H; tl.im = o; tl.baked = true;
+// The short climb's wall comes FINISHED, eight pictures from the top down (assets/climb/wall-*.webp, sources/level3/climb/norepeat/bake-wall.py): the pieces
+// joined, the slid top's fade, the band painted again (Dec 28 2026, owner: "let's fix repeated rock": the rock over the halfway ledge was the same painting as
+// below it, 416 px higher) and the light on the wall. Edges on whole screen pixels, so no hairline between two.
+const E_WALL = 8;
+function embTile(s, tl, x, y, w, h) {
+  if (!EMB) { cx.drawImage(tl.im, x, y, w, h); return; }
+  const Y0r = Math.round(y), Y1r = Math.round(y + h - 1); cx.drawImage(tl.im, x, Y0r, w, Y1r - Y0r);
 }
-function embTile(s, tl, x, y, w, h, off, k, pw) {      // (a patch passes itself, its height and place in the piece the same way, and its own width)
-  if (tl.im instanceof HTMLImageElement) tl.baked = false;
-  if (s.fade && !tl.baked) eBake(s, tl, off, !pw);
-  const Y0r = Math.round(y), Y1r = Math.round(y + tl.h * k); cx.drawImage(tl.im, x, Y0r, w + (tl.wide || 0) * k, Y1r - Y0r);
-}
+// THE LIGHT ON THE WALL (owner: "have tone change as we move up to make it look nice"): cold slate dusk at the foot, the plain granite grey halfway, paler and a
+// little warm toward the lip, the sky over it cool again; it is in the wall's pictures (LIGHT in bake-wall.py). The climbers take it too, by how high they are:
+const E_LIGHT = [[0, [164, 169, 181]], [.22, [179, 179, 183]], [.5, [203, 193, 181]], [.8, [226, 209, 192]], [.9, [216, 205, 194]], [1, [205, 200, 196]]];
+function embFig(y) { const u = Math.max(0, Math.min(1, y / total)); let i = 1; while (i < E_LIGHT.length - 1 && E_LIGHT[i][0] < u) i++; const a = E_LIGHT[i - 1], b = E_LIGHT[i], f = (u - a[0]) / (b[0] - a[0]); return `rgb(${a[1].map((v, j) => Math.round(v + (b[1][j] - v) * f))})`; }
 function embRestCycles() {      // the ledges (route.json's rests) on the short climb; no random slips (a slip comes only from a rock)
   SLIPC.clear(); const S = M.stances['1'], out = new Set();
   for (const [i] of M.rests['1'] || []) { const fy = S[i][5]; let ey;
