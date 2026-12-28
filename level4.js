@@ -349,7 +349,7 @@ const L4 = (() => {
     const mq = new URLSearchParams(location.search).get('m') || '';
     if (/^(helicopter|the-hill|hill)$/.test(mq)) P.x = THERE - 160;      /* build 528: ?lay=l4&m=helicopter starts just short of the treeline, where the gunship and its light begin */
     FIG_TINT = C.fig; cam = camFor(P.x); camY = P.x > START ? camYFor(P.x) : 0;
-    hint('l4', 'Hold anywhere to walk.');
+    hint('l4', hasLantern() && P.x < HELI_IN ? 'It is dark. Touch the lantern.' : 'Hold anywhere to walk.');
   }
   // the jump list's places (moments.js): straight there once the level has begun
   function jump(k) { clearHint('l4'); const at = x => { P.x = x; cam = camFor(x); camY = camYFor(x); st.sawThere = x > THERE; hint('l4', st.atTree ? 'Hold to run. Let go to lie flat.' : 'Hold anywhere to walk.'); };
@@ -368,7 +368,9 @@ const L4 = (() => {
   // the trees; then he puts it out, so he is not seen, and goes on in the dark. It hangs from his hand and swings with his steps, a true small pendulum: walking and standing in the far hand (behind him, as in his own film; the Bible is in the
   // near one), running in the near one. H: the near hand in each frame of the walk, the first step and the run (sources/level4/lantern/)
   const LAMP = { w: [159,171,156,171,153,171,150,171,147,171,145,171,143,172,141,173,140,174,139,175,139,176,139,177,140,178,142,178,144,177,146,176,149,175,151,174,153,173,156,171,159,170,161,170,163,169,165,169,167,169,169,169,170,170,171,171,171,172,171,173,171,174,170,175,168,174,166,173,164,172,162,171,160,171], s: [151,173,151,173,152,173,154,173,156,173,158,173,160,172,162,172,164,172,166,172,167,173,168,174,168,175,167,175], r: [186,124,179,134,170,141,159,146,147,146,137,142,129,137,123,133,120,130,119,129,121,132,125,137,131,143,141,149,152,150,164,146,174,138,182,128,188,119,191,111,193,106,193,105,192,109,190,116], h: 82, im: null, x: null }; let WARM = null;
-  function lampTick() { let M = st.lamp; if (!M) { if (st.lampOut || st.atTree || P.x > THERE || !hasLantern()) { st.lampOut = true; return; } M = st.lamp = { on: 0, a: 0, v: 0, hx: null, hv: 0 }; if (!LAMP.im) { const im = LAMP.im = new Image(); im.src = 'assets/l4-lantern.webp?v=1'; } }
+  // A TOUCH LIGHTS IT (the Studio chat's brief, Dec 28 2026): the level begins in the dark with "It is dark. Touch the lantern."; he takes it out (the first part of his own film) and carries it lit. True: the touch was used here
+  function lamp() { if (!L.on || mode === 'in' || st.door.ph !== 'none') return false; if (st.lamp && !st.lampOut || st.lampLit === 'pull') return true; if (st.lampOut || st.atTree || st.beam.ph !== 'far') { hint('l4', 'Not here. They would see it.'); return true; } clearHint('l4'); st.lampLit = 'pull'; trickAsk('lantern'); st.lampHint = true; return true; }
+  function lampTick() { let M = st.lamp; if (!M) { if (st.atTree || P.x > THERE || !hasLantern()) { st.lampOut = true; return; } if (st.beam.ph !== 'far') return; if (st.lampLit === 'pull') { if (P.trick ? P.trick.i > 14 : !P.trickQ) { if (P.trick) { poseChange(8, true); P.trick = null; } st.lampLit = true; } } if (st.lampLit !== true) return; if (st.lampHint) { st.lampHint = false; if (P.x < START + 60 && !P.vx) hint('l4', 'Hold anywhere to walk.'); } M = st.lamp = { on: .15, a: 0, v: 0, hx: null, hv: 0 }; if (!LAMP.im) { const im = LAMP.im = new Image(); im.src = 'assets/l4-lantern.webp?v=1'; } }
     if (!st.lampOut && (st.beam.ph !== 'far' || P.x > THERE - 40 || st.atTree || st.caught)) { st.lampOut = true; if (audio()) hiss(1500, .35, .008, .2); }
     M.on = clamp(M.on + (st.lampOut ? -.045 : .02)); if (st.lampOut && M.on <= 0) { st.lamp = null; LAMP.im = null; return; }
     const [im] = chrPose(), i = PW.indexOf(im), j = i < 0 ? PST.indexOf(im) : -1, k = i < 0 && j < 0 && P.run ? runNow()[0].indexOf(im) : -1, near = i >= 0 ? [LAMP.w[2 * i], LAMP.w[2 * i + 1]] : j >= 0 ? [LAMP.s[2 * j], LAMP.s[2 * j + 1]] : k >= 0 ? [LAMP.r[2 * k] + 5, LAMP.r[2 * k + 1] + 6] : [LAMP.s[0], LAMP.s[1]];
@@ -485,6 +487,9 @@ const L4 = (() => {
     rockShadows(c); stones(c);
     // the traveler
     const a = 1 - st.door.fade;
+    // A BREATH OF MIST BEHIND HIM wherever he goes dark against dark: the open hill, and the road before his lantern is lit; it lies along the ground and drifts through in the wind (never a light on him)
+    if (a > .5) { const hill = clamp((P.x - CUT0 + 40) / 160), k = Math.max(hill, 1 - clamp((P.x - 900) / 500)) * (1 - (st.lamp ? st.lamp.on : 0)) * (1 - st.glare), y = sy(P.x), low = st.lie ? .55 : 1; if (k > .02) { c.save(); if (hill > 0) { c.beginPath(); c.moveTo(-2, -2); c.lineTo(VW + 2, -2); for (let x = VW + 2; x > -14; x -= 12) c.lineTo(x, gtop(x + cam) + 3); c.closePath(); c.clip(); }
+      for (let i = 0; i < 4; i++) { const u = (st.t / 420 + i / 4) % 1, w = Math.sin(Math.PI * u); lampBlob(c, P.x - cam + (u - .5) * 190, y - (62 + 14 * Math.sin(i * 2.4)) * low, 175, 88 * low, '124,132,166', .2 * k * w); } lampBlob(c, P.x - cam, y - 66 * low, 120, 96 * low, '124,132,166', .24 * k); c.restore(); } }
     if (a > 0) { if (P.x > CUT0 - 60 && P.x < CUT0 + 120) { const lg = c.createRadialGradient(P.x - cam, sy(P.x) - 70, 0, P.x - cam, sy(P.x) - 70, 120); lg.addColorStop(0, 'rgba(110,118,146,.24)'); lg.addColorStop(1, 'rgba(110,118,146,0)'); c.fillStyle = lg; c.fillRect(P.x - cam - 120, sy(P.x) - 190, 240, 240); }
       FIG_TINT = st.caught ? mix(C.figOut, [8, 9, 14], .85) : st.glare > .02 ? mix(C.figOut, [8, 9, 14], .85 * st.glare) : C.figOut;      /* build 711 (owner: "when light shine on him, he should turn black not light (cause it's behind him)"): caught in the light he goes black, never lit pale */      // in the glare he stands black against it
       // build 714 (owner: "pilgrim shouldn't have bottom shadow just maybe a gradient of darkness (tinted like base color of dark blue) up from his legs to blend him in from below"):
@@ -880,7 +885,7 @@ const L4 = (() => {
   }
   function touch(sx, sy) { if (mode === 'in' && st.inside && st.inside.room) return roomTouch(sx, sy); if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); }
   function music() { return null; }      // no music yet: the gale is the sound of this level
-  Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col, wind: wind ? +wind.g.gain.value.toFixed(4) : 0, rain: rainG ? +rainG.gain.value.toFixed(4) : 0, solids: !!GH3.gl }), go, start, stop, update, draw, touch, pick, music, jump, hasCompass, roomAt: n => { const [x, y, w, h] = boxR(n), z = zRoom(); return [(x + w * (n === 'stove' ? .3 : .5) - roomX) * z, GY + (y + h * .5 - GY) * z]; }, next: () => veil(go5), words: L4_WORDS });
+  Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col, wind: wind ? +wind.g.gain.value.toFixed(4) : 0, rain: rainG ? +rainG.gain.value.toFixed(4) : 0, solids: !!GH3.gl }), go, start, stop, update, draw, touch, pick, music, jump, hasCompass, lamp, roomAt: n => { const [x, y, w, h] = boxR(n), z = zRoom(); return [(x + w * (n === 'stove' ? .3 : .5) - roomX) * z, GY + (y + h * .5 - GY) * z]; }, next: () => veil(go5), words: L4_WORDS });
   // leaving for another level: the engine turns every plug off before starting one; give back what this one took then
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
   setInterval(() => { if (bakes && !L.on) stop(); else if (L.on && others()) stop(); }, 1000);

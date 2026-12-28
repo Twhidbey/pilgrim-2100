@@ -333,7 +333,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 1045 · Dec 28 2026</div>
+  <div id="build">build 1046 · Dec 28 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -3269,7 +3269,7 @@ function whistleTouched() { if (!hasWhistle()) return; trickAsk('whistle'); G.hi
 // picture over the scene is out (build 884, owner: "The lamp image can be removed since we have animation and it just shows up in game": do not bring back). Kept on the device (pp-lantern) for the later levels, to be used in a dark place.
 function hasLantern() { const n = levelNo(); return n === 1 ? !!(G.lantern && G.lantern.t > 120) : n >= 2 && (() => { try { return localStorage.getItem('pp-lantern') === '1'; } catch (e) { return false; } })(); }
 function giveLantern(x, y) { G.lantern = { t: 0, x, y }; try { localStorage.setItem('pp-lantern', '1'); } catch (e) {} if (audio()) hiss(1500, .35, .008, .2); }
-function lanternTouched() { if (!hasLantern()) return; if (G.state === 'play') trickAsk('lantern'); const T = 'The lantern they left. Keep it for the dark.'; if (G.state === 'play') hint('lantern', T); else if (G.state === 'maze' && typeof mzSay === 'function') mzSay('lantern', T); G.lanternT = 240; }
+function lanternTouched() { if (!hasLantern()) return; if (levelNo() === 4 && L4.lamp()) return; if (G.state === 'play') trickAsk('lantern'); const T = 'The lantern they left. Keep it for the dark.'; if (G.state === 'play') hint('lantern', T); else if (G.state === 'maze' && typeof mzSay === 'function') mzSay('lantern', T); G.lanternT = 240; }
 const LANTERN_D = 'M-4.4-2.6C-4.4-11.6 4.4-11.6 4.4-2.6M-2-4.8H2L2.6-2.6H-2.6ZM-2.6-2.6H-4.6L-5.2 5.4Q-5.2 6.8-3.6 6.8M2.6-2.6H4.6L5.2 5.4Q5.2 6.8 3.6 6.8M-1.8-2.6C-3.7 0-3.3 3-1.6 5H1.6C3.3 3 3.7 0 1.8-2.6M-1.6 5V6.8M1.6 5V6.8M-3.6 6.8H3.6L4.5 9.6H-4.5Z';      /* the hurricane lantern he holds up, in lines */
 function lanternIcon(c) { c.stroke(new Path2D(LANTERN_D)); }
 const whistleX = () => ITEM_X + 66 + (hasLantern() ? 30 : 0);      /* the whistle stands after the lantern, if he has it */
@@ -4430,8 +4430,8 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
 <script src="level3.js?v=913"></script>
-<script src="tower3d.js?v=22"></script><script src="room3d.js?v=2"></script>
-<script src="level4.js?v=68"></script>
+<script src="tower3d.js?v=23"></script><script src="room3d.js?v=2"></script>
+<script src="level4.js?v=69"></script>
 <script src="level5.js?v=21"></script>
 <script src="xmas.js?v=18"></script>
 <script src="arrange.js?v=1"></script>
