@@ -53,8 +53,8 @@ const L4 = (() => {
   const remember = (k, v) => { try { localStorage.setItem('pp-l4-' + k, v); } catch (e) {} };
   const l3Way = () => { try { return localStorage.getItem('pp-l3-way'); } catch (e) { return null; } };
   // ---------- the road outside: the valley floor, the wood at Tiger's foot, the cut up to the door ----------
-  const EXT = 1350;      // THE WOOD IS TWO AND A HALF TIMES AS LONG (owner, Dec 28 2026: "make forest 2.5 times longer"): 900 of path is 2250, and all beyond it stands that much further on
-  const START = 150, WOOD = 2300, HELI_IN = WOOD + 760, THERE = 3040 + EXT, TREE = 3200 + EXT, CUT0 = 3240 + EXT, CUT1 = 5280 + EXT, WALLX = 5310 + EXT, DOOR = 5367 + EXT, STAND = 5350 + EXT, LEN = 5660 + EXT, NEAR_DOOR = STAND - 101;      // 4 ft short of where he stands at the door
+  const EXT = 1900;      /* and 550 more, so there is room between one whisper and the next, and between the wood and the hill (owner, Dec 28 2026: "space out forest and hill a little to ensure no overlap") */      // THE WOOD IS TWO AND A HALF TIMES AS LONG (owner, Dec 28 2026: "make forest 2.5 times longer"): 900 of path is 2250, and all beyond it stands that much further on
+  const START = 150, WOOD = 2300, HELI_IN = WOOD + 760, THERE = 2760 + EXT, TREE = 3200 + EXT, CUT0 = 3240 + EXT, CUT1 = 5280 + EXT, WALLX = 5310 + EXT, DOOR = 5367 + EXT, STAND = 5350 + EXT, LEN = 5660 + EXT, NEAR_DOOR = STAND - 101;      // 4 ft short of where he stands at the door
   const RISE = 430, CAMY_CUT = 10;
   const CPS = [TREE, CUT0 + 700, CUT0 + 1400];      // where he lies hidden: the treeline, then behind two boulders on the hill
   const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const u = (x - CUT0) / (CUT1 - CUT0); return RISE * (u * .85 + .15 * u * u * (3 - 2 * u)); };      // how high the ground stands above the valley floor
@@ -257,7 +257,7 @@ const L4 = (() => {
   }
   function caughtTick() {
     const c = st.caught; c.t++;
-    if (c.t === 50) caption(L4_WORDS.notyet);
+    if (c.t === 50 && quiet()) { st.quiet = 0; caption(L4_WORDS.notyet); }
     if (c.t > 70) {      // he runs back down to the trees (a story move: the child does not have to hold)
       if (P.x > c.to) walk(-1, LEN, true); else { P.x = c.to; P.run = false; P.face = 1; P.stand = { t: 0, st: 0 }; st.caught = null; G.state = 'play'; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Run when the light is away. Let go to lie flat.'); }
     }
@@ -280,7 +280,7 @@ const L4 = (() => {
   // melts into the wall and in the room is its steel frame. LF: the leaf's place in the plate (420 x 708). Outside all is toned to the night with the wall's own colour
   const LF = [22, 20, 380, 668], LF2 = [35, 30, 352, 671], NIGHT = '#777da0'; function doorSet() { if (DOORN) return DOORN; if (!DOORI || !DOORI.ok) return null; const cutout = (x, y, w, h, tone) => { const n = mk(w, h), q = n.getContext('2d'); if (tone) firm(q, q => q.drawImage(DOORI, x, y, w, h, 0, 0, w, h)); else q.drawImage(DOORI, x, y, w, h, 0, 0, w, h); if (tone) { q.globalCompositeOperation = tone[0]; q.fillStyle = tone[1]; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(DOORI, x, y, w, h, 0, 0, w, h); } return n; };
     if (!eggOk()) return null;
-    // painted ON the leaf, so they turn with it: a ring pull with a scarlet cord tied to it (Joshua 2:18), and the old building's number, 10 9, half worn away (John 10:9)
+    // painted ON the leaf, so they turn with it: a plain ring pull (owner: "did not like cord on handle to gate"), and the old building's number, 10 9, half worn away (John 10:9)
     const mark = n => { const q = n.getContext('2d'), [ex, ey, ew, eh] = EGG.ring; q.save(); q.globalAlpha = .5; q.fillStyle = '#20222e'; q.beginPath(); q.ellipse(311, 348, 40, 44, 0, 0, 7); q.filter = 'none'; q.globalAlpha = .22; q.fill(); q.restore(); q.drawImage(EGGI, ex, ey, ew, eh, 270, 300, 82, 256); q.save(); q.globalAlpha = .62; q.fillStyle = '#d9d6cc'; q.font = '700 64px "Arial Narrow", "Helvetica Neue", Arial, sans-serif'; q.textAlign = 'center'; q.fillText('10', 150, 318); q.fillText('9', 150, 384); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) { const x = 104 + r() * 92, y = 264 + r() * 128, w = 1.5 + r() * 5; q.globalAlpha = .75; q.drawImage(DOORI, LF[0] + x, LF[1] + y + 130, w * 2, w, x, y, w * 2, w); } q.restore(); return n; };
     const marked = () => { const n = mk(LF[2], LF[3]), q = n.getContext('2d'); q.drawImage(DOORI, LF[0], LF[1], LF[2], LF[3], 0, 0, LF[2], LF[3]); mark(n); const z = mk(LF[2], LF[3]), v = z.getContext('2d'); firm(v, v => v.drawImage(n, 0, 0)); v.globalCompositeOperation = 'multiply'; v.fillStyle = NIGHT; v.fillRect(0, 0, LF[2], LF[3]); v.globalCompositeOperation = 'destination-in'; v.drawImage(n, 0, 0); return z; };
     DOORN = { o: marked(), i: cutout(420 + LF[0], LF[1], LF[2], LF[3]), oe: cutout(LF[0], LF[1], LF[2], LF[3], ['source-in', '#14151e']), ie: cutout(420 + LF[0], LF[1], LF[2], LF[3], ['source-in', '#47494f']), op: cutout(840, 0, 420, 708, ['multiply', NIGHT]), ip: cutout(1260, 0, 420, 708), i2: cutout(2100 + LF2[0], LF2[1], LF2[2], LF2[3]), ie2: cutout(2100 + LF2[0], LF2[1], LF2[2], LF2[3], ['source-in', '#2b2622']), ip2: cutout(2520, 0, 420, 708) }; return DOORN; }
@@ -301,8 +301,9 @@ const L4 = (() => {
   function doorTick() {
     const d = st.door; d.t++;
     if (d.ph === 'wait1' && d.t > 130) { d.ph = 'knock'; d.t = 0; G.state = 'play'; hint('l4', 'Knock again.'); }
-    if (d.ph === 'please' && d.t === 40) { G.capGo = st.capGo = true; caption(L4_WORDS.please); }      // capGo: said while the door holds him ('wait'), or it would never be heard
-    if (d.ph === 'please' && d.t > 120) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
+    if (d.ph === 'please' && d.t === 40 && !quiet()) d.t = 39;
+    if (d.ph === 'please' && d.t === 40) { st.quiet = 0; G.capGo = st.capGo = true; caption(L4_WORDS.please); }      // capGo: said while the door holds him ('wait'), or it would never be heard
+    if (d.ph === 'please' && d.t > 190) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; G.state = 'wait'; }); }
     if (d.t === 1) roomLoad(), keepFilm(2); if (d.ph === 'open') { if (d.t === 2) doorClunk(.5); d.open = Math.min(1, d.open + .026);      // HE IS DRAWN IN (owner, Dec 28 2026: "the pull in by doorkeeper could also be more natural/smooth"): the door swings open on the keeper, his arm comes out and takes hold, and the traveler walks in with him, by his own steps
       d.tau = d.t < PULL_T ? 9.6 * doorEase((d.t - 22) / 34) : Math.max(8.2, d.tau - .03); d.kx = d.t < PULL_T ? STAND + 63 - 8 * clamp((d.t - 24) / 30) : Math.max(d.kx, P.x + 54); if (d.t > PULL_T) { walk(1, STAND + 124, false); if (P.x > STAND + 113) { d.ph = 'shut'; d.t = 0; d.fade = 1; P.vx = 0; P.sp = null; P.stand = { t: 0, st: 0 }; } } }
@@ -314,7 +315,7 @@ const L4 = (() => {
   function goInside(past) {      // past: a jump beyond the room
     roomLoad(); keepFilm(2); keepFree([3, 4]); heroTick.col = 4;
     mode = 'in'; roomX = 0; cam = 0; camY = 0; st.inside = { ph: 'talk', t: 0, room: true, pose: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff();
-    G.state = 'wait'; windSet(.06, false); tw3Load(); BKS = []; LIM = null; LYA = 0; DRP.length = 0; GUP.length = 0; SHC = null;      /* what is outside is let go once he is in */
+    G.state = 'wait'; windSet(.06, false); tw3Load(); BKS = []; BARKI = BARKN = RAMI = RAMS = BTMP = null; LIM = null; LYA = 0; DRP.length = 0; GUP.length = 0; SHC = null;      /* what is outside is let go once he is in */
     if (past !== true) setTimeout(() => L.on && talk(L4_WORDS.inside, () => talk(L4_WORDS.sent, () => { L.asking = 'sent'; G.state = 'wait'; offer('l4', 'A man named Phillip.', 'The light.', '(show the slip)'); })), 500);
   }
   function afterSent() {
@@ -357,7 +358,7 @@ const L4 = (() => {
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
     heroTick.col = 0; roomFree();      // also on "Walk again"
-    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); doorLoad(); eggLoad(); gunLoad(); keepLoad(); layLoad();
+    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); doorLoad(); eggLoad(); gunLoad(); keepLoad(); layLoad(); woodLoad();
     if (!DRP.length) { const T4 = fetch('assets/pack-crops.json?v=' + PACK_V).then(r => r.ok ? r.json() : {}).catch(() => ({})), lp = (n, a) => T4.then(T => { const w = []; w.cropT = T[n]; return loadPack(n, w).then(() => { a.length = 0; for (const b of w) a.push(b && b.__crop ? new PackCrop(b, ...b.__crop) : b); }); }).catch(() => {});      /* each cut picture keeps its place in the whole one (PackCrop), or he floats (build 1016's fault) */  lp('pilgrim-drop', DRP); lp('pilgrim-getup', GUP);      /* cropped to the figure as they load, as in Level 2 */ }
     l4Voices();      // recorded (build 989): the words follow the note's switch, as in every level
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
@@ -366,7 +367,7 @@ const L4 = (() => {
     downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; mode = 'out'; st = fresh();
     Object.assign(P, { x: START, face: 1, vx: 0, anim: 1, sp: null, stand: { t: QUIET[0], st: 0 }, blend: null, run: false, climb: null, crouch: null, turnV: null, weep: null });
     const mq = new URLSearchParams(location.search).get('m') || '';
-    if (/^(helicopter|the-hill|hill)$/.test(mq)) P.x = THERE - 160;      /* build 528: ?lay=l4&m=helicopter starts just short of the treeline, where the gunship and its light begin */
+    if (/^(helicopter|the-hill|hill)$/.test(mq)) P.x = TREE - 320;      /* build 528: ?lay=l4&m=helicopter starts just short of the treeline, where the gunship and its light begin */
     FIG_TINT = C.fig; cam = camFor(P.x); camY = P.x > START ? camYFor(P.x) : 0;
     hint('l4', hasLantern() && P.x < HELI_IN ? 'It is dark. Touch the lantern.' : 'Hold anywhere to walk.');
   }
@@ -377,7 +378,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = SHEEP = null; DOORI = DOORN = WALLI = WALLN = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = BARKI = BARKN = RAMI = RAMS = BTMP = null; DOORI = DOORN = WALLI = WALLN = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -407,19 +408,21 @@ const L4 = (() => {
   // its light on what stands round him, laid before he is drawn, so he is dark against it: a wide soft warmth on the wood, and a pool on the ground
   function lampGlow(c, x, y) { const [, , fx, fy] = lampAt(x, y), on = st.lamp.on * (1 - .05 * (.5 + .5 * Math.sin(st.t / 5.3) * Math.sin(st.t / 13.7))); c.save(); c.globalCompositeOperation = 'lighter'; for (const up of [1, 0]) { c.save(); c.beginPath(); c.rect(fx - 200, up ? fy - 170 : fy, 400, 170); c.clip(); lampBlob(c, fx, fy, 190, up ? 156 : y + 22 - fy, '255,150,72', .2 * on); c.restore(); } lampBlob(c, fx, y + 8, 150, 17, '255,166,88', .3 * on); c.restore(); }
   // each once, and never one on top of another waiting: a line whose moment has gone by is not said late
-  function mutter(k) { const M = st.said || (st.said = {}); if (M[k]) return; if (G.capQ.length) return; M[k] = 1; caption(L4_WORDS[k]); }
-  function mutters() { const x = P.x; if (mode !== 'out' || st.caught) return; if (x < THERE) { if (x > 300 && x < 1100) mutter('start'); else if (x > 1250 && x < 2100) mutter('gate'); else if (x > WOOD + 40 && x < HELI_IN) mutter('wood'); if (st.heliOn && st.beam.ph === 'far' && x > HELI_IN + 20) mutter('heli');
+  // and always a few seconds of quiet between one line and the next (owner, Dec 28 2026: "make sure what he says is always space by a few seconds before next line"): st.quiet counts the ticks since the last word ended
+  const QUIET_T = 210, quiet = () => (st.quiet || 0) >= QUIET_T;
+  function mutter(k) { const M = st.said || (st.said = {}); if (M[k] || !quiet()) return false; M[k] = 1; st.quiet = 0; caption(L4_WORDS[k]); return true; }
+  function mutters() { const x = P.x; if (mode !== 'out' || st.caught) return; if (x < THERE) { if (x > 300 && x < 1100) mutter('start'); else if (x > 1250 && x < 2100) mutter('gate'); else if (x > WOOD + 40 && x < HELI_IN) mutter('wood'); if (st.heliOn && x > HELI_IN + 20) mutter('heli'); if (!(st.said || {}).heli) return;
       if (st.beam.ph === 'come' && inWood() && !(st.said || {}).lampout) { if (st.lamp || st.lampWas) mutter('lampout'); else if (st.beam.d > .3) mutter('trees'); } if (st.beam.ph === 'glare') mutter('still'); }
-    else { mutter('there'); if (st.atTree && x < CUT0) mutter('edge'); if (x > NEAR_DOOR - 330) mutter('near'); } }
+    else { mutter('there'); if (st.atTree && x < CUT0 + 260 && !st.windSaid) mutter('edge'); if (x > NEAR_DOOR - 420 && st.door.ph === 'none') mutter('near'); } }
   function update() {
     if (!L.on) return;
-    st.t++; gustTick(); mutters();
+    st.t++; st.quiet = saying() || G.state === 'dialog' ? 0 : (st.quiet == null ? QUIET_T : st.quiet + 1); gustTick(); mutters();
     const want = G.state === 'play' && (keys.r || held());
     if (mode === 'in') { insideTick(want); return; }
     heliTick(); lieTick(want);
     // the first time he lies flat and the light comes swinging toward him, he prays in a whisper (owner: "When he lays on ground he prays
     // in a whisper - you are my shelter in the storm"); once only, so it stays a quiet moment
-    if (!st.prayed && st.atTree && !st.caught && st.door.ph === 'none' && st.lie && st.lie.k === 'down' && st.lie.t > 20 && (st.beam.ph === 'come' || st.beam.ph === 'glare')) { st.prayed = true; caption(L4_WORDS.shelter); }
+    if (!st.prayed && quiet() && st.atTree && !st.caught && st.door.ph === 'none' && st.lie && st.lie.k === 'down' && st.lie.t > 20 && (st.beam.ph === 'come' || st.beam.ph === 'glare')) { st.prayed = true; st.quiet = 0; caption(L4_WORDS.shelter); }
     if (st.caught) { caughtTick(); } else if (st.door.ph !== 'none') { const o = st.door.ph === 'open'; doorTick(); if (!o && st.door.ph !== 'open') walk(0, st.door.ph === 'shut' ? STAND + 124 : STAND, false); }
     else {
       if (want) clearHint('l4');
@@ -432,7 +435,7 @@ const L4 = (() => {
       else walk(want ? 1 : 0, !st.atTree ? TREE : STAND, want && (onHill || st.holdT > 110));
       if (!st.sawThere && P.x > THERE) st.sawThere = true;
       if (!st.atTree && P.x >= TREE - .5) { st.atTree = true; P.vx = 0; P.run = false; P.stand = { t: 0, st: 0 }; downs.clear(); keys.r = false; G.calm = G.t + 20; lieDown(); hint('l4', 'Hold to run. Let go to lie flat.'); }
-      if (st.atTree && !st.windSaid && st.gust.ph === 'squall' && st.gust.t > 20 && P.x < CUT1 - 500 && !G.capQ.length) { st.windSaid = true; mutter('wind'); }
+      if (st.atTree && !st.windSaid && st.gust.ph === 'squall' && st.gust.t > 20 && P.x < CUT1 - 500 && mutter('wind')) st.windSaid = true;
       if (onCut() && !hidden() && !doorNear() && beamSees()) seen();
       if (onCut() && st.tries === 0 && st.sq > .6) { remember('wait', 'wind'); st.tries = -1; }
       if (P.x >= STAND - .5 && !st.lie) { P.run = false; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.ph = 'knock'; st.door.t = 0; hint('l4', 'Touch the door to knock.'); }
@@ -531,7 +534,7 @@ const L4 = (() => {
     keeperAtDoor(c);
     // build 711 (owner: "he should go behind them"): the wood's near trunks now stand in front of him, as the treeline trunk does
     if (!wood3(c, true)) { for (const [tx, w, bx] of NEARS) trunk(c, tx - cam, sy(bx), w, '#0d0e15'); }
-    woodMarks(c);
+    woodMarks(c); coinHeld(c);
     brush(c, 2); brush(c, 3);
     { const A = brushAt(4); if (A.length) { c.fillStyle = '#090a10'; c.beginPath(); c.moveTo(-2, VH + 2); for (const [x, , h, m] of A) c.lineTo(x, VH + 2 - (13 + 5 * Math.sin(m * 1.9)) * h); c.lineTo(VW + 2, VH + 2); c.fill(); } }      // the dark under the nearest ferns, down to the picture's edge
     brush(c, 4);
@@ -547,30 +550,32 @@ const L4 = (() => {
       c.moveTo(x, y); c.quadraticCurveTo(x + h * .3 * bend, y - h * .8, x + h * .95 * bend + sw, y - h * .55 / bend); }
     c.stroke();
   }
-  // THINGS TO FIND IN THE WOOD (owner, Dec 28 2026: "make forest 2.5 times longer and put some easter eggs in it"): seen only as his lantern's light comes by, for that is what a lamp is for. Nobody points at them.
-  // The lost coin on the path, which a woman lights a lamp to find (Luke 15:8), and the lost sheep among the trees (15:4, with the ninety-nine marks in the gatehouse); 119 105 cut in a trunk (the psalm: a lamp to my feet); a scarlet cord tied round another,
-  // the same that is on the gate's door; a fish scratched low in a third
-  const FIND = { psalm: 2520, coin: 2795, cord: 3050, sheep: 3290, fish: 3530 }, seenBy = (x, r) => (st.lamp ? st.lamp.on : 0) * Math.exp(-(((x - P.x - 22) / r) ** 2));
-  function woodBack(c, coin) { if (!eggOk()) return; if (coin) { woodCoin(c); return; } const x0 = cam + VW / 2, d = 3.1, k = FL / (FL / TM + d), x = VW / 2 + (FIND.sheep - x0) / TM * k, y = GY - EYE * TM + (EYE + camY / TM) * k + 5; if (x > -60 && x < VW + 60) { const h = .86 * k, w = h * EGG.sheep[2] / 300, v = seenBy(FIND.sheep, 210); if (!SHEEP) { SHEEP = [0, 1].map(n => { const z = mk(EGG.sheep[2], 300), q = z.getContext('2d'); firm(q, q => egg(q, 'sheep', 0, 0, EGG.sheep[2], 300)); q.globalCompositeOperation = 'multiply'; q.fillStyle = n ? 'rgb(142,122,108)' : 'rgb(46,50,74)'; q.fillRect(0, 0, 400, 300); q.globalCompositeOperation = 'destination-in'; egg(q, 'sheep', 0, 0, EGG.sheep[2], 300); return z; }); }
-      c.save(); c.drawImage(SHEEP[0], x - w / 2, y - h, w, h); c.globalAlpha = clamp(v * 1.05); c.drawImage(SHEEP[1], x - w / 2, y - h, w, h); if (st.lamp && v > .2) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; for (const e of [-.085, .085]) lampBlob(c, x + e * w - w * .02, y - h * .845, 1.6, 1.5, '255,214,140', .8 * v); } c.restore(); }
-    }
-  // the coin, in the dust of the path
-  function woodCoin(c) { if (!st.coin || st.t - st.coin < 40) { const cx = FIND.coin - cam, cy = sy(FIND.coin) + 11, u = st.coin ? (st.t - st.coin) / 40 : 0, v = (st.lamp ? st.lamp.on : 0) * Math.exp(-(((FIND.coin - P.x - 22) / 90) ** 2)) * (1 - u), g = .55 + .45 * Math.sin(P.x * .16 + st.t * .03); if (v > .03 && cx > -20 && cx < VW + 20) { c.save(); c.translate(cx, cy - 26 * u); c.fillStyle = `rgba(214,206,190,${(.85 * v).toFixed(3)})`; c.beginPath(); c.ellipse(0, 0, 4.4, 1.5, -.08, 0, 7); c.fill(); c.strokeStyle = `rgba(90,74,60,${(.7 * v).toFixed(3)})`; c.lineWidth = .5; c.beginPath(); c.ellipse(0, -.15, 3.1, .95, -.08, 0, 7); c.stroke(); c.globalCompositeOperation = 'lighter'; lampBlob(c, 1.2, -.5, 8, 4.5, '255,226,164', .75 * v * g); c.restore(); } } }
-  function woodMarks(c) { const at = (n, r) => { const N = NEARS.find(q => q[0] === FIND[n]), x = N[0] - cam; return x < -60 || x > VW + 60 ? null : [x, sy(N[2]), seenBy(FIND[n], r), N[1] * .92]; }; let q = at('psalm', 105);
-    // cut letters: the pale wood, and the dark of the cut under it
-    const cutT = (t, x, y, s, v) => { c.font = `700 ${s}px Georgia, "Times New Roman", serif`; c.textAlign = 'center'; c.fillStyle = `rgba(10,7,8,${(.9 * v).toFixed(3)})`; c.fillText(t, x + .7, y + .8); c.fillStyle = `rgba(206,150,98,${(.62 * v).toFixed(3)})`; c.fillText(t, x, y); }; if (q && q[2] > .03) { const [x, y, v] = q; c.save(); lampLit(c, x, y, q[3], v); c.save(); c.translate(x, y - 96); c.scale(.84, 1); cutT('119', 0, 0, 13.5, v); cutT('105', 0, 13.5, 13.5, v); c.restore(); c.restore(); }
-    q = at('cord', 120); if (q && eggOk()) { const [x, y, v, w] = q; if (v > .02) { c.save(); lampLit(c, x, y, w, v); c.globalAlpha = clamp(v * .72); const yy = y - 112; for (const [dy, l] of [[0, 2.5], [2.6, 1.9]]) { c.strokeStyle = dy ? '#5e1b18' : '#8a2a22'; c.lineWidth = l; c.beginPath(); c.moveTo(x - w * .5, yy + dy - 1.5); c.quadraticCurveTo(x, yy + dy + 4.5, x + w * .5, yy + dy - 2.5); c.stroke(); } c.drawImage(EGGI, 509, 748, 50, 199, x - 5, yy, 11, 44); c.restore(); } }
-    q = at('fish', 110); if (q && q[2] > .03) { const [x, y, v, w] = q; c.save(); lampLit(c, x, y, w, v); c.lineCap = 'round'; for (const [o, col, l] of [[.8, `rgba(10,7,8,${(.9 * v).toFixed(3)})`, 1.7], [0, `rgba(206,150,98,${(.85 * v).toFixed(3)})`, 1.3]]) { c.strokeStyle = col; c.lineWidth = l; c.beginPath(); c.moveTo(x + 10, y - 66 + o); c.quadraticCurveTo(x - 1, y - 79 + o, x - 10, y - 69.5 + o); c.quadraticCurveTo(x - 1, y - 61 + o, x + 10, y - 74 + o); c.stroke(); } c.restore(); } }
-  // the lantern's warmth on the round of a near trunk, so what is cut in it is seen on bark, not on black
-  function lampLit(c, x, y, w, v) { if (!st.lamp) return; const lx = P.x + 14 - cam, near = clamp((lx - x) / w, -.5, .5) * w; c.save(); c.beginPath(); c.rect(x - w * .46, y - 230, w * .92, 236); c.clip(); c.globalCompositeOperation = 'lighter'; lampBlob(c, x + near, y - 84, w * 1.15, 88, '150,84,44', .5 * clamp(v)); lampBlob(c, x + near * .6, y - 66, w * .7, 62, '170,100,54', .28 * clamp(v)); c.restore(); }
+  // THINGS TO FIND IN THE WOOD (owner, Dec 28 2026: "put some easter eggs in it"; then "easter eggs are cool but a bit heavy handed , more subtle and not as visible"): seen only as his lantern's light comes by, dim even then. Nobody points at them.
+  // 119 105 carved long ago in a trunk (the psalm: a lamp to my feet); a ram caught in a thicket by his horns (Genesis 22:13), "very hidden" (owner): deep among the ferns, hardly more than the dark; the lost coin on the path, which a woman lights a lamp to find (Luke 15:8); a faded scarlet
+  // thread wound round a trunk, above his head (Joshua 2:18). Out, do not bring back: the fish on a tree ("no go"), the bright lost sheep, the cord on the gate's handle. All painted, one sheet: sources/level4/wall/, bake-wood.py
+  const FIND = { psalm: 2520, ram: 2795, coin: 3112, cord: 3385 }, seenBy = (x, r) => (st.lamp ? st.lamp.on : 0) * Math.exp(-(((x - P.x - 22) / r) ** 2));
+  let BARKI = null, BARKN = null, RAMI = null, RAMS = null, BTMP = null; const woodLoad = () => { if (BARKI) return; BARKI = pic('assets/l4-bark.webp?v=1'); RAMI = pic('assets/l4-ram.webp?v=1'); };
+  const toned = (w, h, im, x, y, col) => { const z = mk(w, h), q = z.getContext('2d'); q.drawImage(im, x, y, w, h, 0, 0, w, h); q.globalCompositeOperation = 'multiply'; q.fillStyle = col; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, x, y, w, h, 0, 0, w, h); return z; };
+  function woodBack(c, coin) { if (coin) { woodCoin(c); return; } if (!RAMI || !RAMI.ok) return; const x0 = cam + VW / 2, d = 3.6, k = FL / (FL / TM + d), x = VW / 2 + (FIND.ram - x0) / TM * k, y = GY - EYE * TM + (EYE + camY / TM) * k + .62 * k; if (x < -90 || x > VW + 90) return;
+    if (!RAMS) RAMS = ['rgb(56,61,88)', 'rgb(128,98,82)'].map(q => toned(460, 597, RAMI, 0, 0, q)); const h = 1.5 * k, w = h * 460 / 597, v = seenBy(FIND.ram, 150); c.save(); c.globalAlpha = .42; c.drawImage(RAMS[0], x - w / 2, y - h, w, h); if (v > .02) { c.globalAlpha = .2 * v; c.drawImage(RAMS[1], x - w / 2, y - h, w, h); } c.restore(); }
+  // the coin, lying in the dust of the path; touched, it is picked up and held to the light a moment
+  function coinFace(c, x, y, w, h, a) { c.globalAlpha = a; c.drawImage(RAMI, 460, 0, 220, 220, x - w / 2, y - h / 2, w, h); }
+  function woodCoin(c) { if (st.coin || !RAMI || !RAMI.ok) return; const cx = FIND.coin - cam, cy = sy(FIND.coin) + 13, v = seenBy(FIND.coin, 120), g = .5 + .5 * Math.sin(P.x * .13 + st.t * .035); if (v < .03 || cx < -20 || cx > VW + 20) return;
+    c.save(); c.fillStyle = `rgba(6,6,10,${(.6 * v).toFixed(3)})`; c.beginPath(); c.ellipse(cx + .8, cy + 1.6, 7.4, 2.5, 0, 0, 7); c.fill(); coinFace(c, cx, cy, 14, 4.8, clamp(v * 1.1)); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; lampBlob(c, cx + 2, cy - 1, 8, 3.4, '255,206,140', (.14 + .4 * g) * v); c.restore(); }
+  function coinHeld(c) { if (!st.coin || !RAMI || !RAMI.ok) return; const t = st.t - st.coin; if (t > 190) { if (!st.coinGone) { st.coinGone = true; } return; } const u = clamp(t / 34), e = u * u * (3 - 2 * u), o = clamp((190 - t) / 34), x = FIND.coin - cam, y = sy(FIND.coin) + 13 - 215 * e, w = 14 + 52 * e, tl = .34 + .66 * e; c.save(); c.globalCompositeOperation = 'lighter'; lampBlob(c, x, y, w * 1.5, w * 1.5, '255,190,120', .13 * e * o); c.globalCompositeOperation = 'source-over'; coinFace(c, x, y, w * (1 - .1 * Math.sin(t * .05) ** 2), w * tl, o); c.restore(); }
+  // THE NEAR TRUNKS' BARK, painted (owner: "do trunks have painted bark - is that easy to do?"): laid on the round of each from its foot up to where the dark takes it, faint and blue by night, warm where his lantern falls on it. One trunk has the old carving
+  function woodMarks(c) { if (!BARKI || !BARKI.ok) return; if (!BARKN) BARKN = [0, 160].map(x => ['rgb(33,36,56)', 'rgb(176,112,72)'].map(q => toned(160, 960, BARKI, x, 0, q))); if (!BTMP) BTMP = mk(80, 480);
+    for (const [nx, w0, bx] of NEARS) { const x = nx - cam, w = w0 * .92; if (x < -w || x > VW + w) continue; const y = sy(bx) + 10, B = BARKN[nx === FIND.psalm ? 1 : 0], put = im => { c.drawImage(im, x - w * .54, y - 240, w * 1.08, 240); };      // 240 units of it
+      c.save(); c.globalAlpha = nx === FIND.psalm ? .42 : .62; put(B[0]); const v = seenBy(nx, 135); if (v > .02) { const lx = clamp((P.x + 14 - nx) / w, -.55, .55), q = BTMP.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(B[1], 0, 0, 80, 480); q.globalCompositeOperation = 'destination-in'; q.save(); q.translate(40 + lx * 80, 312); q.scale(74, 215); const g = q.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(.45, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = g; q.fillRect(-9, -9, 18, 18); q.restore(); c.globalAlpha = clamp(v * .8); put(BTMP); }
+      if (nx === FIND.cord) { const v2 = seenBy(nx, 150), yy = y - 196; c.globalAlpha = .16 + .5 * v2; c.lineCap = 'round'; for (const [dy, sl, l] of [[0, 2, 1.3], [3.1, 1.4, 1.1]]) { c.strokeStyle = dy ? '#4d1c1c' : '#642422'; c.lineWidth = l; c.beginPath(); c.moveTo(x - w * .48, yy + dy - sl); c.quadraticCurveTo(x, yy + dy + 4, x + w * .48, yy + dy + sl - 2); c.stroke(); } c.lineWidth = 1; c.beginPath(); c.moveTo(x + w * .2, yy + 4); c.quadraticCurveTo(x + w * .24, yy + 11, x + w * .19, yy + 19); c.stroke(); }
+      c.restore(); } }
   // a touch on the coin as it shines: it is found
-  function coinTouch(sx, sy2) { if (st.coin || !st.lamp || Math.abs(FIND.coin - P.x) > 130) return false; const x = FIND.coin - cam, y = sy(FIND.coin) + 11; if (Math.hypot(sx - x, (sy2 - y) * .8) > 26) return false; st.coin = st.t; try { localStorage.setItem('pp-l4-coin', '1'); } catch (e) {} if (audio()) for (const [f, d] of [[2380, 0], [3560, .02], [2960, .16]]) hiss(f, 34, .05, .22, 'bandpass', d); return true; }
-  let SHEEP = null;
+  function coinTouch(sx, sy2) { if (st.coin || !st.lamp || Math.abs(FIND.coin - P.x) > 150) return false; const x = FIND.coin - cam, y = sy(FIND.coin) + 13; if (Math.hypot(sx - x, (sy2 - y) * .8) > 30) return false; st.coin = st.t; try { localStorage.setItem('pp-l4-coin', '1'); } catch (e) {} if (audio()) for (const [f, d] of [[2380, 0], [3560, .02], [2960, .16]]) hiss(f, 34, .05, .22, 'bandpass', d); return true; }
   // THE WOOD HE WALKS THROUGH is of solid firs (tower3d.js, tw3Wood; owner: "Can we use these built trees as the "walk thru trees" in opening to this level... have branches start are about 10 feet up though"): the six
   // near trunks stand where they always did, on his own path and in front of him (NEARS: x, width, whose ground); twelve more stand back from the path behind him, paler with distance. The ground is a hill's back that bends away from us (owner: "remove a few of the far tree since I am imagining we're on a hill and it bends away from us"): past its brow (BROW metres) it falls (fall), so the further trees stand lower, their feet out of sight. All are seen from one
   // point at his eye level, so as he walks the near ones pass the far ones and we look up into their boughs.
   const BROW = 5.5, fall = d => .021 * Math.max(0, d - 1) ** 2;
-  const NEARS = [2380, 2520, 2700, 2860, 3050, 3190, 3385, 3530, 3725, 3870, 4055, 4215, 4400].map(x => [x, 30 + (x % 7) * 3, x]).concat([[TREE + 40, 46, TREE]]), BACKS = (() => { const r = rng(87), o = []; for (let i = 0; i < 12; i++) { const d = 2.4 + 10.5 * Math.pow((i + .5) / 12, 1.15), u = (i * .618 + .13) % 1; o.push([2330 - d * 26 + u * (860 + d * 30), d, 17 + r() * 8, r() * 6.28, d > 8 ? 5 : 3 + i % 2, (r() - .5) * .03]); } for (const [n, s] of [[1, 905], [2, 1590]]) for (const b of o.slice(0, 12)) { const x = b[0] + s + (r() - .5) * 90; if (x < TREE + 60 + b[1] * 30) o.push([x, ...b.slice(1), b]); } return o.sort((a, b) => b[1] - a[1]); })();      // the wood's further stretches use the same twelve trees' pictures over again at their own distances (the seventh: which one), so it costs no more memory
+  const NEARS = [2380, 2520, 2700, 2860, 3050, 3190, 3385, 3530, 3725, 3870, 4055, 4215, 4400, 4590, 4745, 4930].map(x => [x, 30 + (x % 7) * 3, x]).concat([[TREE + 40, 46, TREE]]), BACKS = (() => { const r = rng(87), o = []; for (let i = 0; i < 12; i++) { const d = 2.4 + 10.5 * Math.pow((i + .5) / 12, 1.15), u = (i * .618 + .13) % 1; o.push([2330 - d * 26 + u * (860 + d * 30), d, 17 + r() * 8, r() * 6.28, d > 8 ? 5 : 3 + i % 2, (r() - .5) * .03]); } for (const [n, s] of [[1, 905], [2, 1590], [3, 2265]]) for (const b of o.slice(0, 12)) { const x = b[0] + s + (r() - .5) * 90; if (x < TREE + 60 + b[1] * 30) o.push([x, ...b.slice(1), b]); } return o.sort((a, b) => b[1] - a[1]); })();      // the wood's further stretches use the same twelve trees' pictures over again at their own distances (the seventh: which one), so it costs no more memory
   let FEET = [];
   // UNDERBRUSH (owner: "I want long layers of underbrush - not little puff - maybe paint and cut ferns"): three long unbroken banks of painted sword fern, salal and huckleberry: along the hill's brow, just behind his path, and a low
   // one before him; the paintings repeat without a seam. BR: metres beyond the path, height in metres, which painting, where in it the bank begins. Do not bring back single clumps.
@@ -813,7 +818,7 @@ const L4 = (() => {
   const pic = src => { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = src; return im; };
   function roomLoad() { doorLoad(); if (ROOMI) return; ROOMI = pic('assets/l4-room.webp?v=2'); eggLoad(); THI = pic('assets/l4-things.webp?v=1'); CPI = pic('assets/l4-compass.webp?v=2'); gh3Load(); }
   // the painted things to find (assets/l4-eggs.webp, sources/level4/eggs/bake-eggs.py): [x, y, w, h] of each on its sheet. Kept through the yard, for the lamp and the stump
-  let STUMP = null, EGGI = null, BOARD = null; const EGG = { map: [0, 0, 890, 589], jar: [900, 0, 290, 566], lampF: [0, 610, 219, 246], lampS: [226, 610, 233, 246], ring: [480, 610, 109, 340], stump: [610, 610, 351, 400], sheep: [970, 610, 213, 300] }; function eggLoad() { if (!EGGI) EGGI = pic('assets/l4-eggs.webp?v=2'); } const eggOk = () => EGGI && EGGI.ok;
+  let STUMP = null, EGGI = null, BOARD = null; const EGG = { map: [0, 0, 890, 589], jar: [900, 0, 290, 566], lampF: [0, 610, 219, 246], lampS: [226, 610, 233, 246], ring: [480, 610, 109, 340], stump: [610, 610, 351, 400], sheep: [970, 610, 213, 300] }; function eggLoad() { if (!EGGI) EGGI = pic('assets/l4-eggs.webp?v=3'); } const eggOk = () => EGGI && EGGI.ok;
   const egg = (c, n, x, y, w, h) => { const [a, b, q, r] = EGG[n]; c.drawImage(EGGI, a, b, q, r, x, y, w, h); };
   // NINETY-NINE MARKS scratched into the boards by the stove, five rows of twenty and one short: nobody says what they count. Touched, they are seen close, and one more is cut: the hundredth, his (Luke 15:4)
   const MARKS = (() => { let sd = 31; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, o = []; for (let i = 0; i < 100; i++) { const row = i / 20 | 0, k = i % 20; o.push([(k + (k / 5 | 0) * .9 + .4 + row * .13 + (r() - .5) * .4) / 23.6, (row + .1 + r() * .13 + .05 * Math.sin(k * .5 + row)) / 5, .115 + r() * .04, (r() - .5) * .34, .42 + r() * .5]); } return o; })();
