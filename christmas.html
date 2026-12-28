@@ -3220,8 +3220,19 @@ function letterTouched() { if (!hasLetter()) return; hint('letter', 'The sealed 
 let COMPASS_IM = null, COMPASS_T = 999;
 function hasCompass() { const n = levelNo(); return n === 4 ? !!(typeof L4 !== 'undefined' && L4.hasCompass && L4.hasCompass()) : n >= 5 && (() => { try { return localStorage.getItem('pp-compass') === '1'; } catch (e) { return false; } })(); }
 function compassSpot(port) { const n = (hasLantern() ? 1 : 0) + (hasWhistle() ? 1 : 0); return port ? [ITEM_X + 108 + n * 50, -30] : [ITEM_X + 66 + n * 30, ITEM_Y + 10]; }
+const letterX = () => compassSpot(false)[0] + (hasCompass() ? 30 : 0);      // after the compass, if he has it
 function compassIcon(c) { c.beginPath(); c.arc(0, 2, 7.6, 0, 7); c.moveTo(2, -7.8); c.arc(0, -7.8, 2, 0, 7); c.stroke(); c.beginPath(); c.moveTo(3, -3); c.lineTo(1.1, 2.8); c.lineTo(-3, 7); c.lineTo(-1.1, 1.2); c.closePath(); c.stroke(); }
-function compassTouched() { if (!hasCompass()) return; if (!COMPASS_IM) { COMPASS_IM = new Image(); COMPASS_IM.src = 'assets/l4-compass.webp?v=1'; } COMPASS_T = 0; hint('compass', 'The compass from the gate. Straight on.'); setTimeout(() => clearHint('compass'), 4000); }
+// its needle turns (the dial and the needle are apart, sources/level4/room/bake-compass.py): x, y the picture's middle, H its height, a the needle's way (0 up, clockwise)
+function compassPic(c, im, x, y, H, a) { const W = H * im.naturalWidth / im.naturalHeight, r = H * .1945, w = H * .017; c.drawImage(im, x - W / 2, y - H / 2, W, H); c.save(); c.translate(x - W / 2 + .3771 * H, y - H / 2 + .6194 * H);
+  c.save(); c.translate(H * .006, H * .009); c.rotate(a); c.fillStyle = 'rgba(60,44,26,.28)'; c.beginPath(); c.moveTo(0, -r); c.lineTo(w, 0); c.lineTo(0, r); c.lineTo(-w, 0); c.fill(); c.restore(); c.rotate(a);
+  for (const [d, col] of [[-1, '#4b4550'], [1, '#6d6670']]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, -r); c.lineTo(w * d, 0); c.lineTo(0, r); c.fill(); } c.fillStyle = '#9a4a34'; c.beginPath(); c.moveTo(0, -r); c.lineTo(w * .52, -r * .48); c.lineTo(-w * .52, -r * .48); c.fill();
+  const g = c.createRadialGradient(-w * .3, -w * .3, 0, 0, 0, w * .95); g.addColorStop(0, '#d8bd7c'); g.addColorStop(1, '#7d6331'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, w * .85, 0, 7); c.fill(); c.restore(); }
+// how a needle comes to rest after t draws: it swings wide, slower and slower, and holds
+const needleAt = (t, a) => a + 2.1 * Math.exp(-t / 48) * Math.cos(t * .085);
+// COMPASS_A: the way it settles; COMPASS_L: how long it is held up. A level may answer the touch itself (compassAsk: Level 5's fork)
+let COMPASS_A = Math.PI / 2, COMPASS_L = 210;
+function compassShow(a, len) { if (!COMPASS_IM) { COMPASS_IM = new Image(); COMPASS_IM.src = 'assets/l4-compass.webp?v=2'; } COMPASS_A = a; COMPASS_L = len; COMPASS_T = 0; }
+function compassTouched() { if (!hasCompass() || COMPASS_T < COMPASS_L) return; const m = newLevelOn(); if (m && m.compassAsk && m.compassAsk()) return; compassShow(m && m.compassWay ? m.compassWay() : Math.PI / 2, 210); hint('compass', 'The compass from the gate. Straight on.'); setTimeout(() => clearHint('compass'), 4000); }
 function hasWhistle() { const n = levelNo(); return n === 2 ? !!(G.whistle && G.whistle.t > 170) : n >= 3 && (() => { try { return localStorage.getItem('pp-whistle') === '1'; } catch (e) { return false; } })(); }
 function whistleBlow() { if (!audio() || typeof SFXG === 'undefined') return; try { const t = AC.currentTime, o = AC.createOscillator(), o2 = AC.createOscillator(), lf = AC.createOscillator(), lg = AC.createGain(), g = AC.createGain(), mix = AC.createGain();      /* build 750 (owner: "when you click on it, it makes a whistle sound"): a pea whistle, high and bright (well over 2 kHz, so it carries on a phone): two close tones beating, a fast trill from the pea, a breathy hiss, a rise and a fall */
     o.type = 'sine'; o2.type = 'sine'; o.frequency.setValueAtTime(2580, t); o.frequency.linearRampToValueAtTime(2960, t + .09); o.frequency.linearRampToValueAtTime(2860, t + .8); o2.frequency.setValueAtTime(2635, t); o2.frequency.linearRampToValueAtTime(3030, t + .09); o2.frequency.linearRampToValueAtTime(2925, t + .8);
@@ -3284,7 +3295,7 @@ function drawItems() {
     if (G.lantern && G.lantern.t <= 120 && levelNo() === 1) { const W = G.lantern, u = Math.max(0, Math.min(1, (W.t - 24) / 96)), e = u * u * (3 - 2 * u), tx = port ? ITEM_X + 108 : ITEM_X + 66, ty = port ? -30 : ITEM_Y + 10, k = lerp(3.4, 1, e); if (W.t > 24) { c.save(); c.strokeStyle = '#eadfc4'; c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1.3 / Math.sqrt(k); c.globalAlpha = .95 * Math.min(1, (W.t - 24) / 14); c.translate(lerp(W.x, tx, e), lerp(W.y, ty, e) - Math.sin(Math.PI * e) * 34); c.scale(k, k); lanternIcon(c); c.restore(); } }      /* up from where it stood, into the tray */
     if (G.whBig != null && G.whBig < 200) { const T = ++G.whBig, a = Math.min(1, T / 14) * (1 - Math.max(0, (T - 160) / 40)), cx = VW * .5, cy = VH * .42, big = Math.min(VW * .34, 320);      // a touch on the tray's whistle shows it held up large a moment
       c.save(); c.globalAlpha = a * .5; const g = c.createRadialGradient(cx, cy, 10, cx, cy, big * .75); g.addColorStop(0, 'rgba(8,8,12,1)'); g.addColorStop(1, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(cx - big, cy - big, 2 * big, 2 * big); c.restore(); whistlePic(c, cx, cy, big, a, -.08); }
-    if (COMPASS_T < 210 && COMPASS_IM && COMPASS_IM.complete && COMPASS_IM.naturalWidth) { const T = ++COMPASS_T, a = Math.min(1, T / 14) * (1 - Math.max(0, (T - 165) / 45)), H = VH * .6, W = H * COMPASS_IM.naturalWidth / COMPASS_IM.naturalHeight; c.save(); c.globalAlpha = a * .5; c.fillStyle = '#08080c'; c.fillRect(0, 0, VW, VH); c.globalAlpha = a; c.drawImage(COMPASS_IM, VW / 2 - W / 2, VH * .47 - H / 2, W, H); c.restore(); }
+    if (COMPASS_T < COMPASS_L && G.state !== 'end' && COMPASS_IM && COMPASS_IM.complete && COMPASS_IM.naturalWidth) { const T = ++COMPASS_T, a = Math.min(1, T / 14) * (1 - Math.max(0, (T - COMPASS_L + 45) / 45)); c.save(); c.globalAlpha = a * .5; c.fillStyle = '#08080c'; c.fillRect(0, 0, VW, VH); c.globalAlpha = a; compassPic(c, COMPASS_IM, VW / 2, VH * .47, VH * .6, needleAt(T, COMPASS_A)); c.restore(); }
     c.restore(); }
   // build 114: held upright the tray is the row of buttons above the picture (#tray); only the slip's flight up out of the picture is drawn
   if (document.body.classList.contains('portrait')) {
@@ -3306,6 +3317,7 @@ function drawItems() {
   if (hasLantern()) { c.restore(); c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = quiet; c.translate(ITEM_X + 66, ITEM_Y + 10); lanternIcon(c); }
   if (hasWhistle()) { c.restore(); c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = quiet; c.translate(whistleX(), ITEM_Y + 10); whistleIcon(c); }      // build 393: the boatman's whistle; build 445: the painted one, small
   if (hasCompass()) { c.restore(); c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = quiet; const [x, y] = compassSpot(false); c.translate(x, y); compassIcon(c); }
+  if (hasLetter()) { c.restore(); c.save(); c.strokeStyle = '#eadfc4'; c.lineWidth = 1.3; c.lineJoin = c.lineCap = 'round'; c.globalAlpha = quiet; c.translate(letterX(), ITEM_Y + 10); c.strokeRect(-8, -6, 16, 12); c.beginPath(); c.moveTo(-8, -6); c.lineTo(0, .4); c.lineTo(8, -6); c.stroke(); }      // the sealed letter
   c.restore();
 }
 // Perspective guides (?lines in the address): the horizon, each level's ground line with a man-high mark standing on it
@@ -3389,7 +3401,7 @@ stage.addEventListener('pointerdown', e => {
   const [sx, sy] = scenePt(e), r0 = cv.getBoundingClientRect(), rx = (e.clientX - r0.left) / r0.width * VW, ry = (e.clientY - r0.top) / r0.height * VH;      // rx, ry: on the screen itself (the tray), not in the zoomed world
   G.tapR = [rx, ry];      // build 393: where a found thing sets off from on its way up to the tray
   // his book and the roll in the tray open up close (keepsakes.js, build 176), whatever else is going on
-  if (G.state !== 'title' && !document.body.classList.contains('portrait') && rx < ITEM_X + (hasCompass() ? compassSpot(false)[0] - ITEM_X + 18 : hasWhistle() ? whistleX() - ITEM_X + 16 : hasLantern() ? 84 : 58) && ry < ITEM_Y + 36) { if (rx < ITEM_X + 23) { KS.book(); return; } if (rx < ITEM_X + 47 && G.roll && G.roll.t > 90) { KS.roll(G.roll.sealed); return; } if (hasLantern() && rx < ITEM_X + 82) { lanternTouched(); return; } if (hasWhistle() && rx < whistleX() + 16) { whistleTouched(); return; } if (hasCompass()) { compassTouched(); return; } }
+  if (G.state !== 'title' && !document.body.classList.contains('portrait') && rx < ITEM_X + (hasLetter() ? letterX() - ITEM_X + 16 : hasCompass() ? compassSpot(false)[0] - ITEM_X + 18 : hasWhistle() ? whistleX() - ITEM_X + 16 : hasLantern() ? 84 : 58) && ry < ITEM_Y + 36) { if (rx < ITEM_X + 23) { KS.book(); return; } if (rx < ITEM_X + 47 && G.roll && G.roll.t > 90) { KS.roll(G.roll.sealed); return; } if (hasLantern() && rx < ITEM_X + 82) { lanternTouched(); return; } if (hasWhistle() && rx < whistleX() + 16) { whistleTouched(); return; } if (hasCompass() && rx < compassSpot(false)[0] + 16) { compassTouched(); return; } if (hasLetter()) { letterTouched(); return; } }
   if (G.state !== 'title' && G.state !== 'end') G.taps.push({ x: sx, y: sy, t: 0 });
   if (G.state === 'dialog') {
     if (CR.on && G.act) { CR.touch(sx, sy); return; }
@@ -4415,8 +4427,8 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="lay-test.js?v=2"></script>
 <script src="level3.js?v=912"></script>
 <script src="tower3d.js?v=18"></script><script src="room3d.js?v=1"></script>
-<script src="level4.js?v=61"></script>
-<script src="level5.js?v=19"></script>
+<script src="level4.js?v=62"></script>
+<script src="level5.js?v=20"></script>
 <script src="xmas.js?v=cdc3f4df8"></script>
 <script src="arrange.js?v=1"></script>
 </body>

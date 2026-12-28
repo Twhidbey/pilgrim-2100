@@ -93,6 +93,11 @@ const L5 = (() => {
   // ---------- the places, one after another ----------
   function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want('top', 'coat', 'letter', 'letterUp', 'pack', 'nopack'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
   function toSummit() { st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
+  // CHOICE 1 WITH THE COMPASS (owner, Dec 28 2026: "Yes" to the compass working at the gully): if he took it from the keeper's table he may look at it first; the needle swings and settles along the trail, never up the
+  // gully, he says the keeper's "Every turning that looks easier." (not "Straight on.": the other answer is "Straight up the gully."), and once it is put away the two ways are asked again. It tells; the child still chooses
+  const TRAIL = Math.atan2(F_CLIMB[1][0] - F_CLIMB[0][0], F_CLIMB[0][1] - F_CLIMB[1][1]) + .12;
+  function askGully() { L.asking = 'gully'; offer('l5', 'Keep to the switchbacks.', 'Straight up the gully.', hasCompass() && !st.looked ? '(look at the compass)' : ''); }
+  function lookCompass() { remember('compass', 'looked'); G.hint = null; dlg.className = ''; document.body.classList.remove('capped'); st.cmp = 1; G.state = 'wait'; compassShow(TRAIL, 400); if (audio()) hiss(3200, .5, .012, .2); }
   // the gully (Choice 1): he climbs the loose stones a little; they give under the pack and he slides back onto the trail
   function gullyTick() {
     const g = st.gully; g.t++;
@@ -172,7 +177,8 @@ const L5 = (() => {
       st.man = forestMan(here()[1]);
       if (want5) clearHint('l5');
       if (st.gully) { gullyTick(); return; }
-      if (st.ph === 'leg1') { walk(want5 ? 1 : 0, 1); if (pathEnd() && !st.moving) { st.ph = 'fork'; G.state = 'wait'; L.asking = 'gully'; offer('l5', 'Keep to the switchbacks.', 'Straight up the gully.'); } }
+      if (st.ph === 'leg1') { walk(want5 ? 1 : 0, 1); if (pathEnd() && !st.moving) { st.ph = 'fork'; G.state = 'wait'; L.asking = 'gully'; askGully(); } if (hasCompass() && !COMPASS_IM) compassShow(TRAIL, 0); }
+      else if (st.cmp) { walk(0, 1); if (++st.cmp === 110) { G.hint = 'l5'; words('', 'The needle holds to the trail.', 'cap hint'); document.body.classList.add('capped'); } if (st.cmp === 260) talk(L5_WORDS.easier, () => { G.state = 'wait'; st.cmp = 270; }); else if (st.cmp > 270 && (COMPASS_T >= COMPASS_L || st.cmp > 620)) { st.cmp = 0; clearHint('l5'); st.looked = 1; askGully(); } }
       else if (st.ph === 'climb') { walk(want5 ? 1 : 0, 1); if (pathEnd() && !st.moving) { st.ph = 'turn'; st.turnT = 0; G.state = 'wait'; } }
       else if (st.ph === 'turn') { walk(0, 1); st.turnT += .3; if (st.turnT >= 34) { st.turnT = null; setPath(F_LEG2, 0); st.face = -1; st.ph = 'leg2'; G.state = 'play'; G.calm = G.t + 20; } }
       else if (st.ph === 'leg2') { walk(want5 ? 1 : 0, 1); const x = here()[0];
@@ -210,6 +216,7 @@ const L5 = (() => {
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     if (kind === 'gully') {
+      if (home === 'third') return lookCompass();
       if (home) { remember('gully', 'kept'); setPath(F_CLIMB, 0); st.ph = 'climb'; G.state = 'play'; G.calm = G.t + 20; }
       else { remember('gully', 'took'); setPath(F_GULLY, 0); st.gully = { k: 'up', t: 0 }; G.state = 'wait'; }
     } else if (kind === 'look') {
@@ -322,16 +329,17 @@ const L5 = (() => {
     }
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (st.letterFly) {      // the letter, held up large in the middle (a thing given is SEEN given), then up into the tray
-      const F = st.letterFly, cx = VW * .5, cy = VH * .42, tx = ITEM_X + 96, ty = ITEM_Y + 10;
+      const F = st.letterFly, cx = VW * .5, cy = VH * .42, tx = letterX(), ty = ITEM_Y + 10;
       const up = clamp(F.t / 40, 0, 1), u = clamp((F.t - 130) / 100, 0, 1), e = u * u * (3 - 2 * u);
       const x = lerp(lerp(F.x, cx, up), tx, e), y = lerp(lerp(F.y, cy, up), ty, e) - Math.sin(Math.PI * e) * 40, s = lerp(lerp(.4, 3.4, up), .6, e);
       if (F.t < 160) { c.save(); c.globalAlpha = .45 * up * (1 - e); const g = c.createRadialGradient(cx, cy, 10, cx, cy, 200); g.addColorStop(0, 'rgba(8,8,12,1)'); g.addColorStop(1, 'rgba(8,8,12,0)'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); c.restore(); }
       letterPic(c, x, y, s, 1 - Math.max(0, (F.t - 220) / 40), -.08 * (1 - e), up);
     }
     if (st.fade.a > 0) { c.fillStyle = `rgba(4,5,8,${st.fade.a})`; c.fillRect(0, 0, VW, VH); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; drawItems();      // his things in the corner (the compass is used here)
   }
   function music() { return null; }      // silence and the world's own sounds (the owner's rule); music may come later at the cross
-  Object.assign(L, { dbg: () => st, go, start, stop, update, draw, touch, pick, music, next: null, words: L5_WORDS, hasLetter: () => !!(st && (st.ph === 'light' || st.ph === 'back' || (st.letterFly && st.letterFly.t >= 200))) });
+  Object.assign(L, { dbg: () => st, go, start, stop, update, draw, touch, pick, music, next: null, compassAsk: () => { if (!st) return false; if (st.cmp) return true; if (st.ph !== 'fork' || G.state !== 'choice') return G.state === 'choice'; G.state = 'choice'; window.pick('third'); return true; }, compassWay: () => st && st.mode === 'forest' && st.face < 0 ? -Math.PI / 2 : Math.PI / 2, words: L5_WORDS, hasLetter: () => !!(st && (st.ph === 'light' || st.ph === 'back' || (st.letterFly && st.letterFly.t >= 200))) });
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
   setInterval(() => { if (st && !L.on) stop(); else if (L.on && others()) stop(); }, 1000);
   return addLevel(L);
