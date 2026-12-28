@@ -29,7 +29,7 @@ const L4 = (() => {
     hatch: [[K, 'Who\'s there?'], [PG, 'Just me. From the city.'], [K, 'Then come in. Quick.']],
     inside: [[PG, 'What was that?'], [K, 'They watch this door. They\'d rather you never got through it.']],
     sent: [[K, 'Who sent you?']],
-    sentAns: [[[PG, 'A man named Phillip.'], [K, 'Phillip. He\'s sent me a few.']], [[PG, 'The light.'], [K, 'Then you kept your eyes on it.']], [[K, 'Flee from the wrath to come. That\'s his hand.']]],
+    sentAns: [[[PG, 'A man named Phillip.']], [[PG, 'The light.'], [K, 'Then you kept your eyes on it.']], [[K, 'Flee from the wrath to come.']]],
     alone: [[K, 'You came alone?'], [PG, 'My friends turned back.'], [K, 'Somebody always does.']],
     ash: [[K, 'Ash. You\'ve been to the mountain.']],
     ashAns: [[[PG, 'I went to the mountain.'], [K, 'Most who go there don\'t come back. You did.']], [[K, 'You don\'t have to tell me.']]],
