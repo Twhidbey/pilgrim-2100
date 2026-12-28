@@ -43,7 +43,8 @@ const L4 = (() => {
   const remember = (k, v) => { try { localStorage.setItem('pp-l4-' + k, v); } catch (e) {} };
   const l3Way = () => { try { return localStorage.getItem('pp-l3-way'); } catch (e) { return null; } };
   // ---------- the road outside: the valley floor, the wood at Tiger's foot, the cut up to the door ----------
-  const START = 150, WOOD = 2300, HELI_IN = 2220, THERE = 3040, TREE = 3200, CUT0 = 3240, CUT1 = 5280, WALLX = 5310, DOOR = 5367, STAND = 5350, LEN = 5660, NEAR_DOOR = STAND - 101;      // 4 ft short of where he stands at the door
+  const EXT = 1350;      // THE WOOD IS TWO AND A HALF TIMES AS LONG (owner, Dec 28 2026: "make forest 2.5 times longer"): 900 of path is 2250, and all beyond it stands that much further on
+  const START = 150, WOOD = 2300, HELI_IN = WOOD + 760, THERE = 3040 + EXT, TREE = 3200 + EXT, CUT0 = 3240 + EXT, CUT1 = 5280 + EXT, WALLX = 5310 + EXT, DOOR = 5367 + EXT, STAND = 5350 + EXT, LEN = 5660 + EXT, NEAR_DOOR = STAND - 101;      // 4 ft short of where he stands at the door
   const RISE = 430, CAMY_CUT = 10;
   const CPS = [TREE, CUT0 + 700, CUT0 + 1400];      // where he lies hidden: the treeline, then behind two boulders on the hill
   const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const u = (x - CUT0) / (CUT1 - CUT0); return RISE * (u * .85 + .15 * u * u * (3 - 2 * u)); };      // how high the ground stands above the valley floor
@@ -203,7 +204,7 @@ const L4 = (() => {
     if (st.caught) { B.lat += (P.x - B.lat) * .2; B.d += (D_PATH - B.d) * .2; B.a = 1; B.x = B.lat; st.glare *= .9; return; }
     B.t++;
     if (B.ph === 'far') { B.d += (.12 + .1 * Math.sin(st.t * .013) - B.d) * .04; B.lat += (clamp(H.x + Math.sin(st.t * .009) * 380, CUT0 - 300, CUT1 + 200) - B.lat) * .02;
-      if (B.t > B.next && (st.atTree || inWood()) && !doorNear() && !(st.lamp && !st.lampOut && P.x < WOOD + 480)) { B.ph = 'come'; B.t = 0; } }
+      if (B.t > B.next && (st.atTree || inWood()) && !doorNear() && !(st.lamp && !st.lampOut && P.x < WOOD + 1330)) { B.ph = 'come'; B.t = 0; } }
     else if ((B.ph === 'come' || B.ph === 'glare') && doorNear()) { B.ph = 'go'; B.t = 0; }
     else if (B.ph === 'come') { B.d = Math.min(1, B.d + .0065); B.lat += (P.x + 40 - B.lat) * .035; if (B.d >= 1) { B.ph = 'glare'; B.t = 0; } }
     else if (B.ph === 'glare') { if (B.t > (inWood() ? 120 : 45)) { /* held longer through the trees */ B.ph = 'go'; B.t = 0; } }
@@ -294,7 +295,7 @@ const L4 = (() => {
     if (d.ph === 'please' && d.t > 120) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; G.state = 'wait'; }); }
     if (d.t === 1) roomLoad(), keepFilm(2); if (d.ph === 'open') { if (d.t === 2) doorClunk(.5); d.open = Math.min(1, d.open + .026);      // HE IS DRAWN IN (owner, Dec 28 2026: "the pull in by doorkeeper could also be more natural/smooth"): the door swings open on the keeper, his arm comes out and takes hold, and the traveler walks in with him, by his own steps
-      d.tau = d.t < PULL_T ? 9.6 * doorEase((d.t - 22) / 34) : Math.max(8.2, d.tau - .03); d.kx = d.t < PULL_T ? 5413 - 8 * clamp((d.t - 24) / 30) : Math.max(d.kx, P.x + 54); if (d.t > PULL_T) { walk(1, 5474, false); if (P.x > 5463) { d.ph = 'shut'; d.t = 0; d.fade = 1; P.vx = 0; P.sp = null; P.stand = { t: 0, st: 0 }; } } }
+      d.tau = d.t < PULL_T ? 9.6 * doorEase((d.t - 22) / 34) : Math.max(8.2, d.tau - .03); d.kx = d.t < PULL_T ? STAND + 63 - 8 * clamp((d.t - 24) / 30) : Math.max(d.kx, P.x + 54); if (d.t > PULL_T) { walk(1, STAND + 124, false); if (P.x > STAND + 113) { d.ph = 'shut'; d.t = 0; d.fade = 1; P.vx = 0; P.sp = null; P.stand = { t: 0, st: 0 }; } } }
     if (d.ph === 'shut') { if (d.open > 0 && d.open <= .03) doorClunk(1); d.open = Math.max(0, d.open - .03); d.hatch = Math.max(0, d.hatch - .08); }
     if (d.ph === 'shut') heroTick.col = 4;      // out of sight, he takes his own colours for indoors
     if (d.ph === 'shut' && d.t > 360) { d.ph = 'inside'; veil(() => goInside()); }      // the helicopter's light sweeps the empty doorstep, then it goes
@@ -366,7 +367,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); DOORI = DOORN = WALLI = WALLN = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = SHEEP = null; DOORI = DOORN = WALLI = WALLN = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -378,18 +379,20 @@ const L4 = (() => {
   const LAMP = { w: [159,171,156,171,153,171,150,171,147,171,145,171,143,172,141,173,140,174,139,175,139,176,139,177,140,178,142,178,144,177,146,176,149,175,151,174,153,173,156,171,159,170,161,170,163,169,165,169,167,169,169,169,170,170,171,171,171,172,171,173,171,174,170,175,168,174,166,173,164,172,162,171,160,171], s: [151,173,151,173,152,173,154,173,156,173,158,173,160,172,162,172,164,172,166,172,167,173,168,174,168,175,167,175], r: [186,124,179,134,170,141,159,146,147,146,137,142,129,137,123,133,120,130,119,129,121,132,125,137,131,143,141,149,152,150,164,146,174,138,182,128,188,119,191,111,193,106,193,105,192,109,190,116], h: 82, im: null, x: null }; let WARM = null;
   // A TOUCH LIGHTS IT (the Studio chat's brief, Dec 28 2026): the level begins in the dark with "It is dark. Touch the lantern."; he takes it out (the first part of his own film) and carries it lit. True: the touch was used here
   function lamp() { if (!L.on || mode === 'in' || st.door.ph !== 'none') return false; if (st.lamp && !st.lampOut || st.lampLit === 'pull') return true; if (st.lampOut || st.atTree || st.beam.ph !== 'far') { hint('l4', 'Not here. They would see it.'); return true; } clearHint('l4'); st.lampLit = 'pull'; trickAsk('lantern'); st.lampHint = true; return true; }
+  // IT HANGS FROM HIS OWN HAND (owner, Dec 28 2026: "lamp need to stay in his hand (not float in front)... it doesn't always track with hand and handle runs on top"): always the near hand, at the very place it has in the picture being drawn, and that hand is
+  // drawn again over the wire, so his fingers close round it. Never the far hand, which cannot be seen: do not bring back
+  function lampHand() { const [im] = chrPose(), i = PW.indexOf(im), j = i < 0 ? PST.indexOf(im) : -1, k = i < 0 && j < 0 ? runNow()[0].indexOf(im) : -1; return i >= 0 ? [LAMP.w[2 * i] - 3, LAMP.w[2 * i + 1] + 2] : j >= 0 ? [LAMP.s[2 * j] - 3, LAMP.s[2 * j + 1] + 2] : k >= 0 ? [LAMP.r[2 * k] + 6, LAMP.r[2 * k + 1] + 7] : [LAMP.s[0] - 3, LAMP.s[1] + 2]; }
   function lampTick() { let M = st.lamp; if (!M) { if (st.atTree || P.x > THERE || !hasLantern()) { st.lampOut = true; return; } if (st.beam.ph !== 'far') return; if (st.lampLit === 'pull') { if (P.trick ? P.trick.i > 14 : !P.trickQ) { if (P.trick) { poseChange(8, true); P.trick = null; } st.lampLit = true; } } if (st.lampLit !== true) return; if (st.lampHint) { st.lampHint = false; if (P.x < START + 60 && !P.vx) hint('l4', 'Hold anywhere to walk.'); } M = st.lamp = { on: .15, a: 0, v: 0, hx: null, hv: 0 }; if (!LAMP.im) { const im = LAMP.im = new Image(); im.src = 'assets/l4-lantern.webp?v=1'; } }
     if (!st.lampOut && (st.beam.ph !== 'far' || P.x > THERE - 40 || st.atTree || st.caught)) { st.lampOut = true; if (audio()) hiss(1500, .35, .008, .2); }
     M.on = clamp(M.on + (st.lampOut ? -.045 : .02)); if (st.lampOut && M.on <= 0) { st.lamp = null; LAMP.im = null; return; }
-    const [im] = chrPose(), i = PW.indexOf(im), j = i < 0 ? PST.indexOf(im) : -1, k = i < 0 && j < 0 && P.run ? runNow()[0].indexOf(im) : -1, near = i >= 0 ? [LAMP.w[2 * i], LAMP.w[2 * i + 1]] : j >= 0 ? [LAMP.s[2 * j], LAMP.s[2 * j + 1]] : k >= 0 ? [LAMP.r[2 * k] + 5, LAMP.r[2 * k + 1] + 6] : [LAMP.s[0], LAMP.s[1]];
-    const h = k >= 0 ? near : [Math.max(177, 334 - near[0]), 170 - (170 - near[1]) * .3]; M.run = k >= 0; if (!M.p) M.p = h.slice(); const q = M.turn > 0 ? .16 : .55; if (M.was !== M.run) { M.turn = 14; M.was = M.run; } if (M.turn > 0) M.turn--; for (const e of [0, 1]) M.p[e] += (h[e] - M.p[e]) * q;
+    M.p = lampHand();
     const wx = (P.x + (M.p[0] - 132) * CHR_K * P.face) / 83, hv = M.hx == null ? 0 : wx - M.hx, ac = M.hx == null ? 0 : hv - M.hv; M.hx = wx; M.hv = hv; M.v += -.0056 * Math.sin(M.a) - clamp(ac, -.006, .006) / .5 * Math.cos(M.a) * .55 - M.v * .035 + st.sq * .0009 * Math.sin(st.t * .09); M.a = clamp(M.a + M.v, -.5, .5); }
   // front: over him (the run); otherwise behind him. G: where the flame is
-  function lampAt(x, y) { const M = st.lamp, a = M.a, L = LAMP.h * .72 * CHR_K, hx = x + (M.p[0] - 132) * CHR_K * P.face, hy = y + FEET_SINK + (M.p[1] - 299) * CHR_K; return [hx, hy, hx + Math.sin(a) * L, hy + Math.cos(a) * L]; }
+  function lampAt(x, y) { const M = st.lamp, a = M.a, L = LAMP.h * .7 * CHR_K, hx = x + (M.p[0] - 132) * CHR_K * P.face, hy = y + FEET_SINK + (M.p[1] - 299) * CHR_K; return [hx, hy, hx + Math.sin(a) * L, hy + Math.cos(a) * L]; }
   const lampOk = () => st.lamp && st.lamp.p && LAMP.im && LAMP.im.complete && LAMP.im.naturalWidth && !P.trick && !st.lie;
   function lampBlob(c, x, y, rx, ry, col, a) { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(.42, `rgba(${col},${(a * .4).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.save(); c.translate(x, y); c.scale(rx, ry); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }
-  function lampDraw(c, x, y) { const M = st.lamp, [hx, hy, fx, fy] = lampAt(x, y), h = LAMP.h * CHR_K, w = h * LAMP.im.width / LAMP.im.height, fl = 1 - .07 * (.5 + .5 * Math.sin(st.t / 5.3) * Math.sin(st.t / 13.7)), on = M.on * fl;
-    c.save(); c.globalAlpha = M.on; c.translate(hx, hy); c.rotate(-M.a); if (!WARM) { WARM = mk(LAMP.im.width, LAMP.im.height); const q = WARM.getContext('2d'); firm(q, q => q.drawImage(LAMP.im, 0, 0)); q.globalCompositeOperation = 'multiply'; q.fillStyle = 'rgb(112,84,66)'; q.fillRect(0, 0, WARM.width, WARM.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(LAMP.im, 0, 0); } c.drawImage(WARM, -w / 2, -1, w, h); c.restore();
+  function lampDraw(c, x, y, glow) { const M = st.lamp, [hx, hy, fx, fy] = lampAt(x, y), h = LAMP.h * CHR_K, w = h * LAMP.im.width / LAMP.im.height, fl = 1 - .07 * (.5 + .5 * Math.sin(st.t / 5.3) * Math.sin(st.t / 13.7)), on = M.on * fl;
+    if (!glow) { c.save(); c.globalAlpha = M.on; c.translate(hx, hy); c.rotate(-M.a); if (!WARM) { WARM = mk(LAMP.im.width, LAMP.im.height); const q = WARM.getContext('2d'); firm(q, q => q.drawImage(LAMP.im, 0, 0)); q.globalCompositeOperation = 'multiply'; q.fillStyle = 'rgb(112,84,66)'; q.fillRect(0, 0, WARM.width, WARM.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(LAMP.im, 0, 0); } c.drawImage(WARM, -w / 2, -1.5, w, h); c.restore(); return; }
     c.save(); c.globalCompositeOperation = 'lighter'; lampBlob(c, fx, fy, 7.5, 9, '255,206,130', .95 * on); lampBlob(c, fx, fy, 40, 40, '255,176,92', .34 * on); c.restore(); }
   // its light on what stands round him, laid before he is drawn, so he is dark against it: a wide soft warmth on the wood, and a pool on the ground
   function lampGlow(c, x, y) { const [, , fx, fy] = lampAt(x, y), on = st.lamp.on * (1 - .05 * (.5 + .5 * Math.sin(st.t / 5.3) * Math.sin(st.t / 13.7))); c.save(); c.globalCompositeOperation = 'lighter'; for (const up of [1, 0]) { c.save(); c.beginPath(); c.rect(fx - 200, up ? fy - 170 : fy, 400, 170); c.clip(); lampBlob(c, fx, fy, 190, up ? 156 : y + 22 - fy, '255,150,72', .2 * on); c.restore(); } lampBlob(c, fx, y + 8, 150, 17, '255,166,88', .3 * on); c.restore(); }
@@ -402,7 +405,7 @@ const L4 = (() => {
     // the first time he lies flat and the light comes swinging toward him, he prays in a whisper (owner: "When he lays on ground he prays
     // in a whisper - you are my shelter in the storm"); once only, so it stays a quiet moment
     if (!st.prayed && st.atTree && !st.caught && st.door.ph === 'none' && st.lie && st.lie.k === 'down' && st.lie.t > 20 && (st.beam.ph === 'come' || st.beam.ph === 'glare')) { st.prayed = true; caption(L4_WORDS.shelter); }
-    if (st.caught) { caughtTick(); } else if (st.door.ph !== 'none') { const o = st.door.ph === 'open'; doorTick(); if (!o && st.door.ph !== 'open') walk(0, st.door.ph === 'shut' ? 5474 : STAND, false); }
+    if (st.caught) { caughtTick(); } else if (st.door.ph !== 'none') { const o = st.door.ph === 'open'; doorTick(); if (!o && st.door.ph !== 'open') walk(0, st.door.ph === 'shut' ? STAND + 124 : STAND, false); }
     else {
       if (want) clearHint('l4');
       const onHill = st.atTree;
@@ -436,12 +439,11 @@ const L4 = (() => {
     if (mo > .5) { c.fillStyle = `rgba(230,232,240,${(mo - .3).toFixed(2)})`; c.beginPath(); c.arc(mx, my, 10, 0, 7); c.fill(); }
     if (CLOUD) { const off = (st.t * .35) % CLOUD.width; for (const dx of [-off, CLOUD.width - off]) c.drawImage(CLOUD, dx, 0); }
   }
-  function beaconBeam(c, x, y, a) {      // the far light: a white beam thrown straight up into the cloud
-    const g = c.createLinearGradient(x - 40, 0, x + 40, 0); g.addColorStop(0, 'rgba(240,244,255,0)'); g.addColorStop(.5, `rgba(255,255,255,${a.toFixed(3)})`); g.addColorStop(1, 'rgba(240,244,255,0)');
-    c.fillStyle = g; c.beginPath(); c.moveTo(x - 4, y); c.lineTo(x + 4, y); c.lineTo(x + 34, 0); c.lineTo(x - 34, 0); c.fill();
-    const h = c.createRadialGradient(x, y, 0, x, y, 30); h.addColorStop(0, `rgba(255,255,255,${(a * 1.3).toFixed(3)})`); h.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = h; c.fillRect(x - 30, y - 30, 60, 60);
-    const cl = c.createRadialGradient(x, 30, 0, x, 30, 220); cl.addColorStop(0, `rgba(210,218,240,${(a * .5).toFixed(3)})`); cl.addColorStop(1, 'rgba(210,218,240,0)'); c.fillStyle = cl; c.fillRect(x - 220, 0, 440, 260);
-  }
+  // THE FAR LIGHT is light in wet air, never a shape (owner, Dec 28 2026: "the light from tower looks a little fake... more glowy and realistic"): a thin bright shaft with no edge anywhere, lost in its own wide haze, streaked by the rain that crosses it,
+  // and a broad glow where it meets the cloud; a white-hot point at its foot in a soft bloom. The hard cone and the round disc are out: do not bring back. Baked once (BEAM), laid on by adding light
+  let BEAM = null; function beamTex() { const W = 360, H = 260, c = mk(W, H), q = c.getContext('2d'), im = q.createImageData(W, H), D = im.data, n = fbm(noise(41)), m = fbm(noise(77)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = (H - 40 - y) / (H - 40), dx = (x - W / 2) / 1, up = clamp(v * 30 + .5), h = Math.max(0, v), w = 2.6 + 19 * h, e = Math.exp(-((dx / w) ** 2)) * (.12 + .34 * Math.exp(-h * 2.1)), z = Math.exp(-((Math.abs(dx) / (13 + 58 * h)) ** 1.3)) * (.2 - .07 * h), st2 = .8 + .4 * n(y * .021 + x * .011 + 20);
+      const r = Math.hypot(dx, (y - (H - 40)) * 1.05), bl = .8 * Math.exp(-((r / 3.4) ** 2)) + .3 * Math.exp(-r / 12) + .15 * Math.exp(-r / 40), cy = (y + 6) / 74, cl = .3 * Math.exp(-((dx / 105) ** 2) - cy * cy) * (.35 + 1.1 * n(x * .022 + 3) * (.5 + m(y * .05 + x * .012 + 9))), s1 = clamp((W / 2 - Math.abs(dx)) / 60) * clamp(y / 1 + 1), a = clamp((e + z) * up * st2 + bl + cl) * s1 * clamp((H - y) / 14), i = 4 * (y * W + x), t = clamp(e * up + bl); D[i] = 196 + 59 * t; D[i + 1] = 208 + 44 * t; D[i + 2] = 240 + 15 * t; D[i + 3] = 255 * a; } q.putImageData(im, 0, 0); return c; }
+  function beaconBeam(c, x, y, a) { if (!BEAM) BEAM = beamTex(); const br = 1 + .05 * Math.sin(st.t / 47) * Math.sin(st.t / 19), k = (y + 6) / 220; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a * 1.9 * br); c.drawImage(BEAM, x - 180, y - 220 * k, 360, 220 * k + 40); c.globalAlpha = Math.min(1, a * .5); const g = c.createRadialGradient(x, y - 40, 0, x, y - 40, 300); g.addColorStop(0, 'rgba(150,164,214,.42)'); g.addColorStop(.4, 'rgba(120,134,190,.14)'); g.addColorStop(1, 'rgba(110,124,180,0)'); c.fillStyle = g; c.fillRect(x - 300, y - 340, 600, 600); c.restore(); }
   function drawOut(c) {
     sky(c);
     const b = bakes, fo = cam * FAR_D;
@@ -489,12 +491,11 @@ const L4 = (() => {
       gw.addColorStop(0, 'rgba(13,14,21,0)'); gw.addColorStop(e, 'rgba(13,14,21,.92)'); gw.addColorStop(1 - 200 / (x1 + 200 - x0) - .02, 'rgba(13,14,21,.92)'); gw.addColorStop(1, 'rgba(13,14,21,0)');
       c.fillStyle = gw; c.fill(groundPath()); } }
     grass(c);
-    // the valley's cover: two tumbled road barriers (build 697, owner: "remove car")
-    jersey(c, 1500 - cam, sy(1500), 0); jersey(c, 1575 - cam, sy(1575), .08);
+    // the two tumbled road barriers before the wood are out (owner, Dec 28 2026: "remove stumps before forest"): do not bring back
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
-    wood3(c, false); breath(c); brush(c, 0); brush(c, 1);
+    wood3(c, false); breath(c); brush(c, 0); woodBack(c, 0); brush(c, 1); woodBack(c, 1);
     rockShadows(c); stones(c);
     // the traveler
     const a = 1 - st.door.fade;
@@ -509,12 +510,13 @@ const L4 = (() => {
       // his own long shadow in the glare, thrown toward us as the trees' are (owner: "pilgrim should have long shadow"; build 711's quadrilateral was turned down): his moving figure itself, laid over on the ground from his feet
       if (st.glare > .02 && !st.lie && GUNSIL) { const fx = P.x - cam, fy = sy(P.x) - 3, lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0], Vy = Math.min(sy(st.beam.x) - 60, fy - 150), LN = 1.7, k = clamp((fx - lx) / (fy - Vy), -2.4, 2.4) * LN, t0 = FIG_TINT;
         c.save(); c.clip(groundPath()); c.transform(1, 0, -k, -LN, k * fy, fy + LN * fy); FIG_TINT = [10, 11, 18]; drawChristian(fx, sy(P.x) + 2, P.face, a * .5 * st.glare); FIG_TINT = t0; c.restore(); }
-      if (st.lie && lieReady()) drawLying(c, a); else if (st.door.ph === 'open' && P.x > STAND + 1) drawGoing(c); else { const lk = lampOk() && a > .9, lx = P.x - cam, ly = sy(P.x) + 2; if (lk) { lampGlow(c, lx, ly); if (!st.lamp.run) lampDraw(c, lx, ly); Object.assign(FIG_LOOK, { side: 1, body: P.run ? [.2, .78] : [.22, .7], rim: [176, 104, 52, +(.36 * st.lamp.on).toFixed(3)] }); }
-        drawChristian(lx, ly, P.face, a); if (lk && st.lamp.run) lampDraw(c, lx, ly); }
+      if (st.lie && lieReady()) drawLying(c, a); else if (st.door.ph === 'open' && P.x > STAND + 1) drawGoing(c); else { const lk = lampOk() && a > .9, lx = P.x - cam, ly = sy(P.x) + 2; if (lk) { lampGlow(c, lx, ly); st.lamp.p = lampHand(); Object.assign(FIG_LOOK, { side: 1, body: P.run ? [.2, .78] : [.22, .7], rim: [176, 104, 52, +(.36 * st.lamp.on).toFixed(3)] }); }
+        drawChristian(lx, ly, P.face, a); if (lk) { lampDraw(c, lx, ly, 0); const [hx, hy] = lampAt(lx, ly); c.save(); c.beginPath(); c.ellipse(hx, hy - .4, 6.2, 4.6, 0, 0, 7); c.clip(); drawChristian(lx, ly, P.face, a); c.restore(); lampDraw(c, lx, ly, 1); } }
       NO_PATCH = np0; FIG_LOOK = fl0; }
     keeperAtDoor(c);
     // build 711 (owner: "he should go behind them"): the wood's near trunks now stand in front of him, as the treeline trunk does
     if (!wood3(c, true)) { for (const [tx, w, bx] of NEARS) trunk(c, tx - cam, sy(bx), w, '#0d0e15'); }
+    woodMarks(c);
     brush(c, 2); brush(c, 3);
     { const A = brushAt(4); if (A.length) { c.fillStyle = '#090a10'; c.beginPath(); c.moveTo(-2, VH + 2); for (const [x, , h, m] of A) c.lineTo(x, VH + 2 - (13 + 5 * Math.sin(m * 1.9)) * h); c.lineTo(VW + 2, VH + 2); c.fill(); } }      // the dark under the nearest ferns, down to the picture's edge
     brush(c, 4);
@@ -530,11 +532,30 @@ const L4 = (() => {
       c.moveTo(x, y); c.quadraticCurveTo(x + h * .3 * bend, y - h * .8, x + h * .95 * bend + sw, y - h * .55 / bend); }
     c.stroke();
   }
+  // THINGS TO FIND IN THE WOOD (owner, Dec 28 2026: "make forest 2.5 times longer and put some easter eggs in it"): seen only as his lantern's light comes by, for that is what a lamp is for. Nobody points at them.
+  // The lost coin on the path, which a woman lights a lamp to find (Luke 15:8), and the lost sheep among the trees (15:4, with the ninety-nine marks in the gatehouse); 119 105 cut in a trunk (the psalm: a lamp to my feet); a scarlet cord tied round another,
+  // the same that is on the gate's door; a fish scratched low in a third
+  const FIND = { psalm: 2520, coin: 2795, cord: 3050, sheep: 3290, fish: 3530 }, seenBy = (x, r) => (st.lamp ? st.lamp.on : 0) * Math.exp(-(((x - P.x - 22) / r) ** 2));
+  function woodBack(c, coin) { if (!eggOk()) return; if (coin) { woodCoin(c); return; } const x0 = cam + VW / 2, d = 3.1, k = FL / (FL / TM + d), x = VW / 2 + (FIND.sheep - x0) / TM * k, y = GY - EYE * TM + (EYE + camY / TM) * k + 5; if (x > -60 && x < VW + 60) { const h = .86 * k, w = h * EGG.sheep[2] / 300, v = seenBy(FIND.sheep, 210); if (!SHEEP) { SHEEP = [0, 1].map(n => { const z = mk(EGG.sheep[2], 300), q = z.getContext('2d'); firm(q, q => egg(q, 'sheep', 0, 0, EGG.sheep[2], 300)); q.globalCompositeOperation = 'multiply'; q.fillStyle = n ? 'rgb(142,122,108)' : 'rgb(46,50,74)'; q.fillRect(0, 0, 400, 300); q.globalCompositeOperation = 'destination-in'; egg(q, 'sheep', 0, 0, EGG.sheep[2], 300); return z; }); }
+      c.save(); c.drawImage(SHEEP[0], x - w / 2, y - h, w, h); c.globalAlpha = clamp(v * 1.05); c.drawImage(SHEEP[1], x - w / 2, y - h, w, h); if (st.lamp && v > .2) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; for (const e of [-.085, .085]) lampBlob(c, x + e * w - w * .02, y - h * .845, 1.6, 1.5, '255,214,140', .8 * v); } c.restore(); }
+    }
+  // the coin, in the dust of the path
+  function woodCoin(c) { if (!st.coin || st.t - st.coin < 40) { const cx = FIND.coin - cam, cy = sy(FIND.coin) + 11, u = st.coin ? (st.t - st.coin) / 40 : 0, v = (st.lamp ? st.lamp.on : 0) * Math.exp(-(((FIND.coin - P.x - 22) / 90) ** 2)) * (1 - u), g = .55 + .45 * Math.sin(P.x * .16 + st.t * .03); if (v > .03 && cx > -20 && cx < VW + 20) { c.save(); c.translate(cx, cy - 26 * u); c.fillStyle = `rgba(214,206,190,${(.85 * v).toFixed(3)})`; c.beginPath(); c.ellipse(0, 0, 4.4, 1.5, -.08, 0, 7); c.fill(); c.strokeStyle = `rgba(90,74,60,${(.7 * v).toFixed(3)})`; c.lineWidth = .5; c.beginPath(); c.ellipse(0, -.15, 3.1, .95, -.08, 0, 7); c.stroke(); c.globalCompositeOperation = 'lighter'; lampBlob(c, 1.2, -.5, 8, 4.5, '255,226,164', .75 * v * g); c.restore(); } } }
+  function woodMarks(c) { const at = (n, r) => { const N = NEARS.find(q => q[0] === FIND[n]), x = N[0] - cam; return x < -60 || x > VW + 60 ? null : [x, sy(N[2]), seenBy(FIND[n], r), N[1] * .92]; }; let q = at('psalm', 105);
+    // cut letters: the pale wood, and the dark of the cut under it
+    const cutT = (t, x, y, s, v) => { c.font = `700 ${s}px Georgia, "Times New Roman", serif`; c.textAlign = 'center'; c.fillStyle = `rgba(10,7,8,${(.9 * v).toFixed(3)})`; c.fillText(t, x + .7, y + .8); c.fillStyle = `rgba(206,150,98,${(.62 * v).toFixed(3)})`; c.fillText(t, x, y); }; if (q && q[2] > .03) { const [x, y, v] = q; c.save(); lampLit(c, x, y, q[3], v); c.save(); c.translate(x, y - 96); c.scale(.84, 1); cutT('119', 0, 0, 13.5, v); cutT('105', 0, 13.5, 13.5, v); c.restore(); c.restore(); }
+    q = at('cord', 120); if (q && eggOk()) { const [x, y, v, w] = q; if (v > .02) { c.save(); lampLit(c, x, y, w, v); c.globalAlpha = clamp(v * .72); const yy = y - 112; for (const [dy, l] of [[0, 2.5], [2.6, 1.9]]) { c.strokeStyle = dy ? '#5e1b18' : '#8a2a22'; c.lineWidth = l; c.beginPath(); c.moveTo(x - w * .5, yy + dy - 1.5); c.quadraticCurveTo(x, yy + dy + 4.5, x + w * .5, yy + dy - 2.5); c.stroke(); } c.drawImage(EGGI, 509, 748, 50, 199, x - 5, yy, 11, 44); c.restore(); } }
+    q = at('fish', 110); if (q && q[2] > .03) { const [x, y, v, w] = q; c.save(); lampLit(c, x, y, w, v); c.lineCap = 'round'; for (const [o, col, l] of [[.8, `rgba(10,7,8,${(.9 * v).toFixed(3)})`, 1.7], [0, `rgba(206,150,98,${(.85 * v).toFixed(3)})`, 1.3]]) { c.strokeStyle = col; c.lineWidth = l; c.beginPath(); c.moveTo(x + 10, y - 66 + o); c.quadraticCurveTo(x - 1, y - 79 + o, x - 10, y - 69.5 + o); c.quadraticCurveTo(x - 1, y - 61 + o, x + 10, y - 74 + o); c.stroke(); } c.restore(); } }
+  // the lantern's warmth on the round of a near trunk, so what is cut in it is seen on bark, not on black
+  function lampLit(c, x, y, w, v) { if (!st.lamp) return; const lx = P.x + 14 - cam, near = clamp((lx - x) / w, -.5, .5) * w; c.save(); c.beginPath(); c.rect(x - w * .46, y - 230, w * .92, 236); c.clip(); c.globalCompositeOperation = 'lighter'; lampBlob(c, x + near, y - 84, w * 1.15, 88, '150,84,44', .5 * clamp(v)); lampBlob(c, x + near * .6, y - 66, w * .7, 62, '170,100,54', .28 * clamp(v)); c.restore(); }
+  // a touch on the coin as it shines: it is found
+  function coinTouch(sx, sy2) { if (st.coin || !st.lamp || Math.abs(FIND.coin - P.x) > 130) return false; const x = FIND.coin - cam, y = sy(FIND.coin) + 11; if (Math.hypot(sx - x, (sy2 - y) * .8) > 26) return false; st.coin = st.t; try { localStorage.setItem('pp-l4-coin', '1'); } catch (e) {} if (audio()) for (const [f, d] of [[2380, 0], [3560, .02], [2960, .16]]) hiss(f, 34, .05, .22, 'bandpass', d); return true; }
+  let SHEEP = null;
   // THE WOOD HE WALKS THROUGH is of solid firs (tower3d.js, tw3Wood; owner: "Can we use these built trees as the "walk thru trees" in opening to this level... have branches start are about 10 feet up though"): the six
   // near trunks stand where they always did, on his own path and in front of him (NEARS: x, width, whose ground); twelve more stand back from the path behind him, paler with distance. The ground is a hill's back that bends away from us (owner: "remove a few of the far tree since I am imagining we're on a hill and it bends away from us"): past its brow (BROW metres) it falls (fall), so the further trees stand lower, their feet out of sight. All are seen from one
   // point at his eye level, so as he walks the near ones pass the far ones and we look up into their boughs.
   const BROW = 5.5, fall = d => .021 * Math.max(0, d - 1) ** 2;
-  const NEARS = [2380, 2520, 2700, 2860, 3050].map(x => [x, 30 + (x % 7) * 3, x]).concat([[TREE + 40, 46, TREE]]), BACKS = (() => { const r = rng(87), o = []; for (let i = 0; i < 12; i++) { const d = 2.4 + 10.5 * Math.pow((i + .5) / 12, 1.15), u = (i * .618 + .13) % 1; o.push([2330 - d * 26 + u * (860 + d * 30), d, 17 + r() * 8, r() * 6.28, d > 8 ? 5 : 3 + i % 2, (r() - .5) * .03]); } return o.sort((a, b) => b[1] - a[1]); })();
+  const NEARS = [2380, 2520, 2700, 2860, 3050, 3190, 3385, 3530, 3725, 3870, 4055, 4215, 4400].map(x => [x, 30 + (x % 7) * 3, x]).concat([[TREE + 40, 46, TREE]]), BACKS = (() => { const r = rng(87), o = []; for (let i = 0; i < 12; i++) { const d = 2.4 + 10.5 * Math.pow((i + .5) / 12, 1.15), u = (i * .618 + .13) % 1; o.push([2330 - d * 26 + u * (860 + d * 30), d, 17 + r() * 8, r() * 6.28, d > 8 ? 5 : 3 + i % 2, (r() - .5) * .03]); } for (const [n, s] of [[1, 905], [2, 1590]]) for (const b of o.slice(0, 12)) { const x = b[0] + s + (r() - .5) * 90; if (x < TREE + 60 + b[1] * 30) o.push([x, ...b.slice(1), b]); } return o.sort((a, b) => b[1] - a[1]); })();      // the wood's further stretches use the same twelve trees' pictures over again at their own distances (the seventh: which one), so it costs no more memory
   let FEET = [];
   // UNDERBRUSH (owner: "I want long layers of underbrush - not little puff - maybe paint and cut ferns"): three long unbroken banks of painted sword fern, salal and huckleberry: along the hill's brow, just behind his path, and a low
   // one before him; the paintings repeat without a seam. BR: metres beyond the path, height in metres, which painting, where in it the bank begins. Do not bring back single clumps.
@@ -550,7 +571,7 @@ const L4 = (() => {
   // THE TREES BEHIND HIM are each drawn once from its own 3D model, straight on (owner: "game seems to lag a bit"), and slide as pictures at their own distance, leaning in the gale; the six near ones stay live solids, for one sees round those.
   // BKS: for each tree its picture, its half width, and how far its foot is below the picture's top; made one a frame at the level's start, long before the wood is in sight
   let BKS = []; const BSC = 1.25;
-  function bakeBack(i) { const [, d, H, t, m, l] = BACKS[i], D = FL / TM, k = FL / (D + d), zt = 1.6 + 470 / k, hw = Math.ceil(2.9 * k), vh = Math.ceil((zt + .5) * k), n = mk(hw * 2 * BSC, vh * BSC), q = n.getContext('2d'), u = clamp(d / 13); q.scale(BSC, BSC);
+  function bakeBack(i) { if (BACKS[i][6]) { const j = BACKS.indexOf(BACKS[i][6]); if (BKS[j] === undefined) bakeBack(j); BKS[i] = BKS[j]; return; } const [, d, H, t, m, l] = BACKS[i], D = FL / TM, k = FL / (D + d), zt = 1.6 + 470 / k, hw = Math.ceil(2.9 * k), vh = Math.ceil((zt + .5) * k), n = mk(hw * 2 * BSC, vh * BSC), q = n.getContext('2d'), u = clamp(d / 13); q.scale(BSC, BSC);
     if (tw3Wood(q, { D, f: FL, eye: EYE, cy: (zt - EYE) * k }, [[0, d, H, t, m, 0, l, .06 + .034 * u, .066 + .038 * u, .1 + .066 * u, 0]], hw * 2, vh, BSC, 0, 0)) BKS[i] = { n, hw, foot: zt * k }; else BKS[i] = null; }
   function backTree(c, i, x, y, o) { if (BKS[i] === undefined) bakeBack(i); const b = BKS[i]; if (!b) return; const h = Math.min(b.n.height / BSC, o ? o - y + b.foot : 1e4), lean = -.012 * Math.sin(st.t / 60 * 1.6 + i * 2.1) * (1 + 2.5 * st.sq) - .02 * st.sq; if (h <= 0) return;      // o: the brow's row, below which its foot is out of sight
     c.save(); c.transform(1, 0, lean, 1, x, y); c.drawImage(b.n, 0, 0, b.n.width, h * BSC, -b.hw, -b.foot, b.hw * 2, h); c.restore(); }
@@ -568,7 +589,6 @@ const L4 = (() => {
     return ok; }
   function trunk(c, x, base, w, col) { if (x < -80 || x > VW + 80) return; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .62, base + 18); c.quadraticCurveTo(x - w * .5, base - 60, x - w * .46, 0); c.lineTo(x + w * .46, 0); c.quadraticCurveTo(x + w * .5, base - 60, x + w * .62, base + 18); c.fill();
     c.fillStyle = 'rgba(120,128,160,.10)'; c.fillRect(x - w * .46, 0, 2, base); }
-  function jersey(c, x, y, a) { if (x < -80 || x > VW + 80) return; const k = 1.4; c.save(); c.translate(x, y + 4); c.rotate(a); c.fillStyle = '#191a25'; c.beginPath(); c.moveTo(-40 * k, 0); c.lineTo(-30 * k, -8 * k); c.lineTo(-26 * k, -24 * k); c.lineTo(26 * k, -24 * k); c.lineTo(30 * k, -8 * k); c.lineTo(40 * k, 0); c.fill(); c.fillStyle = 'rgba(160,168,195,.2)'; c.fillRect(-26 * k, -24 * k, 52 * k, 1.3); c.restore(); }
   // the searchlight as ONE light (owner: "the spotlight needs a little work to stay a cohesive whole"): a cone from the lamp's own size
   // out to the ground, one baked soft cone (CONE) so its edge is soft all the way along and its heart brightest, dimming a little with
   // distance; it runs on past the ground and is clipped to the ground line, so it ends exactly where it lands; the pool on the ground is
@@ -612,7 +632,7 @@ const L4 = (() => {
   function band(c, n, u, x, w, foot, dy, slope, d) { const L = LAY[n]; c.save(); c.transform(1, slope, -d / (foot - L[1]), 1, x + d * foot / (foot - L[1]), dy); lay(c, n, u, w + .5 / DPR, 0, 999, 0, 0); c.restore(); }      // half a pixel over its neighbour: a whole one drew a dark hairline at every join
   function drawWA(c) { const ox = -cam * WA_D, oy = camY * WA_D, P2 = 96; c.fillStyle = '#14162a'; c.fillRect(0, 409 + oy, VW, VH - 409 - oy); for (let x = 0; x < VW; x += P2) { const u = x - ox, w = Math.min(P2, 1113 - u); if (w <= 0) break; band(c, 'wa', u, x, w, 410, oy, 0, swayAt(x + cam * WA_D) * .6); } }
   function drawWood(c) { const P2 = 48, Y = x => { const wx = x + cam; return sy(wx) - GY - (wx > CUT0 ? 12 : 0) * clamp((wx - CUT0) / 60); }; c.fillStyle = '#0f111b'; c.beginPath(); c.moveTo(-2, VH + 2); for (let x = 0; x <= VW + P2; x += P2) c.lineTo(x, 437 + Y(x)); c.lineTo(VW + P2, VH + 2); c.fill();
-    for (let x = 0; x < VW; x += P2) { const u = x + cam * WB_D, w = Math.min(P2, 1452 - u); if (w <= 0) break; const y = Y(x); band(c, 'wb', u, x, w, 440, y, (Y(x + P2) - y) / P2, swayAt(x + cam * WB_D)); } }
+    for (let x = 0; x < VW; x += P2) { const u = x + cam * WB_D, y = Y(x), sl = (Y(x + P2) - y) / P2; if (u + P2 <= 1452) band(c, 'wb', u, x, P2, 440, y, sl, swayAt(x + cam * WB_D)); else { const v = Math.max(0, 2904 - u - P2); c.save(); c.translate(2 * x + P2, 0); c.scale(-1, 1); band(c, 'wb', Math.min(v, 1452 - P2), x, P2, 440, y + sl * P2, -sl, -swayAt(x + cam * WB_D)); c.restore(); } }      /* past the painting's end it runs back, turned about */ }
   // lying flat, dropping or getting up, tilted to the hill under him
   function drawLying(c, a) { const Lp = st.lie, x = P.x - cam, y = sy(P.x) + 2, ang = -Math.atan2(hAt(P.x + 40) - hAt(P.x - 40), 80);
     c.save(); c.translate(x, y); c.rotate(ang); c.translate(-x, -y); const t0 = FIG_TINT; FIG_TINT = mix(C.figOut, [8, 9, 14], st.caught ? .85 : .3 + .6 * st.glare);      // flat in the wet grass, a step darker
@@ -661,7 +681,7 @@ const L4 = (() => {
     for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a, [18, 19, 28], 230); }
     // build 714 (owner: "put shadows on tree trunks too (in same way)"): the near trunks and the treeline trunk throw theirs from their foot; his own (build 711) taken out (owner: "pilgrim shouldn't have bottom shadow")
     // build 716 (owner: "quad shadow on trees need to start at their base corners"): from the trunk's own foot corners (its flare, .62 of its width each side, 18 px into the ground), level as the trunk's foot is
-    for (const [tx, w, bx] of [[2380, 0, 2380], [2520, 0, 2520], [2700, 0, 2700], [2860, 0, 2860], [3050, 0, 3050], [TREE + 40, 46, TREE]]) { const ww = w || 30 + (tx % 7) * 3, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .66, 0, [13, 14, 21]); }
+    for (const [tx, w, bx] of NEARS) { const ww = w, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .66, 0, [13, 14, 21]); }
     if (cam + VW > WOOD - 500 && cam < CUT0 + 500) for (const [x, y, hw] of FEET) if (hw > .5) one(x, y, hw, 0, [14, 15, 23]);
     // a drift's shadow: one long soft band at its foot, on our side of it
     if (layOk('fern1') && layOk('fern2')) { if (!SOFT) { SOFT = mk(1, 64); const e = SOFT.getContext('2d'), gr = e.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(40,42,60,.62)'); gr.addColorStop(.4, 'rgba(40,42,60,.3)'); gr.addColorStop(1, 'rgba(40,42,60,0)'); e.fillStyle = gr; e.fillRect(0, 0, 1, 64); }
@@ -778,7 +798,7 @@ const L4 = (() => {
   const pic = src => { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = src; return im; };
   function roomLoad() { doorLoad(); if (ROOMI) return; ROOMI = pic('assets/l4-room.webp?v=2'); eggLoad(); THI = pic('assets/l4-things.webp?v=1'); CPI = pic('assets/l4-compass.webp?v=2'); gh3Load(); }
   // the painted things to find (assets/l4-eggs.webp, sources/level4/eggs/bake-eggs.py): [x, y, w, h] of each on its sheet. Kept through the yard, for the lamp and the stump
-  let STUMP = null, EGGI = null, BOARD = null; const EGG = { map: [0, 0, 890, 589], jar: [900, 0, 290, 566], lampF: [0, 610, 219, 246], lampS: [226, 610, 233, 246], ring: [480, 610, 109, 340], stump: [610, 610, 351, 400] }; function eggLoad() { if (!EGGI) EGGI = pic('assets/l4-eggs.webp?v=1'); } const eggOk = () => EGGI && EGGI.ok;
+  let STUMP = null, EGGI = null, BOARD = null; const EGG = { map: [0, 0, 890, 589], jar: [900, 0, 290, 566], lampF: [0, 610, 219, 246], lampS: [226, 610, 233, 246], ring: [480, 610, 109, 340], stump: [610, 610, 351, 400], sheep: [970, 610, 213, 300] }; function eggLoad() { if (!EGGI) EGGI = pic('assets/l4-eggs.webp?v=2'); } const eggOk = () => EGGI && EGGI.ok;
   const egg = (c, n, x, y, w, h) => { const [a, b, q, r] = EGG[n]; c.drawImage(EGGI, a, b, q, r, x, y, w, h); };
   // NINETY-NINE MARKS scratched into the boards by the stove, five rows of twenty and one short: nobody says what they count. Touched, they are seen close, and one more is cut: the hundredth, his (Luke 15:4)
   const MARKS = (() => { let sd = 31; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, o = []; for (let i = 0; i < 100; i++) { const row = i / 20 | 0, k = i % 20; o.push([(k + (k / 5 | 0) * .9 + .4 + row * .13 + (r() - .5) * .4) / 23.6, (row + .1 + r() * .13 + .05 * Math.sin(k * .5 + row)) / 5, .115 + r() * .04, (r() - .5) * .34, .42 + r() * .5]); } return o; })();
@@ -921,7 +941,7 @@ const L4 = (() => {
     if (mode === 'in') { cam = st.inside.room ? 0 : st.inside.s[3] * .2; drawIn(c); } else drawOut(c);
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; drawItems();      // his things in the corner, as in Levels 1 and 2 (the compass goes there)
   }
-  function touch(sx, sy) { if (mode === 'in' && st.inside && st.inside.room) return roomTouch(sx, sy); if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); }
+  function touch(sx, sy) { if (mode === 'in' && st.inside && st.inside.room) return roomTouch(sx, sy); if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); else if (mode === 'out') coinTouch(sx, sy); }
   function music() { return null; }      // no music yet: the gale is the sound of this level
   Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col, wind: wind ? +wind.g.gain.value.toFixed(4) : 0, rain: rainG ? +rainG.gain.value.toFixed(4) : 0, solids: !!GH3.gl }), go, start, stop, update, draw, touch, pick, music, jump, hasCompass, lamp, roomAt: n => { const [x, y, w, h] = boxR(n), z = zRoom(); return [(x + w * (n === 'stove' ? .3 : .5) - roomX) * z, GY + (y + h * .5 - GY) * z]; }, next: () => veil(go5), words: L4_WORDS });
   // leaving for another level: the engine turns every plug off before starting one; give back what this one took then
