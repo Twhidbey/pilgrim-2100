@@ -151,7 +151,7 @@ body:not(.famphoto) .tslipin{display:none}
 .nh{font-size:calc(var(--u,1) * 24.2px);line-height:1;height:calc(var(--u,1) * 43.6px);box-sizing:border-box;padding-bottom:calc(var(--u,1) * 3px);display:flex;align-items:flex-end;justify-content:center}
 /* his real handwriting, not a font (owner: "It needs to be handwritten not font", "Smaller scrawl like written fast", "Smaller less space between lines"): pictures of ink cut from
    assets/hand.webp (ink(), INK_AT); 1em = 210 of its pixels, capitals about .4em; set twice over, so the small writing is dark enough */
-.ink{display:inline-block;flex:0 0 auto;background-repeat:no-repeat;background-image:url(assets/hand.webp),url(assets/hand.webp)}
+.ink{display:inline-block;flex:0 0 auto;background-repeat:no-repeat;background-image:url(assets/hand.webp?v=2),url(assets/hand.webp?v=2)}
 .hn .inkl{line-height:0;display:flex;justify-content:center;align-items:flex-end;height:.5em;font-size:1.32em}
 .tnote #levels .lv.dim{opacity:.74}
 .tnote #levels .lv{font-family:var(--hand),cursive;text-transform:uppercase;letter-spacing:0;font-size:calc(var(--u,1) * 24.2px);line-height:1;height:calc(var(--u,1) * 21.8px);padding:0 0 calc(var(--u,1) * 3px) calc(var(--u,1) * 1px);align-items:flex-end;box-sizing:border-box;border:none;color:rgba(60,58,56,.55)}
@@ -281,7 +281,7 @@ body.dreaming #rot,body.dreaming #ribbon,body.dreaming #autoWalk{display:none!im
           <button class="lv" data-lv="1"><i>1.</i>The city</button>
           <button class="lv" data-lv="2"><i>2.</i>The fields</button>
           <button class="lv" data-lv="3"><i>3.</i>The mountain</button>
-          <button class="lv" data-lv="4" style="display:none"><i>&ndash;</i>The house</button>
+          <button class="lv" data-lv="4"><i>4.</i>The gate</button>
           <button class="lvx" id="darkRooms" style="display:none"><i></i>Shew the darker rooms</button>
         </div>
       </div></div>
@@ -3454,7 +3454,7 @@ let runN = 0;
 // the child was last in (kept on the device; ?level=2 in the link overrides it): its button is the bright one, and its
 // own scene is the picture behind the title (Level 2: the oak over the bog, SL.title()). Any level can be chosen.
 const store = { get() { try { return +localStorage.getItem('pp-level') || 0; } catch (e) { return 0; } }, set(n) { try { localStorage.setItem('pp-level', n); } catch (e) {} } };
-const LV = (q => TEST_X ? 1 : q ? (+q >= 2 && +q <= 4 ? +q : 1) : [2, 3].includes(store.get()) ? store.get() : 1)      /* build 326: Level 3 offered on the note too */      /* build 85 (owner: "Remove the levels we haven't redone"): only 1 and 2 are offered; ?level=3 and 5 still open the old levels for tests */(new URLSearchParams(location.search).get('level'));
+const LV = (q => TEST_X ? 1 : q ? (+q >= 2 && +q <= 4 ? +q : 1) : [2, 3, 4].includes(store.get()) ? store.get() : 1)      /* build 326: Level 3 offered on the note too */      /* build 85 (owner: "Remove the levels we haven't redone"): only 1 and 2 are offered; ?level=3 and 5 still open the old levels for tests */(new URLSearchParams(location.search).get('level'));
 // BUILD 630 (owner: "you can remove all 1678 stuff entirely"): the old telling is gone: the old Level 3 (hill.js) and Level 5 (cross.js),
 // the old Christian with and without his book, the Evangelist and the old runs. HL and CR are stand-ins in rooms.js (the engine still asks
 // after them by name); nothing of the old figures is fetched. Level 5 (the Cross) waits for the owner's design.
@@ -3464,7 +3464,8 @@ function oldFigures() { return Promise.resolve(); }
 function go3() { L3.go(); }      // build 630: Level 3 is the 2100 telling (level3.js); the old one is gone
 function go2() { for (const m of PLUGS) m.on = false; CR.on = false; CR.stop(); RM.on = false; RM.stop(); wantNB = true;      /* build 625: Level 3 or 4 switched off, as above */      /* build 248: Level 2 draws only the 2100 traveler: the old book-less Christian is not fetched */ store.set(2); HL.on = false; HL.show = false; document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); SL.start(); }
 // a room of Level 4 on its own (build 257, a preview: ?room=3)
-function go5() {}      // build 630: Level 5 (the Cross) is not built yet; the old 1678 one is gone
+function go4() { store.set(4); L4.go(); }      // Level 4, the gate, on the note (Dec 28 2026)
+function go5() { L5.go(); }      // Level 5, the Cross: from Level 4's end card only, not on the note yet
 function goRoom(id) { if (!id || typeof id !== 'string') { id = new URLSearchParams(location.search).get('room') || 'door'; if (/^[1-7]$/.test(id)) id = 'r' + id; } dropPlace(); if (id === 'door') store.set(4); CR.on = false; CR.stop(); bookless(true); document.getElementById('title').style.opacity = 0; setTimeout(() => { document.getElementById('title').style.display = 'none'; }, 900); RM.start(id); }
 const END1 = [...document.querySelectorAll('#endc h1, #endc p')].map(e => e.textContent);
 // build 110 (owner: "Can you make the links to jump into levels smooth and quick"): a jump from a menu (the book's note, the menu in a
@@ -3955,7 +3956,7 @@ function wakeEyes(then) {
   requestAnimationFrame(frame);
 }
 let entered = false;
-for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const first = ev && !entered && !navigator.webdriver && +b.dataset.lv === 1; entered = true; heroTick.pick = +b.dataset.lv; const go = () => bootL1().then(() => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? goRoom('door') : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev && !first, start())); if (ev && !first) veil(go); else if (first) { primeVids(); veil(go, 120, 600); } else go(); }; }      /* build 255 (owner: "Music from opening book to opening scene needs transition"): the first pick dims the open book over .6 s, the cello playing on (the videos are primed by the touch itself, as a phone needs) */      /* build 195: the first pick of the city on the note (the book just opened from its cover) plays the whole opening, the dream and his waking; later picks go in quickly */      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
+for (const b of document.querySelectorAll('#levels .lv')) { b.classList.toggle('dim', +b.dataset.lv !== LV); b.onclick = ev => { const first = ev && !entered && !navigator.webdriver && +b.dataset.lv === 1; entered = true; heroTick.pick = +b.dataset.lv; const go = () => bootL1().then(() => +b.dataset.lv === 5 ? go5() : +b.dataset.lv === 4 ? go4() : +b.dataset.lv === 3 ? go3() : +b.dataset.lv === 2 ? go2() : (QUICK = !!ev && !first, start())); if (ev && !first) veil(go); else if (first) { primeVids(); veil(go, 120, 600); } else go(); }; }      /* build 255 (owner: "Music from opening book to opening scene needs transition"): the first pick dims the open book over .6 s, the cello playing on (the videos are primed by the touch itself, as a phone needs) */      /* build 195: the first pick of the city on the note (the book just opened from its cover) plays the whole opening, the dream and his waking; later picks go in quickly */      /* build 193 (owner: "when the scene first loads it flashes an open bible in the background"): a touch on the note goes in under the short dark veil, the book put away beneath it (veil), as the menu in a level does */      // build 110: a touch on the note's level skips the opening; the cover's touch (no event) plays it
 // THE GAME'S RETURNING PICTURE AT NIGHT (build 663), for the opening screen and the cover's window: a great dusk-blue
 // sky with a few stars, six misty ridges going back (pale far, dark near), the far light low on the right third behind
 // the second ridge, made to glow by the dark round it (Kuindzhi), and the pilgrim small on a near ridge at the left
@@ -3990,7 +3991,7 @@ function nightLand(x, X0, Y0, w, h, o) {
 // 2100 build 30 (owner: "handwriting should be pretty varied and more scratchy not cursive"): every hand-written letter
 // is set a little off on its own (tilt, lift, size), and each margin note is placed beside the verse it answers
 // HIS HANDWRITING AS INK: x, y, width, height and how far down the letters' feet are, of each line on assets/hand.webp (sources/hand-font/: gen-scrawl.py, fast-ink.py, pack-ink.py prints this table)
-const INK_W = 1400, INK_H = 1105, INK_AT = {walks: [4, 4, 1110, 110, 93], year2: [4, 120, 542, 109, 96], whole: [552, 120, 762, 103, 86], way: [4, 235, 424, 102, 94], n2: [434, 235, 552, 99, 92], how: [992, 235, 353, 99, 95], dreamed: [4, 343, 833, 98, 86], year1: [4, 447, 563, 98, 81], words: [4, 551, 987, 97, 81], fear: [4, 654, 450, 96, 91], n3: [460, 654, 747, 93, 84], n1: [4, 756, 488, 92, 83], remission: [498, 756, 649, 89, 80], more: [4, 854, 268, 85, 83], unto: [278, 854, 749, 84, 76], off1: [1033, 854, 229, 84, 80], sound: [4, 945, 247, 84, 80], off2: [257, 945, 226, 81, 77], on3: [489, 945, 220, 76, 72], on1: [715, 945, 193, 74, 70], on2: [914, 945, 203, 73, 69], off3: [1123, 945, 238, 72, 68], arrow: [4, 1035, 127, 66, 77]};
+const INK_W = 1400, INK_H = 1125, INK_AT = {walks: [4, 4, 1110, 110, 93], year2: [4, 120, 542, 109, 96], whole: [552, 120, 762, 103, 86], way: [4, 235, 424, 102, 94], n2: [434, 235, 552, 99, 92], how: [992, 235, 353, 99, 95], dreamed: [4, 343, 833, 98, 86], year1: [4, 447, 563, 98, 81], words: [4, 551, 987, 97, 81], fear: [4, 654, 450, 96, 91], n3: [460, 654, 747, 93, 84], n1: [4, 756, 488, 92, 83], remission: [498, 756, 649, 89, 80], more: [4, 854, 268, 85, 83], unto: [278, 854, 749, 84, 76], off1: [1033, 854, 229, 84, 80], sound: [4, 945, 247, 84, 80], off2: [257, 945, 226, 81, 77], on3: [489, 945, 220, 76, 72], on1: [715, 945, 193, 74, 70], on2: [914, 945, 203, 73, 69], off3: [1123, 945, 238, 72, 68], arrow: [4, 1035, 127, 66, 77], n4: [140, 1035, 523, 86, 85]};      /* n4: made of letters he has written (make-gate.py) */
 function ink(k) { const [x, y, w, h, b] = INK_AT[k], e = v => (v / 210).toFixed(4) + 'em', f = v => e(v * .86);      // f: a little flatter than he wrote it (owner)
   return `<span class="ink ${k}" style="width:${e(w)};height:${f(h)};margin-bottom:${f(b - h)};background-size:${e(INK_W)} ${f(INK_H)};background-position:${e(-x)} ${f(-y)}"></span>`; }
 // the lines of the note lie close together: a touch anywhere on it counts for the nearest one
@@ -4017,7 +4018,7 @@ document.addEventListener('click', e => { const n = e.target.closest && e.target
   window.SCRAWL = jit;      // (what he has not written by hand yet, the editor's list of moments and the hidden lines, stays in the old lettering)
   for (const n of document.querySelectorAll('.hn')) n.innerHTML = n.dataset.ink.split(' ').map(k => '<span class="inkl">' + ink(k) + '</span>').join('');
   document.querySelector('.tnote .nh').innerHTML = ink('way');
-  for (const b of document.querySelectorAll('.tnote #levels .lv')) { if (+b.dataset.lv <= 3) { b.innerHTML = ink('n' + b.dataset.lv) + ink('arrow'); continue; } const i = b.querySelector('i'), sp = document.createElement('span'); sp.textContent = b.lastChild.textContent; b.lastChild.remove(); b.appendChild(sp); jit(sp, .9); sp.style.display = 'inline'; }
+  for (const b of document.querySelectorAll('.tnote #levels .lv')) { if (+b.dataset.lv <= 4) { b.innerHTML = ink('n' + b.dataset.lv) + ink('arrow'); continue; } const i = b.querySelector('i'), sp = document.createElement('span'); sp.textContent = b.lastChild.textContent; b.lastChild.remove(); b.appendChild(sp); jit(sp, .9); sp.style.display = 'inline'; }
   const place = () => { for (const n of document.querySelectorAll('.bpg [data-at]')) { const pg = n.closest('.bpg'), at = n.dataset.at;
       if (at === 'top') { n.style.top = 'calc(var(--u,1) * 2px)'; continue; }
       const v = pg.querySelector('[data-v="' + at + '"]'); if (!v) continue; const tx = v.closest('.btxt');
@@ -4396,14 +4397,14 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="slough.js?v=259"></script>
 <script src="rooms.js?v=2"></script>
 <script src="heaven.js?v=547"></script>
-<script src="moments.js?v=681"></script>
-<script src="keepsakes.js?v=49"></script>
-<script src="editor.js?v=666"></script>
+<script src="moments.js?v=682"></script>
+<script src="keepsakes.js?v=50"></script>
+<script src="editor.js?v=667"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
-<script src="level3.js?v=910"></script>
+<script src="level3.js?v=911"></script>
 <script src="tower3d.js?v=16"></script>
-<script src="level4.js?v=58"></script>
+<script src="level4.js?v=59"></script>
 <script src="level5.js?v=19"></script>
 <script src="xmas.js?v=ce12d8a90"></script>
 <script src="arrange.js?v=1"></script>

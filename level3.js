@@ -1656,7 +1656,7 @@ const L3 = (() => {
     G.state = 'end'; G.ended = false; ph = 'end';
     const c = document.getElementById('endc'); c.querySelector('h1').textContent = title;
     const ps = c.querySelectorAll('p'); ps[0].textContent = way === 'road' ? 'The game remembers he kept to the road.' : 'He went the easier way, and came back.'; ps[1].textContent = '';
-    document.getElementById('on2').style.display = 'none';
+    document.getElementById('on2').style.display = '';      /* on to the gate, the same night: a quick cut, no line (the clock, build 926) */
   }
   function update() {
     travColour(true); if ((R.eng || PED) && !RIDING()) engineOff();
@@ -2110,7 +2110,7 @@ const L3 = (() => {
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : 'l3';
-  Object.assign(L, { bikeHit: BIKE_HIT, colourOff: () => { travColour(false); if (R.eng || PED) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, jumpClimb, next: null, words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
+  Object.assign(L, { bikeHit: BIKE_HIT, colourOff: () => { travColour(false); if (R.eng || PED) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, jumpClimb, next: () => veil(go4), words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
 })();

@@ -412,7 +412,7 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
   const mkEl = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
   const pauseBtn = mkEl(`<button id="ribbon" aria-label="Menu"><i></i><i></i><i></i></button>`);
   document.getElementById('stage').appendChild(pauseBtn);
-  const NAMES = ['The city', 'The fields', 'The mountain', 'The house', 'The steeple'];
+  const NAMES = ['The city', 'The fields', 'The mountain', 'The gate', 'The Cross'];
   const menu = mkEl(`<div id="ksmenu" class="kscover"><div class="kspage"><div class="kspin"><div class="kh">${ink('way')}</div><div class="krule"></div><div class="klv"></div><div class="krule d"></div>
     <div class="kfoot"><button data-snd="1">${ink('sound')}<b></b></button><button data-auto="1">${ink('walks')}<b></b></button><button data-words="1">${ink('words')}<b></b></button></div></div></div><div class="khint">Touch outside the page to go on</div></div>`);
   const book = mkEl(`<div id="ksbook" class="kscover"><div class="bible"><div class="spread"><div class="edges"></div><div class="page L"></div><div class="page R"></div>
@@ -480,7 +480,7 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
   function renderMenu() {
     const lv = curLv(), ps = (MO.POINTS[lv - 1] || [0, 0, [['', () => false]]])[2], all = typeof ED !== 'undefined' && ED.on, far = all ? ps.length - 2 : Math.max(MO.reached(lv), MO.here()), now = MO.here();
     let h = '';
-    NAMES.forEach((n, i) => { if (i >= 3) return;      // build 85: the levels not yet redone are not offered; build 326: Level 3 (the 2100 telling) is
+    NAMES.forEach((n, i) => { if (i >= 4) return;      // build 85: the levels not yet redone are not offered; build 326: Level 3 (the 2100 telling) is
       h += `<button class="kl${i + 1 === lv ? ' here' : ''}" ${i + 1 === lv ? '' : `data-go="${i + 1}"`}>${ink('n' + (i + 1))}${ink('arrow')}</button>`;
       if (i + 1 === lv && all) h += '<div class="km">' + ps.map((p, j) => j > far || j === ps.length - 1 || (/^[67] /.test(p[0]) && !darkOn()) ? '' : `<button data-m="${j}"${j === now ? ' class="now"' : ''}><span>${p[2] || p[0]}</span></button>`).join('') + '</div>'; });
     menu.querySelector('.klv').innerHTML = h;
@@ -509,7 +509,7 @@ body.portrait #ksmenu .kspage{width:90vw;max-height:80vh;font-size:clamp(18px,5.
     hush(); dlg.className = ''; choiceEl.className = ''; document.body.classList.remove('talking', 'capped', 'slough');
     G.capQ.length = 0; G.cap = 0; G.hint = null; G.act = null; G.ring = null; G.state = 'wait';
     document.getElementById('endc').className = 'card';
-    veil(() => { if (go === '5') go5(); else if (go === '4') goRoom('door'); else if (go === '3') go3(); else if (go === '2') go2(); else { QUICK = true; start(); } });      // build 110: quick, under a short veil
+    veil(() => { if (go === '5') go5(); else if (go === '4') go4(); else if (go === '3') go3(); else if (go === '2') go2(); else { QUICK = true; start(); } });      // build 110: quick, under a short veil
   }
 
   // HIS OWN BIBLE (build 265; owner: "When we click bible icon in upper left corner its the old Pilgrim's progress bible, can we make

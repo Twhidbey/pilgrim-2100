@@ -268,14 +268,14 @@ const L4 = (() => {
     if (d.t === 1) roomLoad(); if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
     if (d.ph === 'shut') { d.open = Math.max(0, d.open - .08); d.hatch = Math.max(0, d.hatch - .08); }
     if (d.ph === 'shut') heroTick.col = 4;      // out of sight, he takes his own colours for indoors
-    if (d.ph === 'shut' && d.t > 360) { d.ph = 'inside'; veil(goInside); }      // the helicopter's light sweeps the empty doorstep, then it goes
+    if (d.ph === 'shut' && d.t > 360) { d.ph = 'inside'; veil(() => goInside()); }      // the helicopter's light sweeps the empty doorstep, then it goes
   }
   // ---------- inside the gate ----------
-  function goInside() {
+  function goInside(past) {      // past: a jump beyond the room
     roomLoad(); heroTick.col = 4;
     mode = 'in'; roomX = 0; cam = 0; camY = 0; st.inside = { ph: 'talk', t: 0, room: true, pose: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff();
     G.state = 'wait'; windSet(.06, false); tw3Load(); BKS = []; LIM = null; LYA = 0; DRP.length = 0; GUP.length = 0; SHC = null;      /* what is outside is let go once he is in */
-    setTimeout(() => talk(L4_WORDS.inside, () => talk(L4_WORDS.sent, () => { L.asking = 'sent'; G.state = 'wait'; offer('l4', 'A man named Phillip.', 'The light.', '(show the slip)'); })), 500);
+    if (past !== true) setTimeout(() => L.on && talk(L4_WORDS.inside, () => talk(L4_WORDS.sent, () => { L.asking = 'sent'; G.state = 'wait'; offer('l4', 'A man named Phillip.', 'The light.', '(show the slip)'); })), 500);
   }
   function afterSent() {
     talk(L4_WORDS.alone, () => {
@@ -305,16 +305,16 @@ const L4 = (() => {
     st.inside.ph = 'end'; G.state = 'end'; G.ended = false;
     const c = document.getElementById('endc'); c.querySelector('h1').textContent = 'The gate';
     const ps = c.querySelectorAll('p'); ps[0].textContent = 'He came through the gate.'; ps[1].textContent = '';
-    document.getElementById('on2').style.display = 'none';
+    document.getElementById('on2').style.display = '';      /* on to the Cross, the same night: a quick cut, no line */
   }
   // ---------- start, tick ----------
   function go() {
-    heroTick.col = 0; ROOMI = null;
     CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true);
     const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start();
   }
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
+    heroTick.col = 0; ROOMI = null;      // also on "Walk again"
     if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); gunLoad(); keepLoad(); layLoad();
     if (!DRP.length) { const T4 = fetch('assets/pack-crops.json?v=' + PACK_V).then(r => r.ok ? r.json() : {}).catch(() => ({})), lp = (n, a) => T4.then(T => { const w = []; w.cropT = T[n]; return loadPack(n, w).then(() => { a.length = 0; for (const b of w) a.push(b && b.__crop ? new PackCrop(b, ...b.__crop) : b); }); }).catch(() => {});      /* each cut picture keeps its place in the whole one (PackCrop), or he floats (build 1016's fault) */  lp('pilgrim-drop', DRP); lp('pilgrim-getup', GUP);      /* cropped to the figure as they load, as in Level 2 */ }
     l4Voices();      // recorded (build 989): the words follow the note's switch, as in every level
@@ -328,6 +328,10 @@ const L4 = (() => {
     FIG_TINT = C.fig; cam = camFor(P.x); camY = P.x > START ? camYFor(P.x) : 0;
     hint('l4', 'Hold anywhere to walk.');
   }
+  // the jump list's places (moments.js): straight there once the level has begun
+  function jump(k) { clearHint('l4'); const at = x => { P.x = x; cam = camFor(x); camY = camYFor(x); st.sawThere = x > THERE; hint('l4', st.atTree ? 'Hold to run. Let go to lie flat.' : 'Hold anywhere to walk.'); };
+    if (k === 'light') at(HELI_IN - 60); else if (k === 'hill') { st.atTree = true; at(CUT0 + 500); } else if (k === 'door') { st.atTree = true; at(STAND - 260); }
+    else { st.atTree = st.sawThere = true; goInside(k === 'tower'); if (k === 'tower') goYard(); } }
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
@@ -755,7 +759,7 @@ const L4 = (() => {
   }
   function touch(sx, sy) { if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); }
   function music() { return null; }      // no music yet: the gale is the sound of this level
-  Object.assign(L, { dbg: () => st, go, start, stop, update, draw, touch, pick, music, next: null, words: L4_WORDS });
+  Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col }), go, start, stop, update, draw, touch, pick, music, jump, next: () => veil(go5), words: L4_WORDS });
   // leaving for another level: the engine turns every plug off before starting one; give back what this one took then
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
   setInterval(() => { if (bakes && !L.on) stop(); else if (L.on && others()) stop(); }, 1000);
