@@ -20,13 +20,13 @@ const XMAS_WORDS = {
 };
 const XM = (() => {
   const L = { n: 90, key: 'xmas', name: 'Christmas', on: false }, Q = new URLSearchParams(location.search);
-  const V = 29, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, RSX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
+  const V = 30, IMG = {}, PK = {}, RX = { boy: null, old: null, young: null, watch: null }, WX = { boy: null, old: null, young: null, watch: null }, RSX = { boy: null, old: null, young: null, watch: null }, CH = { p: null, b: null, done: false }; let MAP = null, TWN = null, ST = null, WKM = null, st = null, wordsOff = false;
   const META = { boy: { ax: 216, ground: 488, n: 34, px: 300 / 1.4, m: 1.4 }, old: { ax: 216, ground: 489, n: 46, px: 406 / 1.8, m: 1.8 }, young: { ax: 215, ground: 488, n: 37, px: 406 / 1.8, m: 1.8 },
     boyM: { ax: 216, ground: 488, n: 35 }, oldM: { ax: 261, ground: 488, n: 35 }, youngM: { ax: 260, ground: 488, n: 35 },
     /* THE RUN (Christmas 11; sources/bonus-christmas/clip/run/CUT.md): each man's loop of one whole stride and his two filmed changes of gait, anchored on his FEET's spot (he leans into the run), so ax is not the walk's */
     boyRun: { ax: 193, ground: 488, n: 14 }, boyToRun: { ax: 193, ground: 488, n: 7 }, boyToWalk: { ax: 193, ground: 488, n: 9 }, oldRun: { ax: 203, ground: 488, n: 11 }, oldToRun: { ax: 203, ground: 488, n: 10 }, oldToWalk: { ax: 203, ground: 488, n: 8 },
     youngRun: { ax: 189, ground: 488, n: 11 }, youngToRun: { ax: 189, ground: 488, n: 9 }, youngToWalk: { ax: 189, ground: 488, n: 9 },
-    boyPraise: { ax: 216, ground: 488, n: 19 }, oldPraise: { ax: 216, ground: 488, n: 37 }, youngPraise: { ax: 216, ground: 488, n: 21 } }, RUNPK = [['Run', '-run'], ['ToRun', '-torun'], ['ToWalk', '-towalk']], MORNPK = [...['boy', 'old', 'young'].flatMap(k => [[k, 'Praise', '-praise'], [k, 'Run', '-run'], [k, 'ToRun', '-torun']]), ['boy', 'ToWalk', '-towalk']];
+    boyJoy: { ax: 201, ground: 586, n: 46 }, oldJoy: { ax: 203, ground: 586, n: 24 }, youngJoy: { ax: 189, ground: 586, n: 33 }, boyPraise: { ax: 216, ground: 488, n: 7 }, oldPraise: { ax: 216, ground: 488, n: 37 }, youngPraise: { ax: 216, ground: 488, n: 21 } }, RUNPK = [['Run', '-run'], ['ToRun', '-torun'], ['ToWalk', '-towalk']], MORNPK = [...['boy', 'old', 'young'].flatMap(k => [[k, 'Praise', '-praise'], [k, 'Run', '-run'], [k, 'ToRun', '-torun'], [k, 'Joy', '-joy']])];
   /* NO GLIDING (owner: "when they walk they kinda glide"): a walker's picture is chosen by HOW FAR he has gone, never by the clock. STRIDE: the ground (units, at his pack's own height) his
      planted foot covers in one picture of his walk, measured on the packs (the boy 6.0 px, the young man 6.4, the old man 4.8; his walk is xmas-old-walk2, a whole stride of 46 pictures);
      wf: the picture for a distance walked, for a man drawn m metres tall. WSP: the ground a tick when they walk (about a metre a second), RSP: when the boy runs. */
@@ -202,11 +202,11 @@ const XM = (() => {
   /* a figure from its pack, in the colour of the night round it, feet a little into the ground, a soft contact shadow under him */
   let FC = null; const SINK = .055;      /* his feet this much of his height into the ground (never floating) */
   /* a picture taken part of the way (a) to one dark colour, on the scratch canvas, its own shape and soft edge kept (no pale rim): used at once by the caller */
-  function shade(im, a) { if (!FC) FC = mk(520, 502); const q = FC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(9,8,13,' + a + ')'; q.fillRect(0, 0, 520, 502); q.globalCompositeOperation = 'source-over'; return FC; }
+  function shade(im, a) { if (!FC) FC = mk(520, 600); const q = FC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(9,8,13,' + a + ')'; q.fillRect(0, 0, 520, 600); q.globalCompositeOperation = 'source-over'; return FC; }
   function fig(who, pack, i, x, y, p, o) { const pk = PK[pack], me = META[pack], b = META[who]; o = o || {}; if (!pk || !pk.ready) return; const im = pk[((i | 0) % me.n + me.n) % me.n]; if (!im) return;
-    if (!FC) FC = mk(520, 502); const q = FC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(im, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = o.col || '#6c7196'; q.fillRect(0, 0, 520, 502); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); if (o.foot) { const g = q.createLinearGradient(0, me.ground - 26, 0, me.ground + 2); g.addColorStop(0, o.foot.replace(/^rgba?\(([^,]+,[^,]+,[^,)]+).*$/, 'rgba($1,0)')); g.addColorStop(1, o.foot); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .8; q.fillStyle = g; q.fillRect(0, me.ground - 26, 520, 60); q.globalAlpha = 1; }      /* o.foot: the ground's own tone comes up over his soles, and his shade lies under them */ q.globalCompositeOperation = 'source-over';
+    if (!FC) FC = mk(520, 600); const q = FC.getContext('2d'); q.globalCompositeOperation = 'copy'; q.drawImage(im, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = o.col || '#6c7196'; q.fillRect(0, 0, 520, 600); q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); if (o.foot) { const g = q.createLinearGradient(0, me.ground - 26, 0, me.ground + 2); g.addColorStop(0, o.foot.replace(/^rgba?\(([^,]+,[^,]+,[^,)]+).*$/, 'rgba($1,0)')); g.addColorStop(1, o.foot); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .8 * (1 - (o.up || 0)); q.fillStyle = g; q.fillRect(0, me.ground - 26, 520, 60); q.globalAlpha = 1; }      /* o.foot: the ground's own tone comes up over his soles, and his shade lies under them; o.up: he is off the ground (0 to 1): no ground on his soles, and his shade, left on the ground, softens */ q.globalCompositeOperation = 'source-over';
     const s = 75 * p / b.px * ((o.m || b.m) / b.m), h = (o.m || b.m) * 75 * p;
-    c.save(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, y + (o.foot ? h * SINK * .6 : 1), h * .17, h * .022, 0, 0, 7); c.fill();
+    c.save(); c.fillStyle = o.up ? 'rgba(0,0,0,' + (.3 - .17 * o.up) + ')' : 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, y + (o.foot ? h * SINK * .6 : 1), h * (.17 - .03 * (o.up || 0)), h * .022, 0, 0, 7); c.fill();
     c.translate(x, y + h * (o.sink == null ? SINK : o.sink)); c.scale(o.flip ? -s : s, s); c.drawImage(FC, 0, 0, im.width, im.height, -me.ax, -me.ground, im.width, im.height); if (o.lift) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, o.lift); c.drawImage(FC, 0, 0, im.width, im.height, -me.ax, -me.ground, im.width, im.height); } c.restore(); }
   /* the same figure as a flat shape on another canvas (his shadow), with the transform already set there */
   function figShape(q, who, pack, i, x, y, p, o) { const pk = PK[pack], me = META[pack], b = META[who]; o = o || {}; if (!pk || !pk.ready) return; const im = pk[((i | 0) % me.n + me.n) % me.n]; if (!im) return; const s = 75 * p / b.px * ((o.m || b.m) / b.m), h = (o.m || b.m) * 75 * p; q.translate(x, y + h * SINK); q.scale(o.flip ? -s : s, s); q.drawImage(im, -me.ax, -me.ground); }
@@ -312,33 +312,51 @@ const XM = (() => {
   TCH.tick = tchTick;      /* for tests: the leaves, sparks and rings alone, with the story held */
   /* THE MORNING (Christmas 16; owner: "ending needs all of them running and praising"): ALL THREE PRAISE, THEN RUN back along the lane, the way they came; every picture filmed, none moved in code.
      At the stable's door, turned to its light: the boy stands and lifts his face to the sky; the younger shepherd kneels with his face lifted; the old one kneels bowed, lifts his face and opens his
-     hands, takes his staff and gets up. Each then sets off to the left in his own time, the boy first and the old man last (a few steps of his walk, his filmed change, his run), and as the last passage
-     ("glorifying and praising God") begins the boy slows, stands, lifts his open hand and his face to the sky while the men come up to him, and runs on with them.
+     hands, takes his staff and gets up. Each then sets off to the left in his own time, the boy first and the old man last (a few steps of his walk, his filmed change, his run).
+     As the last passage ("glorifying and praising God") is read ALL THREE STOP AND PRAISE, one after another, each on his own spot (Christmas 17): the boy throws both arms up and leaps, the younger man
+     lifts his open arms and his face, the old one his staff and his open hand; then each runs on, and the end card waits until they have. JOY: his filmed stop, praise and start (one clip, praise1.mp4,
+     cut by sources/bonus-christmas/clip/praise/cut-joy.py, which prints this): in, out: the pictures of his run loop it takes over from and gives back to; p: its pictures in the order played; d: how
+     long each lasts (the clip's own 24ths of a second); g: the ground covered by the start of each, at his pack's height: none at all while he stands; up: how far each picture is off the ground;
+     m: where the clip is cut (a picture that would have read as a cross left out), a short melt. In and out there is none: they are next pictures of one stride.
+     He stops only at that picture of his run, so his spot is the stride's: room: a man stops at the last stride that leaves him this far (units) behind the one ahead; he does not start again before him;
+     wait: [his picture, the other's]: he stays at this one (standing, his face up; or his arms up) until the one ahead has come to that one, so they praise one after another and then together.
      pic: his praise pack's pictures by time, [ticks, picture] ... (xmas-{boy,old,young}-praise, cut from the hills' own clips: sources/bonus-christmas/clip/praise/cut-praise.py); at the last one he sets
-     off; again: the boy's second; from: the walk's picture he steps off in (feet together); x: where he is at the door; v: his run (units a tick at the pace 1); the men keep near the boy: gap, the
+     off; from: the walk's picture he steps off in (feet together); x: where he is at the door; v: his run (units a tick at the pace 1); the men keep near the boy: gap, the
      units behind him each likes, lo to v his speeds. While they walk or run EVERY PICTURE IS BY THE GROUND COVERED (WK_GAIT), never by the clock. melt: ticks a change of pose melts; cam: the boy's
-     place from the picture's middle. lit: their colour in the morning's light (from the night's, as the grey comes), so their faces and hands read. A pack that has not come: he only walks; nothing stands in. */
-  const MORN = { melt: 7, cam: 235, stop: 1, lit: [116, 107, 108],
-    old: { x: 2452, from: 10, v: 2.1, lo: 1.4, gap: 330, pic: [[0, 0], [14, 0], [84, 12], [134, 12], [276, 36], [282, 36]] },
-    young: { x: 2340, from: 15, v: 2.4, lo: 1.45, gap: 200, pic: [[0, 0], [116, 0], [238, 20], [244, 20]] },
-    boy: { x: 2112, from: 13, v: RSP, pic: [[0, 0], [22, 0], [56, 6], [176, 6], [206, 1], [212, 0]], again: [[0, 16], [36, 10], [56, 9], [84, 9], [102, 10], [130, 14.5]] } };
+     place from the picture's middle; off: ticks they run on before the end card;
+     wall: between these the near dark wall would stand before one of the three as they praise (the screen held: he is already there when the passage begins), so the boy runs on past it first. lit: their colour in the morning's light (from the night's, as the grey comes), so their faces and hands read. A pack that has not come: he only walks; nothing stands in. */
+  const MORN = { melt: 7, cam: 235, stop: 1, off: 75, wall: [1000, 1478], lit: [116, 107, 108],
+    old: { x: 2452, from: 10, v: 2.1, lo: 1.4, gap: 380, after: 'young', room: 125, wait: [[5, 16], [12, 18]], pic: [[0, 0], [14, 0], [84, 12], [134, 12], [276, 36], [282, 36]] },
+    young: { x: 2340, from: 15, v: 2.4, lo: 1.45, gap: 200, after: 'boy', room: 125, wait: [[17, 26]], pic: [[0, 0], [116, 0], [238, 20], [244, 20]] },
+    boy: { x: 2112, from: 13, v: RSP, pic: [[0, 0], [22, 0], [56, 6], [176, 6], [206, 1], [212, 0]] } },
+    JOY = { boy: { in: 0, out: 9, p: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 26, 25, 17, 16, 15, 14, 13, 12, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45], d: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 8, 14, 14, 10, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], g: [0.0, 6.0, 11.4, 15.9, 20.1, 23.7, 26.6, 29.6, 32.8, 35.4, 37.7, 39.2, 39.9, 40.6, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 41.1, 42.0, 44.4, 48.3, 55.0, 63.6, 72.2, 80.8, 89.4, 98.0, 106.6, 115.3, 123.9, 132.5, 141.1, 149.7, 158.3, 166.9, 175.5], up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 17, 21, 17, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+    young: { in: 7, out: 7, p: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32], d: [2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 10, 16, 14, 3, 2, 2, 2, 2, 2, 2, 3, 3, 3, 2, 2, 2, 2], g: [0.0, 10.6, 19.6, 27.7, 35.2, 41.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 44.5, 49.5, 54.1, 60.0, 67.4, 76.3] },
+    old: { in: 9, out: 1, p: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], d: [3, 3, 3, 3, 4, 4, 2, 2, 3, 2, 4, 12, 14, 8, 2, 3, 2, 3, 3, 3, 3, 3, 3, 2], g: [0.0, 9.1, 15.1, 19.0, 20.0, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 20.1, 22.5, 26.3, 31.2, 37.8, 43.6], m: [9, 16] } };
   const mornPic = (a, t) => { let k = 0; while (k < a.length - 2 && t >= a[k + 1][0]) k++; const [t0, p0] = a[k], [t1, p1] = a[k + 1]; return Math.round(p0 + (p1 - p0) * clamp((t - t0) / (t1 - t0), 0, 1)); };
+  for (const w in JOY) { const J = JOY[w]; J.t = [0]; for (const d of J.d) J.t.push(J.t[J.t.length - 1] + d); J.end = J.t[J.d.length]; J.all = J.g[J.d.length]; J.still = J.g.find((v, i) => v === J.g[i + 1] && v === J.g[i + 2]); let k = J.g.findIndex(v => v >= J.still - .5); J.stop = k; while (J.g[k + 1] <= J.still + .2) k++; J.go = k; }      /* stop, go: the first and the last of his standing pictures */
+  /* may he stop here? (he is at the picture of his run that the clip begins at): the boy at once; a man once the one ahead has stopped, and only if a stride further on would be too near him */
+  const joyNow = (S, m, M, w, r) => { if (S.ph !== 'run' || S.run < MORN.stop || m.joy || !PK[w + 'Joy'] || !PK[w + 'Joy'].ready) return false; if (!M.after) return m.x <= MORN.wall[0] || m.x >= MORN.wall[1]; const a = S.e3.find(q => q.who === M.after); return a.joy > 0 && m.x - r * META[w + 'Run'].n * WK_GAIT[w].st - r * JOY[w].still < a.spot + M.room; };
   function mornTick(S, pc) {
     if (!S.e3) { S.e3 = ['old', 'young', 'boy'].map(who => ({ who, x: MORN[who].x, md: 'pose', a: MORN[who].pic, t: 0, g: 0, v: .5, pk: who + 'Praise', i: 0, flip: false, ml: 0 })); S.x = MORN.boy.x; }
     const ok = k => PK[k] && PK[k].ready; let run = false;
     for (const m of S.e3) { const w = m.who, M = MORN[w], G = WK_GAIT[w], was = [m.pk, m.i, m.flip]; m.t++; if (m.ml > 0) m.ml--;
       if (m.md === 'pose') { if (ok(w + 'Praise')) { m.pk = w + 'Praise'; m.i = mornPic(m.a, m.t); } else { m.pk = w; m.i = M.from; m.flip = true; }
         if (m.t < m.a[m.a.length - 1][0]) continue; m.md = 'walk'; m.g = 0; m.v = .5; }
-      const run1 = m.md === 'run' || m.md === 'toRun', gap = m.x - S.x, vt = m.md === 'toWalk' ? .8 : !run1 ? LSP : w === 'boy' ? M.v : clamp(LSP + (gap - M.gap) * .01, M.lo, M.v); m.v += (vt - m.v) * (m.md === 'toWalk' ? .09 : .04);
+      const r = TWN.info.people[w] / META[w].m, J = JOY[w];
+      if (m.md === 'joy') { const k = m.k, mv = k < J.stop || k > J.go, a = M.after && S.e3.find(q => q.who === M.after);      /* the clip's own time; while he is slowing or starting, faster or slower with his run */
+        if (!a || a.md !== 'joy' || a.k > JOY[M.after].go || k !== J.go && !(M.wait || []).some(u => u[0] === k && a.k < u[1])) m.jt += .4 * (mv ? clamp(m.v * pc / (WK_GAIT[w].st * r / 5), .85, 1.35) : 1);
+        while (m.k < J.d.length && m.jt >= J.t[m.k + 1]) m.k++; const q = Math.min(m.k, J.d.length - 1), g = J.g[q] + (J.g[q + 1] - J.g[q]) * clamp((m.jt - J.t[q]) / J.d[q], 0, 1); m.x = m.x0 - g * r; m.i = J.p[q]; m.up = J.up ? J.up[m.i] / 21 : 0; if (J.m && q !== k && J.m.includes(q)) { m.ml = MORN.melt; [m.pk0, m.i0, m.flip0] = was; } run = run || mv;
+        if (m.k >= J.d.length) { m.md = 'run'; m.joy = 2; S.joyT = S.t; m.g = (J.out - G.j[0] + META[w + 'Run'].n) % META[w + 'Run'].n * G.st; m.pk = w + 'Run'; m.i = J.out; m.up = 0; } if (w === 'boy') S.x = m.x; continue; }
+      const run1 = m.md === 'run' || m.md === 'toRun', gap = m.x - S.x, vt = !run1 ? LSP : w === 'boy' ? M.v : clamp(LSP + (gap - M.gap) * .01, M.lo, M.v); m.v += (vt - m.v) * .04;
       if (m.x > RUN_END) { m.x -= m.v * pc; m.g += m.v * pc * META[w].m / TWN.info.people[w]; } m.flip = true; run = run || run1;
       if (m.md === 'walk') { m.pk = w; m.i = M.from + m.g / STRIDE[w]; if (m.i >= G.w && ok(w + 'Run') && ok(w + 'ToRun')) { m.md = 'toRun'; m.g -= (G.w - M.from) * STRIDE[w]; } }
       if (m.md === 'toRun') { m.pk = w + 'ToRun'; m.i = wkStep(G.up, m.g); const gu = G.up[G.up.length - 1]; if (m.g >= gu) { m.md = 'run'; m.g -= gu; } }
       if (m.md === 'run') { m.pk = w + 'Run'; m.i = G.j[0] + Math.floor(m.g / G.st);
-        if (w === 'boy' && S.ph === 'run' && S.run >= MORN.stop && !m.again && m.i > G.j[0] && (m.i - G.j[1]) % META.boyRun.n === 0 && ok('boyToWalk') && ok('boyPraise')) { m.again = 1; m.md = 'toWalk'; m.g = 0; } }
-      if (m.md === 'toWalk') { m.pk = w + 'ToWalk'; m.i = wkStep(G.dn, m.g); if (m.g >= G.dn[4]) { m.md = 'pose'; m.a = M.again; m.t = 0; m.pk = w + 'Praise'; m.i = mornPic(m.a, 0); } }
+        if (Math.floor(m.i) % META[m.pk].n === J.in && Math.floor(was[1]) !== Math.floor(m.i) && joyNow(S, m, M, w, r)) { m.md = 'joy'; m.joy = 1; m.jt = m.k = 0; m.x0 = m.x; m.spot = m.x - J.still * r; m.pk = w + 'Joy'; m.i = J.p[0]; } }
       if ((was[0] !== m.pk && (was[0].endsWith('Praise') || m.pk.endsWith('Praise')))) { m.ml = MORN.melt; [m.pk0, m.i0, m.flip0] = was; }
       if (w === 'boy') S.x = m.x; }
-    if (S.e3.some(m => m.md !== 'pose')) step(run ? 15 : 28); }
+    if (!S.off && S.e3.every(m => m.md === 'run')) { S.off = 1; for (const m of S.e3) for (const k of ['Praise', 'ToRun']) delete PK[m.who + k]; }      /* they are all running: the pictures of the door go (21 MB) */
+    if (run || S.e3.some(m => m.md === 'walk')) step(run ? 15 : 28); }
   const fade = { a: 1, to: 0, then: null, sp: .05 };
   function fadeTo(then, sp) { fade.to = 1; fade.then = then; fade.sp = sp || FADE; }
   function fadeTick() { if (fade.a < fade.to) { fade.a = Math.min(fade.to, fade.a + fade.sp); if (fade.a >= 1 && fade.then) { const f = fade.then; fade.then = null; f(); } } else if (fade.a > fade.to && st.ready) fade.a = Math.max(fade.to, fade.a - fade.sp); }
@@ -397,7 +415,7 @@ const XM = (() => {
       else if (S.ph === 'out') { S.dawn = Math.min(1, S.dawn + 1 / 420); if (S.timer === 2) G.state = 'play'; if (S.timer === 20) seq(['n10'], () => { S.ph = 'run'; }); mornTick(S, pace(S)); }
       else if (S.ph === 'run') { S.dawn = Math.min(1, S.dawn + 1 / 420); S.run++; mornTick(S, pace(S));
         if (S.run > 20 && !S.said.n11) { S.said.n11 = 1; S.n11 = S.t; seq(['n11'], () => { S.endAt = S.t + 30; }); }
-        if (S.endAt && S.t >= S.endAt || S.said.n11 && S.t - S.n11 > 1500) finish(); }
+        if (S.endAt && S.t >= S.endAt && S.e3.every(m => m.md !== 'joy') && S.t - (S.joyT || 0) > MORN.off || S.said.n11 && S.t - S.n11 > 1500) finish(); }
       const tc = clamp(Math.max(S.x + (S.ph === 'walk' ? 195 : MORN.cam), S.ph === 'walk' ? LANE_C0 : 0), LANE_CL, SX); S.cam += (tc - S.cam) * (S.ph === 'run' ? .08 : .06);
     } else if (S.scene === 'inside') {
       /* THE WALK IN (owner: "when they reach the stable they should walk in a kneel and assume the positions they are in"; Christmas 15: "when the shepherds walk in it's too slow motion"): the three come in
@@ -794,7 +812,7 @@ function drawDescent(S) {
         c.restore(); },
       people: () => { const run = S.ph === 'run', bx = (S.x - S.cam) * p, col = rgb(I.man), Pp = I.people;
         /* THE MORNING: S.e3 (mornTick, xmas.js), the last of them first: each man's picture of this moment; a change of pose melts for a few ticks (the old picture over the new one, going) */
-        if (S.ph === 'out' || run) { const col = rgb(mixc(I.man, MORN.lit, .3 + .7 * dn)); for (const m of S.e3 || []) { const x = (m.x - S.cam) * p, y = m.who === 'old' ? fy - 2 : fy, o = { m: Pp[m.who], col, flip: m.flip, foot: rgb(mixc([26, 24, 34], [38, 38, 52], dn)) }; fig(m.who, m.pk, m.i, x, y, p, o); if (m.ml > 0) { c.globalAlpha = m.ml / MORN.melt; fig(m.who, m.pk0, m.i0, x, y, p, { ...o, flip: m.flip0 }); c.globalAlpha = 1; } } return; }
+        if (S.ph === 'out' || run) { const col = rgb(mixc(I.man, MORN.lit, .3 + .7 * dn)); for (const m of S.e3 || []) { const x = (m.x - S.cam) * p, y = m.who === 'old' ? fy - 2 : fy, o = { m: Pp[m.who], col, flip: m.flip, foot: rgb(mixc([26, 24, 34], [38, 38, 52], dn)), up: m.up || 0 }; fig(m.who, m.pk, m.i, x, y, p, o); if (m.ml > 0) { c.globalAlpha = m.ml / MORN.melt; fig(m.who, m.pk0, m.i0, x, y, p, { ...o, flip: m.flip0 }); c.globalAlpha = 1; } } return; }
         fig('young', 'young', wf('young', S.wd, Pp.young) + 9, bx - 176, fy, p, { m: Pp.young, col }); fig('old', 'old', wf('old', S.wd, Pp.old), bx - 90, fy - 2, p, { m: Pp.old, col });
         fig('boy', 'boy', wf('boy', S.wd, Pp.boy), bx, fy, p, { m: Pp.boy, col }); } };
     for (const e of T.e) { const k = e.k;
