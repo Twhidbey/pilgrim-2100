@@ -57,7 +57,10 @@ const L4 = (() => {
   const START = 150, WOOD = 2300, HELI_IN = WOOD + 760, THERE = 2760 + EXT, TREE = 3200 + EXT, CUT0 = 3240 + EXT, CUT1 = 5280 + EXT, WALLX = 5296 + EXT, DOOR = 5398 + EXT, STAND = 5336 + EXT, LEN = 5660 + EXT, NEAR_DOOR = STAND - 101;      // 4 ft short of where he stands at the door
   const RISE = 430, CAMY_CUT = 10;
   const CPS = [TREE, CUT0 + 700, CUT0 + 1400];      // where he lies hidden: the treeline, then behind two boulders on the hill
-  const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const u = (x - CUT0) / (CUT1 - CUT0); return RISE * (u * .85 + .15 * u * u * (3 - 2 * u)); };      // how high the ground stands above the valley floor
+  // how high the ground stands above the valley floor: a rounded hilltop that falls away quickly from the crest and eases out toward its foot (owner: "round off top of hill ... so it can descend faster right away and look more natural"; it was one even
+  // ramp with a corner at the top). HP: its heights, from the crest (0) to the foot, made from its steepness
+  const HP = (() => { const n = 256, o = [0], w = v => v < .075 ? Math.sin(v / .075 * Math.PI / 2) : v < .3 ? 1 : 1 - .88 * (q => q * q * (3 - 2 * q))((v - .3) / .7); for (let i = 1; i <= n; i++) o.push(o[i - 1] + w((i - .5) / n)); return o.map(v => 1 - v / o[n]); })();
+  const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const v = (CUT1 - x) / (CUT1 - CUT0) * 256, i = v | 0; return RISE * (HP[i] + (HP[Math.min(256, i + 1)] - HP[i]) * (v - i)); };
   // ---------- the inside: under the beacon tower ----------
   // two places: the gatehouse ROOM he is pulled into (the talk by the stove, then its far door), and the YARD beyond it with the beacon tower
   const IN_START = 196, IN_KEEP = 398, ROOM_W = 860, ROOM_OUT = 735, IN_TOWER = 640, YARD_KEEP = 780, TX = 1330, IN_LEN = 2600, IN_END = 2150;
@@ -275,7 +278,7 @@ const L4 = (() => {
   }
   // THE HEAVY STEEL DOOR (owner, Dec 28 2026: "Heavy door that you can do into 3d for opening"; "Be sure to do both sides"; the pick: "Door 2"): one slab with two painted faces and a thick edge (assets/l4-doors.webp, sources/level4/door/),
   // turning on its hinge through each place's own camera, so it narrows and runs to the one vanishing point as it swings. The same door outside in the ring wall and, twice, in the room.
-  let DOORI = null, DOORN = null, WALLI = null, WHOLE = null, LEAF = null; function doorLoad() { if (DOORI) return; const im = DOORI = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { DOORI = null; }; im.src = 'assets/l4-doors.webp?v=3'; const w = WALLI = new Image(); w.onload = () => { w.ok = true; }; w.src = 'assets/l4-wall.webp?v=1'; WHOLE = pic('assets/l4-ringwall.webp?v=2'); LEAF = pic('assets/l4-leaf.webp?v=2'); }
+  let DOORI = null, DOORN = null, WALLI = null, WHOLE = null, LEAF = null, CAPI = null; function doorLoad() { if (DOORI) return; const im = DOORI = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { DOORI = null; }; im.src = 'assets/l4-doors.webp?v=3'; const w = WALLI = new Image(); w.onload = () => { w.ok = true; }; w.src = 'assets/l4-wall.webp?v=1'; WHOLE = pic('assets/l4-ringwall.webp?v=3'); LEAF = pic('assets/l4-leaf.webp?v=2'); CAPI = pic('assets/l4-cap.webp?v=1'); }
   const doorAng = u => 1.45 * u * u * (3 - 2 * u);
   // THE DOOR IS ONLY THE ROUNDED, DOMED PART (owner: "The door should just be the rounded rectangle part.. the rest can be part of wall or frame"): the leaf, its dark edge (the same shape, for its thickness) and the plate it sits in, which outside
   // melts into the wall and in the room is its steel frame. LF: the leaf's place in the plate (420 x 708). Outside all is toned to the night with the wall's own colour
@@ -323,9 +326,11 @@ const L4 = (() => {
   // to the left: [along his path from the mark, units beyond the path, how far it has turned]. TOPH: its height. Do not bring back the wall running off to the left into the trees, whole, stepped or straight.
   const TOPH = 500, BAY = 196, BAY0 = 16, RW = { S0: 215, R: 1660 }, REST = { W0: 196, ey: 295.5, w: 960, h: 535.8 }; let SDE = [], RP = null, FT = [];
   const dropAt = s => { const q = Math.max(0, s - RW.S0 * .7) / 83; return 83 * .36 * q * (q / (q + 3)); };
+  // the ground at the wall's foot falls away sooner and more evenly than the wall's own lines, so the slope up to it is one easy grade and no second hump (owner: "that second section of curve grass underfoot looks a little strange ... slightly more graded")
+  const groundAt = s => { const q = Math.max(0, s) / 83; return 83 * .43 * q * (q / (q + 2.2)); };
   const ringPt = s => { const a0 = Math.PI + GW.b, l = Math.min(s, RW.S0), f = Math.max(0, s - RW.S0) / RW.R, x = BAY0 * Math.cos(GW.b) + l * Math.cos(a0) + RW.R * (Math.sin(a0) - Math.sin(a0 - f)), z = GW.z0 + BAY0 * Math.sin(GW.b) + l * Math.sin(a0) + RW.R * (Math.cos(a0 - f) - Math.cos(a0)); return [x, z, f]; };
   // its two faces to us this frame: RP, from its outline at the left to the mark: [screen x, top, foot, scale, s, turned]
-  function ringSee(E) { RP = []; const base = GY + camY - RISE; const put = s => { const [X, Z, f] = ringPt(s), k = GW.D / (GW.D + Z), d = dropAt(s); return [VW / 2 + (E[2] + X) * k, E[5] + (base - TOPH + d - E[5]) * k, E[5] + (base + d - E[5]) * k, k, s, f]; }; let xl = 1e9, sl = 0, st0 = 0; for (let s = 0; s < 4600; s += st0) { const q = put(s); if (q[0] >= xl) break; xl = q[0]; sl = s; RP.push(q); st0 = s < 900 ? 28 : 56; }
+  function ringSee(E) { RP = []; const base = GY + camY - RISE; const put = s => { const [X, Z, f] = ringPt(s), k = GW.D / (GW.D + Z), d = dropAt(s); return [VW / 2 + (E[2] + X) * k, E[5] + (base - TOPH + d - E[5]) * k, E[5] + (base + groundAt(s) - E[5]) * k, k, s, f]; }; let xl = 1e9, sl = 0, st0 = 0; for (let s = 0; s < 4600; s += st0) { const q = put(s); if (q[0] >= xl) break; xl = q[0]; sl = s; RP.push(q); st0 = s < 900 ? 28 : 56; }
     let a = Math.max(0, sl - st0), b = sl + st0; for (let i = 0; i < 22; i++) { const m = a + (b - a) / 3, n = b - (b - a) / 3; if (put(m)[0] < put(n)[0]) b = n; else a = m; } const e = put((a + b) / 2); while (RP.length > 1 && RP[RP.length - 1][4] >= e[4]) RP.pop(); RP.push(e);      // its outline found exactly, so it never trembles as the eye moves
     RP.reverse(); }
   // The painting (l4-ringwall.webp) was made of the wall unrolled flat, from the camera REST: each place on the wall takes its own column of it, at its own size here; past the seventh bay its middle bays over again
@@ -333,14 +338,17 @@ const L4 = (() => {
     // the door's face to the right of the mark, as flat points too
     const D = []; for (let u = BAY0; u <= 430; u += 18) { const [x, , k] = gPt(u, 0, E); D.push([x, E[5] + (base - TOPH - E[5]) * k, E[5] + (base - E[5]) * k, k, -u, 0]); } const all = RP.concat(D.slice(1)); if (all.length < 2 || all[0][0] > VW + 4) return;
     for (const q of RP) { SDE.push([q[0], q[1], q[2]]); FT.push([q[0], q[2]]); } SDE.push([VW + 420, -200, base + 60]);
-    c.save(); c.beginPath(); all.forEach(q => c.lineTo(q[0], q[1])); for (let i = all.length - 1; i >= 0; i--) c.lineTo(all[i][0], all[i][2] + 70 * all[i][3]); c.clip();
+    c.save(); c.beginPath(); all.forEach(q => c.lineTo(q[0], q[1])); for (let i = all.length - 1; i >= 0; i--) c.lineTo(all[i][0], all[i][2] + 40 * all[i][3]); c.clip();
+    c.fillStyle = '#1b2134'; c.fillRect(all[0][0], all[0][1], VW + 20 - all[0][0], VH);      // the steel goes on down behind the grass
     for (let i = 0; i + 1 < all.length; i++) { const A = all[i], B = all[i + 1], x0 = px(A[0]), x1 = px(B[0]); if (x1 <= x0 || x1 < -2 || x0 > VW + 2) continue; let ua = i + 1 < RP.length ? BAY0 - A[4] : -A[4], ub = i + 1 < RP.length ? BAY0 - B[4] : -B[4]; if (i === RP.length - 1) ua = BAY0; const n = Math.floor((BAY0 - (ua + ub) / 2) / BAY) + 1, m = n <= 7 ? n : 3 + (n * 5 + (n >> 2)) % 5, src = BAY * (n - m), sa = ua + src, sb = ub + src;
       const ks = kr((sa + sb) / 2), k = (A[3] + B[3]) / 2, q = k / ks, a = clamp(xr(sa) * sc, 0, WHOLE.width - 1), b = clamp(xr(sb) * sc, a + .5, WHOLE.width), oa = (dropAt(i + 1 < RP.length ? A[4] : 0) - up) * A[3], ob = (dropAt(i + 1 < RP.length ? B[4] : 0) - up) * B[3];
       c.save(); c.transform(1, (ob - oa) / (x1 - x0), 0, 1, x0, E[5] - REST.ey * q + oa); c.drawImage(WHOLE, a, 0, b - a, WHOLE.height, 0, 0, x1 - x0, REST.h * q); c.restore(); }
     // its roundness: turning from us it goes dark, and into the rain with distance
-    const x0 = all[0][0], xm = RP[RP.length - 1][0]; if (xm - x0 > 2) { const g = c.createLinearGradient(x0, 0, xm, 0); for (let i = 0; i < RP.length; i += 4) { const q = RP[i], f = clamp(q[5] / .5), m = 1 - Math.exp(-Math.max(0, 1 / q[3] - 1.3) / 1.5); g.addColorStop(clamp((q[0] - x0) / (xm - x0)), `rgba(${12 + 36 * m | 0},${14 + 39 * m | 0},${26 + 54 * m | 0},${(.5 * f * (1 - m) + .62 * m).toFixed(3)})`); } c.fillStyle = g; c.fillRect(x0 - 2, -20, xm - x0 + 2, VH + 40); }
-    // its cap, one line round the top, and the edge where it turns from sight
-    const band = (d0, d1, col) => { c.fillStyle = col; c.beginPath(); all.forEach(q => c.lineTo(q[0], q[1] + d0 * q[3])); for (let i = all.length - 1; i >= 0; i--) c.lineTo(all[i][0], all[i][1] + d1 * all[i][3]); c.fill(); }; band(0, 17, '#2a2e44'); band(17, 25, 'rgba(7,8,14,.45)'); band(0, 2.4, 'rgba(134,144,182,.5)');
+    const x0 = all[0][0], xm = RP[RP.length - 1][0]; if (xm - x0 > 2) { const g = c.createLinearGradient(x0, 0, xm, 0); for (let i = 0; i < RP.length; i += 4) { const q = RP[i], f = clamp(q[5] / .5), m = 1 - Math.exp(-Math.max(0, 1 / q[3] - 1.3) / 1.5); g.addColorStop(clamp((q[0] - x0) / (xm - x0)), `rgba(${12 + 36 * m | 0},${14 + 39 * m | 0},${26 + 54 * m | 0},${(.4 * f * (1 - m) + .55 * m).toFixed(3)})`); } c.fillStyle = g; c.fillRect(x0 - 2, -20, xm - x0 + 2, VH + 40); }
+    // its top rail, painted (l4-cap.webp: a riveted steel bar cut from the wall's own first painting; owner: "the top of wall look generated... can we paint that too"), laid round the top in its true lengths, throwing a soft shade on the plates beneath
+    const shade = (d0, d1, a) => { c.fillStyle = `rgba(7,8,14,${a})`; c.beginPath(); all.forEach(q => c.lineTo(q[0], q[1] + d0 * q[3])); for (let i = all.length - 1; i >= 0; i--) c.lineTo(all[i][0], all[i][1] + d1 * all[i][3]); c.fill(); }; for (let i = 0; i < 9; i++) shade(18, 24 + i * 4.5, .085); c.fillStyle = '#2a2f45'; c.beginPath(); all.forEach(q => c.lineTo(q[0], q[1])); for (let i = all.length - 1; i >= 0; i--) c.lineTo(all[i][0], all[i][1] + 20 * all[i][3]); c.fill();
+    if (CAPI && CAPI.ok) for (let i = 0; i + 1 < all.length; i++) { const A = all[i], B = all[i + 1], x0 = px(A[0]), x1 = px(B[0]); if (x1 <= x0 || x1 < -2 || x0 > VW + 2 || A[1] < -60 && B[1] < -60) continue; const L = 360, a0 = ((-A[4] + 9 * L) % L) / L * 752, dl = Math.min(752 - a0, Math.max(.6, (A[4] - B[4]) / L * 752)), h = 22 * (A[3] + B[3]) / 2; c.save(); c.transform(1, (B[1] - A[1]) / (x1 - x0), 0, 1, x0, A[1] - 1.5 * A[3]); c.drawImage(CAPI, a0, 0, dl, 46, 0, 0, x1 - x0 + .4, h); c.restore(); }
+    { const g = c.createLinearGradient(x0, 0, xm, 0); g.addColorStop(0, 'rgba(38,43,66,.5)'); g.addColorStop(1, 'rgba(38,43,66,0)'); c.fillStyle = g; c.beginPath(); all.forEach(q => c.lineTo(q[0], q[1])); for (let i = all.length - 1; i >= 0; i--) c.lineTo(all[i][0], all[i][1] + 21 * all[i][3]); c.fill(); }
     { const q = all[0], g = c.createLinearGradient(q[0], 0, q[0] + 9, 0); g.addColorStop(0, 'rgba(128,138,178,.2)'); g.addColorStop(.25, 'rgba(96,106,146,.1)'); g.addColorStop(1, 'rgba(96,106,146,0)'); c.fillStyle = g; c.fillRect(q[0], q[1], 9, VH); }
     c.restore(); }
   // THE FOREST ON THE HILL is the painted one the owner liked (owner: "can you paint a bunch of tree like that layer you had there before (instead of a mish mash of lots of diff trees)"; assets/l4-firbank.webp, sources/level4/hills/bake-firbank.py), stood on
@@ -441,7 +449,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = DWC = FIRI = FIRT = BARKI = BARKN = RAMI = RAMS = BTMP = null; DOORI = DOORN = WALLI = WHOLE = LEAF = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = DWC = FIRI = FIRT = BARKI = BARKN = RAMI = RAMS = BTMP = null; DOORI = DOORN = WALLI = WHOLE = LEAF = CAPI = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -514,7 +522,7 @@ const L4 = (() => {
   const wallOn = () => P.x > 1200;
   // the slope from his path up to the wall's foot, one piece with the hill; f: its top edge at x on the screen
   const landTop = (X, E) => { const y = sy(X + cam), foot = GY + camY - RISE + 3; if (!FT.length) return y; if (X >= FT[FT.length - 1][0]) return gPt(gU(X, E), foot, E)[1]; if (X >= FT[0][0]) { let i = 0; while (i < FT.length - 2 && FT[i + 1][0] < X) i++; const [a, b] = FT[i], [p, q] = FT[i + 1]; return Math.min(y, b + (q - b) * (X - a) / (p - a) + 2); }
-    const d = FT[0][0] - X; return Math.min(y, FT[0][1] + 2 + d * .34 + d * d * .0012); };      // past its edge the hill's back goes on down
+    const d = FT[0][0] - X; return Math.min(y, FT[0][1] + 2 + d * .22 + d * d * .001); };      // past its edge the hill's back goes on down
   const LIFT = 31, gtop = x => { const e = v => { v = clamp(v); return v * v * (3 - 2 * v); }; const y = sy(x) - LIFT * e((x - WOOD + 620) / 560) * e((CUT0 + 90 - x) / 330); if (!wallOn() || x < WALLX) return y; const E = gEye(); return Math.max(y, gPt(gU(x - cam, E), GY + camY - RISE + 3, E)[1]); };
   const sy = x => GY + camY - hAt(x);      // the ground's height on the screen at world x
   function sky(c, inside) {
@@ -564,7 +572,7 @@ const L4 = (() => {
     { const x0 = WOOD - 260 - cam, x1 = CUT0 - 40 - cam; if (x1 > -300 && x0 < VW + 300) { const gw = c.createLinearGradient(x0, 0, x1 + 200, 0), e = 260 / (x1 + 200 - x0);
       gw.addColorStop(0, 'rgba(13,14,21,0)'); gw.addColorStop(e, 'rgba(13,14,21,.92)'); gw.addColorStop(1 - 200 / (x1 + 200 - x0) - .02, 'rgba(13,14,21,.92)'); gw.addColorStop(1, 'rgba(13,14,21,0)');
       c.fillStyle = gw; c.fill(groundPath()); } }
-    grass(c); if (FT.length && FT[0][0] < VW) { const E = gEye(); grass(c, x => landTop(x - cam, E)); }      // and along the wall's foot
+    grass(c); if (FT.length && FT[0][0] < VW) wallGrass(c);
     // the two tumbled road barriers before the wood are out (owner, Dec 28 2026: "remove stumps before forest"): do not bring back
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
@@ -599,10 +607,19 @@ const L4 = (() => {
   }
   // build 697 (owner: "grass should stay stationary and not follow pilgrim", "grass should not flicker and disappear"): each blade belongs to a fixed
   // place on the land (one every 3.6 px, its own offsets from a hash of that place), so it never moves with the camera or reshuffles
+  // THE GRASS UP TO THE WALL is painted tufts (l4-cap.webp, below the rail), each rooted at its own place on the slope between his path and the wall's foot: thick along the foot, thinner and larger toward us, one graded slope and no second line of grass.
+  // TUFTS: [s along the wall, how far out from it toward the path (0 its foot, 1 the path), which, height in units, turned]
+  const TUFTS = (() => { const r = rng(431), o = []; for (let s = -400; s < 1500; s += 13 + r() * 13) o.push([s, r() * .05, r() * 4 | 0, 15 + r() * 15, r() < .5]); for (let i = 0; i < 74; i++) { const f = .1 + .95 * Math.pow(r(), .8); o.push([-380 + r() * 1500, f, r() * 4 | 0, 9 + r() * 10, r() < .5]); } return o.sort((a, b) => a[1] - b[1]); })(), TFT = [[0, 117], [123, 125], [254, 216], [476, 92]];
+  function wallGrass(c) { if (!CAPI || !CAPI.ok) return; const E = gEye(), base = GY + camY - RISE;
+    // the shade where wall and ground meet
+    c.save(); for (const [h, a] of [[4, .13], [8, .1], [13, .08], [19, .06], [26, .05], [34, .04]]) { c.fillStyle = `rgba(10,11,20,${a})`; c.beginPath(); const x0 = Math.max(-4, FT[0][0]); for (let x = x0; x <= VW + 6; x += 10) c.lineTo(x, landTop(x, E) - 1); for (let x = VW + 6; x >= x0; x -= 10) c.lineTo(x, landTop(x, E) + h * clamp((x - x0) / 90 + .15) * (.8 + .2 * Math.sin(x * .05 + cam * .05))); c.fill(); }
+    for (const [i, [s, f, m, h, flip]] of TUFTS.entries()) { let X, Z, g; if (s >= 0) { const q = ringPt(s); X = q[0]; Z = q[1]; g = groundAt(s); } else { X = (BAY0 - s) * Math.cos(GW.b); Z = GW.z0 + (BAY0 - s) * Math.sin(GW.b); g = groundAt(0) * clamp(1 + s / 60); }
+      const Zf = Z * (1 - f), k = GW.D / (GW.D + Zf), x = VW / 2 + (E[2] + X) * k; if (x < -30 || x > VW + 30 || s > 0 && RP && s > RP[0][4] * (f < .06 ? 1 : .7)) continue; const wy = base + g, py = sy(clamp(X + WALLX, CUT0, 9e9)), lt = landTop(x, E), y = f < .06 ? lt + 3 : E[5] + (wy + (py - wy) * f - E[5]) * k + 3; if (f < .06 && s < -70 && s > -262 || f >= .06 && y < lt + 4) continue;      /* none at the sill, where feet have worn it */ const H = h * k * 1.15, W = H * TFT[m][1] / 96, sw = .14 + .22 * st.sq + .05 * Math.sin(st.t * .09 + i * 1.7) * (1 + 2 * st.sq);
+      c.globalAlpha = f < .06 ? .85 : .55; c.save(); c.transform(flip ? -1 : 1, 0, flip ? -sw * -1 : -sw, 1, x, y); c.drawImage(CAPI, TFT[m][0], 52, TFT[m][1], 96, -W / 2, -H, W, H); c.restore(); } c.restore(); }
   function grass(c, gy = gtop, al = 1) {      // a fringe of wet grass bent right by the wind (cheap: a few hundred strokes)
     const bend = 1 + st.sq * .8, STEP = 3.6, hs = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
     c.strokeStyle = `rgba(30,33,50,${(.9 * al).toFixed(2)})`; c.lineWidth = 1; c.beginPath();
-    for (let i = Math.floor((cam - 20) / STEP), i1 = Math.ceil((cam + VW + 10) / STEP); i <= i1; i++) { const wx = (i + hs(i, 1)) * STEP, x = wx - cam, y = gy(wx) + 2 + hs(i, 2) * 10, h = 5 + hs(i, 3) * 9, sw = Math.sin(st.t * .12 + wx * .05) * 2 * st.sq;
+    for (let i = Math.floor((cam - 20) / STEP), i1 = Math.ceil((cam + VW + 10) / STEP); i <= i1; i++) { const wx = (i + hs(i, 1)) * STEP, x = wx - cam, y = gy(wx) + 2 + hs(i, 2) * 10; if (FT.length && x > FT[0][0] + 70 * hs(i, 5) - 80 && wallOn()) continue; const h = 5 + hs(i, 3) * 9, sw = Math.sin(st.t * .12 + wx * .05) * 2 * st.sq;
       c.moveTo(x, y); c.quadraticCurveTo(x + h * .3 * bend, y - h * .8, x + h * .95 * bend + sw, y - h * .55 / bend); }
     c.stroke();
   }
