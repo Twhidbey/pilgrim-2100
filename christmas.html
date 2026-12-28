@@ -2206,7 +2206,18 @@ function nearWindow(i, sx, sy, rad) {
 function pulseLight() { if (G.flare < .35) { G.flare = Math.max(G.flare, .7); lightSwell(); } touched(); }      // build 92: the same swell as when Phillip shows it (was a faint three-note harp chord)
 // what is under the finger? (sx, sy are in scene units, as seen on the screen)
 let TVR = null;      // where the shop window's TV was last drawn (screen units), for a touch
-const waySpots = () => [[(CS.L + CS.R) / 2 - G.cam * .88, GY - 80], [VW - 90, GY + 40]];      /* ?play=ways: the gate, and the road on */
+// ?play=ways, HOW A FORK IS SHOWN (owner: the rings "good but maybe a bit much"; the soft glow "too subtle ... it has to be obvious ... something like circles but maybe innovation"): each way is
+// DRAWN, as if by his own pencil from the note: a dashed line runs out from his feet along the way, dash by dash, and closes in a hand-drawn ring round the place, which then breathes. Pale chalk
+// cream so it shows on the dark street; no words in the scene.
+function wayMarks() { const t = G.t - (G.wayT || 0), sx = P.x - G.cam + 26, sy = GY + 16, wob = (i, k) => Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1;
+  ctx.save(); ctx.strokeStyle = '#f4e8c6'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(8,10,16,.75)'; ctx.shadowBlur = 5;
+  waySpots().forEach(([ex, ey], n) => { const R = 30, cx = n ? (sx + ex) / 2 : ex - 30, cy = n ? GY + 30 : GY + 18, N = 26, f = clamp((t - n * 14) / 46), g = clamp((t - n * 14 - 46) / 30), ang = Math.atan2(ey - cy, ex - cx), tx = ex - Math.cos(ang) * R, ty = ey - Math.sin(ang) * R;
+    ctx.lineWidth = 3; ctx.globalAlpha = .92;      /* the dashes: a bent line from his feet to the ring's edge */
+    for (let i = 0; i < N; i += 2) { if (i / N > f) break; ctx.beginPath(); for (const u of [i / N, Math.min(f, (i + 1.15) / N)]) { const v = 1 - u, x = v * v * sx + 2 * v * u * cx + u * u * tx, y = v * v * sy + 2 * v * u * cy + u * u * ty; u === i / N ? ctx.moveTo(x, y + wob(i, n) * 1.5) : ctx.lineTo(x, y + wob(i + 1, n) * 1.5); } ctx.stroke(); }
+    if (g > 0) { const br = g >= 1 ? 1 + .06 * Math.sin((t - n * 20) * .07) : 1; ctx.lineWidth = 3.4; ctx.globalAlpha = g >= 1 ? .78 + .2 * Math.sin((t - n * 20) * .07) : .92; ctx.beginPath();      /* the ring, drawn round from where the line meets it, a little uneven like a hand's, overlapping its own start */
+      for (let i = 0, M = 72; i <= M * 1.08 * g; i++) { const a = ang + Math.PI + i / M * 6.2832, r = R * br * (1 + .045 * Math.sin(i / M * 12.566 + n * 2) + .03 * Math.sin(i / M * 18.85 + 1 + n) + .03 * i / M); i ? ctx.lineTo(ex + Math.cos(a) * r, ey + Math.sin(a) * r * .96) : ctx.moveTo(ex + Math.cos(a) * r, ey + Math.sin(a) * r * .96); } ctx.stroke(); } });
+  ctx.restore(); }
+const waySpots = () => [[(CS.L + CS.R) / 2 - G.cam * .88, GY - 80], [VW - 110, GY + 40]];      /* ?play=ways: the gate, and the road on */
 function touchAt(sx, sy) {
   const cam = G.cam, wx = sx + cam, lp = lightPos();
   if (typeof mzTouch === 'function' && mzTouch(sx, sy)) return true;      // Dec 20 2026: in the container yard seen from above, a touch sends him along the aisle
@@ -2382,8 +2393,8 @@ function update() {
   G.blo = null; G.bkz = false;
   if (waysOn() && typeof CS !== 'undefined') {      /* ?play=ways: the fork at the yard's gate */
     if (G.state === 'play' && !G.wayTold && G.evanGone && !P.stand) { G.wayTold = G.t; hint('ways', 'He walks on by himself. Touch the road to run.'); } if (G.wayTold && G.hint === 'ways' && G.t - G.wayTold > 330) clearHint('ways');
-    if (CS.atPile && !CS.wayAsked && !CS.push && !CS.st && G.state === 'play' && (CS.L + CS.R) / 2 - G.cam * .88 < VW * .7) {      /* once the gate stands well in the picture */ CS.wayAsked = 1; G.wayHold = 'fork'; hint('fork', 'Two ways. Touch one.'); }
-    if (G.wayHold === 'fork' && (G.state !== 'play' || CS.st || CS.yard)) G.wayHold = null;
+    if (CS.atPile && !CS.wayAsked && !CS.push && !CS.st && G.state === 'play' && (CS.L + CS.R) / 2 - G.cam * .88 < VW * .7) {      /* once the gate stands well in the picture */ CS.wayAsked = 1; G.wayHold = 'fork'; G.wayT = G.t + 40; hint('fork', 'Two ways. Touch one.'); }
+    if (G.wayHold === 'fork' && (G.state !== 'play' || CS.st || CS.yard)) G.wayHold = null; else if (G.wayHold === 'fork' && G.hint !== 'fork' && !saying()) hint('fork', 'Two ways. Touch one.');
     if (G.wayIn) { if (CS.st || CS.yard || G.state === 'end') G.wayIn = false; else if (CS.push) CS.then = 1; }
     if ((G.wayHold || G.wayIn) && G.state === 'play') dir = 0; }      /* he waits at the gate until it has swung in, then goes in */
   {      /* build 815 (owner: "Do the same back-walking in Level 1"): on the run street, from Evangelist's place to short of the yard (the yard's pictures load at CS.FG - 620, and what is left behind past the neighbours is let go), a hold on the left fifth or the left arrow stops him, turns him by his filmed turn (PTN, mirrored) and runs him back as far as Evangelist; forward again turns him round the same way. Never in a story moment, the yard, the two men or after. */
@@ -2443,7 +2454,7 @@ function story() {
 
   if (!G.outSaid && !G.evanDone && P.x < FIELD_END - 60) { G.outSaid = true; caption(FIELDS); }      // out of the street, into the field
   if (!G.evanDone && P.x < EVAN_X + 200) { G.evanDone = true; talk(EVAN, () => offer('ask', 'Where do I go?', 'Leave me alone.')); return; }      // build 16: Phillip, choices 2 and 3 (pick), then he is gone (phGone)      // build 109 (owner): "began to run" is said in full before the child can run   // "So I saw in my dream that the man began to run"
-  if (G.runZone && !P.run && G.idle === 110) hint('walk', 'Hold to run.');
+  if (G.runZone && !P.run && G.idle === 110 && !waysOn()) hint('walk', 'Hold to run.');
   for (const c of CAPS) if (!c.done && P.x > c.x && (!c.pli || (G.pli && G.pli.mode === 'follow'))) { c.done = true; caption(c.lines); if (c.watch) G.watch = 520; }
   if (G.fam === 2 && !G.watched && P.x > WATCH_X) { G.watched = true; caption(WATCH); G.watch = 520; }      // the neighbours come out to see him run
   if (!G.walled && G.state === 'play' && P.x > WALLED_X) { G.walled = true; caption(WALLED); }
@@ -3120,8 +3131,7 @@ function drawWorld() {
   for (const m of G.motes) { const x = m.x - cam, tw = (.75 + .25 * Math.sin(G.t / 9 + m.tw)) * (m.a ?? 1); glow(x, m.y, 26, .5 * tw * dim); glow(x, m.y, 8.5, tw * dim); }
   for (const g of G.glints) { const x = g.x - cam * g.par, a = Math.sin(Math.PI * g.t / 56); glow(x, g.y, 34, .6 * a); glow(x, g.y, 12, .8 * a); }      // build 102: a soft round glint only (its four-pointed star of lines read as a cross)
   for (const t of G.taps) { ctx.globalAlpha = .5 * (1 - t.t / 26); ctx.strokeStyle = '#fff3d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.x, t.y, 6 + t.t * 1.3, 0, 6.2832); ctx.stroke(); }
-  if (G.wayHold === 'fork' && waysOn()) { const pu = .5 + .5 * Math.sin(G.t * .05), [g, r] = waySpots(); ctx.save(); ctx.globalCompositeOperation = 'lighter';      /* the two ways breathe with a soft warm light, as Level 3's bikes do (owner, of the rings: "good but maybe a bit much") */
-    for (const [x, y, rx, ry, k] of [[g[0], g[1] - 30, 70, 120, 1], [r[0] - 40, r[1] - 6, 190, 40, 1.7]]) { ctx.save(); ctx.translate(x, y); ctx.scale(rx, ry); const q = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(240,214,160,${k * (.20 + .16 * pu)})`); q.addColorStop(.55, `rgba(240,214,160,${k * (.08 + .06 * pu)})`); q.addColorStop(1, 'rgba(236,218,170,0)'); ctx.fillStyle = q; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); } ctx.restore(); }
+  if (G.wayHold === 'fork' && waysOn()) wayMarks();
   if (G.ring) { const [x, y] = G.ring(); ctx.strokeStyle = '#ffe6ae'; ctx.lineWidth = 2; for (const k of [0, .5]) { const ph = (G.t / 80 + k) % 1; ctx.globalAlpha = .65 * (1 - ph); ctx.beginPath(); ctx.arc(x, y, 14 + ph * 40, 0, 6.2832); ctx.stroke(); } }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   // zoomed out (see draw()): the rain falls through the sky above the old top edge too
@@ -4428,7 +4438,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="camp3d.js?v=3"></script>
 <script src="lodge3d.js?v=14"></script>
 <script src="dream-scene.js?v=3"></script>
-<script src="level1.js?v=199"></script>
+<script src="level1.js?v=200"></script>
 <script src="openings.js?v=12"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="slough.js?v=259"></script>
