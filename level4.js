@@ -49,7 +49,7 @@ const L4 = (() => {
   const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const u = (x - CUT0) / (CUT1 - CUT0); return RISE * (u * .85 + .15 * u * u * (3 - 2 * u)); };      // how high the ground stands above the valley floor
   // ---------- the inside: under the beacon tower ----------
   // two places: the gatehouse ROOM he is pulled into (the talk by the stove, then its far door), and the YARD beyond it with the beacon tower
-  const IN_START = 150, IN_KEEP = 290, ROOM_W = 860, ROOM_OUT = 735, IN_TOWER = 640, YARD_KEEP = 780, TX = 1330, IN_LEN = 2600, IN_END = 2150;
+  const IN_START = 196, IN_KEEP = 384, ROOM_W = 860, ROOM_OUT = 735, IN_TOWER = 640, YARD_KEEP = 780, TX = 1330, IN_LEN = 2600, IN_END = 2150;
   // ---------- colours: the approved look (sources/level4/look/look.html) ----------
   const C = { sky0: [18, 21, 38], sky1: [38, 42, 64], sky2: [53, 57, 84], far: [60, 64, 90], squak: [36, 38, 58], tiger: [27, 29, 43], woodA: [30, 33, 52], woodB: [24, 26, 42], ground: [22, 24, 38], cut: [44, 47, 69], dark: [10, 11, 17], fig: [58, 62, 82], figOut: [47, 50, 67] };      /* figOut: build 697 (owner: "he should be shade darker, no?") outside in the storm */
   let mode = 'out', cam = 0, camY = 0, bakes = null, st = null, wind = null;
@@ -265,12 +265,14 @@ const L4 = (() => {
     if (d.ph === 'please' && d.t === 40) { G.capGo = st.capGo = true; caption(L4_WORDS.please); }      // capGo: said while the door holds him ('wait'), or it would never be heard
     if (d.ph === 'please' && d.t > 120) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; G.state = 'wait'; }); }
-    if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
+    if (d.t === 1) roomLoad(); if (d.ph === 'open') { d.open = Math.min(1, d.open + .04); if (d.t > 22 && d.t < 49) P.x += .55; if (d.t > 36) d.fade = Math.min(1, d.fade + .06); if (d.t === 70) { d.ph = 'shut'; d.t = 0; } }
     if (d.ph === 'shut') { d.open = Math.max(0, d.open - .08); d.hatch = Math.max(0, d.hatch - .08); }
+    if (d.ph === 'shut') heroTick.col = 4;      // out of sight, he takes his own colours for indoors
     if (d.ph === 'shut' && d.t > 360) { d.ph = 'inside'; veil(goInside); }      // the helicopter's light sweeps the empty doorstep, then it goes
   }
   // ---------- inside the gate ----------
   function goInside() {
+    roomLoad(); heroTick.col = 4;
     mode = 'in'; roomX = 0; cam = 0; camY = 0; st.inside = { ph: 'talk', t: 0, room: true, pose: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff();
     G.state = 'wait'; windSet(.06, false); tw3Load(); BKS = []; LIM = null; LYA = 0; DRP.length = 0; GUP.length = 0; SHC = null;      /* what is outside is let go once he is in */
     setTimeout(() => talk(L4_WORDS.inside, () => talk(L4_WORDS.sent, () => { L.asking = 'sent'; G.state = 'wait'; offer('l4', 'A man named Phillip.', 'The light.', '(show the slip)'); })), 500);
@@ -282,7 +284,7 @@ const L4 = (() => {
     });
   }
   // out of the room's far door: a short dark, then the yard, the keeper already there before him
-  function goYard() { const I = st.inside; Object.assign(I, { ph: 'walk', room: false, pose: 0, t: 0 }); P.x = 190; P.face = 1; P.vx = 0; P.stand = { t: 0, st: 0 }; I.s = yardView(I); I.v = [0, 0, 0, 0, 0]; G.state = 'play'; G.calm = 0; windSet(.4, false); }
+  function goYard() { ROOMI = null; const I = st.inside; Object.assign(I, { ph: 'walk', room: false, pose: 0, t: 0 }); P.x = 190; P.face = 1; P.vx = 0; P.stand = { t: 0, st: 0 }; I.s = yardView(I); I.v = [0, 0, 0, 0, 0]; G.state = 'play'; G.calm = 0; windSet(.4, false); }
   function toTower() { st.inside.ph = 'out'; st.inside.pose = 0; G.state = 'play'; G.calm = 0; hint('l4', 'Hold anywhere to walk.'); }
   function pick(home) {
     const kind = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
@@ -307,6 +309,7 @@ const L4 = (() => {
   }
   // ---------- start, tick ----------
   function go() {
+    heroTick.col = 0; ROOMI = null;
     CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true);
     const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start();
   }
@@ -328,7 +331,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); bakes = null; ROOMI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -666,38 +669,35 @@ const L4 = (() => {
   // ---------- THE KEEPER (painted, five poses on one sheet, sources/level4/keeper/): 0 stands, 1 pulls, 2 looks down at the boots, 3 points, 4 looks up.
   // All the poses but the last face right as painted. Each is toned to the night once when it loads, and shows its own painted colours only near his lantern
   const KEEPS = { src: 'assets/l4-keeper.webp?v=1', k: 150 / 420, r: [[2, 0, 143, 422, 67, 420, 106, 271], [149, 0, 215, 407, 123, 405, 36, 286], [368, 0, 179, 408, 70, 407, 164, 155], [551, 0, 196, 413, 55, 412, 119, 254], [751, 0, 123, 418, 58, 416, 87, 289]] };
-  let KEEP = null;
-  function keepLoad() { if (KEEP || keepLoad.on) return; keepLoad.on = true; const im = new Image(); im.onerror = () => { keepLoad.on = false; }; im.onload = () => { KEEP = KEEPS.r.map(([x, y, w, h, , , fx, fy]) => { const lit = mk(w, h), n = mk(w, h), q = lit.getContext('2d'), z = n.getContext('2d');
+  let KEEP = null, KEEPIN = [];      // KEEPIN: the two poses of the room in his own warm colours
+  function keepLoad() { if (KEEP || keepLoad.on) return; keepLoad.on = true; const im = new Image(); im.onerror = () => { keepLoad.on = false; }; im.onload = () => { KEEP = KEEPS.r.map(([x, y, w, h, , , fx, fy], i) => { if (i === 0 || i === 2) { const r = mk(w, h), e = r.getContext('2d'); e.drawImage(im, x, y, w, h, 0, 0, w, h); e.globalCompositeOperation = 'multiply'; e.fillStyle = 'rgb(206,180,152)'; e.fillRect(0, 0, w, h); e.globalCompositeOperation = 'destination-in'; e.drawImage(im, x, y, w, h, 0, 0, w, h); KEEPIN[i] = r; }
+      const lit = mk(w, h), n = mk(w, h), q = lit.getContext('2d'), z = n.getContext('2d');
       q.drawImage(im, x, y, w, h, 0, 0, w, h); z.drawImage(lit, 0, 0); z.globalCompositeOperation = 'multiply'; z.fillStyle = 'rgb(92,92,116)'; z.fillRect(0, 0, w, h); z.globalCompositeOperation = 'destination-in'; z.drawImage(lit, 0, 0);
       const g = q.createRadialGradient(fx, fy, 0, fx, fy, 190); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.12, 'rgba(0,0,0,.95)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = g; q.fillRect(0, 0, w, h);
       z.globalCompositeOperation = 'source-over'; z.drawImage(lit, 0, 0); return n; }); }; im.src = KEEPS.src; }
   function keeper(c, i, x, y, face, glow = true) { if (!KEEP) return; const [, , w, h, bx, by, fx, fy] = KEEPS.r[i], K = KEEPS.k, d = i === 4 ? -face : face; c.save(); c.translate(x, y); c.scale(d, 1);
-    c.drawImage(KEEP[i], -bx * K, -by * K, w * K, h * K); const lx = (fx - bx) * K, ly = (fy - by) * K, R = 74, g = c.createRadialGradient(lx, ly, 0, lx, ly, R), fl = 1 + .05 * Math.sin(st.t * .21) + .03 * Math.sin(st.t * .37);
+    c.drawImage(st.inside && st.inside.room && KEEPIN[i] || KEEP[i], -bx * K, -by * K, w * K, h * K); const lx = (fx - bx) * K, ly = (fy - by) * K, R = 74, g = c.createRadialGradient(lx, ly, 0, lx, ly, R), fl = 1 + .05 * Math.sin(st.t * .21) + .03 * Math.sin(st.t * .37);
     if (glow) { g.addColorStop(0, `rgba(255,206,132,${(.5 * fl).toFixed(3)})`); g.addColorStop(.25, `rgba(255,176,92,${(.2 * fl).toFixed(3)})`); g.addColorStop(1, 'rgba(255,150,70,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(lx - R, ly - R, 2 * R, 2 * R); } c.restore(); }
   // at the open door his arm comes out and pulls the traveler in: only what the doorway does not hide of him is seen
   function keeperAtDoor(c) { const d = st.door; if (d.ph !== 'open' || !KEEP || d.t < 10) return; const x = DOOR - cam, y = GY + camY - RISE + 4, dx = x - 44, pull = clamp((d.t - 22) / 26); c.save(); c.globalAlpha = clamp((d.t - 10) / 8) * (1 - clamp((d.t - 50) / 14));
     c.beginPath(); c.rect(dx - 160, y - 240, 160 + 4 + 80 * d.open, 241); c.clip(); c.translate(x + 57 + 14 * pull, y + 9); c.rotate(-.27 + .1 * pull); keeper(c, 1, 0, 0, -1, false); c.restore(); }      // turned a little toward him, so the hand takes his jacket at the chest, never his face
-  // ---------- THE GATEHOUSE ROOM: small, poured concrete, an iron stove, a far door ----------
+  // ---------- THE GATEHOUSE ROOM: painted (owner, Dec 28 2026: "Paint the room"; sources/level4/room/, assets/l4-room.webp), old planks, one iron stove, two doors ----------
+  // The picture is ROOMP.w units wide (83 to a metre at the path), seen from the middle of the camera's range (ROOMP.cx), its eye row at ey; the back wall is 2 m beyond the path (k of its size). As the camera
+  // moves the wall slides at its own pace and the floor and ceiling are sheared from the wall's foot and top toward us, which is exactly how a level plane moves: one vanishing point all the way.
+  const ROOMP = { w: 970, cx: 430, ey: 187.9, top: 89.6, foot: 286, k: .737, fire: [582, 243] }; let ROOMI = null;
+  function roomLoad() { if (ROOMI) return; const im = new Image(); ROOMI = im; im.onload = () => { im.ok = true; }; im.src = 'assets/l4-room.webp?v=' + PACK_V; }
   let roomX = 0;
-  function drawRoom(c) { const X = x => x, ceil = GY - 262, z = Math.max(1.5, VW / ROOM_W), w = VW / z; c.fillStyle = '#0e0f16'; c.fillRect(0, 0, VW, VH);
+  function drawRoom(c) { const X = x => x, z = Math.max(1.5, VW / ROOM_W), w = VW / z; c.fillStyle = '#0d0e16'; c.fillRect(0, 0, VW, VH); if (!ROOMI || !ROOMI.ok) return;
     roomX += (clamp(P.x - w * .32, 0, Math.max(0, ROOM_W - w)) - roomX) * .06; c.save(); c.translate(0, GY); c.scale(z, z); c.translate(-roomX, -GY);      // drawn close, so the small room fills the picture
-    const wg = c.createLinearGradient(0, ceil, 0, GY); wg.addColorStop(0, '#25242e'); wg.addColorStop(1, '#3a3740'); c.fillStyle = wg; c.fillRect(X(0), ceil, ROOM_W, GY - ceil);
-    c.strokeStyle = 'rgba(12,12,20,.45)'; c.lineWidth = 1.2; c.beginPath(); for (const y of [ceil + 88, ceil + 176]) { c.moveTo(X(0), y); c.lineTo(X(ROOM_W), y); } c.stroke();
-    // the stove against the back wall and its warmth on the concrete: the room's one great light
-    const sx = X(505), fl = 1 + .06 * Math.sin(st.t * .13) + .04 * Math.sin(st.t * .29), sg = c.createRadialGradient(sx, GY - 52, 8, sx, GY - 52, 420); sg.addColorStop(0, `rgba(255,164,84,${(.5 * fl).toFixed(3)})`); sg.addColorStop(.3, `rgba(226,128,70,${(.2 * fl).toFixed(3)})`); sg.addColorStop(1, 'rgba(160,90,70,0)');
-    c.save(); c.beginPath(); c.rect(X(0), ceil, ROOM_W, GY - ceil); c.clip(); c.globalCompositeOperation = 'lighter'; c.fillStyle = sg; c.fillRect(sx - 420, ceil, 840, 300); c.restore();
-    const ink = '#0d0d14'; c.lineJoin = 'round'; c.strokeStyle = ink; c.lineWidth = 2; const box = (x, y, w, h, f, r = 2) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); c.stroke(); };
-    // the door he came in by (left) and the far one (right), plain steel in deep frames
-    for (const [dx, far] of [[34, 0], [ROOM_OUT + 4, 1]]) { box(X(dx) - 6, GY - 190, 100, 192, '#1b1b24'); box(X(dx), GY - 184, 88, 186, far ? '#34343f' : '#2b2b36'); c.fillStyle = 'rgba(255,190,120,.16)'; c.fillRect(X(dx) + (far ? 1 : 83), GY - 182, 3, 182); c.fillStyle = '#15151d'; c.beginPath(); c.arc(X(dx) + (far ? 12 : 76), GY - 88, 4, 0, 7); c.fill(); }
-    // a shelf with a few tins and a folded blanket on the bench under it
-    box(X(588), GY - 150, 112, 6, '#3a2f2b'); for (const [x, w, h, f] of [[596, 14, 20, '#5b4b46'], [613, 12, 16, '#464a5c'], [630, 20, 11, '#6a4a3a'], [668, 13, 24, '#4c4640']]) box(X(x), GY - 150 - h, w, h, f, 3);
-    box(X(580), GY - 44, 122, 8, '#41342d'); box(X(588), GY - 36, 8, 36, '#33291f'); box(X(686), GY - 36, 8, 36, '#33291f'); box(X(640), GY - 60, 52, 16, '#5a4452', 6);
-    c.fillStyle = '#1a1a22'; c.fillRect(sx - 7, ceil, 14, GY - 116 - ceil); c.beginPath(); c.moveTo(sx - 7, ceil); c.lineTo(sx - 7, GY - 116); c.moveTo(sx + 7, ceil); c.lineTo(sx + 7, GY - 116); c.stroke();
-    for (const x of [-26, 18]) box(sx + x, GY - 14, 8, 16, '#17171f'); box(sx - 36, GY - 104, 72, 92, '#22222c', 9); box(sx - 40, GY - 110, 80, 9, '#2c2c37', 3); box(sx - 23, GY - 84, 46, 40, '#ff9d4e', 5); const hg = c.createRadialGradient(sx, GY - 54, 1, sx, GY - 60, 28); hg.addColorStop(0, '#fff0c4'); hg.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = hg; c.fillRect(sx - 22, GY - 83, 44, 38); c.fillStyle = ink; for (let i = 0; i < 4; i++) c.fillRect(sx - 16 + i * 10, GY - 84, 2.6, 40);
-    c.fillStyle = '#3b3a46'; c.beginPath(); c.moveTo(sx + 6, GY - 110); c.lineTo(sx + 9, GY - 127); c.quadraticCurveTo(sx + 20, GY - 137, sx + 31, GY - 127); c.lineTo(sx + 34, GY - 110); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.moveTo(sx + 8, GY - 118); c.lineTo(sx - 4, GY - 128); c.lineTo(sx - 1, GY - 131); c.lineTo(sx + 11, GY - 125); c.fill(); c.stroke(); c.beginPath(); c.arc(sx + 20, GY - 131, 11, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
-    // the floor, warm before the stove
-    const f = c.createLinearGradient(0, GY, 0, VH); f.addColorStop(0, '#2b2830'); f.addColorStop(1, '#111118'); c.fillStyle = f; c.fillRect(X(0), GY, ROOM_W, VH - GY); c.save(); c.beginPath(); c.rect(X(0), GY, ROOM_W, VH - GY); c.clip(); c.translate(sx, GY); c.scale(1, .2); const fg = c.createRadialGradient(0, 0, 0, 0, 0, 300); fg.addColorStop(0, `rgba(255,160,84,${(.36 * fl).toFixed(3)})`); fg.addColorStop(1, 'rgba(255,140,70,0)'); c.fillStyle = fg; c.fillRect(-300, 0, 600, 300); c.restore();
-    keeper(c, st.inside.pose, X(IN_KEEP), GY + 7, -1); const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [22, 20, 28, .8, .3] }; FIG_TINT = [66, 54, 54]; drawChristian(X(P.x), GY + 2, P.face, 1); FIG_TINT = C.fig; NO_PATCH = np0; FIG_LOOK = fl0; c.restore(); }
+    const R = ROOMP, cx = roomX + w / 2, m = cx - R.cx, q = ROOMI.width / R.w, h = ROOMI.height / q, x0 = cx - R.w / 2, y0 = GY - R.ey - 1.6 * 83, eh = 1.6 * 83;
+    const part = (a, b, sk, at) => { c.save(); c.transform(1, 0, sk, 1, x0 + at, y0 + R.ey); c.drawImage(ROOMI, 0, a * q, ROOMI.width, (b - a) * q, 0, a - R.ey, R.w, b - a + (b < h ? .6 : 0)); c.restore(); };
+    part(0, R.top, m / eh, 0); part(R.top, R.foot, 0, -m * R.k); part(R.foot, h, -m / eh, 0);
+    // the fire breathes: a little light added over the painted glow
+    const fx = x0 - m * R.k + R.fire[0], fy = y0 + R.fire[1], fl = .5 + .28 * Math.sin(st.t * .13) + .22 * Math.sin(st.t * .29 + 1), sg = c.createRadialGradient(fx, fy, 2, fx, fy, 190); sg.addColorStop(0, `rgba(255,170,90,${(.2 * fl).toFixed(3)})`); sg.addColorStop(.3, `rgba(226,128,70,${(.08 * fl).toFixed(3)})`); sg.addColorStop(1, 'rgba(160,90,70,0)');
+    c.globalCompositeOperation = 'lighter'; c.fillStyle = sg; c.fillRect(fx - 190, fy - 190, 380, 380); c.globalCompositeOperation = 'source-over';
+    // each man's soft shadow on the boards, thrown a little away from the stove
+    for (const [px, s] of [[P.x, 1], [IN_KEEP, 1]]) { c.save(); c.translate(px - 10 * s, GY + 4); c.scale(1, .16); const g = c.createRadialGradient(0, 0, 2, 0, 0, 46); g.addColorStop(0, 'rgba(10,8,12,.62)'); g.addColorStop(.5, 'rgba(10,8,12,.3)'); g.addColorStop(1, 'rgba(10,8,12,0)'); c.fillStyle = g; c.fillRect(-46, -46, 92, 92); c.restore(); }
+    keeper(c, st.inside.pose, X(IN_KEEP), GY + 7, -1); const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [30, 22, 18, .7, .25] }; const col = !!heroTick.cur, tl = TCOL_LOOK; if (col) TCOL_LOOK = [.05, 0]; FIG_TINT = col ? [204, 176, 148] : [66, 54, 54]; drawChristian(X(P.x), GY + 2, P.face, 1); FIG_TINT = C.fig; TCOL_LOOK = tl; NO_PATCH = np0; FIG_LOOK = fl0; c.restore(); }
   // ---------- THE BEACON TOWER: an old cell phone tower with a 20 ft lens raised into its top (owner: "Want in painted and like one of those old crane or cell phone tower
   // repurposed", chose 1 of four), 100 ft, painted (sources/level4/tower/, cut-chosen.py), 90 px a metre in the picture, 83 in the game. Toned to the night once, on loading
   // THE TOWER is a 3D model (tower3d.js, TW3), standing TD metres beyond the road, its middle straight behind TX; the firs are solid too (tw3Firs); the ground runs back WD metres

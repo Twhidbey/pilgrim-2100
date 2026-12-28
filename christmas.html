@@ -2040,8 +2040,8 @@ function drawChristian(x, y, face, alpha) {
 const HERO_M = [PW_META, PST_META, PTN_META, PR_META].map(M => [M, M.ax, M.ground]);
 function heroMeta(n) { for (const [M, ax, g] of HERO_M) { M.ax = ax; M.ground = g; if (n) M.s = 1;      /* build 905: his painted pictures at the grey ones' size (1.4 times finer before: finer than a phone shows) */ else delete M.s; } }
 function heroTick() {      /* build 901: his walk, start, turn and run in the engine's own arrays are the painted ones while Level 1 runs, the grey ones in the levels that share them (2 and 4); Levels 3 and 5 have their own */
-  if (G.state === 'title' || heroTick.busy) return; const n = levelNo(); if (n === 3 || n === 5) return; const want = n === 1 ? TCOL : ''; if (want === heroTick.cur) return; heroTick.busy = true;
-  const T = [[], [], [], []]; Promise.all(['walk', 'start', 'turn', 'run'].map((k, i) => loadPack('pilgrim-' + k + want, T[i]))).then(() => { heroTick.busy = false; if (!T.every(a => a.ready)) return; const m = levelNo(); if (m === 3 || m === 5 || (m === 1 ? TCOL : '') !== want) return;
+  if (G.state === 'title' || heroTick.busy) return; const n = levelNo(); if (n === 3 || n === 5) return; const want = n === 1 || heroTick.col === n ? TCOL : '';      /* heroTick.col: the number of a level that asks for his colours for a while (Level 4, once he is indoors) */ if (want === heroTick.cur) return; heroTick.busy = true;
+  const T = [[], [], [], []]; Promise.all(['walk', 'start', 'turn', 'run'].map((k, i) => loadPack('pilgrim-' + k + want, T[i]))).then(() => { heroTick.busy = false; if (!T.every(a => a.ready)) return; const m = levelNo(); if (m === 3 || m === 5 || (m === 1 || heroTick.col === m ? TCOL : '') !== want) return;
     [PW, PST, PTN, PR].forEach((A, i) => A.splice(0, A.length, ...T[i])); delete PTN.dxc; heroMeta(want); heroTick.cur = want; P.blend = null; }).catch(() => { heroTick.busy = false; }); }
 let TCOL_LOOK = [.4, .32];      /* build 984 (owner: "he looks a bit flat and faded"; was .26, .5) */      /* his colours: how much soft dusk light is let in (the rest is the night tint of the grey figure), how much one flat dark tone is laid over */
 let NO_PATCH = false, FIG_TINT = null, FIG_LOOK = null;      // FIG_LOOK (build 481, Level 3 only): { rim: [r, g, b, a], side: 1 }: the figure's own picture laid over itself once more (his darks deeper, his lights kept) and a warm edge on the side toward the light; set by a level round its own drawing, null everywhere else
@@ -4403,7 +4403,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="lay-test.js?v=2"></script>
 <script src="level3.js?v=910"></script>
 <script src="tower3d.js?v=16"></script>
-<script src="level4.js?v=57"></script>
+<script src="level4.js?v=58"></script>
 <script src="level5.js?v=19"></script>
 <script src="xmas.js?v=cb003dd5d"></script>
 <script src="arrange.js?v=1"></script>
