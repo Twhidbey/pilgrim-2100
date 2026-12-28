@@ -3050,11 +3050,11 @@ function philIdle() {
 // beginning can be in layer in front of him instead of behind... the person should not appear later when he's going back"): the knit-cap man with
 // his duffel hurries by ONCE, near the start, nearer to us than the traveler. A touch: he hurries on a little faster, with a scuff of his steps.
 // THREE MORE (build 1018, owner: "yes get extra passer bye in there , but check memory loads and minimize"): the other three of the clip, coloured (sources/townsfolk/colour), each met ONCE on the street as he goes on, never on the way back: a hooded woman with
-// her sack comes toward him along the pavement; a bearded man with a pack comes by on the road, nearer than him; an old man with a suitcase goes his way on the pavement, and he runs past him. Only one is held at a time: its pictures are fetched a little before
+// her sack comes toward him along the pavement; a bearded man with a pack comes by on the road, nearer than him; an old man with a suitcase comes toward him on the pavement (build 1024: he had gone the traveler's way, on into the two men's talk). Only one is held at a time: its pictures are fetched a little before
 // it is met and let go the moment it is gone (about 4 to 5 MB, for some seconds, never at the wall).
 const PS_META = [{ ax: 111, ground: 302, vpx: 5.3 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.4 }, { ax: 111, ground: 299, vpx: 5.5 }]; if (PHC) for (const m of PS_META) m.s = 1;
 const PS_LV = { par: 1.3, k: 1.19, base: HORIZON + 140 * 1.3 };      /* build 892 (owner: "can be closer to us (down on road) to justify his size"): well out on the road, a third nearer than the traveler (he was at 1.12) */
-const PS_GO = [{ n: 0, a: 1150, b: 2100, wait: 130, road: 1, dir: 1, v: .6 }, { n: 1, a: 2650, b: 3500, dir: -1, v: .56 }, { n: 3, a: 3800, b: 4500, road: 1, dir: -1, v: .6 }, { n: 2, a: 5250, b: 6000, dir: 1, v: .36 }];      /* who, between which two places on the road he sets out, how long after, on the road or the pavement, which way, his pace */
+const PS_GO = [{ n: 0, a: 1150, b: 2100, wait: 130, road: 1, dir: 1, v: .6 }, { n: 1, a: 2650, b: 3500, dir: -1, v: .56 }, { n: 3, a: 5020, b: 5350, road: 1, dir: -1, v: .6 }, { n: 2, a: 5650, b: 6050, dir: -1, v: .36 }];      /* build 1024 (owner: "we shouldn't have person walk by scene where conversation is happening"): none sets out while anyone speaks, and each is met on a stretch with no talk: past the onlookers, well before the two men. *//* who, between which two places on the road he sets out, how long after, on the road or the pavement, which way, his pace */
 const PS = { list: [], did: 0, wait: 0 }, psName = n => 'passer-' + (n + 1) + PHC, psLv = g => g.road ? PS_LV : LEVELS.mid;
 function psTick() {
   if (levelNo() !== 1) { PS.list.length = 0; return; }
@@ -3065,7 +3065,7 @@ function psTick() {
   for (let i = PS.list.length - 1; i >= 0; i--) if (PS.list[i].dead) { rxDrop(psName(PS.list[i].n)); PS.list.splice(i, 1); }
   while (PS.did < PS_GO.length && P.x > PS_GO[PS.did].b) { if (!PS.list.some(w => w.n === PS_GO[PS.did].n)) rxDrop(psName(PS_GO[PS.did].n)); PS.did++; PS.wait = 0; }      /* gone by too soon to be met: never fetched later */
   const g = PS_GO[PS.did]; if (!g || PS.list.length || G.evanDone && !g.n || G.state !== 'play' || P.x < g.a - 260) return;
-  const pk = rxPack(psName(g.n)); if (P.x < g.a || ++PS.wait < (g.wait || 0) || !pk || P.face < 0) return;
+  const pk = rxPack(psName(g.n)); if (P.x < g.a || ++PS.wait < (g.wait || 0) || !pk || P.face < 0 || saying()) return;
   PS.did++; PS.wait = 0; const L = psLv(g), px = g.n === 0 ? -110 : VW + 110; PS.list.push({ n: g.n, L, road: g.road, v: g.v, dir: g.dir, a: 325 + (px + G.cam * L.par - 325) / L.par, f: 0, boost: 1, born: G.t });
 }
 function drawPassers(cam, pave) {      /* those on the pavement behind him (index.html, before drawCrowd), the one on the road over him (after drawClimber) */
