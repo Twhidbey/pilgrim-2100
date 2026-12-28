@@ -57,10 +57,13 @@ const L4 = (() => {
   const START = 150, WOOD = 2300, HELI_IN = WOOD + 760, THERE = 2760 + EXT, TREE = 3200 + EXT, CUT0 = 3240 + EXT, CUT1 = 5280 + EXT, WALLX = 5296 + EXT, DOOR = 5398 + EXT, STAND = 5336 + EXT, LEN = 5660 + EXT, NEAR_DOOR = STAND - 101;      // 4 ft short of where he stands at the door
   const RISE = 430, CAMY_CUT = 10;
   const CPS = [TREE, CUT0 + 700, CUT0 + 1400];      // where he lies hidden: the treeline, then behind two boulders on the hill
-  // how high the ground stands above the valley floor: a rounded hilltop that falls away quickly from the crest and eases out toward its foot (owner: "round off top of hill ... so it can descend faster right away and look more natural"; it was one even
-  // ramp with a corner at the top). HP: its heights, from the crest (0) to the foot, made from its steepness
-  const HP = (() => { const n = 256, o = [0], w = v => v < .075 ? Math.sin(v / .075 * Math.PI / 2) : v < .3 ? 1 : 1 - .88 * (q => q * q * (3 - 2 * q))((v - .3) / .7); for (let i = 1; i <= n; i++) o.push(o[i - 1] + w((i - .5) / n)); return o.map(v => 1 - v / o[n]); })();
-  const hAt = x => { if (x <= CUT0) return 0; if (x >= CUT1) return RISE; const v = (CUT1 - x) / (CUT1 - CUT0) * 256, i = v | 0; return RISE * (HP[i] + (HP[Math.min(256, i + 1)] - HP[i]) * (v - i)); };
+  // THE HILL IS A TRUE ROUND HILL (owner: "let's make 3d model for hill and wall"; before: "round off top of hill ... so it can descend faster right away and look more natural"): hillH gives its height at any place, X along his path and Z beyond it,
+  // from how far that place is out from the ring wall on its top: level at the wall's foot, falling away quickly, easing out to the valley floor. He walks its edge at Z = 0 (hAt), and gate3d.js makes the model from the same numbers
+  let RNGS = null, HT = null; const hillW = v => v < .07 ? Math.sin(v / .07 * Math.PI / 2) : v < .3 ? 1 : 1 - .9 * (q => q * q * (3 - 2 * q))((v - .3) / .7), hillF = (() => { const n = 256, o = [0]; for (let i = 1; i <= n; i++) o.push(o[i - 1] + hillW((i - .5) / n)); return v => { v = clamp(v) * n; const i = Math.min(n - 1, v | 0); return (o[i] + (o[i + 1] - o[i]) * (v - i)) / o[n]; }; })();
+  const ringM = s => { if (s < 0) return [WALLX + (BAY0 - s) * Math.cos(GW.b), GW.z0 + (BAY0 - s) * Math.sin(GW.b), RISE]; const q = ringPt(s); return [WALLX + q[0], q[1], RISE - dropAt(s)]; };
+  const hillNear = (X, Z) => { if (!RNGS) { RNGS = []; for (let s = -1500; s < 4800; s += 40) { const a = ringM(s), b = ringM(s + 2), l = Math.hypot(b[0] - a[0], b[1] - a[1]); RNGS.push([a[0], a[1], -(b[1] - a[1]) / l, (b[0] - a[0]) / l, dropAt(Math.max(0, s))]); } } let m = 1e18, q = null; for (const h of RNGS) { const d = (X - h[0]) ** 2 + (Z - h[1]) ** 2; if (d < m) { m = d; q = h; } } const n = (X - q[0]) * q[2] + (Z - q[1]) * q[3], t = Math.abs((X - q[0]) * -q[3] + (Z - q[1]) * q[2]); return [n < 0 && t < 60 ? n : n < 0 ? -Math.sqrt(m) : t < 24 ? n : Math.sqrt(m), q[4]]; };
+  let HD = 0; const hillH = (X, Z) => { if (!HD) HD = hillNear(CUT0, 0)[0] - 90; const [d, dn] = hillNear(X, Z), f = 1 - hillF((d - 90) / HD); return [(RISE - dn) * f, d]; };
+  const hAt = x => { if (x <= CUT0) return 0; if (x >= STAND) return RISE; if (!HT) { HT = []; const n = 300, top = hillH(STAND, 0)[0]; for (let i = 0; i <= n; i++) HT.push(hillH(CUT0 + (STAND - CUT0) * i / n, 0)[0] / top * RISE); } const v = (x - CUT0) / (STAND - CUT0) * 300, i = v | 0; return HT[i] + (HT[Math.min(300, i + 1)] - HT[i]) * (v - i); };
   // ---------- the inside: under the beacon tower ----------
   // two places: the gatehouse ROOM he is pulled into (the talk by the stove, then its far door), and the YARD beyond it with the beacon tower
   const IN_START = 196, IN_KEEP = 398, ROOM_W = 860, ROOM_OUT = 735, IN_TOWER = 640, YARD_KEEP = 780, TX = 1330, IN_LEN = 2600, IN_END = 2150;
@@ -278,7 +281,8 @@ const L4 = (() => {
   }
   // THE HEAVY STEEL DOOR (owner, Dec 28 2026: "Heavy door that you can do into 3d for opening"; "Be sure to do both sides"; the pick: "Door 2"): one slab with two painted faces and a thick edge (assets/l4-doors.webp, sources/level4/door/),
   // turning on its hinge through each place's own camera, so it narrows and runs to the one vanishing point as it swings. The same door outside in the ring wall and, twice, in the room.
-  let DOORI = null, DOORN = null, WALLI = null, WHOLE = null, LEAF = null, CAPI = null; function doorLoad() { if (DOORI) return; const im = DOORI = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { DOORI = null; }; im.src = 'assets/l4-doors.webp?v=3'; const w = WALLI = new Image(); w.onload = () => { w.ok = true; }; w.src = 'assets/l4-wall.webp?v=1'; WHOLE = pic('assets/l4-ringwall.webp?v=3'); LEAF = pic('assets/l4-leaf.webp?v=2'); CAPI = pic('assets/l4-cap.webp?v=1'); }
+  let DOORI = null, DOORN = null, WALLI = null, WHOLE = null, LEAF = null, CAPI = null; function doorLoad() { if (DOORI) return; const im = DOORI = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { DOORI = null; }; im.src = 'assets/l4-doors.webp?v=3'; const w = WALLI = new Image(); w.onload = () => { w.ok = true; }; w.src = 'assets/l4-wall.webp?v=1'; LEAF = pic('assets/l4-leaf.webp?v=2'); BOULI = pic('assets/l4-boulder.webp?v=1'); CAPI = pic('assets/l4-cap.webp?v=2'); gt3Load(); }
+  const flatLoad = () => { if (!WHOLE) { WHOLE = pic('assets/l4-ringwall.webp?v=3'); FIRI = pic('assets/l4-firbank.webp?v=1'); } };      // the flat hill and wall, only where no 3D can be drawn
   const doorAng = u => 1.45 * u * u * (3 - 2 * u);
   // THE DOOR IS ONLY THE ROUNDED, DOMED PART (owner: "The door should just be the rounded rectangle part.. the rest can be part of wall or frame"): the leaf, its dark edge (the same shape, for its thickness) and the plate it sits in, which outside
   // melts into the wall and in the room is its steel frame. LF: the leaf's place in the plate (420 x 708). Outside all is toned to the night with the wall's own colour
@@ -325,7 +329,7 @@ const L4 = (() => {
   // it runs straight a little way, then bends round to the right (RW: straight for S0, then a curve of radius R, units), coming down with the hill (dropAt), and passes out of sight behind itself. ringPt(s): the place s units along it from its mark,
   // to the left: [along his path from the mark, units beyond the path, how far it has turned]. TOPH: its height. Do not bring back the wall running off to the left into the trees, whole, stepped or straight.
   const TOPH = 500, BAY = 196, BAY0 = 16, RW = { S0: 215, R: 1660 }, REST = { W0: 196, ey: 295.5, w: 960, h: 535.8 }; let SDE = [], RP = null, FT = [];
-  const dropAt = s => { const q = Math.max(0, s - RW.S0 * .7) / 83; return 83 * .36 * q * (q / (q + 3)); };
+  const dropAt = s => { const q = Math.max(0, s - RW.S0 * .7) / 83; const v = 83 * .36 * q * (q / (q + 3)); return 420 * (1 - Math.exp(-v / 420)); };
   // the ground at the wall's foot falls away sooner and more evenly than the wall's own lines, so the slope up to it is one easy grade and no second hump (owner: "that second section of curve grass underfoot looks a little strange ... slightly more graded")
   const groundAt = s => { const q = Math.max(0, s) / 83; return 83 * .43 * q * (q / (q + 2.2)); };
   const ringPt = s => { const a0 = Math.PI + GW.b, l = Math.min(s, RW.S0), f = Math.max(0, s - RW.S0) / RW.R, x = BAY0 * Math.cos(GW.b) + l * Math.cos(a0) + RW.R * (Math.sin(a0) - Math.sin(a0 - f)), z = GW.z0 + BAY0 * Math.sin(GW.b) + l * Math.sin(a0) + RW.R * (Math.cos(a0 - f) - Math.cos(a0)); return [x, z, f]; };
@@ -354,8 +358,11 @@ const L4 = (() => {
   // THE FOREST ON THE HILL is the painted one the owner liked (owner: "can you paint a bunch of tree like that layer you had there before (instead of a mish mash of lots of diff trees)"; assets/l4-firbank.webp, sources/level4/hills/bake-firbank.py), stood on
   // the hill's back as solid ranks (BANKS), each fixed in its own place: d metres beyond the path, h metres its tallest fir, f metres the ground there has fallen away, u0 where in the painting it begins, its tone; seen through the wall's own eye, so forest
   // and wall keep their places to each other as he runs. Their feet are below the brow. Do not bring back single trees of many kinds here
-  const BANKS = [[58, 17, 7.5, 900, '#262a42', .62], [27, 12.5, 4.6, 0, '#181a2a', 0]]; let FIRI = null, FIRT = null; const firLoad = () => { if (!FIRI) FIRI = pic('assets/l4-firbank.webp?v=1'); };
-  function hillFirs(c) { if (!FIRI || !FIRI.ok || P.x < WOOD + 1400) return; const E = gEye(); if (!FIRT) FIRT = BANKS.map(([, , , , col, a]) => { if (!a) return FIRI; const n = mk(FIRI.width >> 1, FIRI.height >> 1), g = n.getContext('2d'); g.drawImage(FIRI, 0, 0, n.width, n.height); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = col; g.fillRect(0, 0, n.width, n.height); return n; });
+  const BANKS = [[58, 17, 7.5, 900, '#262a42', .62], [27, 12.5, 4.6, 0, '#181a2a', 0]]; let FIRI = null, FIRT = null; 
+  // the model, as the level's camera sees it (gate3d.js); false: not to be had, or not yet
+  const G3 = { ring: ringM, smax: 4700, H: hillH, BAY, BAY0, x0: CUT0 - 600, x1: WALLX + 620, lamp: null };
+  function hill3(c) { if (GT3.bad) { flatLoad(); return false; } if (!G3.lamp) { const u = fx(632), n = 30; G3.lamp = [WALLX + u * Math.cos(GW.b) + n * Math.sin(GW.b), RISE + 206, GW.z0 + u * Math.sin(GW.b) - n * Math.cos(GW.b)]; } const E = gEye(); return gt3Draw(c, G3, cam + VW / 2, eyeY(), E[5], GW.D, VW, VH, Math.min(DPR, 2), st.t / 60, st.sq); }
+  function hillFirs(c) { if (!GT3.bad) return; if (!FIRI || !FIRI.ok || P.x < WOOD + 1400) return; const E = gEye(); if (!FIRT) FIRT = BANKS.map(([, , , , col, a]) => { if (!a) return FIRI; const n = mk(FIRI.width >> 1, FIRI.height >> 1), g = n.getContext('2d'); g.drawImage(FIRI, 0, 0, n.width, n.height); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = col; g.fillRect(0, 0, n.width, n.height); return n; });
     BANKS.forEach(([d, h, f, u0], i) => { const T = FIRT[i], k = GW.D / (GW.D + d * 83), q = h * 83 * k / (FIRI.height * .86), wpx = FIRI.width * q, W = X => VW / 2 + (X - cam - VW / 2) * k, X0 = CUT0 - 700, row = X => E[5] + (GY + camY - hAt(clamp(X, CUT0, CUT1)) + f * 83 - E[5]) * k + 3, st4 = 24, sc = T.width / wpx, H4 = FIRI.height * q, sway = .5 + st.sq;
       const x0 = Math.max(-4, W(X0)); for (let x = x0; x < VW + 4; x += st4) { const Xa = cam + VW / 2 + (x - VW / 2) / k, Xb = Xa + st4 / k, u = ((x - W(X0)) + u0 * q) % wpx, w1 = Math.min(st4, wpx - u), ya = row(Xa), sl = (row(Xb) - ya) / st4, ln = -.02 * sway * (1 + .6 * Math.sin(st.t * .035 + Xa * .004)) - .02 * st.sq; c.save(); c.transform(1, sl, ln, 1, x, ya); c.drawImage(T, u * sc, 0, w1 * sc, T.height, 0, -H4, w1 + .6, H4); if (w1 < st4) c.drawImage(T, 0, 0, (st4 - w1) * sc, T.height, w1, -H4, st4 - w1 + .6, H4); c.restore(); }
       // under them the slope they stand on, dark, down behind the brow
@@ -386,7 +393,7 @@ const L4 = (() => {
   function goInside(past) {      // past: a jump beyond the room
     roomLoad(); keepFilm(2); keepFree([3, 4]); heroTick.col = 4;
     mode = 'in'; roomX = 0; cam = 0; camY = 0; DWC = null; st.inside = { ph: 'talk', t: 0, room: true, pose: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff();
-    G.state = 'wait'; windSet(.06, false); tw3Load(); BKS = []; FIRI = FIRT = null; BARKI = BARKN = RAMI = RAMS = BTMP = null; LIM = null; LYA = 0; DRP.length = 0; GUP.length = 0; SHC = null;      /* what is outside is let go once he is in */
+    G.state = 'wait'; windSet(.06, false); tw3Load(); BKS = []; gt3Free(); FIRI = FIRT = null; BARKI = BARKN = RAMI = RAMS = BTMP = null; LIM = null; LYA = 0; DRP.length = 0; GUP.length = 0; SHC = null;      /* what is outside is let go once he is in */
     if (past !== true) setTimeout(() => L.on && talk(L4_WORDS.inside, () => talk(L4_WORDS.sent, () => { L.asking = 'sent'; G.state = 'wait'; offer('l4', 'A man named Phillip.', 'The light.', '(show the slip)'); })), 500);
   }
   function afterSent() {
@@ -429,7 +436,7 @@ const L4 = (() => {
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
     heroTick.col = 0; roomFree();      // also on "Walk again"
-    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); doorLoad(); eggLoad(); firLoad(); gunLoad(); keepLoad(); layLoad(); woodLoad();
+    if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); doorLoad(); eggLoad(); gunLoad(); keepLoad(); layLoad(); woodLoad();
     if (!DRP.length) { const T4 = fetch('assets/pack-crops.json?v=' + PACK_V).then(r => r.ok ? r.json() : {}).catch(() => ({})), lp = (n, a) => T4.then(T => { const w = []; w.cropT = T[n]; return loadPack(n, w).then(() => { a.length = 0; for (const b of w) a.push(b && b.__crop ? new PackCrop(b, ...b.__crop) : b); }); }).catch(() => {});      /* each cut picture keeps its place in the whole one (PackCrop), or he floats (build 1016's fault) */  lp('pilgrim-drop', DRP); lp('pilgrim-getup', GUP);      /* cropped to the figure as they load, as in Level 2 */ }
     l4Voices();      // recorded (build 989): the words follow the note's switch, as in every level
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
@@ -449,7 +456,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = DWC = FIRI = FIRT = BARKI = BARKN = RAMI = RAMS = BTMP = null; DOORI = DOORN = WALLI = WHOLE = LEAF = CAPI = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); gt3Free(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = DWC = FIRI = FIRT = BARKI = BARKN = RAMI = RAMS = BTMP = null; DOORI = DOORN = WALLI = BOULI = CAPD = WHOLE = LEAF = CAPI = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -550,14 +557,16 @@ const L4 = (() => {
       const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * FAR_D, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); }
     if (ready) { c.globalAlpha = LYA; drawWA(c); c.globalAlpha = 1; }
     farRain(c);
-    if (ready) { c.globalAlpha = LYA; drawWood(c); c.globalAlpha = 1; }
+    const wv = LYA * (GT3.gl ? 1 - clamp((P.x - 3700) / 700) : 1); if (ready && wv > 0) { c.globalAlpha = wv; drawWood(c); c.globalAlpha = 1; }      // the valley's own trees give way, deep in the wood, to the forest of the hill's model
     // mist along the foot of the wood, behind him; build 704 (owner: "the base of the trees in forest needs to blend into ground (just lots of dark down there is fine)"): only a breath of it now
     const mg = c.createLinearGradient(0, GY - 90 + camY, 0, GY + 10 + camY); mg.addColorStop(0, 'rgba(110,118,146,0)'); mg.addColorStop(1, `rgba(110,118,146,${(.06 + .05 * st.sq).toFixed(3)})`); c.fillStyle = mg; c.fillRect(0, GY - 90 + camY, VW, 100);
     // the helicopter, in the distance: behind the wood's trunks (owner, build 579: "Make sure it behind trees") and always behind the ring wall (owner: "always behind gate wall")
     heli(c); hillFirs(c);
     // the ring wall itself at the top of the cut, rising out of the picture, and the steel door with its lamp
     const top = GY + camY - RISE;
-    if (wallOn() && WHOLE && WHOLE.ok) {
+    const in3 = P.x > 1200 && !GT3.bad; if (in3) { SDE = []; FT = []; ringSee(gEye()); for (const q of RP) SDE.push([q[0], q[1], q[2]]); SDE.push([VW + 420, -200, top + 60]); if (SDE[0][0] > VW + 4) SDE = []; }
+    const gateBits = () => { const E = gEye(), [lx, ly] = gPt(fx(632), gy(961), E), fl = .1 + .05 * Math.sin(st.t / 7.3) * Math.sin(st.t / 17.9); if (gPt(BAY0, 0, E)[0] > VW + 4) return; doorway(c); c.save(); c.globalCompositeOperation = 'lighter'; lampBlob(c, lx - 3, ly + 8, 58, 74, '255,176,96', fl); c.restore(); };
+    if (!in3 && wallOn() && WHOLE && WHOLE.ok) {
       const E = gEye(), [lx, ly] = gPt(fx(632), gy(961), E), fl = .1 + .05 * Math.sin(st.t / 7.3) * Math.sin(st.t / 17.9); ringWall(c, E); if (gPt(BAY0, 0, E)[0] < VW + 4) { doorway(c);
       // the painted lamp breathes a little, and its light lies on the ground at the door
       c.save(); c.globalCompositeOperation = 'lighter'; lampBlob(c, lx - 3, ly + 8, 58, 74, '255,176,96', fl); c.restore();
@@ -566,19 +575,19 @@ const L4 = (() => {
     c.fillStyle = css(C.ground); c.fill(groundPath());
     const c0 = CUT0 - cam; if (c0 < VW) { c.save(); c.beginPath(); c.moveTo(c0, VH); for (let x = Math.max(c0, -8); x <= VW + 8; x += 8) c.lineTo(x, gtop(x + cam)); c.lineTo(VW + 2, VH); c.clip();
       const gg = c.createLinearGradient(0, GY + camY - RISE, 0, VH); gg.addColorStop(0, css(C.cut)); gg.addColorStop(.5, css(mix(C.cut, C.ground, .5))); gg.addColorStop(1, css(C.ground)); c.fillStyle = gg; c.fillRect(c0, 0, VW - c0 + 10, VH); c.restore();
-      if (wallOn()) { const E = gEye(); c.save(); c.fillStyle = gg; c.beginPath(); for (let x = -8; x <= VW + 8; x += 6) c.lineTo(x, landTop(x, E)); for (let x = VW + 8; x >= -8; x -= 6) c.lineTo(x, gtop(x + cam) + 1); c.fill(); c.restore(); }
+      if (wallOn() && !in3) { const E = gEye(); c.save(); c.fillStyle = gg; c.beginPath(); for (let x = -8; x <= VW + 8; x += 6) c.lineTo(x, landTop(x, E)); for (let x = VW + 8; x >= -8; x -= 6) c.lineTo(x, gtop(x + cam) + 1); c.fill(); c.restore(); }
       /* build 711 (owner: "path on ground up hill need not be there"): the pale track up the cut taken out */ }
     // build 711 (owner: "if trees are dark like that then ground should be dark too"): the wood floor as dark as its trunks, easing in and out at the wood's edges
     { const x0 = WOOD - 260 - cam, x1 = CUT0 - 40 - cam; if (x1 > -300 && x0 < VW + 300) { const gw = c.createLinearGradient(x0, 0, x1 + 200, 0), e = 260 / (x1 + 200 - x0);
       gw.addColorStop(0, 'rgba(13,14,21,0)'); gw.addColorStop(e, 'rgba(13,14,21,.92)'); gw.addColorStop(1 - 200 / (x1 + 200 - x0) - .02, 'rgba(13,14,21,.92)'); gw.addColorStop(1, 'rgba(13,14,21,0)');
       c.fillStyle = gw; c.fill(groundPath()); } }
-    grass(c); if (FT.length && FT[0][0] < VW) wallGrass(c);
+    grass(c); if (in3 || (!GT3.gl && !GT3.bad)) { if (hill3(c)) gateBits(); } else if (FT.length && FT[0][0] < VW) wallGrass(c);
     // the two tumbled road barriers before the wood are out (owner, Dec 28 2026: "remove stumps before forest"): do not bring back
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
-    wood3(c, false); breath(c); brush(c, 0); woodBack(c, 0); brush(c, 1); woodBack(c, 1);
-    rockShadows(c); stones(c);
+    wood3(c, false, in3); if (in3) footGrass(c); breath(c); brush(c, 0); woodBack(c, 0); brush(c, 1); woodBack(c, 1);
+    rockShadows(c); if (!in3) stones(c);
     keeperAtDoor(c);      // he is further in, so the traveler passes before him
     // the traveler
     const a = 1 - st.door.fade;
@@ -658,7 +667,7 @@ const L4 = (() => {
   const BP = 40; function brushAt(n) { const o = []; if (cam > CUT0 + 1200) return o; const b = BR[n], x0 = cam + VW / 2, k = FL / (FL / TM + b.d), ey = EYE + camY / TM;
     for (let x = 0; x <= VW; x += BP) { const wx = x0 + (x - VW / 2) / k * TM, e = clamp((wx - WOOD + 260) / 420) * clamp((CUT0 + 60 - wx) / 300), g = n === 2 ? clamp(1.15 + 1.5 * Math.sin(wx * .0071 + 1)) : 1; o.push([x, n ? GY - EYE * TM + ey * k + 4 : gtop(x + cam) + 7, Math.sqrt(e * g), wx / TM]); } return o; }
   function brush(c, n) { const b = BR[n], L = LAY[b.n]; if (!layOk(b.n)) return; const im = LIM[b.n], k = FL / (FL / TM + b.d), z = b.h * k / 130, kx = im.width / L[2], A = brushAt(n), w = BP / z, up = L[3] - L[1];
-    for (let i = 0; i + 1 < A.length; i++) { const [x, y0, h, m] = A[i], h2 = Math.max(h, A[i + 1][2]), sink = q => n < 2 ? 0 : (1 - A[q][2]) * (n > 2 ? 130 : 70), y = y0 + sink(i);      /* where a bank before him ends it goes down out of the picture, never a square scrap */ if (h2 < .2) continue; c.globalAlpha = clamp((h2 - .2) * 5); const u = (m * k / z + b.o + 1e3 * L[2]) % L[2], w1 = Math.min(w, L[2] - u), lean = -(.02 + .05 * st.sq) * Math.sin(st.t * .05 + m * .9) - .05 * st.sq;      // leaning from its foot in the gale
+    for (let i = 0; i + 1 < A.length; i++) { const [x, y0, h, m] = A[i], h2 = Math.max(h, A[i + 1][2]), sink = q => n < 2 ? 0 : (1 - A[q][2]) * (n > 2 ? 130 : 70), y = y0 + sink(i);      /* where a bank before him ends it goes down out of the picture, never a square scrap */ if (h2 < .2) continue; c.globalAlpha = clamp((h2 - .2) * (n < 2 ? 1.7 : 5)); const u = (m * k / z + b.o + 1e3 * L[2]) % L[2], w1 = Math.min(w, L[2] - u), lean = -(.02 + .05 * st.sq) * Math.sin(st.t * .05 + m * .9) - .05 * st.sq;      // leaning from its foot in the gale
       c.save(); c.transform(1, (A[i + 1][1] + sink(i + 1) - y) / BP, lean, 1, x, y); const put = (a, q, X) => c.drawImage(im, a * kx, 0, q * kx, im.height, X, -up * z * h2, q * z + .7, L[3] * z * h2); put(u, w1, 0); if (w1 < w) put(0, w - w1, w1 * z); c.restore(); } c.globalAlpha = 1; }
   function breath(c) { if (P.x > CUT0 + 60) return; const y = sy(P.x), a = .36 * clamp((CUT0 + 60 - P.x) / 120); c.save(); c.beginPath(); c.moveTo(-2, -2); for (let x = -8; x <= VW + 8; x += 16) c.lineTo(x, gtop(x + cam) + 2); c.lineTo(VW + 2, -2); c.clip(); c.translate(P.x - cam, y - 88); c.scale(1, .62); const g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(112,122,158,${a})`); g.addColorStop(.45, `rgba(104,113,150,${a * .5})`); g.addColorStop(1, 'rgba(96,104,140,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }      // a breath of mist behind him, from the start to the treeline, so he reads against the dark wood (rule 6)
   // THE TREES BEHIND HIM are each drawn once from its own 3D model, straight on (owner: "game seems to lag a bit"), and slide as pictures at their own distance, leaning in the gale; the six near ones stay live solids, for one sees round those.
@@ -668,7 +677,7 @@ const L4 = (() => {
     if (tw3Wood(q, { D, f: FL, eye: EYE, cy: (zt - EYE) * k }, [[0, d, H, t, m, 0, l, .06 + .034 * u, .066 + .038 * u, .1 + .066 * u, 0]], hw * 2, vh, BSC, 0, 0)) BKS[i] = { n, hw, foot: zt * k }; else BKS[i] = null; }
   function backTree(c, i, x, y, o) { if (BKS[i] === undefined) bakeBack(i); const b = BKS[i]; if (!b) return; const h = Math.min(b.n.height / BSC, o ? o - y + b.foot : 1e4), lean = -.012 * Math.sin(st.t / 60 * 1.6 + i * 2.1) * (1 + 2.5 * st.sq) - .02 * st.sq; if (h <= 0) return;      // o: the brow's row, below which its foot is out of sight
     c.save(); c.transform(1, 0, lean, 1, x, y); c.drawImage(b.n, 0, 0, b.n.width, h * BSC, -b.hw, -b.foot, b.hw * 2, h); c.restore(); }
-  function wood3(c, front) { if (!front) for (let i = 0, q = P.x > 1000 ? 99 : 1; i < BACKS.length && q > 0; i++) if (BKS[i] === undefined) { bakeBack(i); q--; }
+  function wood3(c, front, in3) { if (!front) for (let i = 0, q = P.x > 1000 ? 99 : 1; i < BACKS.length && q > 0; i++) if (BKS[i] === undefined) { bakeBack(i); q--; }
     const x0 = cam + VW / 2; if (cam > CUT0 + 1500) return true; const D = FL / TM, ey = EYE + camY / TM, W = { D, f: FL, eye: ey, cy: GY - EYE * TM }, gu = st.sq, L = [];
     if (front) NEARS.forEach(([x, w, bx], i) => { if (Math.abs(x - x0) < VW / 2 + 330) L.push([(x - x0) / TM, 0, w * .46 / TM / .0106, i * 1.9 + .4, i % 3, hAt(bx) / TM, 0, .054, .058, .086]); });
     else {
@@ -676,10 +685,14 @@ const L4 = (() => {
     // those on this side of the brow throw shadows in the glare with the rest (rockShadows); one slipping behind a near trunk takes its shadow with it (owner: "some mystery shadows")
     if (!front) FEET = L.filter(q => q[1] <= BROW).map(([X, d, H, , , z]) => { const k = FL / (D + d), x = VW / 2 + X * k, hw = .0135 * H * k; let v = 1; for (const [nx, w] of NEARS) v = Math.min(v, clamp((Math.abs(x - nx + cam) - w * .3) / (hw + w * .3))); return [x, W.cy + (ey - z + .1) * k, hw * v]; });
     // what is over the brow is hidden by the hill's own line, not cut square (owner: "remove stumps")
+    // with the hill a model, each of those stands on the model's own ground at its own distance, its foot in the grass (footGrass)
+    if (!front && !GT3.bad) { const E = gEye(); L.forEach(([X, d, H, , , z, , , , , o], i) => { const k = FL / (D + d), x = VW / 2 + X * k; if (!o) { backTree(c, L.ix[i], x, W.cy + (ey - z) * k, 0); return; } const Zd = d * TM, k3 = GW.D / (GW.D + Zd), yh = E[5] + (eyeY() - hillH(cam + VW / 2 + (x - VW / 2) / k3, Zd)[0]) * k3 + 3, m = clamp((BACKS[L.ix[i]][0] - CUT0 + 640) / 320), y = lerp(gtop(cam + x) + 1.5, yh, m); c.save(); c.beginPath(); c.rect(-2, -900, VW + 4, 900 + y); c.clip(); backTree(c, L.ix[i], x, W.cy + (ey - z) * k, 0); c.restore(); FEET.push([x, y, .0135 * H * k, 1, k3]); }); return true; }
     if (!front) { const up = new Path2D(); up.moveTo(-2, -900); for (let x = -8; x <= VW + 8; x += 8) up.lineTo(x, gtop(x + cam) + 1.5); up.lineTo(VW + 2, -900); c.save(); c.clip(up); L.forEach(([X, d, , , , z, , , , , o], i) => { if (o) backTree(c, L.ix[i], VW / 2 + X * FL / (D + d), W.cy + (ey - z) * FL / (D + d), 0); }); c.restore();
       L.forEach(([X, d, , , , z, , , , , o], i) => { if (!o) backTree(c, L.ix[i], VW / 2 + X * FL / (D + d), W.cy + (ey - z) * FL / (D + d), 0); }); return true; }
     const ok = tw3Wood(c, W, L, VW, VH, DPR, st.t, gu);
     return ok; }
+  // painted tufts at the feet of the last trees, where the hill's grass begins (build 1065), so no trunk is cut square on the pale ground
+  let CAPD = null; function footGrass(c) { if (GT3.bad || !CAPI || !CAPI.ok || P.x < TREE - 700) return; const TF = [[0, 117], [123, 125], [254, 216], [476, 92]]; if (!CAPD) { CAPD = toned(760, 152, CAPI, 0, 0, 'rgb(84,84,104)'); const g = CAPD.getContext('2d'), v = g.createLinearGradient(0, 112, 0, 147); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = v; g.fillRect(0, 112, 760, 40); } c.save(); for (const [x, y0, hw, , sz = .9] of FEET) { const y = y0 + (sz < .9 ? 0 : 13); const wx = x + cam, a = clamp((wx - CUT0 + 260) / 260); if (a <= 0 || x < -60 || x > VW + 60) continue; c.globalAlpha = a * .8; const n = Math.round(wx / 3); for (let i = -2; i <= 2; i++) { const [tx, tw] = TF[(n * 7 + i + 90) % 4], h = (15 + ((n * 13 + i * 29 + 999) % 7) * 1.5) * sz; c.drawImage(CAPD, tx, 52, tw, 96, x + i * hw * .55 - h * tw / 192, y - h * .72 + 3, h * tw / 96, h); } } c.restore(); }
   function trunk(c, x, base, w, col) { if (x < -80 || x > VW + 80) return; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * .62, base + 18); c.quadraticCurveTo(x - w * .5, base - 60, x - w * .46, 0); c.lineTo(x + w * .46, 0); c.quadraticCurveTo(x + w * .5, base - 60, x + w * .62, base + 18); c.fill();
     c.fillStyle = 'rgba(120,128,160,.10)'; c.fillRect(x - w * .46, 0, 2, base); }
   // the searchlight as ONE light (owner: "the spotlight needs a little work to stay a cohesive whole"): a cone from the lamp's own size
@@ -734,11 +747,10 @@ const L4 = (() => {
     else drawFrame(DRP[Lp.k === 'down' ? DRP.length - 1 : Math.min(DRP.length - 1, Math.floor(Lp.t / 5))], DROP_META, x, y, 1, a);
     FIG_TINT = t0; c.restore(); }
   // a boulder: an uneven lump, flatter on its downhill side, sunk in the grass, a dull edge of moonlight on its top
-  const BOUL = [[-70, 6], [-64, -18], [-50, -34], [-38, -38], [-30, -52], [-12, -58], [-2, -54], [14, -62], [30, -50], [44, -46], [56, -28], [66, -14], [74, 6]];
+  let BOULI = null;      // painted (assets/l4-boulder.webp, bake-boulder.py), its foot in the grass
   // the hill's slope on the screen at world x, as an angle: a rock sits tilted to it, its flat underside on the ground (owner: "make rocks tilt to sit on road in right way")
   const slopeAt = wx => Math.atan2(sy(wx + 40) - sy(wx - 40), 80);
-  function boulder(c, wx) { const x = wx - cam, y = sy(wx) + 10; if (x < -120 || x > VW + 120) return; c.save(); c.translate(x, y); c.rotate(slopeAt(wx)); c.fillStyle = '#12131c'; c.beginPath(); BOUL.forEach(([dx, dy], i) => i ? c.lineTo(dx, dy) : c.moveTo(dx, dy)); c.lineTo(74, 14); c.lineTo(-70, 14); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(130,138,166,.2)'; c.lineWidth = 1.5; c.beginPath(); BOUL.slice(2, 9).forEach(([dx, dy], i) => i ? c.lineTo(dx, dy + 1.5) : c.moveTo(dx, dy + 1.5)); c.stroke(); c.restore(); }
+  function boulder(c, wx) { const x = wx - cam, y = sy(wx) + 10; if (x < -120 || x > VW + 120) return; c.save(); c.translate(x, y); c.rotate(slopeAt(wx)); if (BOULI && BOULI.ok) c.drawImage(BOULI, -84, -76, 168, 168 * BOULI.height / BOULI.width); c.restore(); }
   // build 697 (owner: "maybe a few less of little rocks"): 44, was 70; laid once
   let STONES = null;
   function stoneList() { if (STONES) return STONES; const r = rng(21); STONES = []; for (let i = 0; i < 44; i++) { const wx = CUT0 + 60 + r() * (CUT1 - CUT0 - 120), w = 6 + r() * 16, dy = 4 + r() * 18; STONES.push([wx, w, dy]); } return STONES; }
@@ -799,7 +811,8 @@ const L4 = (() => {
   const GUN_INK = '#1d2032', GUN_RGB = '29,32,50';      // a storm-dark blue-grey between the far wood and the cloud, not black, so it sits IN the storm (owner: "Helicopter should blend into stormy background more")
   let GUNPIC = null, GUNSIL = null;
   function gunLoad() { if (GUNPIC) return; const im = new Image(); im.onload = () => { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = GUN_INK; q.fillRect(0, 0, c.width, c.height); GUNSIL = c; GUNPIC = im; }; im.src = GUN.src; }
-  const heliY = H => sy(H.x) - HALT * H.k - (1 - H.k) * 150;      // further off it hangs a little nearer the far horizon
+  const heliY = H => Math.min(178, sy(H.x) - HALT * H.k - (1 - H.k) * 150);      // never lower than the forest's tops, though he looks from the hilltop
+  //      // further off it hangs a little nearer the far horizon
   function heliPt(H, px, py) { const k = GUN.k * H.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
     return [H.x - cam + X0 * cs - Y0 * sn, heliY(H) + X0 * sn + Y0 * cs]; }
   function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNSIL || !st.heliOn || hx < -260 || hx > VW + 260) return;
