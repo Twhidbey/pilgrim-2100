@@ -1622,11 +1622,9 @@ const L3 = (() => {
     talk(L3_WORDS.meet, () => asked('ask1', ['I\'m going to the light.', '(lift the Bible)', '(say nothing)']));
   }
   function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 ? [l[0], l[1], null, () => stGesture(-1)] : i === 4 ? [l[0], l[1], null, () => stLater(300, -1, 'invite')] : l), () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }      // build 331: toward the mountain, toward the car
-  // THE CLIMB (build 654; owner: "we can remove car now and have rock climb instead", "Climb, then walk up", the professor leads): under a
-  // veil the level hands over to the climb itself, climb.html?embed=1 in a frame over the scene (the Studio's climb, shortened, with the
-  // mountain's rocks to dodge, the clips to take out and the ledge's old pin: see its own notes); it tells the level what happens by
-  // postMessage: 'start' (the professor's "Climb where I climb..."), 'hard' (at the ledge, "He's a hard man..." from above), 'pin' (the old
-  // pin pocketed), 'done' (over the top: the walk up to the monastery, as the car's drop was)
+  // THE CLIMB (build 654; owner: "we can remove car now and have rock climb instead"; since build 1078 the owner's climbing maze, one painted wall from the grass to the top): under a veil the level hands over to climb.html?embed=1 in a frame over the scene
+  // (climb.js: the professor first on the rope, his flight, the maze, the great shaking and the cleft). It tells the level what happens by postMessage: 'start' (the lines at the foot; the level answers 'go' when they are said and he climbs), 'led' (the child can climb: "Climb where I climb..."),
+  // 'quake', 'hard' (at the ledge, "He's a hard man..." from above), 'pin' (the old pin pocketed), 'done' (at the top: the walk up to the lodge)
   let climbF = null;
   function toClimb() {
     way = 'car'; remember('way', 'car'); ph = 'climb'; G.state = 'wait';      // (pp-l3-way 'car' still means "went south", for Level 4)
@@ -1640,7 +1638,7 @@ const L3 = (() => {
   function climbDrive() { if (CL3.intro && CL3.led && !CL3.said) { CL3.said = 1; talk([L3_WORDS.drive[0]], () => {}); } }
   function climbMsg(e) {
     const m = e.data && e.data.climb; if (!m || !climbF || (!e.skip && e.source !== climbF.contentWindow)) return;
-    if (m === 'start') wait(60, () => talk(L3_WORDS.climbIn, () => { CL3.intro = 1; climbDrive(); }));      // Dec 20: at the foot, then he climbs first (Draft B); "Climb where I climb" waits until the child can climb
+    if (m === 'start') wait(60, () => talk(L3_WORDS.climbIn, () => { CL3.intro = 1; if (climbF && climbF.contentWindow) climbF.contentWindow.postMessage({ climb: 'go' }, '*'); climbDrive(); }));      // Dec 20: at the foot, then he climbs first (Draft B); "Climb where I climb" waits until the child can climb
     if (m === 'led') { CL3.led = 1; climbDrive(); }
     if (m === 'hard') talk([L3_WORDS.drive[1]], () => {});
     if (m === 'pin') remember('pin', '1');
