@@ -119,7 +119,7 @@ const L4 = (() => {
     const say = G.state === 'dialog' || G.state === 'choice', low = mode !== 'in' && !say && saying(), V = mode === 'in' && st && st.inside ? st.inside.room ? .05 : say ? .11 : .2 : say ? .3 : low ? .22 : .5;      /* .5 outside (owner, Dec 29 2026: "rain is pretty loud... can't really hear music"; it was 1) */      // low: he whispers to himself, and the storm lets it be heard
     w.g.gain.setTargetAtTime((.05 + .2 * k) * V, t, V < 1 ? .5 : .25); w.bp.frequency.setTargetAtTime(520 + 900 * k, t, .3);
     if (rainG) rainG.gain.setTargetAtTime((.05 + .12 * k + (gust ? .05 : 0)) * V, t, .4); }
-  function windOff() { waterOff(); SHM = null; SHR.length = 0; if (wind) { wind.g.gain.setTargetAtTime(0, AC.currentTime, .3); } if (rainG && AC) rainG.gain.setTargetAtTime(0, AC.currentTime, .5); }
+  function windOff() { waterOff(); if (window.shFree) shFree(); SHR.length = 0; if (wind) { wind.g.gain.setTargetAtTime(0, AC.currentTime, .3); } if (rainG && AC) rainG.gain.setTargetAtTime(0, AC.currentTime, .5); }
   function alarm() { if (!audio()) return; sweep(880, 1320, .35, .05, true); sweep(880, 1320, .35, .05, true, .45); }      // seen: a far whoop from the fortress, high enough for a phone
   // ---------- state ----------
   function fresh() {
@@ -180,19 +180,19 @@ const L4 = (() => {
   const RAIDS = ['l4-gun-0', 'l4-gun-1', 'l4-hit-0', 'l4-hit-1', 'l4-hit-2', 'l4-hit-3', 'l4-dirt-0', 'l4-dirt-1']; let raidAsk = false, PUFT = null;
   function raidLoad() { if (raidAsk || !audio()) return; raidAsk = true; for (const n of RAIDS) fetch('assets/sfx/' + n + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { SFXB[n] = b; }).catch(() => {}); }
   const gone = () => mode === 'out' && st.door.ph !== 'shut' && P.x > CUT0 + 1470;      // past the last boulder it flies off to the left, and it is quiet
-  function raidStart() { raidLoad(); st.raid = { t: 0, hx: -330, hy: 60, k: .62, vx: 0, burst: 0, gap: 100, wx: 0, wall: false, n: 0, P: [], S: [], D: [], T: [], beat: 0 }; Object.assign(st.heli, { yaw: 0, face: 1, tilt: .1, lane: 1 }); st.heliOn = true; Object.assign(st.gust, { ph: 'calm', t: 0, next: 1500 }); }
+  function raidStart() { raidLoad(); st.raid = { t: 0, hx: -330, hy: 60, k: .62, vx: 0, burst: 0, gap: 100, wx: 0, wall: false, n: 0, P: [], S: [], D: [], T: [], beat: 0 }; Object.assign(st.heli, { yaw: 0, face: 1, tilt: .1, lane: 1, pit: 0 }); st.heliOn = true; Object.assign(st.gust, { ph: 'calm', t: 0, next: 1500 }); }
   const raidOn = () => !!st.raid && !(st.door.ph === 'shut' && st.door.t > 95);
   function raidTick(H, B) { const R = st.raid, d = st.door, ease = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }; R.t++;
     // in from the left, fast, nose down and growing; it checks, rears and hangs there, weaving
     const u = ease(0, 100, R.t), w = Math.min(1, Math.max(0, R.t - 80) / 60); const x = lerp(-330, 168, u) + w * 34 * Math.sin(R.t * .031), y = lerp(46, 128, u) + w * 9 * Math.sin(R.t * .047);
-    R.v = x - R.hx; R.hx = x; R.hy = y; H.x = cam + x; H.ry = y; H.k = lerp(.62, 1.5, u); H.yaw = 0; H.face = 1; H.vx = R.v; H.tilt += ((R.t < 78 ? .3 : R.t < 120 ? -.1 : .14) - H.tilt) * .06;
+    R.v = x - R.hx; R.hx = x; R.hy = y; H.x = cam + x; H.ry = y; H.k = lerp(.62, 1.75, u); H.yaw = .68 * ease(48, 128, R.t) + w * .07 * Math.sin(R.t * .023); H.pit = .08 * w; /* off to our left it is seen from its front quarter as it is: this much more shows it at 45 degrees */ H.face = 1; H.vx = R.v; H.tilt += ((R.t < 78 ? .3 : R.t < 120 ? -.1 : .14) - H.tilt) * .06;
     B.a = 0; st.glare = 0;
     // its guns: bursts, with a breath between; longer and closer together once the door is open
     const pull = d.ph === 'open', shut = d.ph === 'shut'; if (R.burst > 0) { if (R.t % 4 === 0) raidRound(R, pull, shut); } else if (R.t > 86 && --R.gap <= 0 && !(shut && d.t > 60)) { R.n++; R.burst = pull || shut ? 18 : 13; R.gap = pull ? 14 : 58; R.wall = shut || (pull && R.n % 2 === 0) || R.n % 3 === 0; R.wx = P.x - (R.wall ? 0 : pull ? 330 : 560); R.z = R.n % 2 ? 70 : -58; sfxPlay('l4-gun', 2, .62); }
     for (const q of R.P) q.t++; for (const q of R.T) q.t++; for (const q of R.S) { q.t++; q.vy += .17; q.x += q.vx; q.y += q.vy; } R.P = R.P.filter(q => q.t < 74); R.T = R.T.filter(q => q.t < 5); R.S = R.S.filter(q => q.t < 24);
     // the music's own pulse under it: the far timpani, G for its G minor, quickening until the door shuts
     if (AC && SFXB['timp-g'] && musG && !shut) { const now = AC.currentTime; if (!R.beat || R.beat < now - .5) R.beat = now + .05; if (now > R.beat - .2) { const k = clamp(.4 + R.t / 420), b = AC.createBufferSource(), g = AC.createGain(); b.buffer = SFXB['timp-g']; g.gain.value = .75 * k * (R.bn % 2 ? .6 : 1); R.bn = (R.bn || 0) + 1; b.connect(g); g.connect(OUT); b.start(R.beat); R.beat += 60 / (112 + 76 * clamp(R.t / 520)); } } }
-  function raidRound(R, pull, shut) { R.burst--; const r = Math.random, m = heliPt(st.heli, 640, 214); let q;
+  function raidRound(R, pull, shut) { R.burst--; const r = Math.random, m = heliPt(st.heli, GUN.gun[0], GUN.gun[1]); let q;
     if (!R.wall) { R.wx += 26 + 12 * r(); const lim = P.x - (pull ? 74 : 96); if (R.wx > lim) { R.wall = pull; if (!pull) { R.burst = 0; return; } } }
     if (R.wall && r() < .16 && SDE.length) { const x = 385 + 175 * r(), y = rimY(x); if (y != null && y > 34) { q = [x, Math.max(8, y - 14 - 26 * r())]; SHR.push({ x: x + cam, y: q[1], t: st.t }); R.T.push({ a: m, b: q, t: 0 }); R.fl = R.t; return; } }      // too high: the shield stops it
     if (R.wall) { const E = gEye(); let px, py; do { px = 270 + 720 * r(); py = 720 + 880 * r(); } while (!shut && (px > 392 && px < 830 && py > 1050 || px > 560 && px < 720 && py > 850 && py < 1050)); q = gPt(fx(px), gy(py), E); R.D.push({ px, py, s: 1.2 + r() }); if (R.D.length > 60) R.D.shift(); for (let i = 0; i < 7; i++) R.S.push({ x: q[0] + cam, y: q[1] + camY, vx: -2.6 + 3.6 * r(), vy: -2.4 + 2.2 * r(), t: 0 }); R.S.push({ x: q[0] + cam, y: q[1] + camY, vx: 0, vy: -.17, t: 0, f: 1 }); sfxPlay('l4-hit', 4, .3 + .16 * r()); }
@@ -201,17 +201,13 @@ const L4 = (() => {
   const raidAt = (x, y, z) => { const k = GW.D / (GW.D + z), cx = cam + VW / 2; return [VW / 2 + (x - cx) * k, gEye()[5] + (eyeY() - y) * k, k]; };
   // a thrown puff of wet earth, once drawn: a few soft lumps, ragged at the top
   function pufTex() { const c = mk(128, 160), q = c.getContext('2d'), r = rng(91); for (let i = 0; i < 150; i++) { const v = r() ** 1.15, x = 64 + (r() + r() - 1) * (16 + 50 * v), y = 152 - 122 * v - 14 * r(), R = 5 + 15 * v * (.4 + .6 * r()), l = 92 + 54 * r() - 6 * v, g = q.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(${l | 0},${l * .95 | 0},${l * 1.1 | 0},${(.25 - .13 * v).toFixed(2)})`); g.addColorStop(1, 'rgba(80,76,92,0)'); q.fillStyle = g; q.fillRect(x - R, y - R, 2 * R, 2 * R); } return c; }
-  // THE SHIELD OVER THE WALL (owner, Dec 29 2026: "What stops helicopter from going over wall...? Maybe "waves" above wall reminiscent of heat when it warps light above it... maybe like a force shield but super subtle"): the air over the rim bends what is behind it (the sky, the moon, the rain, the gunship), most at the steel and not at all SHH above it, in slow waves that climb; next to no light of its own. Never a glowing dome.
-  // The picture above the rim is taken once a frame and laid back in narrow columns, each stretched a little from its top. SHR: the faint rings where a round is stopped by it
-  const SHH = 92, SHR = []; let SHM = null;
+  // THE SHIELD OVER THE WALL (owner, Dec 29 2026: "What stops helicopter from going over wall...? Maybe "waves" above wall reminiscent of heat when it warps light above it... maybe like a force shield but super subtle"): the air over the rim bends what is behind it (the sky, the moon, the rain, the gunship), most at the steel and less and less above it, in slow waves that climb; no light of its own. Never a glowing dome.
+  // Drawn by shield.js (SH3), over everything behind the wall. SHR: where a round was stopped by it, and when: one slow swell goes out from there
+  const SHR = [], SHL = 118;
   function rimY(x) { if (!SDE.length || x < SDE[0][0]) return null; for (let i = 1; i < SDE.length; i++) if (SDE[i][0] >= x) { const [a, b] = [SDE[i - 1], SDE[i]], u = (x - a[0]) / Math.max(.01, b[0] - a[0]); return a[1] + (b[1] - a[1]) * u; } return null; }
-  function shimmer(c) { if (!SDE.length || SDE[0][0] > VW) return; const x0 = Math.max(0, Math.ceil(SDE[0][0])), Y = [], st4 = 7; let lo = VH, hi = 0; for (let x = x0; x < VW; x += st4) { const y = rimY(x + st4 / 2); if (y == null || y < 4) break; Y.push(y); lo = Math.min(lo, y - SHH); hi = Math.max(hi, y); } if (Y.length < 2) return; lo = Math.max(0, Math.floor(lo));
-    const w = Y.length * st4, h = Math.ceil(hi) - lo, q = Math.min(DPR, 2); if (!SHM) SHM = document.createElement('canvas'); const W = Math.ceil(VW * q), H = Math.ceil(VH * .7 * q); if (SHM.width !== W || SHM.height !== H) { SHM.width = W; SHM.height = H; } const g = SHM.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(c.canvas, x0 * DPR, lo * DPR, w * DPR, h * DPR, 0, 0, w * q, h * q);
-    const T = st.t; c.save(); c.save(); c.beginPath(); Y.forEach((y, j) => c.lineTo(x0 + (j + .5) * st4, y - 3.5)); c.lineTo(x0 + w, -5); c.lineTo(x0, -5); c.clip(); Y.forEach((y, i) => { const x = x0 + i * st4, top = Math.max(0, y - SHH), hh = y - top, e = Math.min(1, i / 6), d = e * (4.2 * Math.sin(x * .043 + T * .031) + 2.6 * Math.sin(x * .101 - T * .047 + 1) + 1.5 * Math.sin(x * .19 + T * .083)); c.drawImage(SHM, (x - x0) * q, (top - lo) * q, st4 * q, (hh - Math.max(0, d + 6) * hh / SHH) * q, x, top, st4 + .4, hh + 4); }); c.restore();
-    // three breaths of light in it, climbing and thinning
-    c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round'; c.lineCap = 'round'; for (let k = 0; k < 3; k++) { const u = (T / 260 + k / 3) % 1, a = .021 * Math.sin(Math.PI * u) * (1 - .4 * u), xe = x0 + w, gr = c.createLinearGradient(x0, 0, xe, 0), L = Y.map((y, i) => { const x = x0 + (i + .5) * st4; return [x, y - 3 - 58 * u + 3.4 * Math.sin(x * .036 + T * .03 + k * 2) + 2 * Math.sin(x * .09 - T * .04 + k)]; }); gr.addColorStop(0, 'rgba(170,184,226,0)'); gr.addColorStop(.4, `rgba(170,184,226,${a.toFixed(4)})`); gr.addColorStop(1, `rgba(170,184,226,${a.toFixed(4)})`); c.strokeStyle = gr; for (const lw of [3, 8, 15]) { c.lineWidth = lw * (.7 + .6 * u); c.beginPath(); L.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } }
-    for (let i = SHR.length - 1; i >= 0; i--) { const r = SHR[i], u = (T - r.t) / 52; if (u >= 1 || u < 0) { SHR.splice(i, 1); continue; } c.save(); c.beginPath(); Y.forEach((y, j) => c.lineTo(x0 + j * st4, y - 1)); c.lineTo(x0 + w, -5); c.lineTo(x0 - 30, -5); c.lineTo(x0 - 30, Y[0]); c.clip(); for (const [d, a] of [[0, .11]]) { const v = u - d; if (v <= 0) continue; c.strokeStyle = `rgba(196,208,240,${(a * (1 - v) ** 2).toFixed(3)})`; c.lineWidth = 2.5 + 9 * v; c.beginPath(); c.ellipse(r.x - cam, r.y, 6 + 62 * Math.sqrt(v), 4 + 38 * Math.sqrt(v), -.7, 0, 7); c.stroke(); } if (u < .12) lampBlob(c, r.x - cam, r.y, 11, 11, '236,238,250', .4 * (1 - u / .12)); c.restore(); }
-    c.restore(); }
+  function shimmer(c) { if (!window.shDraw || !SDE.length || SDE[0][0] > VW) return; while (SHR.length && (st.t - SHR[0].t >= SHL || st.t < SHR[0].t)) SHR.shift(); const q = RP[RP.length - 1];
+    shDraw(c, RP.map((p, i) => [p[0] - p[3] * (9.5 - 5 * i / RP.length), p[1] - 27 * p[3], p[3], p[4]]).concat([[VW + 420, -200, q[3], q[4] - 500]]), VW, VH, Math.min(DPR, 1.5, FINE), st.t, st.sq, SHR.map(r => [r.x - cam, r.y, (st.t - r.t) / SHL]));      // (the rim: the top of its rail)
+    const r = SHR[SHR.length - 1], u = r ? (st.t - r.t) / 7 : 1; if (u < 1) { c.save(); c.globalCompositeOperation = 'lighter'; lampBlob(c, r.x - cam, r.y, 7, 7, '255,226,190', .34 * (1 - u)); c.restore(); } }      // the round itself, spent
   // front: what is nearer us than he is
   function raidDraw(c, front) { const R = st.raid; if (!R || mode !== 'out') return; c.save(); if (!PUFT) PUFT = pufTex();
     if (!front) { const E = gEye(); for (const q of R.D) { const p = gPt(fx(q.px), gy(q.py), E); if (p[0] > VW + 5) continue; c.fillStyle = 'rgba(10,10,16,.75)'; c.beginPath(); c.ellipse(p[0], p[1], q.s, q.s * 1.15, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(190,192,210,.4)'; c.lineWidth = .7; c.beginPath(); c.arc(p[0], p[1], q.s + .6, .4, 2.4); c.stroke(); } }
@@ -219,7 +215,7 @@ const L4 = (() => {
       c.fillStyle = 'rgb(34,33,44)'; c.globalAlpha = 1; for (const [vx, vy, s] of q.c) { const X = vx * q.t, Y = vy * q.t - .075 * q.t * q.t; if (Y < 0) continue; c.fillRect(x + X * k - s * k, y - Y * k - s * k, 2 * s * k, 2 * s * k); }
       if (q.t < 4) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .8 - q.t * .18; lampBlob(c, x, y - 4, 26 * k, 15 * k, '255,206,150', .8); c.globalCompositeOperation = 'source-over'; } }
     c.globalAlpha = 1; if (!front) { c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (const q of R.S) { const x = q.x - cam, y = q.y - camY; if (q.f) { if (q.t < 6) lampBlob(c, x, y, 24, 24, '255,214,160', .7 * (1 - q.t / 6)); continue; } c.strokeStyle = `rgba(255,${214 - q.t * 4},${150 - q.t * 5},${(1 - q.t / 24).toFixed(2)})`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - q.vx * 1.6, y - q.vy * 1.6); c.stroke(); } }
-    else { c.globalCompositeOperation = 'lighter'; for (const q of R.T) { const a = q.t / 5, b = Math.min(1, a + .42), [x0, y0] = q.a, [x1, y1] = q.b; c.strokeStyle = 'rgba(255,222,176,.42)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(lerp(x0, x1, a), lerp(y0, y1, a)); c.lineTo(lerp(x0, x1, b), lerp(y0, y1, b)); c.stroke(); } if (R.fl != null && R.t - R.fl < 3) { const m = heliPt(st.heli, 640, 214); const f = 1 - .3 * (R.t - R.fl), a = Math.atan2(R.T.length ? R.T[R.T.length - 1].b[1] - m[1] : 1, R.T.length ? R.T[R.T.length - 1].b[0] - m[0] : 2); lampBlob(c, m[0], m[1], 30, 22, '255,196,130', .5 * f); c.save(); c.translate(m[0], m[1]); c.rotate(a); lampBlob(c, 9, 0, 15, 3.4, '255,232,196', f); lampBlob(c, 2, 0, 5, 5, '255,246,226', f); c.restore(); } }
+    else { c.globalCompositeOperation = 'lighter'; for (const q of R.T) { const a = q.t / 5, b = Math.min(1, a + .42), [x0, y0] = q.a, [x1, y1] = q.b; c.strokeStyle = 'rgba(255,222,176,.42)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(lerp(x0, x1, a), lerp(y0, y1, a)); c.lineTo(lerp(x0, x1, b), lerp(y0, y1, b)); c.stroke(); } if (R.fl != null && R.t - R.fl < 3) { const m = heliPt(st.heli, GUN.gun[0], GUN.gun[1]); const f = 1 - .3 * (R.t - R.fl), a = Math.atan2(R.T.length ? R.T[R.T.length - 1].b[1] - m[1] : 1, R.T.length ? R.T[R.T.length - 1].b[0] - m[0] : 2); lampBlob(c, m[0], m[1], 30, 22, '255,196,130', .5 * f); c.save(); c.translate(m[0], m[1]); c.rotate(a); lampBlob(c, 9, 0, 15, 3.4, '255,232,196', f); lampBlob(c, 2, 0, 5, 5, '255,246,226', f); c.restore(); } }
     c.restore(); }
   // ---------- the helicopter: a dark gunship patrolling over the hill, its searchlight sweeping the cut ----------
   const HALT = 240, HS = 15 * .7;      // how high it hangs over the ground under it; its size, px to the metre (it is further off than he is)
@@ -254,7 +250,7 @@ const L4 = (() => {
     const fast = st.door.ph !== 'none' ? 2.5 : gone() ? 2.2 : 1, nose = Math.cos(H.yaw), going = inWood() || nose * Math.sign(tx - H.x) > .85;
     const ax = going ? clamp((tx - H.x) * .0009 - H.vx * .03, -(inWood() ? .09 : .03) * fast, (inWood() ? .09 : .03) * fast) : -H.vx * .05;
     const vmax = (inWood() ? 3.4 : 1.9) * fast * (.55 + .45 * H.k); H.vx = clamp(H.vx + ax, -vmax, vmax); H.x += H.vx;      // further off, slower across the picture
-    H.tilt += (H.vx * .06 - H.tilt) * .05;
+    H.tilt += (H.vx * .06 - H.tilt) * .05; H.pit = (H.pit || 0) * .97;
     beamTick(H, B);
   }
   // THE SWEEP IN DEPTH (owner: "the light kind of swings away into the darkness far away and then toward us, lighting up everything, almost
@@ -479,8 +475,8 @@ const L4 = (() => {
   // ---------- inside the gate ----------
   function goInside(past) {      // past: a jump beyond the room
     roomLoad(); keepFilm(2); keepFree([3, 4]); pullFree(); ROOMD = null; heroTick.col = 4;
-    mode = 'in'; roomX = 0; cam = 0; camY = 0; DWC = null; st.inside = { ph: 'talk', t: 0, room: true, pose: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff();
-    G.state = 'wait'; windSet(.06, false); tw3Load(); BKS = []; gt3Free(); FIRI = FIRT = null; BARKI = BARKN = RAMI = RAMS = BTMP = null; LIM = null; LYA = 0; DRP.length = 0; GUP.length = 0; SHC = null;      /* what is outside is let go once he is in */
+    mode = 'in'; roomX = 0; cam = 0; camY = 0; DWC = null; st.inside = { ph: 'talk', t: 0, room: true, pose: 0 }; P.x = IN_START; P.face = 1; P.run = false; P.crouch = null; st.lie = null; P.stand = { t: 0, st: 0 }; P.vx = 0; st.door.fade = 0; heliOff(); if (window.shFree) shFree();
+    G.state = 'wait'; windSet(.06, false); tw3Load(); BKS = []; gt3Free(); he3Free(); FIRI = FIRT = null; BARKI = BARKN = RAMI = RAMS = BTMP = null; LIM = null; LYA = 0; DRP.length = 0; GUP.length = 0; SHC = null;      /* what is outside is let go once he is in */
     if (past !== true) setTimeout(() => L.on && talk(L4_WORDS.inside, () => talk(L4_WORDS.sent, () => { L.asking = 'sent'; G.state = 'wait'; offer('l4', 'A man named Phillip.', 'The light.', '(show the slip)'); })), 500);
   }
   function afterSent() {
@@ -543,7 +539,7 @@ const L4 = (() => {
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); pullFree(); gt3Free(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = DWC = FIRI = FIRT = BARKI = BARKN = RAMI = RAMS = BTMP = null; DOORI = DOORN = WALLI = ROOMD = BOULI = CAPD = WHOLE = LEAF = CAPI = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
+    L.on = false; windOff(); heliOff(); pullFree(); gt3Free(); he3Free(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = DWC = FIRI = FIRT = BARKI = BARKN = RAMI = RAMS = BTMP = null; DOORI = DOORN = WALLI = ROOMD = BOULI = CAPD = WHOLE = LEAF = CAPI = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -910,15 +906,20 @@ const L4 = (() => {
   // (.9 m) by sin a, so head-on it is a narrow body; the stub wings with their pods, the two skids and the tail rotor are drawn in code so
   // they swing out to both sides as it comes round; the rotor turns in code over the painted hub. GUN: the hub, the searchlight's lens,
   // the tail rotor, the wing and skids in the picture's pixels. Nothing drawn until the picture is in.
-  const GUN = { src: 'assets/l4-gunship.webp', hub: [474.9, 13.4], lamp: [657, 195], tail: [62, 62], wing: [468, 160], skid: [422, 607, 218], k: 16.4 * 15 / 716 * .7 };      // .7: the owner's "70% its current size" (build 572)
+  const GUN = { src: 'assets/l4-gunship.webp', hub: [474.9, 13.4], lamp: [657, 195], gun: [679, 209], tail: [62, 62], wing: [468, 160], skid: [422, 607, 218], k: 16.4 * 15 / 716 * .7 };      // .7: the owner's "70% its current size" (build 572)
   const GUN_INK = '#1d2032', GUN_RGB = '29,32,50';      // a storm-dark blue-grey between the far wood and the cloud, not black, so it sits IN the storm (owner: "Helicopter should blend into stormy background more")
   let GUNPIC = null, GUNSIL = null;
-  function gunLoad() { if (GUNPIC) return; const im = new Image(); im.onload = () => { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = GUN_INK; q.fillRect(0, 0, c.width, c.height); GUNSIL = c; GUNPIC = im; }; im.src = GUN.src; }
+  function gunLoad() { if (typeof HE3 !== 'undefined') he3Load(); if (GUNPIC) return; const im = new Image(); im.onload = () => { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = GUN_INK; q.fillRect(0, 0, c.width, c.height); GUNSIL = c; GUNPIC = im; }; im.src = GUN.src; }
   const heliY = H => H.ry != null ? H.ry : Math.min(178, sy(H.x) - HALT * H.k - (1 - H.k) * 150);      // never lower than the forest's tops, though he looks from the hilltop
   //      // further off it hangs a little nearer the far horizon
-  function heliPt(H, px, py) { const k = GUN.k * H.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
+  // THE GUNSHIP AS A TRUE SOLID (heli3d.js; owner, Dec 29 2026: "when near wall it should be turned 45 degrees towards us and not flat - need 3d model for helo"), seen by the hill's own eye; heliPose: where it hangs, for its picture and for every point on it.
+  // Its points are still named in the old picture's pixels (GUN), turned here into metres from the hub. The flat silhouette below stands in only when there is no WebGL
+  const heliPose = H => HE3.pose(H, H.x - cam, heliY(H), { x: VW / 2, y: gEye()[5], f: GW.D });
+  const heliLook = H => { const u = clamp((H.k - .5) / 1), R = st.raid, f = R && R.fl != null && R.t - R.fl < 3 ? 1 - .3 * (R.t - R.fl) : 0; return { near: (.04 + .88 * Math.pow(u, 2.4)) * (1 - .35 * st.sq), spin: st.t * .47, flash: f, door: raidOn() ? .5 * u * u : 0 }; };
+  function heliPt(H, px, py) { if (typeof HE3 !== 'undefined' && HE3.gl) { const q = 13.6 / 716; return HE3.see(heliPose(H), (px - GUN.hub[0]) * q, 0, (GUN.hub[1] - py) * q); } const k = GUN.k * H.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
     return [H.x - cam + X0 * cs - Y0 * sn, heliY(H) + X0 * sn + Y0 * cs]; }
   function heli(c) { const H = st.heli, hx = H.x - cam; if (mode !== 'out' || !GUNSIL || !st.heliOn || hx < -260 || hx > VW + 260) return;
+    if (typeof HE3 !== 'undefined' && HE3.gl) { c.save(); c.globalAlpha = .98 * (1 - .3 * st.sq); HE3.draw(c, heliPose(H), heliLook(H), DPR, VW, VH); c.restore(); return; }      // the rain veils it, more in a squall
     const [ax, ay] = heliPt(H, GUN.hub[0], GUN.hub[1]), cs = Math.cos(H.yaw), sn = Math.abs(Math.sin(H.yaw)), k = GUN.k * H.k, m = HS * H.k;      // m: screen px a metre
     const sx = (cs < 0 ? -1 : 1) * Math.max(Math.abs(cs), .07), P = (px, py) => [(px - GUN.hub[0]) * k * cs, (py - GUN.hub[1]) * k];
     c.save(); c.translate(ax, ay); c.rotate(H.tilt); c.fillStyle = GUN_INK; c.globalAlpha = .97 * (1 - .3 * st.sq);      // solid, so even far off it reads in front of the far wood (owner: "helo should be in front of backdrop of trees not behind")      // further off, more veiled by the rain      // the rain veils it, more in a squall
