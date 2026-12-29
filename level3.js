@@ -356,9 +356,11 @@ const L3 = (() => {
   // (pilgrim-walk-c, -start-c, -turn-c, made to fit the engine's stepping by conform-traveler.py) are swapped into the engine's own arrays
   // while Level 3 runs (travColour) and handed back when any other level runs (colourOff, called from the engine's update).
   const PHS3 = [], PHS3_META = { ax: 133, ground: 390, frames: 48 };
-  const PW3 = [], PST3 = [], PTN3 = [], PW3_META = { ax: 122, ground: 359, frames: 46, vpx: 5.1, rest: [20, 43] }, PST3_META = { ax: 122, ground: 359, frames: 14 }, PTN3_META = { ax: 122, ground: 359, frames: 35, step: .3 };
+  const PW3 = [], PST3 = [], PTN3 = [], PW3_META = { ax: 132, ground: 299, frames: 37, vpx: 5.1, rest: [10, 28] }, PST3_META = { ax: 132, ground: 300, frames: 14 }, PTN3_META = { ax: 134, ground: 304, frames: 26, step: .2 };
+  // HIS LEVEL 1 CLOTHES (build 1085; owner, Dec 29 2026: "Try matching his clothes", "use sprite from level 1 if necessary", "Do both"): his walk, start and turn are Level 1's own packs ('-i': rust jacket, blue
+  // jeans, tan pack), in this level's light; the rides and the climbing maze are recoloured to them, and the professor's jacket is dark green so the two are not twins (sources/level3/clothes/recolour.py)
   let SWAP = null;
-  function colourPacks() { if (PW3.asked) return; PW3.asked = 1; loadPack('phillip-stand-c', PHS3).catch(() => {}); loadPack('pilgrim-walk-c', PW3).catch(() => {}); loadPack('pilgrim-start-c', PST3).catch(() => {}); loadPack('pilgrim-turn-c', PTN3).catch(() => {}); }
+  function colourPacks() { if (PW3.asked) return; PW3.asked = 1; loadPack('phillip-stand-c', PHS3).catch(() => {}); loadPack('pilgrim-walk-i', PW3).catch(() => {}); loadPack('pilgrim-start-i', PST3).catch(() => {}); loadPack('pilgrim-turn-i', PTN3).catch(() => {}); }
   function travColour(on) {
     if (on && !SWAP) { if (!PW3.ready || !PST3.ready || !PTN3.ready) return;
       SWAP = { pw: PW.splice(0, PW.length, ...PW3), pst: PST.splice(0, PST.length, ...PST3), ptn: PTN.splice(0, PTN.length, ...PTN3), m: [JSON.stringify(PW_META), JSON.stringify(PST_META), JSON.stringify(PTN_META)] };

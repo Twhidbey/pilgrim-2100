@@ -333,7 +333,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 1084 · Dec 29 2026</div>
+  <div id="build">build 1085 · Dec 29 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1874,7 +1874,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = 238;                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = 239;                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -3272,10 +3272,11 @@ function whistleBlow() { if (!audio() || typeof SFXG === 'undefined') return; tr
 // tray; he does it as soon as he stands still and is himself in the picture (drawChristian marks P.seen); a hold to walk, a crouch, a scene ends it at once.
 const LAN_AT = [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[150,207,0.0],[155,206,0.0],[161,204,0.0],[166,203,0.0],[172,202,0.18],[177,201,0.43],[182,200,0.68],[189,198,1.0],[196,195,1.0],[201,192,1.0],[204,189,1.0],[206,186,1.0],[207,184,1.0],[206,182,1.0],[204,181,1.0],[203,180,1.0],[202,180,1.0],[201,179,1.0],[202,176,1.0],[203,171,1.0],[206,165,1.0],[209,158,1.0],[213,151,1.0],[218,142,1.0],[223,134,1.0],[228,125,1.0],[232,117,1.0],[236,109,1.0],[238,103,1.0],[240,99,1.0],[240,97,1.0],[238,95,1.0],[235,95,1.0],[232,96,1.0],[229,96,1.0],[226,96,1.0],[224,95,1.0],[224,95,1.0],[224,94,1.0],[225,94,1.0],[227,94,1.0],[229,94,1.0],[231,94,1.0],[233,95,1.0],[234,95,1.0],[235,96,1.0],[234,96,1.0],[233,97,1.0],[232,97,1.0],[231,98,1.0],[230,98,1.0],[229,98,1.0],[229,98,1.0],[229,98,1.0],[229,100,1.0],[230,102,1.0],[231,104,1.0],[231,108,1.0],[232,114,1.0],[232,121,1.0],[231,129,1.0],[229,138,1.0],[227,148,1.0],[223,158,1.0],[217,168,1.0],[211,177,1.0],[203,185,1.0],[194,192,1.0],[184,197,0.76],[175,198,0.36],[167,198,0.0],[158,199,0.0],[149,199,0.0],[0,0,0],[0,0,0],[0,0,0]],      /* where the lantern's glass is in each picture of pilgrim-lantern.pack, and how much of it shows (cut-two-moves.py) */
   TRICK_META = { ax: 132, ground: 300 }, TRICK_I = { ax: 132, ground: 300, s: 1 };
-const trickPack = k => rxPack('pilgrim-' + k + (PST_META.ground === 359 ? '-c' : levelNo() === 1 ? TCOL : ''));      /* Level 3's traveler is in colour (colour-packs.py) */
+const trickPack = k => rxPack('pilgrim-' + k + (levelNo() === 3 ? '-i' : levelNo() === 1 ? TCOL : ''));      /* Level 3's traveler is in colour (colour-packs.py) */
 const trickStill = () => SL.on ? SL.still() : !!P.stand && !P.crouch && !P.climb && !P.turnV && !P.ptn && !P.weep && !P.turn && !P.turnTo;
+const TRICK_3 = { ...TRICK_I }; delete TRICK_3.s;      /* build 1085: Level 3: his Level 1 colours, in Level 3's own light */
 function trickAsk(k) { P.trick = null; P.trickQ = { k, t: G.t }; trickPack(k); }
-function trickPose() { const q = P.trick && trickPack(P.trick.k); return q ? [q[Math.min(q.length - 1, Math.floor(P.trick.i))], TCOL && levelNo() === 1 ? TRICK_I : TRICK_META] : null; }
+function trickPose() { const q = P.trick && trickPack(P.trick.k); return q ? [q[Math.min(q.length - 1, Math.floor(P.trick.i))], levelNo() === 3 ? TRICK_3 : TCOL && levelNo() === 1 ? TRICK_I : TRICK_META] : null; }
 function trickTick() {      /* once a tick, in every level */
   if (G.t % 120 === 7) rxFree(); const still = (G.state === 'play' || typeof CS !== 'undefined' && CS.st === 'raise') && trickStill() && PST.ready && G.t - (P.seen || -99) < 6;
   if (P.trickQ) { const Q = P.trickQ; if (still && trickPack(Q.k)) { P.trickQ = null; P.trick = { k: Q.k, i: 0 }; } else if (G.t - Q.t > (still ? 600 : 90)) { P.trickQ = null; if (Q.k === 'whistle') whistleBlow(); } }      /* he cannot now (in the boat, on the climb): the whistle only sounds */
@@ -4459,7 +4460,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
 <script src="road3d.js?v=1"></script>
-<script src="level3.js?v=916"></script>
+<script src="level3.js?v=917"></script>
 <script src="tower3d.js?v=25"></script><script src="gate3d.js?v=6"></script><script src="room3d.js?v=3"></script>
 <script src="level4.js?v=92"></script>
 <script src="level5.js?v=21"></script>
