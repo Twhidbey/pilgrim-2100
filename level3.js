@@ -83,6 +83,15 @@ const L3 = (() => {
   const DEPTH = { far: .03, mid: .1, near: .3 }, BAKE_K = 1.5;
   const TLINE = x => { const t = Math.max(0, Math.min(1, (x - 700) / 450)); return t * t * (3 - 2 * t); };      // the walk up's tree line (near-layer bake x): full forest before 700, a few short scraggly snags past 1150, where Paradise and the shelter are
   const depthOf = (p, part) => p !== 'road' && part === 'far' ? .075 : DEPTH[part];      // build 293: on the ride the mountain falls back behind him as he goes
+  // THE ROAD EAST IS PAINTED (build 1076; owner, Dec 29 2026: "Start Level 3 road", after "Levels 1-3 look good so far -anything we can update?"): the mountain, the two far ridges, the
+  // burned hill, the firs, the verge, the road and the near ground are cut from one sheet painted over this file's own outlines (assets/l3-road.webp, sources/level3/road-paint/);
+  // the sky, the far light, the steam, the shelter's pinpoint, the mist, the fog, the far road and the turn are still code, laid over it. The old code shapes only if the picture will
+  // not load; until it is in, nothing (the dark waits for it). Each place: x, y, w, h in the picture (1.5 px a unit), and the y it stands at.
+  const RPA = { mtn: [0, 0, 1611, 478, 58.4], f1: [0, 484, 1992, 317, 132.75], fj: [0, 807, 1992, 317, 140.75], f2: [0, 1130, 1992, 265, 228.27], f3: [0, 1401, 3084, 98, 356.04], ground: [0, 1505, 2880, 243, -56.0] };
+  let RPIC = null, RPBAD = false;
+  function roadPic() { if (RPBAD) return null; if (!RPIC) { RPIC = img('assets/l3-road.webp'); RPIC.onerror = () => { RPBAD = true; }; } return RPIC; }
+  const roadReady = () => { const i = roadPic(); return !i || (i.complete && i.naturalWidth > 0); };
+  function roadCut(c, n) { const i = RPBAD ? null : RPIC; if (!i || !i.naturalWidth) return false; const [x, y, w, h, u] = RPA[n]; c.drawImage(i, x, y, w, h, 0, u, w / BAKE_K, h / BAKE_K); return true; }
   // part: 'far' (sky, far light, mountain, plume, far ridges), 'mid' (the foothills, their burned forest and mist), 'near' (the
   // near hill: living fir on the road east; burned slopes and ash under the mountain). close: under the mountain.
   function paint(part, W, close) {
@@ -124,7 +133,10 @@ const L3 = (() => {
       c.beginPath(); c.moveTo(-W, HOR + 6); for (let x = -W * .5; x <= W * 1.5; x += 2) c.lineTo(x, mtnY(x)); c.lineTo(W * 1.5, HOR + 60); c.lineTo(-W, HOR + 60); c.closePath();
       const TOP = TY(40); g = c.createLinearGradient(0, TOP, 0, HOR); g.addColorStop(0, '#bfb4a4'); g.addColorStop(.45, '#bcb1a1'); g.addColorStop(.85, '#b7ac9b'); g.addColorStop(1, '#b2a796');
       if (close) { g = c.createLinearGradient(0, TOP, 0, HOR); g.addColorStop(0, '#8a7480'); g.addColorStop(.5, '#937b84'); g.addColorStop(1, '#a88c8c'); }
-      c.fillStyle = g; c.fill();
+      c.fillStyle = g;
+      if (!close && !RPBAD) { const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const q = o.getContext('2d'); q.scale(BAKE_K, BAKE_K); roadCut(q, 'mtn'); q.globalCompositeOperation = 'source-atop';
+        const s1 = q.createLinearGradient(TX(150), 0, TX(620), 0); s1.addColorStop(0, 'rgba(70,72,92,.5)'); s1.addColorStop(1, 'rgba(70,72,92,0)'); q.fillStyle = s1; q.fillRect(0, 0, W, H); c.drawImage(o, 0, 0, o.width / BAKE_K, o.height / BAKE_K); o.width = 0; c.beginPath(); }
+      else c.fill();
       c.clip(); const gl = c.createLinearGradient(TX(150), 0, TX(620), 0); gl.addColorStop(0, 'rgba(70,72,92,.5)'); gl.addColorStop(1, 'rgba(70,72,92,0)'); c.fillStyle = gl; c.fillRect(-W, 0, 3 * W, H);
       c.restore();
       // the shelter's one light (build 331, owner: the shelter is at Paradise, high on the mountain's south side): a dim yellow pinpoint up on
@@ -170,18 +182,19 @@ const L3 = (() => {
         const FJ = x => traced(ext([[-20, 104], [40, 110], [110, 118], [180, 128], [250, 140], [310, 152], [355, 166], [395, 182], [430, 197], [470, 207], [520, 214], [790, 220]]), nD, 3)(x) + DROP;
         const F2 = x => traced(ext([[-20, 330], [290, 318], [360, 292], [400, 266], [430, 240], [455, 226], [500, 221], [560, 212], [620, 202], [680, 193], [740, 187], [790, 184]]), nE, 4)(x) + DROP * .7;
         mistBand(H * .60, H * .07, .55);
-        layer(F1, '#8b8f9c', '#7c808e', { n: 2600, h: 2.6, w: .4, depth: 60, blow: 1 }, 501);
+        const under = (n, col) => { if (RPBAD) return false; const a = RPA[n]; c.fillStyle = col; c.fillRect(0, a[4] + a[3] / BAKE_K - 21, W, H); return roadCut(c, n); };      // the ground under a painted ridge's foot, then the ridge
+        if (!under('f1', '#8b8e99')) layer(F1, '#8b8f9c', '#7c808e', { n: 2600, h: 2.6, w: .4, depth: 60, blow: 1 }, 501);
         mistBand(H * .62, H * .05, .45);
-        layer(FJ, '#5f6577', '#565c6e', { n: 1400, h: 2.2, w: .4, depth: 60, grain: 1 }, 509);
+        if (!under('fj', '#626672')) layer(FJ, '#5f6577', '#565c6e', { n: 1400, h: 2.2, w: .4, depth: 60, grain: 1 }, 509);
         mistBand(H * .665, H * .05, .05);      // build 450 (owner: "make that pale strip a more varied layer of fog rising off ground"): a thin even band, and over it fog lifting off the valley floor in uneven wisps, some low and wide, some climbing in soft plumes, warm like the haze
         soft(q => { const r = rngL(611);
           for (let i = 0; i < 150 * W / 960; i++) { const x = r() * W, lift = .3 + 1.6 * Math.pow(nD(x * .0035 + 7), 2), base = H * (.64 + r() * .05), rx = 12 + r() * 34 + 20 * lift, hh = (8 + r() * 26) * lift, a = (.05 + r() * .11) * (.5 + .7 * nE(x * .006 + 2));
             const cy = base - hh * .5, g2 = q.createRadialGradient(x, cy, 0, x, cy, rx); g2.addColorStop(0, `rgba(184,171,150,${a})`); g2.addColorStop(.55, `rgba(184,171,150,${a * .4})`); g2.addColorStop(1, 'rgba(184,171,150,0)');
             q.save(); q.translate(x, cy); q.scale(1, Math.max(.25, hh / rx)); q.translate(-x, -cy); q.fillStyle = g2; q.fillRect(x - rx, cy - rx, rx * 2, rx * 2); q.restore(); } }, 4);
-        layer(F2, '#5b5550', '#433e3a', { n: 2200, h: 6, w: .45, depth: 55, logs: 5 }, 502);
+        if (RPBAD) layer(F2, '#5b5550', '#433e3a', { n: 2200, h: 6, w: .45, depth: 55, logs: 5 }, 502); else roadCut(c, 'f2');
         // the living forest fills the middle ridge's lower slopes; the burn lies above it, the border torn into upright fingers
         const r = rngL(733), live = x => nE(x * .004 + 41); c.fillStyle = '#524c47';
-        for (let x = 0; x <= W; x++) { const a = clamp((.62 - live(x)) / .2); let top = F2(x) + a * 70 * (.7 + .3 * nD(x * .04 + 5));
+        if (RPBAD) for (let x = 0; x <= W; x++) { const a = clamp((.62 - live(x)) / .2); let top = F2(x) + a * 70 * (.7 + .3 * nD(x * .04 + 5));
           if (a < .02) top = F2(x) - (r() < .12 ? 2 + r() * 4 : r() * 1.6); else top -= Math.max(0, nF(x * .35 + 3) - .45) * 30 * Math.min(1, a * 3) - Math.max(0, nD(x * .5 + 9) - .7) * 14;
           c.fillRect(x, top, 1.15, H - top); }
         mistBand(H * .76, H * .03, .15);
@@ -200,7 +213,8 @@ const L3 = (() => {
     }
     // near: the living fir mass on the road east; under the mountain, burned slopes of grey ash with dead trunks standing thick
     const F3 = close ? (x => H * .74 - 30 * nE(x * .003 + 11) - 10 * nF(x * .02)) : (x => H * .74 - 22 * nE(x * .0025 + 5) - 6 * nF(x * .02));
-    if (!close) {
+    if (!close && !RPBAD) { g = c.createLinearGradient(0, 394, 0, 406); g.addColorStop(0, 'rgba(44,40,38,0)'); g.addColorStop(1, '#2c2826'); c.fillStyle = g; c.fillRect(0, 394, W, H); roadCut(c, 'f3'); }      // the ground rises softly between the firs' feet
+    else if (!close) {
       const r = rngL(611), tops = new Float32Array(Math.ceil(W) + 9).fill(1e9);
       for (let sx = -20; sx < W + 20; sx += 1.5 + r() * 2.5) { const lone = r() < .05, base = F3(sx) + 4, h = lone ? 10 + r() * 8 : 3 + r() * 6, half = h * (.22 + r() * .1);
         for (let x = Math.max(0, Math.floor(sx - half)); x <= Math.min(W + 8, Math.ceil(sx + half)); x++) { const d = Math.abs(x - sx) / half, y = base - h * (1 - Math.pow(d, 1.5)) + (d > .3 ? r() * 1.6 * d : 0); if (y < tops[x]) tops[x] = y; } }
@@ -226,12 +240,14 @@ const L3 = (() => {
   function warmPlace(p) { const b = PRE[p] || (PRE[p] = {}); for (const part of ['far', 'mid', 'near']) if (!b[part]) { b[part] = layerOf(p, part); return; } }
   function bakePlace(p) {
     if (bakes[p]) return bakes[p];
+    if (p === 'road' && !roadReady()) { const o = document.createElement('canvas'); o.width = o.height = 1; return { far: o, mid: o, near: o, verge: o, wait: true }; }      // build 1076: its painting not in yet: nothing drawn, the dark waits
     const len = (PLACE[p] || PLACE.d1).len, close = p !== 'road', b = {};
     for (const part of ['far', 'mid', 'near']) b[part] = (PRE[p] && PRE[p][part]) || (p === 'road' ? paint(part, VW + (len - VW) * depthOf(p, part) + 4, close) : layerOf(p, part));      // down: the ride's own (build 293); south: the same burned hillside, walked UP to Paradise (phase 2)
     // the road's verge: tufts of dry grass along its far edge, one strip that repeats
     const tv = document.createElement('canvas'); tv.width = 1920; tv.height = 30; const q = tv.getContext('2d'), r = rngL(31);
     for (let i = 0; i < 300; i++) { const x = r() * 1920, h = 3 + r() * 9; q.strokeStyle = close ? `rgba(56,52,46,${.3 + r() * .4})` : `rgba(46,42,36,${.4 + r() * .4})`; q.lineWidth = 1.2; q.beginPath(); q.moveTo(x, 29); q.lineTo(x + (r() - .5) * 3, 29 - h); q.stroke(); }
     b.verge = tv;
+    if (p === 'road' && !RPBAD && RPIC) { const a = RPA.ground, o = document.createElement('canvas'); o.width = a[2]; o.height = a[3]; o.getContext('2d').drawImage(RPIC, a[0], a[1], a[2], a[3], 0, 0, a[2], a[3]); b.ground = o; RPIC.onerror = null; RPIC.src = ''; RPIC = null; }      // the ground's strip kept, the picture itself let go
     if (HEAD[p]) { const hp = HEAD[p]; b.head = {}; for (const part of ['far', 'mid', 'near']) {      // the head's last stretch crossfaded into the wrap's own end, which runs on into its start
         const A = (PRE[hp] && PRE[hp][part]) || paintDown(part, VW + (PLACE[hp].len - VW) * depthOf(hp, part) + 4, hp), B = b[part], ow = Math.round(WRAP_O * BAKE_K), H = A.height;
         const o = document.createElement('canvas'); o.width = A.width; o.height = H; const q = o.getContext('2d'); q.drawImage(A, 0, 0);
@@ -331,7 +347,7 @@ const L3 = (() => {
   function farAt(s) { const L = farLen; let i = 1; while (i < L.length - 1 && L[i] < s) i++; const f = clamp((s - L[i - 1]) / (L[i] - L[i - 1])), a = FAR_ROAD[i - 1], b = FAR_ROAD[i];
     return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, dir: Math.sign(b[0] - a[0]) || 1, bend: Math.min(L[i] - s, s - L[i - 1]), seg: i }; }
   function farClip(c) {      // only above the near hill's line: the road and the car are beyond it
-    const off = cam * DEPTH.near; c.beginPath(); c.moveTo(0, 0); for (let x = 0; x <= VW; x += 6) c.lineTo(x, F3ROAD(x + off) - 1); c.lineTo(VW, 0); c.closePath(); c.clip();
+    const off = cam * DEPTH.near; c.beginPath(); c.moveTo(0, 0); for (let x = 0; x <= VW; x += 6) c.lineTo(x, Math.min(RPBAD ? 1e3 : 380, F3ROAD(x + off) - 1)); c.lineTo(VW, 0); c.closePath(); c.clip();
   }
   function drawFarRoad(c) {
     const off = cam * FAR_D; c.save(); farClip(c); c.fillStyle = 'rgba(176,170,158,.5)';
@@ -1999,7 +2015,7 @@ const L3 = (() => {
   function drawTurn(c) {
     for (let i = TURN.length - 1; i >= 0; i--) { const [u, y, w, e, d] = TURN[i], x = u - cam * d;
       if (x < -60 || x > VW + 60 || y < F3ROAD(x + cam * DEPTH.near) + 4) continue;
-      c.fillStyle = `rgb(${150 + e * 14},${145 + e * 12},${134 + e * 10})`; c.beginPath(); c.ellipse(x, y, w, Math.max(.8, w * .16), 0, 0, 7); c.fill(); }
+      const s = Math.pow(e, .6); c.fillStyle = bakes.road && bakes.road.ground ? `rgb(${104 + s * 46},${96 + s * 46},${84 + s * 48})` : `rgb(${150 + e * 14},${145 + e * 12},${134 + e * 10})`;      /* build 1076: leaves the painted road in its own colour, paler only as it goes off */ c.beginPath(); c.ellipse(x, y, w, Math.max(.8, w * .16), 0, 0, 7); c.fill(); }
   }
   // THE CAMERA DRAWS BACK FOR THE MONASTERY (Dec 17, owner: "have to zoom out to see it"): on the walk up, as he nears it, the picture is drawn
   // at a smaller scale (from 1 to .5, the whole lodge to its bell tower in view, then in to .75 at the door for the knock and Phillip), its foot held at the bottom, more sky above
@@ -2095,10 +2111,14 @@ const L3 = (() => {
     // the road: one narrow, straight, level band, pale with dust; under the mountain the track of loose ash, wider and paler
     const south = place !== 'road', RT = GY - 6, RB = GY + 12;
     let g = c.createLinearGradient(0, RT - 14, 0, RT); g.addColorStop(0, 'rgba(64,58,52,0)'); g.addColorStop(1, south ? 'rgba(72,66,58,.9)' : 'rgba(64,58,52,.9)'); c.fillStyle = g; c.fillRect(0, RT - 14, VW, 14);
-    { const v = b.verge, off = (cam % 1920 + 1920) % 1920; c.drawImage(v, -off, RT - 28); c.drawImage(v, 1920 - off, RT - 28); }
-    if (place === 'road' && TURN_ROAD) { drawFarRoad(c); drawFarCar(c); drawTurn(c); }      // build 331; build 336, 342: the far road and the car on it
+    if (b.wait) { c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH); return; }
+    const GR = b.ground, groff = Math.round(((cam - 520) % 1920 + 1920) % 1920 * DPR) / DPR, ground = (y0, y1) => { const k = BAKE_K, t = -RPA.ground[4]; for (const x of [-groff, 1920 - groff]) if (x < VW) c.drawImage(GR, 0, (y0 + t) * k, GR.width, (y1 - y0) * k, x, RT + y0, 1920 + 1 / DPR, y1 - y0); };      // build 1076: the painted ground, y from the road's far edge (set so that no stump stands in the side road)
+    if (GR) ground(RPA.ground[4], 0);
+    else { const v = b.verge, off = (cam % 1920 + 1920) % 1920; c.drawImage(v, -off, RT - 28); c.drawImage(v, 1920 - off, RT - 28); }
+    if (place === 'road' && TURN_ROAD) { drawFarRoad(c); drawFarCar(c); if (GR) { const u = cam * DEPTH.near; c.drawImage(b.near, u * BAKE_K, 344 * BAKE_K, VW * BAKE_K, 36 * BAKE_K, 0, 344, VW, 36); } drawTurn(c); }      // build 331; build 336, 342: the far road and the car on it
     g = c.createLinearGradient(0, RT, 0, RB); g.addColorStop(0, south ? '#a99e8e' : '#6c6458'); g.addColorStop(1, south ? '#8a7f70' : '#575046');      /* build 481: the road east a step darker, so it does not glare under the deeper figures (owner: "the very light ground feels incongruous to their shade") */ c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT);
     g = c.createLinearGradient(0, RB, 0, VH); g.addColorStop(0, south ? '#3b3430' : '#332d29'); g.addColorStop(1, '#191513'); c.fillStyle = g; c.fillRect(0, RB, VW, VH - RB);
+    if (GR) ground(0, VH - RT);
     if (!south) { g = c.createLinearGradient(VW * .4, 0, VW, 0); g.addColorStop(0, 'rgba(240,210,160,0)'); g.addColorStop(1, 'rgba(240,210,160,.12)'); c.fillStyle = g; c.fillRect(0, RT, VW, RB - RT); }      /* build 493 (owner: "That ivory it feels a little bright. Doesn't seem to fit the darkness of the characters"): the road east a darker earth, its warm glow fainter */
     if (place === 'south') drawDoor(c);
     // people and the car, far to near: the car is beyond him on the road (he walks on its near side)
