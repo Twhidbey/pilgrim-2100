@@ -1983,7 +1983,7 @@ const L3 = (() => {
   function roadEast(c, b) {
     if (b.wait) { c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH); return; } R3.k = DPR;
     r3Back(c, VW, VH, cam, G.t, DPR);
-    r3Strip(c, 'trees', cam * R3.TREES[0] + 330, R3.TREES[1], VW); const off = cam - 520, V = 40; r3Strip(c, 'ground', off, R3.GROUND, VW, 0, V); if (TURN_ROAD) drawTurn(c); r3Strip(c, 'ground', off, R3.GROUND, VW, V); c.fillStyle = '#0c0b0c'; c.fillRect(0, R3.GROUND + 175, VW, VH);
+    r3Strip(c, 'trees', cam * R3.TREES[0] + 60, R3.TREES[1], VW); const off = cam - 520, V = 40; r3Strip(c, 'ground', off, R3.GROUND, VW, 0, V); if (TURN_ROAD) drawTurn(c); r3Strip(c, 'ground', off, R3.GROUND, VW, V); c.fillStyle = '#0c0b0c'; c.fillRect(0, R3.GROUND + 175, VW, VH);
     // people and the car, far to near: the car is beyond him on the road (he walks on its near side)
     hue3('st'); if (stg.behind) drawStranger(c);      // build 331: on the car's far side
     drawCar(c, car.x - cam);
