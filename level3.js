@@ -1537,16 +1537,17 @@ const L3 = (() => {
     way = 'car'; remember('way', 'car'); ph = 'climb'; G.state = 'wait';      // (pp-l3-way 'car' still means "went south", for Level 4)
     veil(() => { stg.a = stg.to = 0;
       if (navigator.webdriver && !/[?&]climb=1\b/.test(location.search)) { climbF = {}; climbMsg({ data: { climb: 'done' }, source: undefined, skip: 1 }); return; }      // the route tests walk on past the climb (its own test: climb.html?embed=1, or &climb=1)
-            CL3.intro = CL3.led = CL3.said = 0; climbF = document.createElement('iframe'); climbF.src = 'climb.html?embed=1&v=' + PACK_V;
+            CL3.intro = CL3.led = CL3.said = CL3.hush = 0; climbF = document.createElement('iframe'); climbF.src = 'climb.html?embed=1&v=' + PACK_V;
       climbF.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:4;background:#15161b'; climbF.setAttribute('allow', 'autoplay');
       document.body.appendChild(climbF); addEventListener('message', climbMsg); }, 900, 500);
   }
-  const CL3 = { intro: 0, led: 0, said: 0 };
+  const CL3 = { intro: 0, led: 0, said: 0, hush: 0 };
   function climbDrive() { if (CL3.intro && CL3.led && !CL3.said) { CL3.said = 1; talk([L3_WORDS.drive[0]], () => {}); } }
   function climbMsg(e) {
     const m = e.data && e.data.climb; if (!m || !climbF || (!e.skip && e.source !== climbF.contentWindow)) return;
     if (m === 'start') wait(60, () => talk(L3_WORDS.climbIn, () => { CL3.intro = 1; if (climbF && climbF.contentWindow) climbF.contentWindow.postMessage({ climb: 'go' }, '*'); climbDrive(); }));      // Dec 20: at the foot, then he climbs first (Draft B); "Climb where I climb" waits until the child can climb
     if (m === 'led') { CL3.led = 1; climbDrive(); }
+    if (m === 'hush' || m === 'calm') CL3.hush = m === 'hush' ? 1 : 0;
     if (m === 'hard') talk([L3_WORDS.drive[1]], () => {});
     if (m === 'pin') remember('pin', '1');
     if (m === 'done') { removeEventListener('message', climbMsg);
@@ -2035,7 +2036,7 @@ const L3 = (() => {
     if (ph === 'choose') { const x = sx + cam; if (Math.abs(x - stg.x) < 70 && sy > GY - 2.4 * M && sy < GY + 20) { clearHint('l3'); toClimb(); } }      // build 654: touch the professor
   }
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
-  const music = () => G.state === 'end' ? null : 'l3';
+  const music = () => G.state === 'end' ? null : climbF ? (CL3.hush ? null : 'l3c') : 'l3';      /* the climb's own piece: from the foot of the wall, silent from the great shaking until he lifts his head in the cleft */
   Object.assign(L, { bikeHit: BIKE_HIT, colourOff: () => { travColour(false); if (R.eng || PED) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, jumpClimb, next: () => veil(go4), words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
   Object.defineProperty(L, 'cam', { get: () => cam, set: v => { cam = clamp(v, 0, Math.max(0, PLACE[place].len - VW)); } });
   return addLevel(L);
