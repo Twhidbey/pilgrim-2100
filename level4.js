@@ -1084,7 +1084,8 @@ const L4 = (() => {
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; drawItems();      // his things in the corner, as in Levels 1 and 2 (the compass goes there)
   }
   function touch(sx, sy) { if (mode === 'in' && st.inside && st.inside.room) return roomTouch(sx, sy); if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); else if (mode === 'out') coinTouch(sx, sy); }
-  function music() { return null; }      // no music yet: the gale is the sound of this level
+  // its own piece all through (owner, Dec 29 2026: "also need music for this level... complementry to other 3"; sources/music/gen-l4-gate.py): low strings, a lone viola, a far piano note; softer indoors, where they talk
+  function music() { MUSV.l4 = mode === 'out' ? .16 : .1; return G.state === 'end' ? null : 'l4'; }
   Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col, wind: wind ? +wind.g.gain.value.toFixed(4) : 0, rain: rainG ? +rainG.gain.value.toFixed(4) : 0, solids: !!GH3.gl }), go, start, stop, update, draw, touch, pick, music, jump, hasCompass, lamp, roomAt: n => { const [x, y, w, h] = boxR(n), z = zRoom(); return [(x + w * (n === 'stove' ? .3 : .5) - roomX) * z, GY + (y + h * .5 - GY) * z]; }, next: () => veil(go5), words: L4_WORDS });
   // leaving for another level: the engine turns every plug off before starting one; give back what this one took then
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
