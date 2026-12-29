@@ -116,9 +116,9 @@ const L4 = (() => {
     return wind; }
   function windSet(k, gust) { const w = windBed(); if (!w) return; const t = AC.currentTime;
     // how much of the storm reaches the ear (owner, Dec 28 2026: "Rain and wind sounds needs to go way down in room, and then ... again still pretty far down to hear dialogue"): almost nothing indoors, a little in the yard, less again while anyone speaks
-    const say = G.state === 'dialog' || G.state === 'choice', low = mode !== 'in' && !say && saying(), V = mode === 'in' && st && st.inside ? st.inside.room ? .05 : say ? .11 : .24 : say ? .5 : low ? .36 : 1;      // low: he whispers to himself, and the storm lets it be heard
+    const say = G.state === 'dialog' || G.state === 'choice', low = mode !== 'in' && !say && saying(), V = mode === 'in' && st && st.inside ? st.inside.room ? .05 : say ? .11 : .2 : say ? .3 : low ? .22 : .5;      /* .5 outside (owner, Dec 29 2026: "rain is pretty loud... can't really hear music"; it was 1) */      // low: he whispers to himself, and the storm lets it be heard
     w.g.gain.setTargetAtTime((.05 + .2 * k) * V, t, V < 1 ? .5 : .25); w.bp.frequency.setTargetAtTime(520 + 900 * k, t, .3);
-    if (rainG) rainG.gain.setTargetAtTime((.05 + .12 * k + (gust ? .1 : 0)) * V, t, .4); }
+    if (rainG) rainG.gain.setTargetAtTime((.05 + .12 * k + (gust ? .05 : 0)) * V, t, .4); }
   function windOff() { if (wind) { wind.g.gain.setTargetAtTime(0, AC.currentTime, .3); } if (rainG && AC) rainG.gain.setTargetAtTime(0, AC.currentTime, .5); }
   function alarm() { if (!audio()) return; sweep(880, 1320, .35, .05, true); sweep(880, 1320, .35, .05, true, .45); }      // seen: a far whoop from the fortress, high enough for a phone
   // ---------- state ----------
@@ -361,7 +361,7 @@ const L4 = (() => {
   // and wall keep their places to each other as he runs. Their feet are below the brow. Do not bring back single trees of many kinds here
   const BANKS = [[58, 17, 7.5, 900, '#262a42', .62], [27, 12.5, 4.6, 0, '#181a2a', 0]]; let FIRI = null, FIRT = null; 
   // the model, as the level's camera sees it (gate3d.js); false: not to be had, or not yet
-  const G3 = { ring: ringM, smax: 4700, H: hillH, BAY, BAY0, xw: WOOD - 620, fern: [[1250, 640], [640, 300], [300, 44], [-150, -470]], x0: CUT0 - 600, x1: WALLX + 620, lamp: null };
+  const G3 = { ring: ringM, smax: 4700, H: hillH, BAY, BAY0, xr: -1500, xw: WOOD - 620, fern: [[1250, 640], [640, 300], [300, 44], [-150, -470]], x0: CUT0 - 600, x1: WALLX + 620, lamp: null };
   // the lights that fall on it and what stands in their way: S the searchlight where the gunship truly is (LZ units beyond the path) and its glare; O the pool where its beam lands; Q the moon, in its place in the sky, faint, only while the searchlight is away (one light at a time); H himself, in the gate's lamp
   const LZ = 2600; let RINGC = null; function hillLights(E) { if (!RINGC) { const a0 = Math.PI + GW.b, q = ringPt(RW.S0); RINGC = [WALLX + q[0] + RW.R * Math.sin(a0), q[1] - RW.R * Math.cos(a0), RW.R, RISE + TOPH - 20]; }
     const cx = cam + VW / 2, eye = eyeY(), row = E[5], k = GW.D / (GW.D + LZ), B = st.beam, on = st.heliOn && GUNSIL && B.a > .03, [lx, ly] = on ? heliPt(st.heli, GUN.lamp[0], GUN.lamp[1]) : [0, 0], op = on ? B.a * lampOpen() * (doorNear() ? 1 - clamp((P.x - NEAR_DOOR) / 70) : 1) : 0, F = [];
@@ -575,7 +575,7 @@ const L4 = (() => {
     heli(c); hillFirs(c);
     // the ring wall itself at the top of the cut, rising out of the picture, and the steel door with its lamp
     const top = GY + camY - RISE;
-    const in3 = P.x > 1200 && !GT3.bad; if (in3) { SDE = []; FT = []; ringSee(gEye()); for (const q of RP) SDE.push([q[0], q[1], q[2]]); SDE.push([VW + 420, -200, top + 60]); if (SDE[0][0] > VW + 4) SDE = []; }
+    const in3 = !GT3.bad; if (in3) { SDE = []; FT = []; ringSee(gEye()); for (const q of RP) SDE.push([q[0], q[1], q[2]]); SDE.push([VW + 420, -200, top + 60]); if (SDE[0][0] > VW + 4) SDE = []; }
     const gateBits = () => { const E = gEye(), [lx, ly] = gPt(fx(632), gy(961), E), fl = .1 + .05 * Math.sin(st.t / 7.3) * Math.sin(st.t / 17.9); if (gPt(BAY0, 0, E)[0] > VW + 4) return; doorway(c); c.save(); c.globalCompositeOperation = 'lighter'; lampBlob(c, lx - 3, ly + 8, 58, 74, '255,176,96', fl); c.restore(); };
     if (!in3 && wallOn() && WHOLE && WHOLE.ok) {
       const E = gEye(), [lx, ly] = gPt(fx(632), gy(961), E), fl = .1 + .05 * Math.sin(st.t / 7.3) * Math.sin(st.t / 17.9); ringWall(c, E); if (gPt(BAY0, 0, E)[0] < VW + 4) { doorway(c);
@@ -595,14 +595,14 @@ const L4 = (() => {
     // while the searchlight is up it is laid between the far forest and the hill, so the hill and the wall hide it as they truly would, and the hill takes its light and throws its shadows itself (gate3d.js)
     pace(); const fern3 = in3 && !!GT3.gl && cam < CUT0 + 300 && cam > WOOD - 1700;      // among the ferns
     const lit3 = in3 && GT3.gl && st.heliOn && GUNSIL && st.beam.a > .03;
-    grass(c); if (lit3) { hill3(c, 1); searchlight(c, true); hill3(c, 2, fern3); gateBits(); if (st.glare > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(205,214,240,${(.13 * st.glare).toFixed(3)})`; c.fillRect(0, 0, VW, VH); c.restore(); } } else if (in3 || (!GT3.gl && !GT3.bad)) { if (hill3(c, 0, fern3)) gateBits(); } else if (FT.length && FT[0][0] < VW) wallGrass(c);
+    if (!in3) grass(c); if (lit3) { hill3(c, 1); searchlight(c, true); hill3(c, 2, fern3); gateBits(); if (st.glare > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(205,214,240,${(.13 * st.glare).toFixed(3)})`; c.fillRect(0, 0, VW, VH); c.restore(); } } else if (in3 || (!GT3.gl && !GT3.bad)) { if (hill3(c, 0, fern3)) gateBits(); } else if (FT.length && FT[0][0] < VW) wallGrass(c);
     // the two tumbled road barriers before the wood are out (owner, Dec 28 2026: "remove stumps before forest"): do not bring back
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     if (!lit3) searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
     const FK = Math.min(DPR, FINE), ferns = n => gt3Fern(c, n, VW, FK);
     if (fern3) { wood3(c, false, in3, 1); ferns(0); wood3(c, false, in3, 2); ferns(1); breath(c, true); woodBack(c, 0); wood3(c, false, in3, 3); ferns(2); footGrass(c); woodBack(c, 1); }
-    else { wood3(c, false, in3); if (in3) footGrass(c); breath(c); if (!in3) brush(c, 0); woodBack(c, 0); if (!in3) brush(c, 1); woodBack(c, 1); }
+    else { wood3(c, false, in3); if (in3) footGrass(c); breath(c, in3); if (!in3) brush(c, 0); woodBack(c, 0); if (!in3) brush(c, 1); woodBack(c, 1); }
     if (!lit3) rockShadows(c); if (!in3) stones(c);
     if (st.door.pf <= 0) pull(c, 1);      // he is further in, so the traveler passes before him
     // the traveler
@@ -1085,7 +1085,7 @@ const L4 = (() => {
   }
   function touch(sx, sy) { if (mode === 'in' && st.inside && st.inside.room) return roomTouch(sx, sy); if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); else if (mode === 'out') coinTouch(sx, sy); }
   // its own piece all through (owner, Dec 29 2026: "also need music for this level... complementry to other 3"; sources/music/gen-l4-gate.py): low strings, a lone viola, a far piano note; softer indoors, where they talk
-  function music() { MUSV.l4 = mode === 'out' ? .16 : .1; return G.state === 'end' ? null : 'l4'; }
+  function music() { MUSV.l4 = mode === 'out' ? .3 : .17; return G.state === 'end' ? null : 'l4'; }
   Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col, wind: wind ? +wind.g.gain.value.toFixed(4) : 0, rain: rainG ? +rainG.gain.value.toFixed(4) : 0, solids: !!GH3.gl }), go, start, stop, update, draw, touch, pick, music, jump, hasCompass, lamp, roomAt: n => { const [x, y, w, h] = boxR(n), z = zRoom(); return [(x + w * (n === 'stove' ? .3 : .5) - roomX) * z, GY + (y + h * .5 - GY) * z]; }, next: () => veil(go5), words: L4_WORDS });
   // leaving for another level: the engine turns every plug off before starting one; give back what this one took then
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
