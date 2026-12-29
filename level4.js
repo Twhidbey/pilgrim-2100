@@ -361,14 +361,16 @@ const L4 = (() => {
   // and wall keep their places to each other as he runs. Their feet are below the brow. Do not bring back single trees of many kinds here
   const BANKS = [[58, 17, 7.5, 900, '#262a42', .62], [27, 12.5, 4.6, 0, '#181a2a', 0]]; let FIRI = null, FIRT = null; 
   // the model, as the level's camera sees it (gate3d.js); false: not to be had, or not yet
-  const G3 = { ring: ringM, smax: 4700, H: hillH, BAY, BAY0, x0: CUT0 - 600, x1: WALLX + 620, lamp: null };
+  const G3 = { ring: ringM, smax: 4700, H: hillH, BAY, BAY0, xw: WOOD - 620, fern: [[1250, 640], [640, 300], [300, 44], [-150, -470]], x0: CUT0 - 600, x1: WALLX + 620, lamp: null };
   // the lights that fall on it and what stands in their way: S the searchlight where the gunship truly is (LZ units beyond the path) and its glare; O the pool where its beam lands; Q the moon, in its place in the sky, faint, only while the searchlight is away (one light at a time); H himself, in the gate's lamp
   const LZ = 2600; let RINGC = null; function hillLights(E) { if (!RINGC) { const a0 = Math.PI + GW.b, q = ringPt(RW.S0); RINGC = [WALLX + q[0] + RW.R * Math.sin(a0), q[1] - RW.R * Math.cos(a0), RW.R, RISE + TOPH - 20]; }
     const cx = cam + VW / 2, eye = eyeY(), row = E[5], k = GW.D / (GW.D + LZ), B = st.beam, on = st.heliOn && GUNSIL && B.a > .03, [lx, ly] = on ? heliPt(st.heli, GUN.lamp[0], GUN.lamp[1]) : [0, 0], op = on ? B.a * lampOpen() * (doorNear() ? 1 - clamp((P.x - NEAR_DOOR) / 70) : 1) : 0, F = [];
-    for (const [nx, w] of NEARS) if (nx > CUT0 - 900 && nx > cam - 420) F.push([nx, 0, w * .46]); for (const [x, d, H] of BACKS) { if (x < CUT0 - 900) continue; const kq = FL / (FL / TM + d), Z = d * TM, k3 = GW.D / (GW.D + Z), X = cx + (x - cx) / TM * kq / k3; if (X > cam - 420 && F.length < 14) F.push([X, Z, .0135 * H * kq / k3]); }
-    const f = new Float32Array(42); F.forEach((q, i) => i < 14 && f.set(q, i * 3)); const b = new Float32Array(4); CPS.slice(1).forEach((x, i) => { b[i * 2] = x + 46; b[i * 2 + 1] = hAt(x + 46); });
-    G3.li = { S: [cx + (lx - VW / 2) / k, eye + (row - ly) / k, LZ, on ? st.glare : 0], O: [B.x, 300, on ? op * clamp(B.d * 1.2) * .8 : 0, 0], Q: [-1390, 1700, 8000, .3], R: RINGC, J: [P.x - 8, hAt(P.x), 62, st.lie && st.lie.k !== 'up' ? 20 : 0], H: [P.x, st.lie || st.door.pf > 6 ? 0 : lampG()], B: b, F: f }; }
-  function hill3(c, part = 0) { if (GT3.bad) { flatLoad(); return false; } if (!G3.lamp) { const u = fx(632), n = 30; G3.lamp = [WALLX + u * Math.cos(GW.b) + n * Math.sin(GW.b), RISE + 206, GW.z0 + u * Math.sin(GW.b) - n * Math.cos(GW.b)]; } const E = gEye(); if (part !== 2 || !G3.li) hillLights(E); return gt3Draw(c, G3, cam + VW / 2, eyeY(), E[5], GW.D, VW, VH, Math.min(DPR, 2), st.t / 60, st.sq, part); }
+    for (const [nx, w] of NEARS) if (nx > cam - 420 && nx < cam + VW + 420) F.push([nx, 0, w * .46]); for (const [x, d, H] of BACKS) { const kq = FL / (FL / TM + d), Z = d * TM, k3 = GW.D / (GW.D + Z), X = cx + (x - cx) / TM * kq / k3; if (X > cam - 420 && X < cam + VW + 420 && F.length < 18) F.push([X, Z, .0135 * H * kq / k3]); }
+    const f = new Float32Array(54); F.forEach((q, i) => i < 18 && f.set(q, i * 3)); const b = new Float32Array(4); CPS.slice(1).forEach((x, i) => { b[i * 2] = x + 46; b[i * 2 + 1] = hAt(x + 46); });
+    G3.li = { S: [cx + (lx - VW / 2) / k, eye + (row - ly) / k, LZ, on ? st.glare : 0], O: [B.x, 300, on ? op * clamp(B.d * 1.2) * .8 : 0, 0], Q: [-1390, 1700, 8000, .3], R: RINGC, J: [P.x - 8, hAt(P.x), 62, st.lie && st.lie.k !== 'up' ? 20 : 0], H: [P.x, st.lie || st.door.pf > 6 ? 0 : lampG()], B: b, F: f, E: st.lamp && st.lamp.on > .02 ? [P.x + 16, hAt(P.x) + 58, -6, .9 * st.lamp.on * (1 - st.glare)] : [0, 0, 0, 0] }; }
+  // how finely the model is drawn: as fine as the screen up to twice, and less, a step at a time, on a phone that cannot keep up (a second and a half slower than 40 pictures a second)
+  let FINE = 2, slowN = 0, lastT = 0; const pace = () => { const t = performance.now(), d = t - lastT; lastT = t; if (navigator.webdriver || d > 250) return; slowN = Math.max(0, slowN + (d > 25 ? 1 : -2)); if (slowN > 60 && FINE > 1.2) { FINE -= .35; slowN = 0; } };
+  function hill3(c, part = 0, ferns = false) { if (GT3.bad) { flatLoad(); return false; } if (!G3.lamp) { const u = fx(632), n = 30; G3.lamp = [WALLX + u * Math.cos(GW.b) + n * Math.sin(GW.b), RISE + 206, GW.z0 + u * Math.sin(GW.b) - n * Math.cos(GW.b)]; } const E = gEye(); if (part !== 2 || !G3.li) hillLights(E); return gt3Draw(c, G3, cam + VW / 2, eyeY(), E[5], GW.D, VW, VH, Math.min(DPR, FINE), st.t / 60, st.sq, part, ferns); }
   function hillFirs(c) { if (!GT3.bad) return; if (!FIRI || !FIRI.ok || P.x < WOOD + 1400) return; const E = gEye(); if (!FIRT) FIRT = BANKS.map(([, , , , col, a]) => { if (!a) return FIRI; const n = mk(FIRI.width >> 1, FIRI.height >> 1), g = n.getContext('2d'); g.drawImage(FIRI, 0, 0, n.width, n.height); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = col; g.fillRect(0, 0, n.width, n.height); return n; });
     BANKS.forEach(([d, h, f, u0], i) => { const T = FIRT[i], k = GW.D / (GW.D + d * 83), q = h * 83 * k / (FIRI.height * .86), wpx = FIRI.width * q, W = X => VW / 2 + (X - cam - VW / 2) * k, X0 = CUT0 - 700, row = X => E[5] + (GY + camY - hAt(clamp(X, CUT0, CUT1)) + f * 83 - E[5]) * k + 3, st4 = 24, sc = T.width / wpx, H4 = FIRI.height * q, sway = .5 + st.sq;
       const x0 = Math.max(-4, W(X0)); for (let x = x0; x < VW + 4; x += st4) { const Xa = cam + VW / 2 + (x - VW / 2) / k, Xb = Xa + st4 / k, u = ((x - W(X0)) + u0 * q) % wpx, w1 = Math.min(st4, wpx - u), ya = row(Xa), sl = (row(Xb) - ya) / st4, ln = -.02 * sway * (1 + .6 * Math.sin(st.t * .035 + Xa * .004)) - .02 * st.sq; c.save(); c.transform(1, sl, ln, 1, x, ya); c.drawImage(T, u * sc, 0, w1 * sc, T.height, 0, -H4, w1 + .6, H4); if (w1 < st4) c.drawImage(T, 0, 0, (st4 - w1) * sc, T.height, w1, -H4, st4 - w1 + .6, H4); c.restore(); }
@@ -591,14 +593,17 @@ const L4 = (() => {
       gw.addColorStop(0, 'rgba(13,14,21,0)'); gw.addColorStop(e, 'rgba(13,14,21,.92)'); gw.addColorStop(1 - 200 / (x1 + 200 - x0) - .02, 'rgba(13,14,21,.92)'); gw.addColorStop(1, 'rgba(13,14,21,0)');
       c.fillStyle = gw; c.fill(groundPath()); } }
     // while the searchlight is up it is laid between the far forest and the hill, so the hill and the wall hide it as they truly would, and the hill takes its light and throws its shadows itself (gate3d.js)
+    pace(); const fern3 = in3 && !!GT3.gl && cam < CUT0 + 300 && cam > WOOD - 1700;      // among the ferns
     const lit3 = in3 && GT3.gl && st.heliOn && GUNSIL && st.beam.a > .03;
-    grass(c); if (lit3) { hill3(c, 1); searchlight(c, true); hill3(c, 2); gateBits(); if (st.glare > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(205,214,240,${(.13 * st.glare).toFixed(3)})`; c.fillRect(0, 0, VW, VH); c.restore(); } } else if (in3 || (!GT3.gl && !GT3.bad)) { if (hill3(c)) gateBits(); } else if (FT.length && FT[0][0] < VW) wallGrass(c);
+    grass(c); if (lit3) { hill3(c, 1); searchlight(c, true); hill3(c, 2, fern3); gateBits(); if (st.glare > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(205,214,240,${(.13 * st.glare).toFixed(3)})`; c.fillRect(0, 0, VW, VH); c.restore(); } } else if (in3 || (!GT3.gl && !GT3.bad)) { if (hill3(c, 0, fern3)) gateBits(); } else if (FT.length && FT[0][0] < VW) wallGrass(c);
     // the two tumbled road barriers before the wood are out (owner, Dec 28 2026: "remove stumps before forest"): do not bring back
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
     if (!lit3) searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
-    wood3(c, false, in3); if (in3) footGrass(c); breath(c); brush(c, 0); woodBack(c, 0); brush(c, 1); woodBack(c, 1);
-    rockShadows(c, lit3); if (!in3) stones(c);
+    const FK = Math.min(DPR, FINE), ferns = n => gt3Fern(c, n, VW, FK);
+    if (fern3) { wood3(c, false, in3, 1); ferns(0); wood3(c, false, in3, 2); ferns(1); breath(c, true); woodBack(c, 0); wood3(c, false, in3, 3); ferns(2); footGrass(c); woodBack(c, 1); }
+    else { wood3(c, false, in3); if (in3) footGrass(c); breath(c); if (!in3) brush(c, 0); woodBack(c, 0); if (!in3) brush(c, 1); woodBack(c, 1); }
+    if (!lit3) rockShadows(c); if (!in3) stones(c);
     if (st.door.pf <= 0) pull(c, 1);      // he is further in, so the traveler passes before him
     // the traveler
     const a = 1 - st.door.fade;
@@ -619,9 +624,9 @@ const L4 = (() => {
     // build 711 (owner: "he should go behind them"): the wood's near trunks now stand in front of him, as the treeline trunk does
     if (!wood3(c, true)) { for (const [tx, w, bx] of NEARS) trunk(c, tx - cam, sy(bx), w, '#0d0e15'); }
     woodMarks(c); coinHeld(c);
-    brush(c, 2); brush(c, 3);
+    if (fern3) ferns(3); else if (!in3) { brush(c, 2); brush(c, 3);
     { const A = brushAt(4); if (A.length) { c.fillStyle = '#090a10'; c.beginPath(); c.moveTo(-2, VH + 2); for (const [x, , h, m] of A) c.lineTo(x, VH + 2 - (13 + 5 * Math.sin(m * 1.9)) * h); c.lineTo(VW + 2, VH + 2); c.fill(); } }      // the dark under the nearest ferns, down to the picture's edge
-    brush(c, 4);
+    brush(c, 4); }
     for (const x of CPS.slice(1)) boulder(c, x + 46);
     rain(c);
   }
@@ -680,7 +685,7 @@ const L4 = (() => {
   function brush(c, n) { const b = BR[n], L = LAY[b.n]; if (!layOk(b.n)) return; const im = LIM[b.n], k = FL / (FL / TM + b.d), z = b.h * k / 130, kx = im.width / L[2], A = brushAt(n), w = BP / z, up = L[3] - L[1];
     for (let i = 0; i + 1 < A.length; i++) { const [x, y0, h, m] = A[i], h2 = Math.max(h, A[i + 1][2]), sink = q => n < 2 ? 0 : (1 - A[q][2]) * (n > 2 ? 130 : 70), y = y0 + sink(i);      /* where a bank before him ends it goes down out of the picture, never a square scrap */ if (h2 < .2) continue; c.globalAlpha = clamp((h2 - .2) * (n < 2 ? 1.7 : 5)); const u = (m * k / z + b.o + 1e3 * L[2]) % L[2], w1 = Math.min(w, L[2] - u), lean = -(.02 + .05 * st.sq) * Math.sin(st.t * .05 + m * .9) - .05 * st.sq;      // leaning from its foot in the gale
       c.save(); c.transform(1, (A[i + 1][1] + sink(i + 1) - y) / BP, lean, 1, x, y); const put = (a, q, X) => c.drawImage(im, a * kx, 0, q * kx, im.height, X, -up * z * h2, q * z + .7, L[3] * z * h2); put(u, w1, 0); if (w1 < w) put(0, w - w1, w1 * z); c.restore(); } c.globalAlpha = 1; }
-  function breath(c) { if (P.x > CUT0 + 60) return; const y = sy(P.x), a = .36 * clamp((CUT0 + 60 - P.x) / 120); c.save(); c.beginPath(); c.moveTo(-2, -2); for (let x = -8; x <= VW + 8; x += 16) c.lineTo(x, gtop(x + cam) + 2); c.lineTo(VW + 2, -2); c.clip(); c.translate(P.x - cam, y - 88); c.scale(1, .62); const g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(112,122,158,${a})`); g.addColorStop(.45, `rgba(104,113,150,${a * .5})`); g.addColorStop(1, 'rgba(96,104,140,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }      // a breath of mist behind him, from the start to the treeline, so he reads against the dark wood (rule 6)
+  function breath(c, open) {      /* open: over the wood's true floor it lies on the ground and among the ferns, not cut along a line */ if (P.x > CUT0 + 60) return; const y = sy(P.x), a = .36 * clamp((CUT0 + 60 - P.x) / 120); c.save(); if (!open) { c.beginPath(); c.moveTo(-2, -2); for (let x = -8; x <= VW + 8; x += 16) c.lineTo(x, gtop(x + cam) + 2); c.lineTo(VW + 2, -2); c.clip(); } c.translate(P.x - cam, y - (open ? 104 : 88)); c.scale(1, .62); const g = c.createRadialGradient(0, 0, 0, 0, 0, 230); g.addColorStop(0, `rgba(112,122,158,${a})`); g.addColorStop(.45, `rgba(104,113,150,${a * .5})`); g.addColorStop(1, 'rgba(96,104,140,0)'); c.fillStyle = g; c.fillRect(-230, -230, 460, 460); c.restore(); }      // a breath of mist behind him, from the start to the treeline, so he reads against the dark wood (rule 6)
   // THE TREES BEHIND HIM are each drawn once from its own 3D model, straight on (owner: "game seems to lag a bit"), and slide as pictures at their own distance, leaning in the gale; the six near ones stay live solids, for one sees round those.
   // BKS: for each tree its picture, its half width, and how far its foot is below the picture's top; made one a frame at the level's start, long before the wood is in sight
   let BKS = []; const BSC = 1.25;
@@ -688,7 +693,8 @@ const L4 = (() => {
     if (tw3Wood(q, { D, f: FL, eye: EYE, cy: (zt - EYE) * k }, [[0, d, H, t, m, 0, l, .06 + .034 * u, .066 + .038 * u, .1 + .066 * u, 0]], hw * 2, vh, BSC, 0, 0)) BKS[i] = { n, hw, foot: zt * k }; else BKS[i] = null; }
   function backTree(c, i, x, y, o) { if (BKS[i] === undefined) bakeBack(i); const b = BKS[i]; if (!b) return; const h = Math.min(b.n.height / BSC, o ? o - y + b.foot : 1e4), lean = -.012 * Math.sin(st.t / 60 * 1.6 + i * 2.1) * (1 + 2.5 * st.sq) - .02 * st.sq; if (h <= 0) return;      // o: the brow's row, below which its foot is out of sight
     c.save(); c.transform(1, 0, lean, 1, x, y); c.drawImage(b.n, 0, 0, b.n.width, h * BSC, -b.hw, -b.foot, b.hw * 2, h); c.restore(); }
-  function wood3(c, front, in3) { if (!front) for (let i = 0, q = P.x > 1000 ? 99 : 1; i < BACKS.length && q > 0; i++) if (cam <= CUT0 + 1500 && BKS[i] === undefined) { bakeBack(i); q--; }
+  function wood3(c, front, in3, band = 0) {      // band: with the ferns about them, the trees of one depth at a time, 1 the furthest (gate3d.js, o.fern)
+    if (!front) for (let i = 0, q = P.x > 1000 ? 99 : 1; i < BACKS.length && q > 0; i++) if (cam <= CUT0 + 1500 && BKS[i] === undefined) { bakeBack(i); q--; }
     const x0 = cam + VW / 2; if (cam > CUT0 + 1500) return true; const D = FL / TM, ey = EYE + camY / TM, W = { D, f: FL, eye: ey, cy: GY - EYE * TM }, gu = st.sq, L = [];
     if (front) NEARS.forEach(([x, w, bx], i) => { if (Math.abs(x - x0) < VW / 2 + 330) L.push([(x - x0) / TM, 0, w * .46 / TM / .0106, i * 1.9 + .4, i % 3, hAt(bx) / TM, 0, .054, .058, .086]); });
     else {
@@ -697,7 +703,7 @@ const L4 = (() => {
     if (!front) FEET = L.filter(q => q[1] <= BROW).map(([X, d, H, , , z]) => { const k = FL / (D + d), x = VW / 2 + X * k, hw = .0135 * H * k; let v = 1; for (const [nx, w] of NEARS) v = Math.min(v, clamp((Math.abs(x - nx + cam) - w * .3) / (hw + w * .3))); return [x, W.cy + (ey - z + .1) * k, hw * v]; });
     // what is over the brow is hidden by the hill's own line, not cut square (owner: "remove stumps")
     // with the hill a model, each of those stands on the model's own ground at its own distance, its foot in the grass (footGrass)
-    if (!front && !GT3.bad) { const E = gEye(); L.forEach(([X, d, H, , , z, , , , , o], i) => { const k = FL / (D + d), x = VW / 2 + X * k; if (!o) { backTree(c, L.ix[i], x, W.cy + (ey - z) * k, 0); return; } const Zd = d * TM, k3 = GW.D / (GW.D + Zd), yh = E[5] + (eyeY() - hillH(cam + VW / 2 + (x - VW / 2) / k3, Zd)[0]) * k3 + 3, m = clamp((BACKS[L.ix[i]][0] - CUT0 + 640) / 320), y = lerp(gtop(cam + x) + 1.5, yh, m); c.save(); c.beginPath(); c.rect(-2, -900, VW + 4, 900 + y); c.clip(); backTree(c, L.ix[i], x, W.cy + (ey - z) * k, 0); c.restore(); FEET.push([x, y, .0135 * H * k, 1, k3]); }); return true; }
+    if (!front && !GT3.bad) { const E = gEye(); L.forEach(([X, d, H, , , z, , , , , o], i) => { const k = FL / (D + d), x = VW / 2 + X * k; if (band && ((Z => band === 1 ? Z <= 640 : band === 2 ? Z > 640 || Z <= 300 : Z > 300)(d * TM))) return; const Zd = d * TM, k3 = GW.D / (GW.D + Zd), yh = E[5] + (eyeY() - hillH(cam + VW / 2 + (x - VW / 2) / k3, Zd)[0]) * k3 + 3, m = clamp((BACKS[L.ix[i]][0] - WOOD + 260) / 200), y = lerp(gtop(cam + x) + 1.5, yh, m); c.save(); c.beginPath(); c.rect(-2, -900, VW + 4, 900 + y); c.clip(); backTree(c, L.ix[i], x, W.cy + (ey - z) * k, 0); c.restore(); FEET.push([x, y, .0135 * H * k, 1, k3]); }); return true; }
     if (!front) { const up = new Path2D(); up.moveTo(-2, -900); for (let x = -8; x <= VW + 8; x += 8) up.lineTo(x, gtop(x + cam) + 1.5); up.lineTo(VW + 2, -900); c.save(); c.clip(up); L.forEach(([X, d, , , , z, , , , , o], i) => { if (o) backTree(c, L.ix[i], VW / 2 + X * FL / (D + d), W.cy + (ey - z) * FL / (D + d), 0); }); c.restore();
       L.forEach(([X, d, , , , z, , , , , o], i) => { if (!o) backTree(c, L.ix[i], VW / 2 + X * FL / (D + d), W.cy + (ey - z) * FL / (D + d), 0); }); return true; }
     const ok = tw3Wood(c, W, L, VW, VH, DPR, st.t, gu);
