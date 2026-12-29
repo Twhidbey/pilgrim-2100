@@ -101,3 +101,15 @@ dream-fire.mp3 (build 1075: the fire from heaven in the opening's dream)
   Licence: Pixabay Content License (free to use, no attribution required; credited here all the same)
   Changes: played once for each fireball's landing at that fireball's own pitch, a higher copy mixed in for small speakers, limited;
   the rush of each fireball falling is made in code (sources/dream/scene/glow/sound/make-fire-sound.py).
+
+l4-creek.mp3, step-splash-0..3.mp3 (build 1087: Level 4, the ford on the opening road)
+  From "40 CC0 water / splash / slime SFX" by rubberduck, OpenGameArt.org
+  https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  Licence: CC0 (public domain)
+  Changes: the water loop levelled and made seamless, splashes layered, all lifted where a phone can give it (sources/level4/creek/make-creek.py).
+
+l4-gun-0..1.mp3, l4-hit-0..3.mp3, l4-dirt-0..1.mp3 (build 1087: Level 4, the raid at the door)
+  Made from "Gunshots" (https://opengameart.org/content/gunshots), "25 CC0 bang / firework SFX" (https://opengameart.org/content/25-cc0-bang-firework-sfx),
+  "100 CC0 metal and wood SFX" (https://opengameart.org/content/100-cc0-metal-and-wood-sfx) and "Metal Impact Sounds" (https://opengameart.org/content/metal-impact-sounds), OpenGameArt.org
+  Licence: CC0 (public domain)
+  Changes: single shots lowered and laid into bursts with an echo; hits lowered and shortened (sources/level4/raid/make-raid.py).

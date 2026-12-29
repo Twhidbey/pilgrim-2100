@@ -119,7 +119,7 @@ const L4 = (() => {
     const say = G.state === 'dialog' || G.state === 'choice', low = mode !== 'in' && !say && saying(), V = mode === 'in' && st && st.inside ? st.inside.room ? .05 : say ? .11 : .2 : say ? .3 : low ? .22 : .5;      /* .5 outside (owner, Dec 29 2026: "rain is pretty loud... can't really hear music"; it was 1) */      // low: he whispers to himself, and the storm lets it be heard
     w.g.gain.setTargetAtTime((.05 + .2 * k) * V, t, V < 1 ? .5 : .25); w.bp.frequency.setTargetAtTime(520 + 900 * k, t, .3);
     if (rainG) rainG.gain.setTargetAtTime((.05 + .12 * k + (gust ? .05 : 0)) * V, t, .4); }
-  function windOff() { if (wind) { wind.g.gain.setTargetAtTime(0, AC.currentTime, .3); } if (rainG && AC) rainG.gain.setTargetAtTime(0, AC.currentTime, .5); }
+  function windOff() { waterOff(); if (wind) { wind.g.gain.setTargetAtTime(0, AC.currentTime, .3); } if (rainG && AC) rainG.gain.setTargetAtTime(0, AC.currentTime, .5); }
   function alarm() { if (!audio()) return; sweep(880, 1320, .35, .05, true); sweep(880, 1320, .35, .05, true, .45); }      // seen: a far whoop from the fortress, high enough for a phone
   // ---------- state ----------
   function fresh() {
@@ -134,7 +134,7 @@ const L4 = (() => {
       if (!dir) { P.run = false; poseChange(8, true); P.vx = 0; P.stand = { t: 0, st: 0 }; return; }
       P.face = dir; const m = runNow()[1], v = dir * m.vpx * CHR_K * .4, nx = clamp(P.x + v, 30, limit), moved = Math.abs(nx - P.x);
       const r0 = Math.floor(P.ranim || 0) % m.frames; P.ranim = (P.ranim || 0) + moved / (m.vpx * CHR_K); const r1 = Math.floor(P.ranim) % m.frames;
-      if (r1 !== r0 && (m.steps || []).includes(r1)) stepOn(P.x > CUT0 ? 'grass' : 'dirt', L1_STEP * 1.3);
+      if (r1 !== r0 && (m.steps || []).includes(r1)) footfall(L1_STEP * 1.3, 1.35);
       P.x = nx; if (moved < .01) { P.run = false; P.stand = { t: 0, st: 0 }; } return;
     }
     if (dir) {
@@ -148,7 +148,7 @@ const L4 = (() => {
     if (!P.vx) return;
     const nx = clamp(P.x + P.vx, 30, limit), moved = Math.abs(nx - P.x), f0 = pwFrame(); P.x = nx;
     if (P.sp != null) { P.sp += Math.max(moved, .25) / PW_STEP; if (P.sp >= PST_END) { P.anim = PST_JOIN + (P.sp - PST_END); P.sp = null; } }
-    else { P.anim += Math.max(moved, .25) / PW_STEP; const f1 = pwFrame(); if (f1 !== f0 && PW_META.rest.includes(f1)) stepOn(P.x > WOOD ? 'leaves' : 'grass', L1_STEP); }
+    else { P.anim += Math.max(moved, .25) / PW_STEP; const f1 = pwFrame(); if (f1 !== f0 && PW_META.rest.includes(f1)) footfall(L1_STEP); }
     if (moved < .01 && nx >= limit) P.vx = 0;
   }
   // he throws himself flat (Level 2's drop, 21 pictures) and gets up again (its get-up, 44), both at twice their pace; lying, the
@@ -174,6 +174,41 @@ const L4 = (() => {
     st.sq += (target - st.sq) * (g.ph === 'squall' ? .08 : .03);
     windSet(.25 + .75 * Math.max(st.sq, g.ph === 'warn' ? clamp(g.t / 110) : 0), g.ph === 'squall');
   }
+  // ---------- THE RAID AT THE DOOR (owner, Dec 29 2026: "When he gets to rise and knocks, game takes over, second knock it does... in meantime cobra come in from left, gun fire puffing along ground dramatically and rattling", "Around door as he's pulled in"; "Helicopter s should disappear to left before he gets to crest and then screaming in from left at a free moments after first knock"; "Music intensifies"):
+  // Bunyan's arrows shot at those who knock at the gate. The one time the gunship fires (it overrules "at the door the helicopter no longer runs"), and never near enough to touch him: the rounds walk along the ground and stop short, or strike the steel round the door.
+  // st.raid: t its age; hx, hy, k where the gunship is on the picture; burst rounds left in this burst, wx where the next strikes, on the steel (wall) or along the ground; P puffs, S sparks, D dents, T tracers
+  const RAIDS = ['l4-gun-0', 'l4-gun-1', 'l4-hit-0', 'l4-hit-1', 'l4-hit-2', 'l4-hit-3', 'l4-dirt-0', 'l4-dirt-1']; let raidAsk = false, PUFT = null;
+  function raidLoad() { if (raidAsk || !audio()) return; raidAsk = true; for (const n of RAIDS) fetch('assets/sfx/' + n + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { SFXB[n] = b; }).catch(() => {}); }
+  const gone = () => mode === 'out' && st.door.ph !== 'shut' && P.x > CUT0 + 1470;      // past the last boulder it flies off to the left, and it is quiet
+  function raidStart() { raidLoad(); st.raid = { t: 0, hx: -330, hy: 60, k: .62, vx: 0, burst: 0, gap: 100, wx: 0, wall: false, n: 0, P: [], S: [], D: [], T: [], beat: 0 }; Object.assign(st.heli, { yaw: 0, face: 1, tilt: .1, lane: 1 }); st.heliOn = true; Object.assign(st.gust, { ph: 'calm', t: 0, next: 1500 }); }
+  const raidOn = () => !!st.raid && !(st.door.ph === 'shut' && st.door.t > 95);
+  function raidTick(H, B) { const R = st.raid, d = st.door, ease = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }; R.t++;
+    // in from the left, fast, nose down and growing; it checks, rears and hangs there, weaving
+    const u = ease(0, 100, R.t), w = Math.min(1, Math.max(0, R.t - 80) / 60); const x = lerp(-330, 168, u) + w * 34 * Math.sin(R.t * .031), y = lerp(46, 128, u) + w * 9 * Math.sin(R.t * .047);
+    R.v = x - R.hx; R.hx = x; R.hy = y; H.x = cam + x; H.ry = y; H.k = lerp(.62, 1.5, u); H.yaw = 0; H.face = 1; H.vx = R.v; H.tilt += ((R.t < 78 ? .3 : R.t < 120 ? -.1 : .14) - H.tilt) * .06;
+    B.a = 0; st.glare = 0;
+    // its guns: bursts, with a breath between; longer and closer together once the door is open
+    const pull = d.ph === 'open', shut = d.ph === 'shut'; if (R.burst > 0) { if (R.t % 4 === 0) raidRound(R, pull, shut); } else if (R.t > 86 && --R.gap <= 0 && !(shut && d.t > 60)) { R.n++; R.burst = pull || shut ? 18 : 13; R.gap = pull ? 14 : 58; R.wall = shut || (pull && R.n % 2 === 0) || R.n % 3 === 0; R.wx = P.x - (R.wall ? 0 : pull ? 330 : 560); R.z = R.n % 2 ? 70 : -58; sfxPlay('l4-gun', 2, .62); }
+    for (const q of R.P) q.t++; for (const q of R.T) q.t++; for (const q of R.S) { q.t++; q.vy += .17; q.x += q.vx; q.y += q.vy; } R.P = R.P.filter(q => q.t < 74); R.T = R.T.filter(q => q.t < 5); R.S = R.S.filter(q => q.t < 24);
+    // the music's own pulse under it: the far timpani, G for its G minor, quickening until the door shuts
+    if (AC && SFXB['timp-g'] && musG && !shut) { const now = AC.currentTime; if (!R.beat || R.beat < now - .5) R.beat = now + .05; if (now > R.beat - .2) { const k = clamp(.4 + R.t / 420), b = AC.createBufferSource(), g = AC.createGain(); b.buffer = SFXB['timp-g']; g.gain.value = .75 * k * (R.bn % 2 ? .6 : 1); R.bn = (R.bn || 0) + 1; b.connect(g); g.connect(OUT); b.start(R.beat); R.beat += 60 / (112 + 76 * clamp(R.t / 520)); } } }
+  function raidRound(R, pull, shut) { R.burst--; const r = Math.random, m = heliPt(st.heli, 640, 214); let q;
+    if (!R.wall) { R.wx += 26 + 12 * r(); const lim = P.x - (pull ? 74 : 96); if (R.wx > lim) { R.wall = pull; if (!pull) { R.burst = 0; return; } } }
+    if (R.wall) { const E = gEye(); let px, py; do { px = 270 + 720 * r(); py = 720 + 880 * r(); } while (!shut && (px > 392 && px < 830 && py > 1050 || px > 560 && px < 720 && py > 850 && py < 1050)); q = gPt(fx(px), gy(py), E); R.D.push({ px, py, s: 1.2 + r() }); if (R.D.length > 60) R.D.shift(); for (let i = 0; i < 7; i++) R.S.push({ x: q[0] + cam, y: q[1] + camY, vx: -2.6 + 3.6 * r(), vy: -2.4 + 2.2 * r(), t: 0 }); R.S.push({ x: q[0] + cam, y: q[1] + camY, vx: 0, vy: -.17, t: 0, f: 1 }); sfxPlay('l4-hit', 4, .3 + .16 * r()); }
+    else { const z = R.z + 34 * (r() - .5), h = hillH(R.wx, z)[0], c = []; for (let i = 0; i < 7; i++) c.push([(r() - .4) * 2.6, 2 + 3 * r(), .7 + 1.2 * r()]); R.P.push({ x: R.wx, z, h, t: 0, s: .8 + .5 * r(), f: r() < .5, c }); q = raidAt(R.wx, h, z); sfxPlay('l4-dirt', 2, .34); }
+    R.T.push({ a: m, b: q, t: 0 }); R.fl = R.t; }
+  const raidAt = (x, y, z) => { const k = GW.D / (GW.D + z), cx = cam + VW / 2; return [VW / 2 + (x - cx) * k, gEye()[5] + (eyeY() - y) * k, k]; };
+  // a thrown puff of wet earth, once drawn: a few soft lumps, ragged at the top
+  function pufTex() { const c = mk(128, 160), q = c.getContext('2d'), r = rng(91); for (let i = 0; i < 150; i++) { const v = r() ** 1.15, x = 64 + (r() + r() - 1) * (16 + 50 * v), y = 152 - 122 * v - 14 * r(), R = 5 + 15 * v * (.4 + .6 * r()), l = 92 + 54 * r() - 6 * v, g = q.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(${l | 0},${l * .95 | 0},${l * 1.1 | 0},${(.25 - .13 * v).toFixed(2)})`); g.addColorStop(1, 'rgba(80,76,92,0)'); q.fillStyle = g; q.fillRect(x - R, y - R, 2 * R, 2 * R); } return c; }
+  // front: what is nearer us than he is
+  function raidDraw(c, front) { const R = st.raid; if (!R || mode !== 'out') return; c.save(); if (!PUFT) PUFT = pufTex();
+    if (!front) { const E = gEye(); for (const q of R.D) { const p = gPt(fx(q.px), gy(q.py), E); if (p[0] > VW + 5) continue; c.fillStyle = 'rgba(10,10,16,.75)'; c.beginPath(); c.ellipse(p[0], p[1], q.s, q.s * 1.15, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(190,192,210,.4)'; c.lineWidth = .7; c.beginPath(); c.arc(p[0], p[1], q.s + .6, .4, 2.4); c.stroke(); } }
+    for (const q of R.P) { if (front !== q.z < 0) continue; const [x, y, k] = raidAt(q.x, q.h, q.z), u = q.t / 74, up = 1 - Math.pow(1 - Math.min(1, q.t / 26), 3), H = (34 + 66 * up) * q.s * k * 1.4, W = (18 + 34 * up + 26 * u) * q.s * k * 1.35; c.globalAlpha = Math.min(1, q.t / 2) * (1 - u) ** 1.4 * .95; c.save(); c.translate(x + 7 * u * k, y + 3); c.scale(q.f ? -1 : 1, 1); c.drawImage(PUFT, -W / 2, -H, W, H * 1.04); c.restore();
+      c.fillStyle = 'rgb(34,33,44)'; c.globalAlpha = 1; for (const [vx, vy, s] of q.c) { const X = vx * q.t, Y = vy * q.t - .075 * q.t * q.t; if (Y < 0) continue; c.fillRect(x + X * k - s * k, y - Y * k - s * k, 2 * s * k, 2 * s * k); }
+      if (q.t < 4) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .8 - q.t * .18; lampBlob(c, x, y - 4, 26 * k, 15 * k, '255,206,150', .8); c.globalCompositeOperation = 'source-over'; } }
+    c.globalAlpha = 1; if (!front) { c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (const q of R.S) { const x = q.x - cam, y = q.y - camY; if (q.f) { if (q.t < 6) lampBlob(c, x, y, 24, 24, '255,214,160', .7 * (1 - q.t / 6)); continue; } c.strokeStyle = `rgba(255,${214 - q.t * 4},${150 - q.t * 5},${(1 - q.t / 24).toFixed(2)})`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - q.vx * 1.6, y - q.vy * 1.6); c.stroke(); } }
+    else { c.globalCompositeOperation = 'lighter'; for (const q of R.T) { const a = q.t / 5, b = Math.min(1, a + .42), [x0, y0] = q.a, [x1, y1] = q.b; c.strokeStyle = 'rgba(255,222,176,.42)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(lerp(x0, x1, a), lerp(y0, y1, a)); c.lineTo(lerp(x0, x1, b), lerp(y0, y1, b)); c.stroke(); } if (R.fl != null && R.t - R.fl < 3) { const m = heliPt(st.heli, 640, 214); const f = 1 - .3 * (R.t - R.fl), a = Math.atan2(R.T.length ? R.T[R.T.length - 1].b[1] - m[1] : 1, R.T.length ? R.T[R.T.length - 1].b[0] - m[0] : 2); lampBlob(c, m[0], m[1], 30, 22, '255,196,130', .5 * f); c.save(); c.translate(m[0], m[1]); c.rotate(a); lampBlob(c, 9, 0, 15, 3.4, '255,232,196', f); lampBlob(c, 2, 0, 5, 5, '255,246,226', f); c.restore(); } }
+    c.restore(); }
   // ---------- the helicopter: a dark gunship patrolling over the hill, its searchlight sweeping the cut ----------
   const HALT = 240, HS = 15 * .7;      // how high it hangs over the ground under it; its size, px to the metre (it is further off than he is)
   const doorNear = () => P.x >= NEAR_DOOR || st.door.ph === 'knock' || st.door.ph === 'wait1';
@@ -182,11 +217,13 @@ const L4 = (() => {
     // it comes while he is among the trees (owner: "Helocopter can show up earlier when he's in trees so we can see that cool shadow effect"; it was the treeline's edge, build 697): unseen and unheard until he is a little way into the wood
     // (HELI_IN), then it flies in from the right and soon turns its light through the trunks. Among them he is in cover: the light never catches him there (onCut)
     if (!st.heliOn) { st.glare = 0; if (P.x < HELI_IN) return; st.heliOn = true; Object.assign(H, { x: cam + VW + 120, vx: 0, dir: -1, face: -1, yaw: Math.PI, lane: 1, k: 1 }); Object.assign(B, { ph: 'far', t: 0, next: 20 }); if (inWood()) Object.assign(st.gust, { ph: 'calm', t: 0, next: 620 }); /* no squall drowns the light among the trees */ }
+    if (raidOn()) { heliSound(); raidTick(H, B); return; } if (st.raid) { const R = st.raid; H.ry = H.ry != null && st.door.t < 400 ? H.ry - .25 : H.ry; for (const k of ['P', 'S', 'T']) R[k].length = 0; }
     heliSound();
     let tx = H.tgt;
     if (st.door.ph !== 'none' && st.door.ph !== 'knock' && st.door.ph !== 'wait1') tx = H.door < 260 ? DOOR - 440 : CUT0 - 900;      // after he is in: over the empty doorstep, then away
     else if (st.caught) tx = P.x + 120;
     else if (inWood()) { tx = cam + VW * .74 + 70 * Math.sin(st.t * .008); H.dir = -1; }      // while he is in the wood it hangs ahead of him beyond the trees, so its light comes through the trunks toward us
+    else if (gone()) { tx = cam - 900; H.dir = -1; }      // past the last boulder it leaves, to the left, and is not seen again until he has knocked
     else if (doorNear()) tx = CUT0 - 900;      // at the door it gives up its passes and hangs back far off (owner: "when he gets to door, helicopter no longer run")
     else {      // PASSES (owner: "The helicopter can go across screen then next time it goes other direction be smaller (like in the distance more)"):
       // it flies right across the picture and on out of it; out of sight it turns and takes the other lane, so each pass back is the
@@ -202,7 +239,7 @@ const L4 = (() => {
     else if (inWood()) H.face = -1;      // its nose, and its lamp, toward him
     else if (Math.abs(tx - H.x) > 40) H.face = Math.sign(tx - H.x);
     const yawTo = H.face > 0 ? 0 : Math.PI; H.yaw += clamp(yawTo - H.yaw, -.021, .021);
-    const fast = st.door.ph !== 'none' ? 2.5 : 1, nose = Math.cos(H.yaw), going = inWood() || nose * Math.sign(tx - H.x) > .85;
+    const fast = st.door.ph !== 'none' ? 2.5 : gone() ? 2.2 : 1, nose = Math.cos(H.yaw), going = inWood() || nose * Math.sign(tx - H.x) > .85;
     const ax = going ? clamp((tx - H.x) * .0009 - H.vx * .03, -(inWood() ? .09 : .03) * fast, (inWood() ? .09 : .03) * fast) : -H.vx * .05;
     const vmax = (inWood() ? 3.4 : 1.9) * fast * (.55 + .45 * H.k); H.vx = clamp(H.vx + ax, -vmax, vmax); H.x += H.vx;      // further off, slower across the picture
     H.tilt += (H.vx * .06 - H.tilt) * .05;
@@ -220,13 +257,13 @@ const L4 = (() => {
     if (st.caught) { B.lat += (P.x - B.lat) * .2; B.d += (D_PATH - B.d) * .2; B.a = 1; B.x = B.lat; st.glare *= .9; return; }
     B.t++;
     if (B.ph === 'far') { B.d += (.12 + .1 * Math.sin(st.t * .013) - B.d) * .04; B.lat += (clamp(H.x + Math.sin(st.t * .009) * 380, CUT0 - 300, CUT1 + 200) - B.lat) * .02;
-      if (B.t > B.next && (st.atTree || inWood()) && !doorNear() && !(st.lamp && !st.lampOut && P.x < WOOD + 1330)) { B.ph = 'come'; B.t = 0; } }
+      if (B.t > B.next && (st.atTree || inWood()) && !doorNear() && !gone() && !(st.lamp && !st.lampOut && P.x < WOOD + 1330)) { B.ph = 'come'; B.t = 0; } }
     else if ((B.ph === 'come' || B.ph === 'glare') && doorNear()) { B.ph = 'go'; B.t = 0; }
     else if (B.ph === 'come') { B.d = Math.min(1, B.d + .0065); B.lat += (P.x + 40 - B.lat) * .035; if (B.d >= 1) { B.ph = 'glare'; B.t = 0; } }
     else if (B.ph === 'glare') { if (B.t > (inWood() ? 120 : 45)) { /* held longer through the trees */ B.ph = 'go'; B.t = 0; } }
     else if (B.ph === 'go') { B.d = Math.max(.12, B.d - .011); B.lat += (H.x + Math.cos(H.yaw) * 300 - B.lat) * .02; if (B.d <= .12) { B.ph = 'far'; B.t = 0; B.next = inWood() ? 110 : 240 + Math.floor(Math.random() * 200); } }
     B.x = B.lat;
-    B.a = 1 - .78 * st.sq;      // the squall's rain hides the beam
+    B.a = (1 - .78 * st.sq) * (gone() ? clamp((st.heli.x - cam + 260) / 300) : 1);      // the squall's rain hides the beam
     st.glare = clamp((B.d - .8) / .2) * B.a * lampOpen();
   }
   let rotor = null;
@@ -234,6 +271,28 @@ const L4 = (() => {
   // fly-by, its blade beat lifted where a phone speaker carries it (sources/level4/heli-sound/make-loop.py, assets/sfx/l4-heli.mp3, 74 KB),
   // fetched only when Level 4 starts; louder the nearer it is, quieter on the far lane and in a squall, and panned to where it is on the
   // screen. Build 544's code-made slaps are gone; nothing plays until the recording is in.
+  // A BOOT DOWN: in the wood leaves, on the hill grass, on the road packed earth, and in one of its pools water: a splash with a few drops that fall as drops do, and rings running out from it
+  const SPL = [], RIP = []; let CREEK = null, creekN = null, waterAsk = false;
+  const pudAt = x => Math.abs(x - CKX) < 138 ? [CKX, 0, 150, 60] : PUDS.find(q => Math.hypot((x - q[0]) / q[2], q[1] / q[3]) < .84);
+  function footfall(v, big = 1) { const x = P.x + 13, q = mode === 'out' && pudAt(x); if (!q) { stepOn(P.x > CUT0 ? 'grass' : P.x > WOOD - 120 ? 'leaves' : 'dirt', v); return; }
+    if (!sfxPlay('step-splash', 4, STEP_VOL * v * 3.4 * big)) stepOn('dirt', v); RIP.push({ x, z: -3, t: 0, R: 46 * big });
+    for (let i = 0; i < 9 * big; i++) { const s = Math.random() < .5 ? -1 : 1; SPL.push({ x: x + s * (4 + 7 * Math.random()), y: 0, vx: s * (.3 + 1.1 * Math.random()) + .25, vy: (1 + 1.5 * Math.random()) * Math.sqrt(big), r: .6 + .7 * Math.random() }); } }
+  function waterTick() { for (let i = SPL.length - 1; i >= 0; i--) { const d = SPL[i]; d.vy -= .16; d.x += d.vx; d.y += d.vy; if (d.y < 0) { if (pudAt(d.x) && Math.random() < .4) RIP.push({ x: d.x, z: -3 + 8 * (Math.random() - .5), t: 0, R: 10 }); SPL.splice(i, 1); } } for (let i = RIP.length - 1; i >= 0; i--) if ((RIP[i].t += .022) > 1) RIP.splice(i, 1);
+    // the creek is heard as he nears it and dies away behind him, to its own side
+    if (!waterAsk && audio()) { waterAsk = true; const get = n => fetch('assets/sfx/' + n + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)); for (let i = 0; i < 4; i++) get('step-splash-' + i).then(b => { SFXB['step-splash-' + i] = b; }).catch(() => {}); get('l4-creek').then(b => { CREEK = b; }).catch(() => {}); }
+    const k = mode === 'out' ? Math.exp(-(((P.x - CKX) / 430) ** 2)) : 0; if (k > .01 && CREEK && !creekN && audio()) { const g = AC.createGain(), pan = AC.createStereoPanner ? AC.createStereoPanner() : null, s = AC.createBufferSource(); g.gain.value = 0; if (pan) { g.connect(pan); pan.connect(OUT); } else g.connect(OUT); s.buffer = CREEK; s.loop = true; s.connect(g); s.start(); creekN = { g, pan, s }; }
+    if (creekN) { creekN.g.gain.setTargetAtTime(.2 * k * (saying() ? .5 : 1), AC.currentTime, .25); if (creekN.pan) creekN.pan.pan.setTargetAtTime(clamp((CKX - P.x) / 700, -.6, .6), AC.currentTime, .3); if (k <= .01) waterOff(); } }
+  function waterOff() { SPL.length = RIP.length = 0; if (creekN) { const n = creekN; creekN = null; n.g.gain.setTargetAtTime(0, AC.currentTime, .2); setTimeout(() => { try { n.s.stop(); n.g.disconnect(); } catch (e) {} }, 900); } }
+  // on the pools: the rain's rings, small and always beginning somewhere else, and those his boots make; at the pipe the water falling from its lip. (gate3d.js draws the water itself)
+  function pools(c) { if (P.x > WOOD + 900 || !GT3.gl) return; const cx = cam + VW / 2, ey = eyeY(), row = gEye()[5], at = (x, y, z) => { const k = GW.D / (GW.D + z); return [VW / 2 + (x - cx) * k, row + (ey - y) * k, k]; }, ring = (x, z, r, a, w) => { const q = at(x, 0, z), sq = .128 * q[2]; if (q[0] < -60 || q[0] > VW + 60) return; c.globalAlpha = a; c.lineWidth = w; c.beginPath(); c.ellipse(q[0], q[1], r * q[2], Math.max(.5, r * q[2] * sq * 1.25), 0, 0, 7); c.stroke(); }, h = n => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); };
+    c.save(); c.strokeStyle = 'rgb(176,186,216)'; for (const [n, q] of PUDS.entries()) { if (Math.abs(q[0] - cx) > VW * .5 + q[2] + 80) continue; const N = Math.round(q[2] / 14); for (let i = 0; i < N; i++) { const u = st.t / 46 + h(n * 31 + i), m = Math.floor(u), f = u - m, a = h(m * 7.3 + i * 3.1 + n) * 6.2832, r = Math.sqrt(h(m * 3.7 + i * 9.1 + n * 5)) * .68; ring(q[0] + Math.cos(a) * r * q[2], q[1] + Math.sin(a) * r * q[3], 2 + 15 * f, .42 * (1 - f) * (1 - f), .8); } }
+    for (let i = 0; i < 34; i++) { const u = st.t / 46 + h(i + 700), m = Math.floor(u), f = u - m, z = -430 + 830 * h(m * 7.3 + i * 3.1), x = ckx(z) + (h(m * 3.7 + i * 9.1) - .5) * 1.7 * ckw(z); ring(x, z, 2 + 16 * f, .3 * (1 - f) * (1 - f), .8); }      // on the creek and its ford
+    for (const q of RIP) { ring(q.x, q.z, 3 + q.R * Math.sqrt(q.t), .6 * (1 - q.t) ** 1.5, 1.1); if (q.R > 20 && q.t > .12) ring(q.x, q.z, 2 + q.R * .6 * Math.sqrt(q.t - .12), .4 * (1 - q.t) ** 1.5, .9); }
+    c.globalAlpha = 1; c.restore();
+    // himself in the ford, upside down and dark, broken by the water
+    if (Math.abs(P.x - CKX) < 260 && !st.lie) { c.save(); c.beginPath(); const L = [], R = []; for (let z = -4; z > -460; z -= 38) { const a = at(ckx(z) - ckw(z) * .93, 0, z), b = at(ckx(z) + ckw(z) * .93, 0, z); L.push(a); R.unshift(b); } L.concat(R).forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.clip(); const x = P.x - cam, y = sy(P.x) + 1, t0 = FIG_TINT, l0 = FIG_LOOK, n0 = NO_PATCH; NO_PATCH = true; FIG_LOOK = { deep: false }; FIG_TINT = [15, 17, 29];
+      for (let k = 0; k < 14; k++) { const h0 = k * 9, dx = Math.sin(st.t * .06 + k * 1.3) * (.4 + k * .16); c.save(); c.beginPath(); c.rect(x - 90, y + h0, 180, 9.4); c.clip(); c.translate(dx, 2 * y - 2); c.scale(1, -1); drawChristian(x, y, P.face, .62 - .034 * k); c.restore(); } FIG_TINT = t0; FIG_LOOK = l0; NO_PATCH = n0; c.restore(); } }
+  function splashes(c) { if (!SPL.length) return; c.save(); c.strokeStyle = 'rgba(196,205,230,.75)'; c.lineCap = 'round'; for (const d of SPL) { const x = d.x - cam, y = sy(P.x) + 1 - d.y; c.lineWidth = d.r * 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x - d.vx * 1.1, y + d.vy * 1.1); c.stroke(); } c.restore(); }
   let HELI_BUF = null, heliLoading = false;
   function heliLoad() { if (HELI_BUF || heliLoading || !audio()) return; heliLoading = true;
     fetch('assets/sfx/l4-heli.mp3?v=1').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { HELI_BUF = d; }).catch(() => { heliLoading = false; }); }
@@ -245,7 +304,7 @@ const L4 = (() => {
       rotor = { g, s, pan, lfo: { stop() {} }, wh: { stop() {} } }; } catch (e) { rotor = null; }
     return rotor; }
   function heliSound(off) { heliLoad(); const r = heliBed(); if (!r) return; const d = Math.abs(st.heli.x - P.x), k = off ? 0 : (1 - .35 * st.sq) / (1 + d / 1600) * (.45 + .55 * st.heli.k);
-    r.g.gain.setTargetAtTime(.7 * k, AC.currentTime, .3);
+    const rd = raidOn() ? st.raid : null, cv = rd ? clamp(rd.t / 90) : gone() ? clamp((st.heli.x - cam + 700) / 700) : 1; r.g.gain.setTargetAtTime(rd ? .25 + .85 * cv * cv : .7 * k * cv, AC.currentTime, .15); r.s.playbackRate.setTargetAtTime(rd ? 1.34 - .22 * clamp((rd.t - 70) / 50) : 1, AC.currentTime, .12);      // screaming in: higher as it comes at him, dropping as it checks
     if (r.pan) r.pan.pan.setTargetAtTime(clamp((st.heli.x - cam - VW / 2) / (VW / 2), -1, 1) * .55, AC.currentTime, .3); }
   function heliOff() { if (rotor) { try { rotor.g.gain.setTargetAtTime(0, AC.currentTime, .2); const r = rotor; setTimeout(() => { try { r.s.stop(); r.lfo.stop(); r.wh.stop(); r.g.disconnect(); } catch (e) {} }, 800); } catch (e) {} rotor = null; } }
   // seen: standing in the pool as it crosses the path, or upright in the glare when it points at us
@@ -274,16 +333,16 @@ const L4 = (() => {
     const d = st.door, x = DOOR - cam, y = GY + camY - RISE; if (Math.abs(sx - x) > 70 || sy < y - 200 || sy > y + 30) return false;
     if (d.ph === 'knock' && d.t > 20) {
       d.knocks++; knockDoor(d.knocks > 1 ? 1.4 : 1); d.t = 0; clearHint('l4');
-      if (d.knocks === 1) d.ph = 'wait1'; else { d.ph = 'please'; }
+      d.ph = 'wait1';
       return true;
     }
     return false;
   }
   // THE HEAVY STEEL DOOR (owner, Dec 28 2026: "Heavy door that you can do into 3d for opening"; "Be sure to do both sides"; the pick: "Door 2"): one slab with two painted faces and a thick edge (assets/l4-doors.webp, sources/level4/door/),
   // turning on its hinge through each place's own camera, so it narrows and runs to the one vanishing point as it swings. The same door outside in the ring wall and, twice, in the room.
-  let ROOMD = null, DOORI = null, DOORN = null, WALLI = null, WHOLE = null, LEAF = null, CAPI = null; function doorLoad() { if (DOORI) return; const im = DOORI = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { DOORI = null; }; im.src = 'assets/l4-doors.webp?v=3'; const w = WALLI = new Image(); w.onload = () => { w.ok = true; }; w.src = 'assets/l4-wall.webp?v=1'; LEAF = pic('assets/l4-leaf.webp?v=2'); }
-  const hillLoad = () => { if (!CAPI) { BOULI = pic('assets/l4-boulder.webp?v=1'); CAPI = pic('assets/l4-cap.webp?v=2'); } gt3Load(); };      // the hill, its wall and boulders: with the level's first pictures, so no jump lands on a bare slope (build 1067's fault)
-  const flatLoad = () => { if (!WHOLE) { WHOLE = pic('assets/l4-ringwall.webp?v=3'); FIRI = pic('assets/l4-firbank.webp?v=1'); } };      // the flat hill and wall, only where no 3D can be drawn
+  let ROOMD = null, DOORI = null, DOORN = null, WALLI = null, WHOLE = null, LEAF = null, CAPI = null; function doorLoad() { if (DOORI) return; const im = DOORI = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { DOORI = null; }; im.src = 'assets/l4-doors.webp?v=3'; const w = WALLI = new Image(); w.onload = () => { w.ok = true; }; w.src = 'assets/l4-wall.webp?v=1'; LEAF = pic('assets/l4-leaf.webp?v=3'); }
+  const hillLoad = () => { if (!CAPI) { BOULI = pic('assets/l4-boulder.webp?v=1'); CAPI = pic('assets/l4-cap.webp?v=3'); } gt3Load(); };      // the hill, its wall and boulders: with the level's first pictures, so no jump lands on a bare slope (build 1067's fault)
+  const flatLoad = () => { if (!WHOLE) { WHOLE = pic('assets/l4-ringwall.webp?v=4'); FIRI = pic('assets/l4-firbank.webp?v=1'); } };      // the flat hill and wall, only where no 3D can be drawn
   const doorAng = u => 1.45 * u * u * (3 - 2 * u);
   // THE DOOR IS ONLY THE ROUNDED, DOMED PART (owner: "The door should just be the rounded rectangle part.. the rest can be part of wall or frame"): the leaf, its dark edge (the same shape, for its thickness) and the plate it sits in, which outside
   // melts into the wall and in the room is its steel frame. LF: the leaf's place in the plate (420 x 708). Outside all is toned to the night with the wall's own colour
@@ -361,7 +420,10 @@ const L4 = (() => {
   // and wall keep their places to each other as he runs. Their feet are below the brow. Do not bring back single trees of many kinds here
   const BANKS = [[58, 17, 7.5, 900, '#262a42', .62], [27, 12.5, 4.6, 0, '#181a2a', 0]]; let FIRI = null, FIRT = null; 
   // the model, as the level's camera sees it (gate3d.js); false: not to be had, or not yet
-  const G3 = { ring: ringM, smax: 4700, H: hillH, BAY, BAY0, xr: -1500, xw: WOOD - 620, fern: [[1250, 640], [640, 300], [300, 44], [-150, -470]], x0: CUT0 - 600, x1: WALLX + 620, lamp: null };
+  // THE OPENING ROAD'S WATER (owner, Dec 29 2026: "Add the splashes and the creek under the road", then of the creek in its pipe: "isn't built in enough, kinda tacked in", "Need beauty cohesion, reason"): pools lying on the road [x, z, half length, half width], and one creek that comes down from under the light, winds through the meadow (ckx: its middle, ckw: half its width, both the same as in gate3d.js) and runs over the road at CKX in a shallow ford he wades: the light on the hill is laid down it to his feet
+  const PUDS = [[-40, 40, 120, 17], [455, -6, 124, 23], [610, 52, 86, 14], [770, -66, 130, 17], [885, 2, 92, 18], [1560, -8, 118, 21], [1730, -64, 116, 16], [1935, 4, 112, 21], [2110, 46, 86, 14], [2235, -6, 80, 17], [170, -62, 110, 16]];
+  const CKX = 1230, ckx = z => CKX + .42 * Math.max(0, z) + 105 * Math.sin(Math.max(0, z) * .0068) - .16 * Math.min(0, z), ckw = z => z > 0 ? 46 + 104 * Math.exp(-z * z / 26000) + .012 * z : 150 - .34 * z;
+  const G3 = { pud: PUDS, ck: CKX, ckx, ckw, bx: 0, ring: ringM, smax: 4700, H: hillH, BAY, BAY0, xr: -1500, xw: WOOD - 620, fern: [[1250, 640], [640, 300], [300, 44], [-150, -470]], x0: CUT0 - 600, x1: WALLX + 620, lamp: null };
   // the lights that fall on it and what stands in their way: S the searchlight where the gunship truly is (LZ units beyond the path) and its glare; O the pool where its beam lands; Q the moon, in its place in the sky, faint, only while the searchlight is away (one light at a time); H himself, in the gate's lamp
   const LZ = 2600; let RINGC = null; function hillLights(E) { if (!RINGC) { const a0 = Math.PI + GW.b, q = ringPt(RW.S0); RINGC = [WALLX + q[0] + RW.R * Math.sin(a0), q[1] - RW.R * Math.cos(a0), RW.R, RISE + TOPH - 20]; }
     const cx = cam + VW / 2, eye = eyeY(), row = E[5], k = GW.D / (GW.D + LZ), B = st.beam, on = st.heliOn && GUNSIL && B.a > .03, [lx, ly] = on ? heliPt(st.heli, GUN.lamp[0], GUN.lamp[1]) : [0, 0], op = on ? B.a * lampOpen() * (doorNear() ? 1 - clamp((P.x - NEAR_DOOR) / 70) : 1) : 0, F = [];
@@ -370,7 +432,7 @@ const L4 = (() => {
     G3.li = { S: [cx + (lx - VW / 2) / k, eye + (row - ly) / k, LZ, on ? st.glare : 0], O: [B.x, 300, on ? op * clamp(B.d * 1.2) * .8 : 0, 0], Q: [-1390, 1700, 8000, .3], R: RINGC, J: [P.x - 8, hAt(P.x), 62, st.lie && st.lie.k !== 'up' ? 20 : 0], H: [P.x, st.lie || st.door.pf > 6 ? 0 : lampG()], B: b, F: f, E: st.lamp && st.lamp.on > .02 ? [P.x + 16, hAt(P.x) + 58, -6, .9 * st.lamp.on * (1 - st.glare)] : [0, 0, 0, 0] }; }
   // how finely the model is drawn: as fine as the screen up to twice, and less, a step at a time, on a phone that cannot keep up (a second and a half slower than 40 pictures a second)
   let FINE = 2, slowN = 0, lastT = 0; const pace = () => { const t = performance.now(), d = t - lastT; lastT = t; if (navigator.webdriver || d > 250) return; slowN = Math.max(0, slowN + (d > 25 ? 1 : -2)); if (slowN > 60 && FINE > 1.2) { FINE -= .35; slowN = 0; } };
-  function hill3(c, part = 0, ferns = false) { if (GT3.bad) { flatLoad(); return false; } if (!G3.lamp) { const u = fx(632), n = 30; G3.lamp = [WALLX + u * Math.cos(GW.b) + n * Math.sin(GW.b), RISE + 206, GW.z0 + u * Math.sin(GW.b) - n * Math.cos(GW.b)]; } const E = gEye(); if (part !== 2 || !G3.li) hillLights(E); return gt3Draw(c, G3, cam + VW / 2, eyeY(), E[5], GW.D, VW, VH, Math.min(DPR, FINE), st.t / 60, st.sq, part, ferns); }
+  function hill3(c, part = 0, ferns = false) { if (GT3.bad) { flatLoad(); return false; } if (!G3.lamp) { const u = fx(632), n = 30; G3.lamp = [WALLX + u * Math.cos(GW.b) + n * Math.sin(GW.b), RISE + 206, GW.z0 + u * Math.sin(GW.b) - n * Math.cos(GW.b)]; } const E = gEye(); G3.bx = lightX(); if (part !== 2 || !G3.li) hillLights(E); return gt3Draw(c, G3, cam + VW / 2, eyeY(), E[5], GW.D, VW, VH, Math.min(DPR, FINE), st.t / 60, st.sq, part, ferns); }
   function hillFirs(c) { if (!GT3.bad) return; if (!FIRI || !FIRI.ok || P.x < WOOD + 1400) return; const E = gEye(); if (!FIRT) FIRT = BANKS.map(([, , , , col, a]) => { if (!a) return FIRI; const n = mk(FIRI.width >> 1, FIRI.height >> 1), g = n.getContext('2d'); g.drawImage(FIRI, 0, 0, n.width, n.height); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = col; g.fillRect(0, 0, n.width, n.height); return n; });
     BANKS.forEach(([d, h, f, u0], i) => { const T = FIRT[i], k = GW.D / (GW.D + d * 83), q = h * 83 * k / (FIRI.height * .86), wpx = FIRI.width * q, W = X => VW / 2 + (X - cam - VW / 2) * k, X0 = CUT0 - 700, row = X => E[5] + (GY + camY - hAt(clamp(X, CUT0, CUT1)) + f * 83 - E[5]) * k + 3, st4 = 24, sc = T.width / wpx, H4 = FIRI.height * q, sway = .5 + st.sq;
       const x0 = Math.max(-4, W(X0)); for (let x = x0; x < VW + 4; x += st4) { const Xa = cam + VW / 2 + (x - VW / 2) / k, Xb = Xa + st4 / k, u = ((x - W(X0)) + u0 * q) % wpx, w1 = Math.min(st4, wpx - u), ya = row(Xa), sl = (row(Xb) - ya) / st4, ln = -.02 * sway * (1 + .6 * Math.sin(st.t * .035 + Xa * .004)) - .02 * st.sq; c.save(); c.transform(1, sl, ln, 1, x, ya); c.drawImage(T, u * sc, 0, w1 * sc, T.height, 0, -H4, w1 + .6, H4); if (w1 < st4) c.drawImage(T, 0, 0, (st4 - w1) * sc, T.height, w1, -H4, st4 - w1 + .6, H4); c.restore(); }
@@ -386,10 +448,11 @@ const L4 = (() => {
   let CLK = null; function doorClunk(k) { if (!audio()) return; if (!CLK) { const R = AC.sampleRate, n = R * .7 | 0; CLK = AC.createBuffer(1, n, R); const o = CLK.getChannelData(0); let lp = 0; for (let i = 0; i < n; i++) { const t = i / R; lp += ((Math.random() * 2 - 1) - lp) * .11; let v = lp * 2.2 * Math.exp(-t * 34); for (const [f, a, d] of [[96, .7, 16], [417, .3, 13], [563, .17, 11], [881, .08, 15]]) v += a * Math.sin(6.2832 * f * t) * Math.exp(-t * d); o[i] = v * Math.min(1, t * 900) * .6; } } fxPlay(CLK, 0, .5 * k, .3); }
   function doorTick() {
     const d = st.door; d.t++;
-    if (d.ph === 'wait1' && d.t > 130) { d.ph = 'knock'; d.t = 0; G.state = 'play'; hint('l4', 'Knock again.'); }
-    if (d.ph === 'please' && d.t === 40 && !quiet()) d.t = 39;
-    if (d.ph === 'please' && d.t === 40) { st.quiet = 0; G.capGo = st.capGo = true; caption(L4_WORDS.please); }      // capGo: said while the door holds him ('wait'), or it would never be heard
-    if (d.ph === 'please' && d.t > 190) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
+    if (d.ph === 'wait1' && d.t === 1) raidLoad(); if (d.ph === 'wait1' && d.t === 80) raidStart();      // the game takes over: a few moments of quiet after his knock, then the gunship; and he knocks again himself, harder
+    if (d.ph === 'wait1' && d.t > 190) { d.knocks++; knockDoor(1.5); d.ph = 'please'; d.t = 0; }
+    if (d.ph === 'please' && d.t === 40 && saying() && st.raid.t < 330) d.t = 39;      /* never over another line; but under fire he does not wait long */
+    if (d.ph === 'please' && d.t === 40 && !saying()) { st.quiet = 0; G.capGo = st.capGo = true; caption(L4_WORDS.please); }      // capGo: said while the door holds him ('wait'), or it would never be heard
+    if (d.ph === 'please' && d.t > 120) { G.capGo = st.capGo = false; d.ph = 'hatch'; d.t = 0; }
     if (d.ph === 'hatch') { d.hatch = Math.min(1, d.hatch + .05); if (d.t === 30) talk(L4_WORDS.hatch, () => { d.ph = 'open'; d.t = 0; d.pf = 0; d.v = 0; G.state = 'wait'; }); }
     if (d.t === 1) { if (d.ph === 'shut') { roomLoad(); keepFilm(2); } else { doorLoad(); eggLoad(); if (!ROOMD) ROOMD = pic('assets/l4-doorroom.webp?v=1'); pullLoad(); BKS = []; } }      /* the room itself waits until the door is shut on him: at the door only what is seen through it */ if (d.ph === 'open') { if (d.t === 2) doorClunk(.5); d.open = Math.min(1, d.open + .026);      // HE IS DRAWN IN: one film of the two of them (pull, below): the keeper reaches out, takes hold of his jacket and steps back, and he is drawn in after
       if (d.t > 14 && (PULLK || PULLX)) { if (d.pf < PULL.grip) { d.pf += d.pf < 1 ? 1 : 1.1; d.v = 0; } else {      // his hand is on the jacket: one strong pull, and he comes with it, slow for a blink and then fast, by his own long strides
@@ -506,7 +569,7 @@ const L4 = (() => {
     st.t++; st.quiet = saying() || G.state === 'dialog' ? 0 : (st.quiet == null ? QUIET_T : st.quiet + 1); gustTick(); mutters();
     const want = G.state === 'play' && (keys.r || held());
     if (mode === 'in') { insideTick(want); return; }
-    heliTick(); lieTick(want);
+    heliTick(); lieTick(want); waterTick();
     // the first time he lies flat and the light comes swinging toward him, he prays in a whisper (owner: "When he lays on ground he prays
     // in a whisper - you are my shelter in the storm"); once only, so it stays a quiet moment
     if (!st.prayed && quiet() && st.atTree && !st.caught && st.door.ph === 'none' && st.lie && st.lie.k === 'down' && st.lie.t > 20 && (st.beam.ph === 'come' || st.beam.ph === 'glare')) { st.prayed = true; st.quiet = 0; caption(L4_WORDS.shelter); }
@@ -556,16 +619,21 @@ const L4 = (() => {
   let BEAM = null; function beamTex() { const W = 360, H = 260, c = mk(W, H), q = c.getContext('2d'), im = q.createImageData(W, H), D = im.data, n = fbm(noise(41)), m = fbm(noise(77)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = (H - 40 - y) / (H - 40), dx = (x - W / 2) / 1, up = clamp(v * 30 + .5), h = Math.max(0, v), w = 2.6 + 19 * h, e = Math.exp(-((dx / w) ** 2)) * (.12 + .34 * Math.exp(-h * 2.1)), z = Math.exp(-((Math.abs(dx) / (13 + 58 * h)) ** 1.3)) * (.2 - .07 * h), st2 = .8 + .4 * n(y * .021 + x * .011 + 20);
       const r = Math.hypot(dx, (y - (H - 40)) * 1.05), bl = .8 * Math.exp(-((r / 3.4) ** 2)) + .3 * Math.exp(-r / 12) + .15 * Math.exp(-r / 40), cy = (y + 6) / 74, cl = .3 * Math.exp(-((dx / 105) ** 2) - cy * cy) * (.35 + 1.1 * n(x * .022 + 3) * (.5 + m(y * .05 + x * .012 + 9))), s1 = clamp((W / 2 - Math.abs(dx)) / 60) * clamp(y / 1 + 1), a = clamp((e + z) * up * st2 + bl + cl) * s1 * clamp((H - y) / 14), i = 4 * (y * W + x), t = clamp(e * up + bl); D[i] = 196 + 59 * t; D[i + 1] = 208 + 44 * t; D[i + 2] = 240 + 15 * t; D[i + 3] = 255 * a; } q.putImageData(im, 0, 0); return c; }
   function beaconBeam(c, x, y, a) { if (!BEAM) BEAM = beamTex(); const br = 1 + .05 * Math.sin(st.t / 47) * Math.sin(st.t / 19), k = (y + 6) / 220; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a * 1.9 * br); c.drawImage(BEAM, x - 180, y - 220 * k, 360, 220 * k + 40); c.globalAlpha = Math.min(1, a * .5); const g = c.createRadialGradient(x, y - 40, 0, x, y - 40, 300); g.addColorStop(0, 'rgba(150,164,214,.42)'); g.addColorStop(.4, 'rgba(120,134,190,.14)'); g.addColorStop(1, 'rgba(110,124,180,0)'); c.fillStyle = g; c.fillRect(x - 300, y - 340, 600, 600); c.restore(); }
+  // THE LIGHT COMES NEARER (owner, Dec 29 2026: "I kinda like seeing it, maybe it get closer and to the right more as we move"): the mountain and the beacon on it grow with his way, about its foot, and the light moves right with every step, never left; on the hill it climbs out over the wall, which it stands behind
+  const LIGHT_AT = [[0, 1, 0], [WOOD, 1.14, 32], [CUT0, 1.24, 50], [CUT1, 1.3, 58]];
+  const lightX = () => { const c = { translate(x) { this.x = this.x == null ? x : this.x; }, scale() {} }; nearer(c, bakes ? BEACON - cam * FAR_D : 0, 0); return c.x - VW / 2; };      // where the light stands on the screen, from its middle
+  function nearer(c, bx, hy) { let i = 0; while (i < LIGHT_AT.length - 2 && P.x > LIGHT_AT[i + 1][0]) i++; const [a, b] = [LIGHT_AT[i], LIGHT_AT[i + 1]], u = clamp((P.x - a[0]) / (b[0] - a[0])), k = a[1] + (b[1] - a[1]) * u, dx = a[2] + (b[2] - a[2]) * u + cam * FAR_D; c.translate(bx + dx, hy); c.scale(k, k); c.translate(-bx, -hy); }
   function drawOut(c) {
     sky(c);
     const b = bakes, fo = cam * FAR_D;
     c.drawImage(b.far, -fo, camY * FAR_D); const ready = layOk('squak') && layOk('tiger') && layOk('wa') && layOk('wb'); if (ready && LYA < 1) LYA = Math.min(1, LYA + .05);      // they come up together out of the dark
-    if (ready) { const fy = camY * FAR_D; c.globalAlpha = LYA; lay(c, 'squak', 0, 640, 0, 999, -fo, fy); lay(c, 'tiger', 0, 900, 0, 999, b.fw - 900 - fo, fy); c.drawImage(b.masts, BEACON - 80 - fo, 60 + fy, 160, 120); c.globalAlpha = 1; }
-    beaconBeam(c, BEACON - fo, BEACON_Y + camY * FAR_D, .5 - .25 * st.sq);
+    if (ready) { const fy = camY * FAR_D; c.globalAlpha = LYA; lay(c, 'squak', 0, 640, 0, 999, -fo, fy); c.save(); nearer(c, BEACON - fo, 352 + fy); lay(c, 'tiger', 0, 900, 0, 999, b.fw - 900 - fo, fy); c.drawImage(b.masts, BEACON - 80 - fo, 60 + fy, 160, 120); c.restore(); c.globalAlpha = 1; }
+    c.save(); nearer(c, BEACON - fo, 352 + camY * FAR_D); beaconBeam(c, BEACON - fo, BEACON_Y + camY * FAR_D, .5 - .25 * st.sq);
     // the ring wall on the far mountain, a thin pale contour with its one lamp; it fades as the near wall comes into view
     const ra = clamp(1 - (P.x - 2000) / 800); if (ra > 0 && TIGER) { c.save(); c.globalAlpha = ra; c.fillStyle = 'rgba(80,84,104,1)'; const r0 = BEACON - 640, r1 = b.fw;
       for (let x = r0; x < r1; x += 3) { const u = (x - BEACON) / 520, y = 352 + 10 * Math.max(0, 1 - u * u); if (TIGER(x) < y - 8) c.fillRect(x - fo, y - 7 + camY * FAR_D, 3, 7); }
-      const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * FAR_D, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); }
+      const lx = BEACON - 120 - fo, ly = 352 + 10 * (1 - Math.pow(120 / 520, 2)) - 10 + camY * FAR_D, lg = c.createRadialGradient(lx, ly, 0, lx, ly, 24); lg.addColorStop(0, 'rgba(255,190,110,.8)'); lg.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = lg; c.fillRect(lx - 24, ly - 24, 48, 48); c.restore(); } c.restore();
+    { const u = clamp((P.x - CUT0 - 150) / 1500) * (1 - .4 * st.sq); if (u > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const x = lerp(930, 690, clamp((P.x - CUT0) / 1900)), br = 1 + .05 * Math.sin(st.t / 47) * Math.sin(st.t / 19), g = c.createRadialGradient(x, 40, 60, x, 40, 640); g.addColorStop(0, `rgba(150,164,214,${(.46 * u * br).toFixed(3)})`); g.addColorStop(.45, `rgba(120,134,190,${(.22 * u * br).toFixed(3)})`); g.addColorStop(1, 'rgba(110,124,180,0)'); c.fillStyle = g; c.fillRect(0, 0, VW, VH); c.restore(); } }      // near the top the wall hides the light itself: its glow stands in the sky and the rain all along the rim
     if (ready) { c.globalAlpha = LYA; drawWA(c); c.globalAlpha = 1; }
     farRain(c);
     const wv = LYA * (GT3.gl ? 1 - clamp((P.x - 3700) / 700) : 1); if (ready && wv > 0) { c.globalAlpha = wv; drawWood(c); c.globalAlpha = 1; }      // the valley's own trees give way, deep in the wood, to the forest of the hill's model
@@ -605,6 +673,7 @@ const L4 = (() => {
     else { wood3(c, false, in3); if (in3) footGrass(c); breath(c, in3); if (!in3) brush(c, 0); woodBack(c, 0); if (!in3) brush(c, 1); woodBack(c, 1); }
     if (!lit3) rockShadows(c); if (!in3) stones(c);
     if (st.door.pf <= 0) pull(c, 1);      // he is further in, so the traveler passes before him
+    pools(c); raidDraw(c, false);
     // the traveler
     const a = 1 - st.door.fade;
     // A BREATH OF MIST BEHIND HIM wherever he goes dark against dark: the open hill, and the road before his lantern is lit; it lies along the ground and drifts through in the wind (never a light on him)
@@ -621,6 +690,7 @@ const L4 = (() => {
       if (st.lie && lieReady()) drawLying(c, a); else if (st.door.ph === 'open' && st.door.pf > 0 && PULLK) pull(c); else { const lk = lampOk() && a > .9, lx = P.x - cam, ly = sy(P.x) + 2; if (lk) { lampGlow(c, lx, ly); st.lamp.p = lampHand(); Object.assign(FIG_LOOK, { side: 1, body: P.run ? [.2, .78] : [.22, .7], rim: [176, 104, 52, +(.36 * st.lamp.on).toFixed(3)] }); }
         if (!lk && st.atTree) lampLook(lampG()); drawChristian(lx, ly, P.face, a); TCOL_LOOK = LOOK0; if (lk) { lampDraw(c, lx, ly, 0); const [hx, hy] = lampAt(lx, ly); c.save(); c.beginPath(); c.ellipse(hx, hy - .4, 6.2, 4.6, 0, 0, 7); c.clip(); drawChristian(lx, ly, P.face, a); c.restore(); lampDraw(c, lx, ly, 1); } }
       NO_PATCH = np0; FIG_LOOK = fl0; }
+    splashes(c); raidDraw(c, true);
     // build 711 (owner: "he should go behind them"): the wood's near trunks now stand in front of him, as the treeline trunk does
     if (!wood3(c, true)) { for (const [tx, w, bx] of NEARS) trunk(c, tx - cam, sy(bx), w, '#0d0e15'); }
     woodMarks(c); coinHeld(c);
@@ -828,7 +898,7 @@ const L4 = (() => {
   const GUN_INK = '#1d2032', GUN_RGB = '29,32,50';      // a storm-dark blue-grey between the far wood and the cloud, not black, so it sits IN the storm (owner: "Helicopter should blend into stormy background more")
   let GUNPIC = null, GUNSIL = null;
   function gunLoad() { if (GUNPIC) return; const im = new Image(); im.onload = () => { const c = mk(im.width, im.height), q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = GUN_INK; q.fillRect(0, 0, c.width, c.height); GUNSIL = c; GUNPIC = im; }; im.src = GUN.src; }
-  const heliY = H => Math.min(178, sy(H.x) - HALT * H.k - (1 - H.k) * 150);      // never lower than the forest's tops, though he looks from the hilltop
+  const heliY = H => H.ry != null ? H.ry : Math.min(178, sy(H.x) - HALT * H.k - (1 - H.k) * 150);      // never lower than the forest's tops, though he looks from the hilltop
   //      // further off it hangs a little nearer the far horizon
   function heliPt(H, px, py) { const k = GUN.k * H.k, X0 = (px - GUN.hub[0]) * k * Math.cos(H.yaw), Y0 = (py - GUN.hub[1]) * k, cs = Math.cos(H.tilt), sn = Math.sin(H.tilt);
     return [H.x - cam + X0 * cs - Y0 * sn, heliY(H) + X0 * sn + Y0 * cs]; }
@@ -1085,7 +1155,7 @@ const L4 = (() => {
   }
   function touch(sx, sy) { if (mode === 'in' && st.inside && st.inside.room) return roomTouch(sx, sy); if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); else if (mode === 'out') coinTouch(sx, sy); }
   // its own piece all through (owner, Dec 29 2026: "also need music for this level... complementry to other 3"; sources/music/gen-l4-gate.py): low strings, a lone viola, a far piano note; softer indoors, where they talk
-  function music() { MUSV.l4 = mode === 'out' ? .3 : .17; return G.state === 'end' ? null : 'l4'; }
+  function music() { MUSV.l4 = mode === 'out' ? st && raidOn() ? .5 : .3 : .17; return G.state === 'end' ? null : 'l4'; }
   Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col, wind: wind ? +wind.g.gain.value.toFixed(4) : 0, rain: rainG ? +rainG.gain.value.toFixed(4) : 0, solids: !!GH3.gl }), go, start, stop, update, draw, touch, pick, music, jump, hasCompass, lamp, roomAt: n => { const [x, y, w, h] = boxR(n), z = zRoom(); return [(x + w * (n === 'stove' ? .3 : .5) - roomX) * z, GY + (y + h * .5 - GY) * z]; }, next: () => veil(go5), words: L4_WORDS });
   // leaving for another level: the engine turns every plug off before starting one; give back what this one took then
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
