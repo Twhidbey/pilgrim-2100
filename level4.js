@@ -362,7 +362,13 @@ const L4 = (() => {
   const BANKS = [[58, 17, 7.5, 900, '#262a42', .62], [27, 12.5, 4.6, 0, '#181a2a', 0]]; let FIRI = null, FIRT = null; 
   // the model, as the level's camera sees it (gate3d.js); false: not to be had, or not yet
   const G3 = { ring: ringM, smax: 4700, H: hillH, BAY, BAY0, x0: CUT0 - 600, x1: WALLX + 620, lamp: null };
-  function hill3(c) { if (GT3.bad) { flatLoad(); return false; } if (!G3.lamp) { const u = fx(632), n = 30; G3.lamp = [WALLX + u * Math.cos(GW.b) + n * Math.sin(GW.b), RISE + 206, GW.z0 + u * Math.sin(GW.b) - n * Math.cos(GW.b)]; } const E = gEye(); return gt3Draw(c, G3, cam + VW / 2, eyeY(), E[5], GW.D, VW, VH, Math.min(DPR, 2), st.t / 60, st.sq); }
+  // the lights that fall on it and what stands in their way: S the searchlight where the gunship truly is (LZ units beyond the path) and its glare; O the pool where its beam lands; Q the moon, in its place in the sky, faint, only while the searchlight is away (one light at a time); H himself, in the gate's lamp
+  const LZ = 2600; let RINGC = null; function hillLights(E) { if (!RINGC) { const a0 = Math.PI + GW.b, q = ringPt(RW.S0); RINGC = [WALLX + q[0] + RW.R * Math.sin(a0), q[1] - RW.R * Math.cos(a0), RW.R, RISE + TOPH - 20]; }
+    const cx = cam + VW / 2, eye = eyeY(), row = E[5], k = GW.D / (GW.D + LZ), B = st.beam, on = st.heliOn && GUNSIL && B.a > .03, [lx, ly] = on ? heliPt(st.heli, GUN.lamp[0], GUN.lamp[1]) : [0, 0], op = on ? B.a * lampOpen() * (doorNear() ? 1 - clamp((P.x - NEAR_DOOR) / 70) : 1) : 0, F = [];
+    for (const [nx, w] of NEARS) if (nx > CUT0 - 900 && nx > cam - 420) F.push([nx, 0, w * .46]); for (const [x, d, H] of BACKS) { if (x < CUT0 - 900) continue; const kq = FL / (FL / TM + d), Z = d * TM, k3 = GW.D / (GW.D + Z), X = cx + (x - cx) / TM * kq / k3; if (X > cam - 420 && F.length < 14) F.push([X, Z, .0135 * H * kq / k3]); }
+    const f = new Float32Array(42); F.forEach((q, i) => i < 14 && f.set(q, i * 3)); const b = new Float32Array(4); CPS.slice(1).forEach((x, i) => { b[i * 2] = x + 46; b[i * 2 + 1] = hAt(x + 46); });
+    G3.li = { S: [cx + (lx - VW / 2) / k, eye + (row - ly) / k, LZ, on ? st.glare : 0], O: [B.x, 300, on ? op * clamp(B.d * 1.2) * .8 : 0, 0], Q: [-1390, 1700, 8000, .3], R: RINGC, J: [P.x - 8, hAt(P.x), 62, st.lie && st.lie.k !== 'up' ? 20 : 0], H: [P.x, st.lie || st.door.pf > 6 ? 0 : lampG()], B: b, F: f }; }
+  function hill3(c, part = 0) { if (GT3.bad) { flatLoad(); return false; } if (!G3.lamp) { const u = fx(632), n = 30; G3.lamp = [WALLX + u * Math.cos(GW.b) + n * Math.sin(GW.b), RISE + 206, GW.z0 + u * Math.sin(GW.b) - n * Math.cos(GW.b)]; } const E = gEye(); if (part !== 2 || !G3.li) hillLights(E); return gt3Draw(c, G3, cam + VW / 2, eyeY(), E[5], GW.D, VW, VH, Math.min(DPR, 2), st.t / 60, st.sq, part); }
   function hillFirs(c) { if (!GT3.bad) return; if (!FIRI || !FIRI.ok || P.x < WOOD + 1400) return; const E = gEye(); if (!FIRT) FIRT = BANKS.map(([, , , , col, a]) => { if (!a) return FIRI; const n = mk(FIRI.width >> 1, FIRI.height >> 1), g = n.getContext('2d'); g.drawImage(FIRI, 0, 0, n.width, n.height); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = col; g.fillRect(0, 0, n.width, n.height); return n; });
     BANKS.forEach(([d, h, f, u0], i) => { const T = FIRT[i], k = GW.D / (GW.D + d * 83), q = h * 83 * k / (FIRI.height * .86), wpx = FIRI.width * q, W = X => VW / 2 + (X - cam - VW / 2) * k, X0 = CUT0 - 700, row = X => E[5] + (GY + camY - hAt(clamp(X, CUT0, CUT1)) + f * 83 - E[5]) * k + 3, st4 = 24, sc = T.width / wpx, H4 = FIRI.height * q, sway = .5 + st.sq;
       const x0 = Math.max(-4, W(X0)); for (let x = x0; x < VW + 4; x += st4) { const Xa = cam + VW / 2 + (x - VW / 2) / k, Xb = Xa + st4 / k, u = ((x - W(X0)) + u0 * q) % wpx, w1 = Math.min(st4, wpx - u), ya = row(Xa), sl = (row(Xb) - ya) / st4, ln = -.02 * sway * (1 + .6 * Math.sin(st.t * .035 + Xa * .004)) - .02 * st.sq; c.save(); c.transform(1, sl, ln, 1, x, ya); c.drawImage(T, u * sc, 0, w1 * sc, T.height, 0, -H4, w1 + .6, H4); if (w1 < st4) c.drawImage(T, 0, 0, (st4 - w1) * sc, T.height, w1, -H4, st4 - w1 + .6, H4); c.restore(); }
@@ -583,13 +589,15 @@ const L4 = (() => {
     { const x0 = WOOD - 260 - cam, x1 = CUT0 - 40 - cam; if (x1 > -300 && x0 < VW + 300) { const gw = c.createLinearGradient(x0, 0, x1 + 200, 0), e = 260 / (x1 + 200 - x0);
       gw.addColorStop(0, 'rgba(13,14,21,0)'); gw.addColorStop(e, 'rgba(13,14,21,.92)'); gw.addColorStop(1 - 200 / (x1 + 200 - x0) - .02, 'rgba(13,14,21,.92)'); gw.addColorStop(1, 'rgba(13,14,21,0)');
       c.fillStyle = gw; c.fill(groundPath()); } }
-    grass(c); if (in3 || (!GT3.gl && !GT3.bad)) { if (hill3(c)) gateBits(); } else if (FT.length && FT[0][0] < VW) wallGrass(c);
+    // while the searchlight is up it is laid between the far forest and the hill, so the hill and the wall hide it as they truly would, and the hill takes its light and throws its shadows itself (gate3d.js)
+    const lit3 = in3 && GT3.gl && st.heliOn && GUNSIL && st.beam.a > .03;
+    grass(c); if (lit3) { hill3(c, 1); searchlight(c, true); hill3(c, 2); gateBits(); if (st.glare > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(205,214,240,${(.13 * st.glare).toFixed(3)})`; c.fillRect(0, 0, VW, VH); c.restore(); } } else if (in3 || (!GT3.gl && !GT3.bad)) { if (hill3(c)) gateBits(); } else if (FT.length && FT[0][0] < VW) wallGrass(c);
     // the two tumbled road barriers before the wood are out (owner, Dec 28 2026: "remove stumps before forest"): do not bring back
     // the hill's few stones and the two boulders (he lies behind them), drawn after him; the helicopter and its light
-    searchlight(c);
+    if (!lit3) searchlight(c);
     // the near trunks of the wood at the foot; the one at the treeline stands in front of him
     wood3(c, false, in3); if (in3) footGrass(c); breath(c); brush(c, 0); woodBack(c, 0); brush(c, 1); woodBack(c, 1);
-    rockShadows(c); if (!in3) stones(c);
+    rockShadows(c, lit3); if (!in3) stones(c);
     if (st.door.pf <= 0) pull(c, 1);      // he is further in, so the traveler passes before him
     // the traveler
     const a = 1 - st.door.fade;
@@ -602,8 +610,8 @@ const L4 = (() => {
       // no dark patch under him, no shadow of his own in the glare; his legs darken into the ground's night blue instead
       const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [16, 18, 32, .9, .42] };
       // his own long shadow in the glare, thrown toward us as the trees' are (owner: "pilgrim should have long shadow"; build 711's quadrilateral was turned down): his moving figure itself, laid over on the ground from his feet
-      if (st.glare > .02 && !st.lie && GUNSIL) { const fx = P.x - cam, fy = sy(P.x) - 3, lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0], Vy = Math.min(sy(st.beam.x) - 60, fy - 150), LN = 1.7, k = clamp((fx - lx) / (fy - Vy), -2.4, 2.4) * LN, t0 = FIG_TINT;
-        c.save(); c.clip(groundPath()); c.transform(1, 0, -k, -LN, k * fy, fy + LN * fy); FIG_TINT = [10, 11, 18]; drawChristian(fx, sy(P.x) + 2, P.face, a * .5 * st.glare); FIG_TINT = t0; c.restore(); }
+      if (st.glare > .02 && !st.lie && GUNSIL) { const fx = P.x - cam, fy = sy(P.x) - 3, lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0], Vy = lit3 ? Math.min(gEye()[5] + 20, fy - 110) : Math.min(sy(st.beam.x) - 60, fy - 150), LN = 1.7, k = clamp((fx - lx) / (fy - Vy), -2.4, 2.4) * LN, t0 = FIG_TINT;
+        c.save(); if (!lit3) c.clip(groundPath()); c.transform(1, 0, -k, -LN, k * fy, fy + LN * fy); FIG_TINT = [10, 11, 18]; drawChristian(fx, sy(P.x) + 2, P.face, a * .5 * st.glare); FIG_TINT = t0; c.restore(); }
       if (st.lie && lieReady()) drawLying(c, a); else if (st.door.ph === 'open' && st.door.pf > 0 && PULLT) pull(c); else { const lk = lampOk() && a > .9, lx = P.x - cam, ly = sy(P.x) + 2; if (lk) { lampGlow(c, lx, ly); st.lamp.p = lampHand(); Object.assign(FIG_LOOK, { side: 1, body: P.run ? [.2, .78] : [.22, .7], rim: [176, 104, 52, +(.36 * st.lamp.on).toFixed(3)] }); }
         if (!lk && st.atTree) lampLook(lampG()); drawChristian(lx, ly, P.face, a); TCOL_LOOK = LOOK0; if (lk) { lampDraw(c, lx, ly, 0); const [hx, hy] = lampAt(lx, ly); c.save(); c.beginPath(); c.ellipse(hx, hy - .4, 6.2, 4.6, 0, 0, 7); c.clip(); drawChristian(lx, ly, P.face, a); c.restore(); lampDraw(c, lx, ly, 1); } }
       NO_PATCH = np0; FIG_LOOK = fl0; }
@@ -710,14 +718,14 @@ const L4 = (() => {
       for (let y = 0; y < H; y++) { const t = Math.abs(y + .5 - H / 2) / h, k = t >= 1.25 ? 0 : t <= 0 ? 1 : Math.pow(Math.max(0, 1 - Math.pow(t / 1.25, 2)), 2.2), o = (x + y * W) * 4;
         d[o] = 215; d[o + 1] = 226; d[o + 2] = 248; d[o + 3] = Math.round(255 * Math.min(1, .3 * k * along)); } }
     q.putImageData(im, 0, 0); return c; }
-  function searchlight(c) {
+  function searchlight(c, open) {      // open: nothing to cut out of it, the hill and wall are drawn over it
     const B = st.beam, H = st.heli; if (mode !== 'out' || !GUNSIL || !st.heliOn || B.a < .03) return;
     const [sx, syy] = heliPt(H, GUN.lamp[0], GUN.lamp[1]), pl = poolOf(B.d), op = lampOpen(), a = B.a * op * (doorNear() ? 1 - clamp((P.x - NEAR_DOOR) / 70) : 1), g = st.glare; if (a < .02) return;
     const tx = B.x - cam, ty = sy(B.x) + pl.dy, hill = -Math.atan2(hAt(B.x + 40) - hAt(B.x - 40), 80);      // the pool lies along the slope of the hill under it
     const rx = pl.rx, ry = rx * .28;
     // the gunship is always behind the ring wall, so its light never falls on the wall's face or over it: that face is cut out of the cone and the lamp (owner: "Spotlight shouldn't be in front of wall")
     const wtop = GY + camY - RISE + 60; c.save();
-    if (wallOn() && SDE.length) { c.beginPath(); c.rect(-10, -10, VW + 20, VH + 20); if (SDE.length) { c.moveTo(SDE[0][0], SDE[0][2]); for (const [x, y] of SDE) c.lineTo(x, y); c.lineTo(VW + 420, -10); c.lineTo(VW + 420, wtop); for (let i = SDE.length - 1; i >= 0; i -= 4) c.lineTo(SDE[i][0], SDE[i][2]); c.closePath(); } c.clip('evenodd'); }
+    if (!open && wallOn() && SDE.length) { c.beginPath(); c.rect(-10, -10, VW + 20, VH + 20); if (SDE.length) { c.moveTo(SDE[0][0], SDE[0][2]); for (const [x, y] of SDE) c.lineTo(x, y); c.lineTo(VW + 420, -10); c.lineTo(VW + 420, wtop); for (let i = SDE.length - 1; i >= 0; i -= 4) c.lineTo(SDE[i][0], SDE[i][2]); c.closePath(); } c.clip('evenodd'); }
     if (!((sx < -300 && tx < -300) || (sx > VW + 300 && tx > VW + 300))) {
       // the cone, from the lamp out to the pool, its far end as wide as the pool: far off a thin dim shaft, coming at us a great widening fan
       const L = Math.hypot(tx - sx, ty - syy), ang = Math.atan2(ty - syy, tx - sx), L2 = L * 2.2, hw = rx * 1.05 / (.07 + .93 / 2.2) / 1.3;      // it runs on well past where it meets the hill, fading out, as wide as before where it meets it
@@ -729,7 +737,7 @@ const L4 = (() => {
     c.save(); c.globalCompositeOperation = 'lighter';
     { const R0 = 30 + 760 * g, lg = c.createRadialGradient(sx, syy, 0, sx, syy, R0); lg.addColorStop(0, `rgba(244,247,255,${(.85 * a + .1).toFixed(3)})`); lg.addColorStop(.12, `rgba(230,236,252,${(.3 * a + .04 + .38 * g).toFixed(3)})`); lg.addColorStop(.5, `rgba(225,232,250,${(.06 * a + .2 * g).toFixed(3)})`); lg.addColorStop(1, 'rgba(220,228,250,0)'); c.fillStyle = lg; c.fillRect(sx - R0, syy - R0, R0 * 2, R0 * 2); }
     c.restore(); c.restore();
-    if (g > .01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(205,214,240,${(.24 * g).toFixed(3)})`; c.fillRect(0, 0, VW, VH); c.restore(); }
+    if (g > .01 && !open) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(205,214,240,${(.24 * g).toFixed(3)})`; c.fillRect(0, 0, VW, VH); c.restore(); }
   }
   // the far wood behind the cut, laid in 8 px slices that each stand on the ground under them (the hill is too long for one bake to fit)
   // build 701 (owner: "do they sway in wind too?", then "Add far sway"): the far firs sway; each column of a band is drawn as its solid foot,
@@ -760,9 +768,9 @@ const L4 = (() => {
   // build 697 (owner: "when light shines at us ... can we make long shadows that extend to us from each rock for consistency sake"): in the glare the light is behind
   // every rock, so each throws a long shadow down the lit ground toward us, fanning away from the lamp
   let SHC = null, SOFT = null;
-  function rockShadows(c) { const g = st.glare; if (g < .02 || !GUNSIL) return; const lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0];
+  function rockShadows(c, lit3) { const g = st.glare, HX = lit3 ? CUT0 - 560 : 9e9; if (g < .02 || !GUNSIL || cam > HX) return;      /* HX: from here on the hill's model throws its own */ const lx = heliPt(st.heli, GUN.lamp[0], GUN.lamp[1])[0];
     // build 697 (owner: "you could have gradient of darkness on slope road too from the screen edge up to hill slope"): the ground nearest us, furthest from the light, falls dark toward the bottom edge
-    { let top = VH; for (let x = 0; x <= VW; x += 40) top = Math.min(top, gtop(x + cam)); c.save(); c.clip(groundPath());
+    { let top = VH; for (let x = 0; x <= VW; x += 40) top = Math.min(top, gtop(x + cam)); c.save(); if (lit3) { c.beginPath(); c.rect(-2, 0, HX + 60 - cam, VH + 2); c.clip(); } c.clip(groundPath());
       const gr = c.createLinearGradient(0, VH, 0, top); gr.addColorStop(0, `rgba(10,11,17,${(.7 * g).toFixed(3)})`); gr.addColorStop(.6, `rgba(10,11,17,${(.25 * g).toFixed(3)})`); gr.addColorStop(1, 'rgba(10,11,17,0)'); c.fillStyle = gr; c.fillRect(0, top, VW, VH - top); c.restore(); }
     // they run straight away from the ground under the light, as long shadows do, so they fan out to both sides; build 704 (owner: "their ends have
     // corners that stick out.... needs to be more 'connected' to rocks themselves and run along ground not air"): each starts tucked under its
@@ -785,12 +793,12 @@ const L4 = (() => {
       q.fillStyle = gr; q.beginPath(); q.moveTo(A[0], A[1]); q.lineTo(EA[0], EA[1]);
       if (R) q.quadraticCurveTo(mx + (mx - x) * .3, my + (my - y) * .3, EB[0], EB[1]); else if (Math.abs(EA[1] - EB[1]) > 1 && (EA[1] < VH || EB[1] < VH)) { if (EA[0] > VW || EB[0] > VW) q.lineTo(VW + 2, VH + 2); if (EA[0] < 0 || EB[0] < 0) q.lineTo(-2, VH + 2); }
       q.lineTo(EB[0], EB[1]); q.lineTo(B[0], B[1]); q.closePath(); q.fill(); near.push([A, B, EA, EB, x, y, mx, my, ink, R]); };
-    for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200 || Math.abs(wx - P.x) < 34) continue;      /* none at his own feet: it read as a second shadow of him */ one(x, sy(wx) + dy, w * .95, slopeAt(wx), [23, 24, 36], 14 + w * 2.6); }
-    for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a, [18, 19, 28], 230); }
+    if (!lit3) for (const [wx, w, dy] of stoneList()) { const x = wx - cam; if (x < -200 || x > VW + 200 || Math.abs(wx - P.x) < 34) continue;      /* none at his own feet: it read as a second shadow of him */ one(x, sy(wx) + dy, w * .95, slopeAt(wx), [23, 24, 36], 14 + w * 2.6); }
+    if (!lit3) for (const bx of CPS.slice(1)) { const wx = bx + 46, x = wx - cam, a = slopeAt(wx); if (x < -300 || x > VW + 300) continue; one(x + 2 * Math.cos(a) - 6 * Math.sin(a), sy(wx) + 10 + 6 * Math.cos(a), 72, a, [18, 19, 28], 230); }
     // build 714 (owner: "put shadows on tree trunks too (in same way)"): the near trunks and the treeline trunk throw theirs from their foot; his own (build 711) taken out (owner: "pilgrim shouldn't have bottom shadow")
     // build 716 (owner: "quad shadow on trees need to start at their base corners"): from the trunk's own foot corners (its flare, .62 of its width each side, 18 px into the ground), level as the trunk's foot is
-    for (const [tx, w, bx] of NEARS) { const ww = w, x = tx - cam; if (x < -300 || x > VW + 300) continue; one(x, sy(bx) + 18, ww * .66, 0, [13, 14, 21]); }
-    if (cam + VW > WOOD - 500 && cam < CUT0 + 500) for (const [x, y, hw] of FEET) if (hw > .5) one(x, y, hw, 0, [14, 15, 23]);
+    for (const [tx, w, bx] of NEARS) { const ww = w, x = tx - cam; if (x < -300 || x > VW + 300 || tx > HX) continue; one(x, sy(bx) + 18, ww * .66, 0, [13, 14, 21]); }
+    if (cam + VW > WOOD - 500 && cam < CUT0 + 500) for (const [x, y, hw] of FEET) if (hw > .5 && x + cam < HX) one(x, y, hw, 0, [14, 15, 23]);
     // a drift's shadow: one long soft band at its foot, on our side of it
     if (layOk('fern1') && layOk('fern2')) { if (!SOFT) { SOFT = mk(1, 64); const e = SOFT.getContext('2d'), gr = e.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(40,42,60,.62)'); gr.addColorStop(.4, 'rgba(40,42,60,.3)'); gr.addColorStop(1, 'rgba(40,42,60,0)'); e.fillStyle = gr; e.fillRect(0, 0, 1, 64); }
       q.globalCompositeOperation = 'source-over'; q.globalAlpha = g; for (const n of [0, 1, 2]) for (const [x, y, h] of brushAt(n)) if (h > .3) q.globalAlpha = g * clamp((h - .3) * 1.8), q.drawImage(SOFT, x - BP / 2, y - 12 * h, BP + .5, (38 + 20 * n) * h); q.globalAlpha = 1; q.globalCompositeOperation = 'darken'; }
