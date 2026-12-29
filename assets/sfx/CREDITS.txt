@@ -95,3 +95,9 @@ xmas-hallelujah.mp3 (build 972: the Christmas bonus level, the light on the hill
   From Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Handel_-_messiah_-_44_hallelujah.ogg), given by the game's owner.
   Licence: Creative Commons Attribution-ShareAlike 2.0 (https://creativecommons.org/licenses/by-sa/2.0/); this cut is offered under the same licence.
   Changes: its first 48 s, mixed to mono, the rumble below 90 Hz cut, levelled, faded out (sources/bonus-christmas/hallelujah/make-hallelujah.sh).
+
+dream-fire.mp3 (build 1075: the fire from heaven in the opening's dream)
+  "Nuclear distant" from the Freesound community (Pixabay, sound 73138), supplied by the game's owner
+  Licence: Pixabay Content License (free to use, no attribution required; credited here all the same)
+  Changes: played once for each fireball's landing at that fireball's own pitch, a higher copy mixed in for small speakers, limited;
+  the rush of each fireball falling is made in code (sources/dream/scene/glow/sound/make-fire-sound.py).

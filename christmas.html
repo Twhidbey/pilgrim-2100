@@ -1292,7 +1292,7 @@ function knockBuf(seed) {
 // step in Level 1's wheat). stepOn(surface, v, heavy) plays one, with the burden's quiet creak by heavy; sfx.step stands in until loaded.
 const STEP_N = { grass: 6, dirt: 6, stone: 6, gravel: 4, wood: 6, leaves: 4 };
 const STEP_FILES = Object.entries(STEP_N).flatMap(([k, n]) => [...Array(n).keys()].map(i => 'step-' + k + '-' + i));
-const SFX_V = 502, SFX_FILES = ['dream-fire', 'dream-blast', 'field-blast', ...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
+const SFX_V = 1075, SFX_FILES = ['dream-fire', 'dream-blast', 'field-blast', ...STEP_FILES, 'knock-0', 'knock-1', 'knock-2', 'knock-3', 'bog-fall-a', 'bog-fall-b', 'bog-lift', 'bog-bubbles',
   ...[0, 1, 2, 3, 4, 5].map(i => 'bog-wade-' + i), ...[0, 1, 2].map(i => 'bog-plop-' + i), ...[0, 1, 2].map(i => 'bog-suck-' + i), 'bog-heave-0', 'bog-heave-1', 'tank-rumble', 'tank-moving', 'far-gunfire', 'timp-c', 'timp-g', 'gate-swing', 'fence-shake'], SFXB = {};
 const SFXL = {}, sfxLast = {};
 // build 506 (owner: "the footprints sounds ... needs to be lowered too (make consistent rule please)"): THE RULE FOR FOOTSTEPS: every
