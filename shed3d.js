@@ -1,0 +1,30 @@
+// THE SHED AS A REAL MODEL (build 1068; owner: "Can we make the shed he hides in 3d"). Its front wall with an open door and window, the sliding door, the rail, the window's
+// frame and the ladder standing out from it, a pitched roof, two end walls each with an open way he runs in and out by, a dim room with a back wall, the lean-to on its
+// posts: every part wears its own piece of the shed's own painting, seen in true perspective from where the camera stands. Made by sources/shed/make-3d.py:
+// assets/shed3d.webp (one sheet) and assets/shed3d.json (points in the painting's 2752 x 1351 frame, z away from us, the front wall at 0; 'back' is drawn behind him,
+// 'front' over him). With no WebGL, S3D.bad is true and slough.js draws the flat painting as before.
+const S3D = { gl: null, bad: false, pic: null, geo: null };
+function s3dLoad() { if (S3D.bad || S3D.gl || S3D.pic) return; const im = S3D.pic = new Image(); im.onload = () => { im.ok = true; }; im.onerror = () => { S3D.bad = true; }; im.src = 'assets/shed3d.webp?v=1';
+  fetch('assets/shed3d.json?v=1').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { S3D.geo = j; }).catch(() => { S3D.bad = true; }); }
+function s3dInit() { try {
+  const cv = document.createElement('canvas'), o = { alpha: true, premultipliedAlpha: true, antialias: true }, g2 = cv.getContext('webgl2', o), gl = g2 || cv.getContext('webgl', o), J = S3D.geo; if (!gl) throw 0;
+  const sh = (t, q) => { const s = gl.createShader(t); gl.shaderSource(s, q); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }, pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec3 p; attribute vec3 t; uniform highp vec4 R; uniform highp vec3 eye; uniform highp vec2 T; varying vec2 s; varying float l; varying float y; void main(){ float w = (eye.z + p.z) / eye.z; vec2 a = eye.xy + (p.xy - eye.xy) / w; s = t.xy / T; l = t.z; y = a.y; vec2 n = (a - R.xy) / R.zw; gl_Position = vec4((n.x * 2. - 1.) * w, (1. - n.y * 2.) * w, (p.z / 2600.) * w, w); }'));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision highp float; varying vec2 s; varying float l; varying float y; uniform sampler2D S; uniform vec3 A, B, C; void main(){ vec4 q = texture2D(S, s); if (q.a < .04) discard; vec3 c = mix(q.r * A, B, .5); c = mix(mix(c, B, .25) * l, c, step(.99, l)); c = mix(c, C, .8 * clamp((y - 1215.) / 136., 0., 1.)); gl_FragColor = vec4(c * q.a, q.a); }'));
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw 0; gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(J.v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(J.back.concat(J.front)), gl.STATIC_DRAW);
+  for (const [n, at] of [['p', 0], ['t', 12]]) { const a = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 24, at); }
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, S3D.pic); gl.generateMipmap(gl.TEXTURE_2D);      /* 2048 x 1024: small copies are ready made for every size, so its thin board lines do not shimmer as he runs by */
+  for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); S3D.u = {}; for (const n of ['R', 'eye', 'T', 'A', 'B', 'C']) S3D.u[n] = gl.getUniformLocation(pr, n); gl.uniform2f(S3D.u.T, ...J.T);
+  S3D.n = [J.back.length, J.front.length]; S3D.D = J.D; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (S3D.gl !== gl) return; S3D.gl = null; S3D.pic = S3D.geo = null; if ((S3D.lost = (S3D.lost || 0) + 1) > 3) S3D.bad = true; else s3dLoad(); });
+  S3D.cv = cv; S3D.gl = gl; S3D.pic.onerror = null; S3D.pic.src = ''; S3D.pic = null; S3D.geo = null; return true; }
+  catch (e) { S3D.bad = true; if (e && e.message) console.warn('shed3d', e.message); return false; } }
+function s3dFree() { if (S3D.gl) { const x = S3D.gl.getExtension('WEBGL_lose_context'); S3D.gl = null; if (x) x.loseContext(); } if (S3D.cv) S3D.cv.width = S3D.cv.height = 1; S3D.cv = null; S3D.pic = S3D.geo = null; }
+// n: the 2D context; front: over him, or the parts behind him; V: { sx, sy (the painting's left top on the canvas, in its pixels), k (canvas pixels to one of the painting's), ex, ey (the eye, in the painting's pixels), A, B, C (colours, 0 to 255) }
+S3D.draw = (n, front, V) => { if (S3D.bad || (!S3D.gl && (!(S3D.pic && S3D.pic.ok && S3D.geo) || !s3dInit()))) return false; const { gl, cv: c, u } = S3D, W = n.canvas.width, H = n.canvas.height;
+  const x0 = Math.max(0, Math.floor(V.sx - 700 * V.k)), x1 = Math.min(W, Math.ceil(V.sx + 3300 * V.k)), y0 = Math.max(0, Math.floor(V.sy - 60 * V.k)), y1 = Math.min(H, Math.ceil(V.sy + 1370 * V.k)), w = x1 - x0, h = y1 - y0; if (w < 2 || h < 2) return true;
+  if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } gl.viewport(0, c.height - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.uniform4f(u.R, (x0 - V.sx) / V.k, (y0 - V.sy) / V.k, w / V.k, h / V.k); gl.uniform3f(u.eye, V.ex, V.ey, S3D.D); for (const q of ['A', 'B', 'C']) gl.uniform3f(u[q], V[q][0] / 255, V[q][1] / 255, V[q][2] / 255);
+  gl.drawElements(gl.TRIANGLES, S3D.n[front ? 1 : 0], gl.UNSIGNED_SHORT, front ? S3D.n[0] * 2 : 0); n.save(); n.setTransform(1, 0, 0, 1, 0, 0); n.drawImage(c, 0, 0, w, h, x0, y0, w, h); n.restore(); return true; };

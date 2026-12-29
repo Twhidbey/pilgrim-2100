@@ -838,7 +838,7 @@ const SL = (() => {
   function fieldsBehind() { const F = FLD; if (!F || ph !== 'plain') return;
     const barn = COVERS.find(q => q.kind === 'barn').x, mech = COVERS.find(q => q.kind === 'mech').x;
     if (TBK.length && !C2.hg && F.lastCover != null && F.lastCover >= barn) { TBK.length = 0; TBK.ready = false; }
-    if (NSHED && F.lastCover != null && F.lastCover >= mech && C2.x > mech) { NSHED = NSHED_IN = null; shedGone = true; }
+    if (NSHED && F.lastCover != null && F.lastCover >= mech && C2.x > mech) { NSHED = NSHED_IN = null; s3dFree(); shedGone = true; }
     if (FIREC && F.lastCover != null && F.lastCover >= barn && COVERS[0].x + 900 < cam.cx - VW / (2 * Math.min(cam.z || 1, .6)) - 200) { FIREC = FIRE_T = null; fireGone = true; }      /* build 964: the burning bush (drawn only in the fields) once he cannot walk back to it and it is well off the picture's left */
     if (C2.x >= FD_END && G.state === 'auto' && !F.pose) fieldFree(); }
   const WATER_PACKS = [SWIM, REACHN, KNEEL, HAUL, RISE, SITP, SUPP, WHIS, BOARD];
@@ -852,7 +852,7 @@ const SL = (() => {
     const camL = cam.cx - VW / (2 * Math.min(cam.z || 1, .6)) - 200, far = x => all || x < Math.max(C2.x - 3000, camL);      // well off the picture's left (build 768: also once left of even the widest view), and he only goes on to the right from here
     if ((BOOM.sliced || all) && !BOOM.slicing && (!FLD || ph !== 'plain' && ph !== 'fall' || FLD.blasts.every(b => far(b.x + 700)))) {      /* build 836: once he is in the water no strike is drawn again (drawBlasts and drawFieldDrones run only in the fields; a restart fetches them again) */ BOOM.fs = BOOM.fg = null; BOOM.im = []; BOOM.glow = null; BOOM.sliced = false; BOOM.asked = false; }
     const mc = COVERS.find(q => q.kind === 'mech');
-    if ((NMECH || NSHED) && far(mc.x + (NMECH ? NMECH.c.width / NMECH.k * MECH_S / 2 + 120 : 1100))) { mechFree(); NMECH = NSHED = NSHED_IN = null; L2Q.push(...L2M); }
+    if ((NMECH || NSHED) && far(mc.x + (NMECH ? NMECH.c.width / NMECH.k * MECH_S / 2 + 120 : 1100))) { mechFree(); s3dFree(); NMECH = NSHED = NSHED_IN = null; L2Q.push(...L2M); }
   }
   // the middle of Pliable in a frame of his climbing video (measured once per frame, on a small copy), to mirror him about himself
   const plCenC = {};
@@ -1325,6 +1325,7 @@ const SL = (() => {
     l2Later(() => { dropAfter(im); im.src = 'assets/mech-near.webp?v=4'; }, 1); }      // build 313 (owner: "need higher resolutions parts of mech"): painted again sharp (sources/harvester/harvester-sharp.png, gen-sharp.py), its flat dark lighter (.36) so the detail reads
   const FARK = () => tone(.2), FAR_A = .15, FAR_BOOM1 = -6100, FAR_BOOM2 = -6700, FAR_BOOM_END = -6150, FAR_MECH_X = -6500, FAR_MECH_Y = -98;      /* where the far, faint harvester stands (build 749) */
   const MECH_SHADE = false, MISS_D = 200;      // build 582: the far legs (flat dark shapes painted like shadows) not drawn; FAR_LEGS true brings them back hazed
+  let shedFlat = () => {}; const shed3 = (n, front, x, g) => { const W = SHED_W, U = W / 2752, L = x - W / 2, T = g + 6 - 1351 * U, S = cv.width / VW, z = cam.z; if (!S3D.draw(n, front, { sx: ((L - cam.cx) * z + VW / 2) * S, sy: (cam.wl + T * z) * S, k: U * z * S, ex: (cam.cx - L) / U, ey: (-140 - T) / U, A: tone(.3), B: tone(.1), C: tone(.065) }) && S3D.bad) shedFlat(); };
   let NSHED = null, NSHED_IN = null; { const im = new Image(); im.onload = () => { const hf = mk(1376, Math.round(im.height / 2)), sw = Math.round(clamp(SHED_W * DPR * 1.3, 800, 1376)), sm = mk(sw, Math.round(im.height * sw / im.width)); for (const [a, b] of [[im, hf], [hf, sm]]) { const q = b.getContext('2d'); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(a, 0, 0, b.width, b.height); }      /* build 867 (owner: the shed "flickers a little"): the painting was 2752 wide and is shown at 500 to 900, so its thin board lines jumped between pixels as the camera slid; now made once, smoothly, at the size it is shown (and a fifth of the memory) */
       const d = darkPic(sm), f = mk(d.width, d.height), k = f.getContext('2d'), i = mk(d.width, d.height), ki = i.getContext('2d');
       { const sx = d.width / 2752, kd = d.getContext('2d'), fy = 1346 * sx;      // build 691 (owner: "right edge of right portion of shed is 'floating' and needs to be blended into ground"): the lean-to's wall ended 140 rows and its post 55 rows above the ground line; their last rows are drawn on down to it, and the whole foot is let sink into the ground's tone
@@ -1340,7 +1341,10 @@ const SL = (() => {
           ki.globalCompositeOperation = 'multiply'; ki.fillStyle = 'rgb(43,44,49)'; ki.fillRect(x * sx, y * sx, w * sx, h * sx); ki.globalCompositeOperation = 'source-atop'; ki.fillStyle = css([27, 28, 31], .3); ki.fillRect(x * sx, y * sx, w * sx, h * sx);
           let g = ki.createLinearGradient(0, y * sx, 0, (y + Math.min(h, 260)) * sx); g.addColorStop(0, css([12, 13, 17], .55)); g.addColorStop(1, css([12, 13, 17], 0)); ki.fillStyle = g; ki.fillRect(x * sx, y * sx, w * sx, h * sx);
           g = ki.createLinearGradient(x * sx, 0, (x + w * .5) * sx, 0); g.addColorStop(0, css([12, 13, 17], .5)); g.addColorStop(1, css([12, 13, 17], 0)); ki.fillStyle = g; ki.fillRect(x * sx, y * sx, w * sx, h * sx); ki.restore(); } ki.restore(); }
-      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; l2Later(shedLoader = () => { dropAfter(im); im.src = 'assets/shed.webp?v=2'; }, 1); }
+      NSHED = f; NSHED_IN = i; { const sc = COVERS.find(q => q.kind === 'barn'), W = SHED_W, H = W * f.height / f.width, pyOf = t => (H - 6 - t) / H * f.height; coverMask('barn', f, sc.x - W / 2, W, pyOf(120), pyOf(60)); } }; const flat = () => { dropAfter(im); im.src = 'assets/shed.webp?v=2'; };
+    // build 1068 (owner: "Can we make the shed he hides in 3d"): the shed is a model now (shed3d.js); NSHED only says it is there and how big; the flat painting above is made only where there is no WebGL
+    shedFlat = () => { shedFlat = () => {}; NSHED = NSHED_IN = null; flat(); }; l2Later(shedLoader = () => { if (S3D.bad) return flat(); s3dLoad(); NSHED = NSHED_IN = SHED3; const sc = COVERS.find(q => q.kind === 'barn'), arr = new Uint8Array(240); arr.fill(1, SHED_COV[0], SHED_COV[1]); COVMASK.barn = { x0: sc.x - SHED_W / 2, w: SHED_W, arr }; }, 1); }
+  const SHED3 = { width: 2752, height: 1351 }, SHED_COV = [1, 238];
   // build 306 (owner: "can we make shed 25% smaller (now too big) ... he can 'go thru' shed and appear in door and window"): its door and
   // window are open (cut out of the front, in the painting's px), a dim inside drawn behind him, so passing behind it he shows in them
   const SHED_HOLES = [[462, 662, 176, 556], [1452, 728, 196, 180]], SHED_W = 7 * 136 * .5 * 1.25;      // half its build 305 size: true scale against him would be about a third; at half his head shows in the window
@@ -1722,7 +1726,7 @@ const SL = (() => {
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
   function drawFieldsFront(n, x0, x1) { if (!FLD) return;
     for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? Math.max(NMECH.c.width / NMECH.k * MECH_S * .6, fibReach(NMECH, 71) * MECH_S) + 300 : 700; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
-      if (c.kind === 'barn' && NSHED) { const W = SHED_W, H = W * NSHED.height / NSHED.width; n.drawImage(NSHED, c.x - W / 2, g + 6 - H, W, H); }      // 136 units a metre (he is 1.8 m, about 245)
+      if (c.kind === 'barn' && NSHED === SHED3) shed3(n, 1, c.x, g); else if (c.kind === 'barn' && NSHED) { const W = SHED_W, H = W * NSHED.height / NSHED.width; n.drawImage(NSHED, c.x - W / 2, g + 6 - H, W, H); }      // 136 units a metre (he is 1.8 m, about 245)
       else if (c.kind === 'mech' && NMECH) { const deep = mechDraw3(n, c.x, g + 10); n.save(); n.translate(c.x, g + 10);
         if (!deep) putTree(n, NMECH, 0, 0, MECH_S);
         if (deep) { const m = M3.D / (M3.D + 64), ey = -140 - g - 10; n.translate(cam.cx - c.x, ey); n.scale(m, m); n.translate(c.x - cam.cx, -ey); }      /* build 795: the lines over it move with its roof */
@@ -1739,7 +1743,7 @@ const SL = (() => {
       if (c === COVERS[0] && CTREES[c.seed] && !CTREES[c.seed].n && BUSHPIC.before && BUSHPIC.after) { const code = CTREES[c.seed]; CTREES_B[c.seed] = bushBake('after', code, tone(.05)); CTREES[c.seed] = bushBake('before', code, tone(.06)); BUSHPTS = null; }      // build 529: the painted pair, once both are in
       if (c.kind === 'tree' && CTREES[c.seed]) { putTree(n, (FLD.bush && FLD.bush.c === c && CTREES_B[c.seed]) || CTREES[c.seed], c.x, g, c.s); { const hit = FLD.bush && FLD.bush.c === c; if (!hit) c.burnT = null; else if (c.burnT == null) c.burnT = G.t; const la = hit ? 1 - clamp((G.t - c.burnT) / 70) : 1; if (FSUN && la > .01) { n.save(); if (hit) { n.beginPath(); const cut = lerp(0, 900, 1 - la); n.rect(-1e5, -1e5, 1e5 + c.x - cut, 2e5); n.rect(c.x + cut, -1e5, 1e5, 2e5); n.clip(); n.globalAlpha = .4 + .6 * la; }      /* build 795 (owner: "what happens to fibre optic cables when drone explodes on bush?": they went out in one frame): the strike burns them away from the bush outward in a little over a second */
         drapeLines(n, CTREES[c.seed], 400 + c.seed, c.x, g, c.s, .3, FSUN.x, FSUN.col, FSUN.disc, 0, null, 1.3); n.restore(); } } if (FLD.bush && FLD.bush.c === c) bushFlames(n, x => x, y => y, 1); }
-      else if (c.kind === 'barn' && NSHED_IN) { const W = SHED_W, H = W * NSHED_IN.height / NSHED_IN.width; n.drawImage(NSHED_IN, c.x - W / 2, g + 6 - H, W, H);
+      else if (c.kind === 'barn' && NSHED_IN) { const W = SHED_W, H = W * NSHED_IN.height / NSHED_IN.width; if (NSHED_IN === SHED3) shed3(n, 0, c.x, g); else n.drawImage(NSHED_IN, c.x - W / 2, g + 6 - H, W, H);
         if (FLD && FLD.cat > 0 && PROPS['cat']) { const age = G.t - FLD.cat, ca = smooth(0, 40, age) * (1 - smooth(340, 420, age)); if (ca > .01) { const u = W / 2752, [hx, hy, hw, hh] = SHED_HOLES[1], X0 = c.x - W / 2 + hx * u, Y0 = g + 6 - H + hy * u, cw = hw * u * .42, ch = cw * PROPS['cat'].height / PROPS['cat'].width, rise = (1 - smooth(0, 60, age)) * ch * .35;
             n.save(); n.beginPath(); n.rect(X0, Y0, hw * u, hh * u); n.clip(); n.globalAlpha = ca * .92; n.drawImage(propToned('cat', mix(tone(.66), tone(.9), .5)), X0 + (hw * u - cw) / 2 + 1.5 * Math.sin(age * .02), Y0 + hh * u - ch + rise + 3, cw, ch); n.restore(); } } } }
     // build 749 (owner: "between the burning bush and the shed, one very, very faint harvester in the distance"): the harvester's own picture, small and very pale, standing far off
