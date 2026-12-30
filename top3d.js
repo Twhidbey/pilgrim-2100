@@ -16,47 +16,35 @@ function tp3Crest() {      // the crest's height for each picture x (-160..1440,
   for (let i = 0; i <= 1600; i++) { const x = i - 160; while (j < P.length - 2 && P[j + 1][0] < x) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1], t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))); out[i] = (TP3.HY - (y0 + (y1 - y0) * t)) / TP3.K; }
   return out; }
 function tp3Field() {      // the rock: X columns by rows along each slice's outline; returns {nx, nz, P}
-  const { K, D, CX } = TP3, C = tp3Crest(), r = tp3Rng(5101), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const { K, D, CX } = TP3, C = tp3Crest(), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const xs = []; for (let X = (-160 - CX) / K; X <= (1440 - CX) / K; X += .3) xs.push(X);
   const crest = X => { const f = CX + X * K + 160, i = Math.max(0, Math.min(1599, Math.floor(f))), t = Math.max(0, Math.min(1, f - i)); return C[i] + (C[i + 1] - C[i]) * t; };
-  // THE BIG SHAPE (the envelope): the front's steepness (metres down per metre out) goes from slabs on the left, through the ramp, to the near-vertical
-  // block below the top and the cliff; it steps out in broad ledges (the painting's tiers) as it goes down
-  const topW = px => (10 + 9 * sm(780, 900, px) - 13 * sm(930, 1040, px)) * sm(520, 660, px) * (1 - sm(1060, 1100, px));      // the top's flat face (as the painting): broad along the ramp, broadest under where he walks up (about 11 m down to the lip), narrow under the cross, where the wall comes close
-  const LED = []; { let h = 3 + r() * 4; while (h < 150) { LED.push([h, 1.2 + r() * 3]); h += 7 + r() * 10; } }
+  // THE BIG SHAPE, AS THREE PLANES (owner, on build 1101: "think of it as consisting of three planes, two vertical ones which come together like an axe
+  // head and one flat one on top ... the rest is just cracks in the rock"): the FLAT TOP, one slab tipped a little toward us, out from his line to its lip;
+  // under the lip TWO UPRIGHT FACES meeting at a sharp edge that points toward us (the axe head's edge, the PROW): the left face turned toward us and a little
+  // left, the right face turned well to the right, back to the cliff; seen from above, the top is the axe head's outline. Along the ramp the top runs on as
+  // a pale band over a steep slope; on the left, slabs. No ledges, no plates: the cracks are for the paint.
+  const PROW = 950, DP = 13, TS = .6, hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const topW = px => { const dx = (px - PROW) / K;      // the top's width out from his line (metres): the axe head's outline, and the ramp's band
+    const axe = dx < 0 ? DP + dx * .32 : DP - dx * 1.3;      // left face: about 18 degrees off square to us; right face: about 52 degrees, back to the cliff
+    return Math.max(0, Math.min(axe, px < PROW ? 8 + 99 * sm(700, 800, px) : 99)) * sm(520, 660, px) * (1 - sm(1066, 1090, px)); };
+  const wall = px => sm(720, 820, px) * (1 - sm(1110, 1170, px));      // how much the ground under the lip is the axe head's upright faces
   const env = (X, d) => { const c = crest(X); if (d <= 0) return c - 1.1 * Math.pow(-d, 1.15) - .4 * (-d);
-    const px = CX + X * K, steep = .5 + .8 * sm(540, 740, px) + 6.5 * sm(770, 880, px);
-    // THE TOP'S FLAT FACE (owner: "Needs flat face on top (see light rock)"): from his line out to the lip of the big block, one broad slab tipped a
-    // little toward us, pale under the sky, before the wall drops away
-    const tw = topW(px), ts = .6;
-    if (d <= tw) return c - d * ts;
-    let h = tw * ts, dd = tw;
-    if (tw > 0) {      // the lip rounded over about a metre (a sharp fold lying slantwise across the grid showed as a comb of teeth)
-      const R = .8, first = LED.find(q => q[0] > h + .5), dl1 = first ? dd + (first[0] - h) / steep : 1e9;
-      if (d <= dl1) return c - (ts * d + (steep - ts) * R * Math.log1p(Math.exp((d - tw) / R))); }
-    for (const [lh, lw] of LED) { if (lh <= h + .5) continue; const dl = dd + (lh - h) / steep; if (d <= dl) return c - h - (d - dd) * steep; h = lh; dd = dl; if (d <= dd + lw) return c - h - (d - dd) * .12; h += lw * .12; dd += lw; }
-    return c - h - (d - dd) * steep; };
-  // THE JOINTS: the rock broken into slabs, Voronoi cells across the ground (wider than deep), each a flat plate following the big shape at its middle,
-  // with its own small tilt (most dipping down to the right, as in the painting) and a little lift or sink, so each plate's edge is a small step
-  const SX = 5.5, SD = 3.2, cell = new Map(), hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const cellAt = (ix, id) => { const key = ix * 4096 + id; let q = cell.get(key); if (q) return q;
-    const cx = (ix + .15 + .7 * hash(ix, id)) * SX, cd = (id + .15 + .7 * hash(id + 17, ix - 3)) * SD, e = .25, h0 = env(cx, cd);
-    q = { cx, cd, h0, gx: (env(cx + e, cd) - env(cx - e, cd)) / (2 * e), gd: (env(cx, cd + e) - env(cx, cd - e)) / (2 * e), tx: -.05 - .12 * hash(ix + 5, id + 9), td: (hash(ix - 7, id + 2) - .5) * .12, o: (hash(ix + 31, id - 11) - .5) * 1.1 };
-    cell.set(key, q); return q; };
-  const facet = (X, d) => { const ix = Math.floor(X / SX), id = Math.floor(d / SD); let best = null, bd = 1e9;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = cellAt(ix + a, id + b), u = (X - q.cx) / SX, v = (d - q.cd) / SD, dist = u * u + v * v; if (dist < bd) { bd = dist; best = q; } }
-    const q = best, dx = X - q.cx, dd = d - q.cd; return q.h0 + (q.gx + q.tx) * dx + (q.gd + q.td) * dd + q.o; };
+    const px = CX + X * K, tw = topW(px), steep = (.5 + .8 * sm(540, 740, px)) * (1 - wall(px)) + 16 * wall(px);
+    if (tw <= 0) return c - steep * d;
+    const R = .7; return c - (TS * d + (steep - TS) * R * Math.log1p(Math.exp((d - tw) / R))); };      // the top, then the fall below its lip (the lip rounded over under a metre)
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
   // EACH SLICE MEASURED ALONG ITS OWN OUTLINE: the rows of the mesh are spaced evenly along the big shape's outline (out in front and down), not evenly in
   // depth, so a near-vertical wall gets as many rows as a slope (a plain height grid snapped the walls' lips row to row: teeth and stripes); one row lies
   // exactly on his line. P: the points, nx by nz, x y z each.
   const NB = 34, NF = 230, nz = NB + 1 + NF, nx = xs.length, P = new Float32Array(nx * nz * 3), DB = -15.6, DF = 72;
   const ds = []; for (let d = 0; d <= DF; d += .05) ds.push(d);
-  for (let i = 0; i < nx; i++) { const X = xs[i], tw = topW(CX + X * K);
+  for (let i = 0; i < nx; i++) { const X = xs[i];
     // the outline in front: its length so far at each fine step
     const L = new Float32Array(ds.length); let prev = env(X, 0); for (let k = 1; k < ds.length; k++) { const y = env(X, ds[k]); L[k] = L[k - 1] + Math.hypot(.05, y - prev); prev = y; }
-    const at = (j, d) => { const e = env(X, d); let y = d <= 0 ? e : e + (Math.min(facet(X, d), e + .6) - e) * sm(.2, 2.2, d) * sm(tw - .3, tw + 1.6, d);
+    const at = (j, d) => { const e = env(X, d); let y = e;
       const sl = Math.abs(env(X, d + .3) - e) / .3;
-      y += ((vn(X * .6, (D - d) * .6) - .5) * .35 + (vn(X * 2.3, (D - d) * 2.3) - .5) * .12) * sm(0, 1.5, Math.abs(d)) / (1 + sl * sl);
+      y += ((vn(X * .6, (D - d) * .6) - .5) * .18 + (vn(X * 2.3, (D - d) * 2.3) - .5) * .06) * sm(0, 1.5, Math.abs(d)) / (1 + sl * sl);      // only a little unevenness: the cracks are for the paint
       const o = (j * nx + i) * 3; P[o] = X; P[o + 1] = Math.max(y, -140); P[o + 2] = D - d; };
     for (let j = 0; j < NB; j++) at(j, DB * (1 - j / NB));      // behind his line: plain steps (it only falls away)
     at(NB, 0);
