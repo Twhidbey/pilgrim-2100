@@ -32,7 +32,7 @@ function r3Init() {
       ${at('sky', 't = mix(t, flow(p + o, vec2(-22., 1.), 36., 0.), smoothstep(26., 60., p.x) * smoothstep(1274., 1240., p.x) * smoothstep(8., 30., p.y) * smoothstep(255., 200., p.y)); t *= smoothstep(316., 262., p.y);')}
       float L = length((p - vec2(1110., 146.)) * vec2(1., 1.1)); c += vec3(1., .86, .60) * (.34 * exp(-L * L / 60.) + .24 * exp(-L / 18.) + .16 * exp(-L / 80.));      // the far light, past the mountain's right shoulder
       ${at('mtn', 'float up = smoothstep(66., 48., p.y) * smoothstep(300., 350., p.x) * smoothstep(590., 540., p.x); if (up > .01) { vec2 w = vec2(n(p * .007 + T * .004), n(p * .007 + .5 - T * .003)) - .5; t = mix(t, flow(p + o + w * 5., vec2(-4., -13.), 11., n(p * .0035) * .35), up); vec2 g = (p - vec2(452., 66.)) / vec2(36., 13.); t.rgb += vec3(.25, .115, .02) * exp(-dot(g, g)) * up * t.a * (.75 + .25 * n(vec2(T * .021, .3))); }')}
-      L = length(p - vec2(598., 149.)); c += vec3(1., .74, .38) * (.85 * exp(-L * L / 1.5) + .12 * exp(-L * L / 26.));      // the shelter's one light on the mountain's flank
+      L = length(p - vec2(581., 162.)); c += vec3(1., .74, .38) * (.85 * exp(-L * L / 1.5) + .12 * exp(-L * L / 26.));      // the shelter's one light on the mountain's flank
       ${mist(155, 225, .35, .02, .0016, .1)}
       ${at('r1')} ${mist(205, 255, .5, .025, .0022, .4)}
       ${at('r5')} ${mist(238, 282, .42, .03, .0025, .7)}

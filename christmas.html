@@ -1870,7 +1870,7 @@ const runNow = () => PR.ready && pwOn() ? [PR, PR_META] : G.ears || !RUNP.ready 
 function coverEars() { if (G.ears) return; if (P.run) poseChange(8, true); G.ears = true; }
 const CHR = [], PLI = [], OBS = [], EVA = [], STD = [], RUN = [], CHR_K = .52, RUN_STEP = RUN_META.vpx * CHR_K, RUNV = RUN_STEP * .4,   // the run at its video's own speed (24 frames a second)
    CHR_STEP = CHR_META.vpx * CHR_K, PLI_STEP = PLI_META.vpx * CHR_K, OBS_STEP = OBS_META.vpx * CHR_K;
-const PACK_V = '242c18';                          // bump when the .pack files change, so phones fetch the new ones
+const PACK_V = '243c18';                          // bump when the .pack files change, so phones fetch the new ones
 // SOLID FIGURES (build 202; owner: "in both level 2 and 3, pilgrims sprite is clear in spots. we need to fix this"). The
 // figures were cut from their white paper by how white each pixel is, so the white paper showing inside the watercolour
 // (highlights on the cloak, the pack, the hood) was cut away too and the scene showed through those spots (2 to 7 per cent
@@ -4456,7 +4456,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="editor.js?v=667"></script>
 <script src="runner.js?v=3"></script>
 <script src="lay-test.js?v=2"></script>
-<script src="road3d.js?v=4"></script>
+<script src="road3d.js?v=5"></script>
 <script src="level3.js?v=922"></script>
 <script src="tower3d.js?v=26"></script><script src="gate3d.js?v=7"></script><script src="room3d.js?v=6"></script><script src="shield.js?v=1"></script><script src="heli3d.js?v=3"></script>
 <script src="level4.js?v=99"></script>
