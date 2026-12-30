@@ -1433,11 +1433,11 @@ const MUSIC_V = 4;      // build 251: the book's piece cut (a new file at the sa
 // I loved amazing grace with lights"): no music under the walking; the book's harp on the title, and a light beat of drums
 // only at three moments, each played once with its fades baked in (cut from the run and pursuit pieces, low-passed so only
 // the drums come through). The whole hymn plays again at the gate as the lights go on ahead.
-const MUS = { book: 'l1-book', run: 'l1-beat-run', mock: 'l1-beat-mock', heart: 'l1-beat-heart', past: 'l1-run-faint', old100: 'l2-old100-strings', amb: 'l1-city2100', fields: 'l2-fields', stuck: 'l2-stuck', hand: 'l2-hand', l3: 'l3-mountain', l3c: 'l3-climb', l4: 'l4-gate' };      // build 527 (owner, of the pursuit piece: "more melancholy than intense"; then chose, after the manner of Part's Fratres, the take with strings over a faint far heartbeat): grave strings over a deep held note, a faint drum heartbeat far underneath
+const MUS = { book: 'l1-book', run: 'l1-beat-run', mock: 'l1-beat-mock', heart: 'l1-beat-heart', past: 'l1-run-faint', old100: 'l2-old100-strings', amb: 'l1-city2100', fields: 'l2-fields', stuck: 'l2-stuck', hand: 'l2-hand', l3: 'l3-mountain', l3c: 'l3-climb', l4: 'l4-gate', l10: 'l10-quiet', l10h: 'l10-hunt' };      // build 527 (owner, of the pursuit piece: "more melancholy than intense"; then chose, after the manner of Part's Fratres, the take with strings over a faint far heartbeat): grave strings over a deep held note, a faint drum heartbeat far underneath
                                                                                     // build 506 (owner: the run piece "a bit upbeat - should be intense and not too many instruments"): the pursuit piece, a low heartbeat of drums and uneasy strings
-const MUSV = { book: .16, run: .42, mock: .3, heart: .4, past: .4, choir: .38, old100: .3, amb: .2, fields: .17, stuck: .17, hand: .19, l3: .17, l3c: .17, l4: .3 };       // each piece's level (the owner's ears decide)
+const MUSV = { book: .16, run: .42, mock: .3, heart: .4, past: .4, choir: .38, old100: .3, amb: .2, fields: .17, stuck: .17, hand: .19, l3: .17, l3c: .17, l4: .3, l10: .2, l10h: .4 };       // each piece's level (the owner's ears decide)
 const MUS_ONCE = { run: 1, mock: 1, heart: 1, choir: 1, hand: 1 }, MUS_XF = 3, MUS_SKIP = { old100: 26 };      // seconds of quiet lead-in skipped the first time a piece plays
-const musBuf = {}, musLoad = {}, musV = {};
+const musBuf = {}, musLoad = {}, musV = {}, MUS_TC = {};      // MUS_TC: a level's own quickness for a piece coming or going (Level 10's stop at the gate)
 let musG = null, musCur = null;
 function musGet(k) {
   if (musBuf[k] || musLoad[k] || !AC || XMAS_ONLY && !k.startsWith('xm')) return musBuf[k];
@@ -1488,7 +1488,7 @@ function musTick() {
   for (const k in musV) {
     const v = musV[k], on = k === musCur, b = musBuf[k];
     if (!v.g) { v.g = AC.createGain(); v.g.gain.value = 0; if (k === 'book') { v.lp = AC.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.frequency.value = 20000; v.g.connect(v.lp); v.lp.connect(musG); } else v.g.connect(musG); }      // build 255: the book's piece through its own lowpass, closed as it hands over to the dream
-    if (!(k === 'book' && G.bookFading)) v.g.gain.setTargetAtTime(on ? MUSV[k] * (k === 'amb' ? 1 + .6 * (G.runK || 0) : 1) : 0, now, on ? (k === 'old100' ? .35 : 1.1) : k === 'heart' ? .5 : 1.4);      // build 166 (owner: "the music style right after tank should happen right before ... the current track is too fast paced"): the standoff's drums go quickly once he leaves the two men, so the calm city music is under him before the tank comes
+    if (!(k === 'book' && G.bookFading)) v.g.gain.setTargetAtTime(on ? MUSV[k] * (k === 'amb' ? 1 + .6 * (G.runK || 0) : 1) : 0, now, MUS_TC[k] || (on ? (k === 'old100' ? .35 : 1.1) : k === 'heart' ? .5 : 1.4));      // build 166 (owner: "the music style right after tank should happen right before ... the current track is too fast paced"): the standoff's drums go quickly once he leaves the two men, so the calm city music is under him before the tank comes
     if (on && b && !v.done && now > v.next - .6) {
       const first = !v.srcs.length, skip = first ? MUS_SKIP[k] || 0 : 0, t0 = Math.max(now + .05, v.next), s = AC.createBufferSource(), sg = AC.createGain(), d = b.duration - skip, once = MUS_ONCE[k];
       s.buffer = b; s.connect(sg); sg.connect(v.g);
@@ -4494,7 +4494,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="top3d.js?v=15"></script><script src="level5.js?v=25"></script>
 <script src="house3d.js?v=4"></script><script src="pass7.js?v=1"></script><script src="level7.js?v=3"></script>
 <script src="level9.js?v=1"></script>
-<script src="despair3d.js?v=1"></script><script src="level10.js?v=4"></script>
+<script src="despair3d.js?v=1"></script><script src="level10.js?v=5"></script>
 <script src="xmas.js?v=c0d483e42"></script>
 <script src="arrange.js?v=1"></script>
 </body>
