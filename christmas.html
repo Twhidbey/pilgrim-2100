@@ -3260,7 +3260,7 @@ function crayonDrawing() {
 // THE SEALED LETTER (Level 5, the Cross: the book's roll with a seal, "give it in at the Celestial Gate"; owner, Dec 20 2026): found on the stones at the cross
 // and given by the unseen voice; held up large, then into the tray (level5.js). Kept on the device (pp-letter) for the later levels: lost at the arbour, shown at the city's gate.
 function hasLetter() { const n = levelNo(); return n === 5 ? !!(typeof L5 !== 'undefined' && L5.hasLetter && L5.hasLetter()) : n > 5 && (() => { try { return localStorage.getItem('pp-letter') === '1'; } catch (e) { return false; } })(); }
-function letterTouched() { if (!hasLetter()) return; hint('letter', 'The sealed letter. Keep it for the gate of the city.'); setTimeout(() => clearHint('letter'), 4000); }
+function letterTouched() { if (!hasLetter()) return; { const m = newLevelOn(); if (m && m.letter && m.letter()) return; }      /* Level 9: shown to the friend */ hint('letter', 'The sealed letter. Keep it for the gate of the city.'); setTimeout(() => clearHint('letter'), 4000); }
 // THE COMPASS (Level 4, the gatehouse table; Dec 28 2026): taken by a touch, then in the tray from there on (pp-compass); a touch on it shows it held up large
 let COMPASS_IM = null, COMPASS_T = 999;
 function hasCompass() { const n = levelNo(); return n === 4 ? !!(typeof L4 !== 'undefined' && L4.hasCompass && L4.hasCompass()) : n >= 5 && (() => { try { return localStorage.getItem('pp-compass') === '1'; } catch (e) { return false; } })(); }
@@ -4489,7 +4489,8 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="level4.js?v=100"></script>
 <script src="top3d.js?v=12"></script><script src="level5.js?v=25"></script>
 <script src="house3d.js?v=2"></script><script src="level7.js?v=2"></script>
-<script src="despair3d.js?v=1"></script><script src="level10.js?v=3"></script>
+<script src="level9.js?v=1"></script>
+<script src="despair3d.js?v=1"></script><script src="level10.js?v=2"></script>
 <script src="xmas.js?v=c0d483e42"></script>
 <script src="arrange.js?v=1"></script>
 </body>
