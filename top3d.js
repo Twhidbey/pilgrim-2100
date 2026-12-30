@@ -116,10 +116,12 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     { const all = seeds.concat(fs); for (let i = 0; i < fs.length; i++) { let poly = band.map(q => q.slice()); const [ax, ad] = fs[i];
       for (const [bx, bd] of all) { if (bx === ax && bd === ad) continue; const nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 81) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; }
       if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue; const s = distOut(cx, cd);
-      const lip = crestF(cx) - TS * Math.max(0, cd - s);      // the block's lip just behind this column
-      let drop = 3 + 1.5 * s + 11 * Math.pow(r(), 1.3); if (r() < .15) drop *= .55;      // lower the further out, jagged neighbour to neighbour, a few reaching high
-      const h0 = lip - TS * s, Zc = TP3.D - cd, cap = -(330 - TP3.HY) * Zc / TP3.F;      // never up into the close view (its foot is picture y 315)
-      cols.push({ poly, cx, cd, h0, gx: (r() - .5) * .5, gd: -TS + (r() - .5) * .6, o: h0 - drop > cap - 1 ? cap - h0 - 1.5 - 14 * r() : -drop, front: 1 }); } }
+      // THE SHAPE OF A PEAK (owner, on build 1119: "make left half match right half and make columns not so random but getting general shape of a peak"):
+      // the tops follow one outline as seen from the eye, highest at the face's middle (picture x 925, just under the close view's foot) and falling evenly
+      // to both sides and toward us, each column only a little off it, its top tipped only a little
+      const Zc = TP3.D - cd, u = TP3.CX + TP3.F * cx / Zc, side = Math.abs(u - 925) / 175;
+      const yT = 340 + 170 * Math.pow(side, 1.4) + 7 * s + (r() - .5) * 26, Yt = -(yT - TP3.HY) * Zc / TP3.F, lip = crestF(cx) - TS * cd;
+      cols.push({ poly, cx, cd, h0: Math.min(Yt, lip - 1.5), gx: (r() - .5) * .2, gd: -.03 + (r() - .5) * .06, o: 0, front: 1 }); } }
     const topY = (q, x, d) => q.h0 + q.gx * (x - q.cx) + q.gd * (d - q.cd) + q.o;
     const inner = (x, d) => { const e = .15; return inside(x, d) && inside(x - e, d) && inside(x + e, d) && inside(x, d + e) && (d < e || inside(x, d - e)); };
     const backY = X => { let best = null, bd = 1e9; for (const q of cols) { if (q.front) continue; const dd = (q.cx - X) ** 2 + q.cd * q.cd * .0; if (q.poly.some(v => v[1] < .01)) { const xs = q.poly.filter(v => v[1] < .01).map(v => v[0]); if (X >= Math.min(...xs) - 1e-6 && X <= Math.max(...xs) + 1e-6) return topY(q, X, 0); } } return null; };
