@@ -104,46 +104,62 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
       else if (!back && edgeD < 1.6 && cd > 1.5 && r() < .35) o -= .4 + 1.8 * r();      // some along the edge a little down
       if (!out && cd > 3 && r() < .08) o += .4 + .7 * r();      // a few standing proud
       cols.push({ poly, cx, cd, h0, gx: g + (r() - .5) * .16, gd: -TS + (r() - .5) * .16, o }); }
-    // COLUMNS UP THE FACE WE LOOK AT (owner, on build 1116: "The zoomed out needs much more foreground columns of varying heights and thickness up the
-    // face that we are looking at"): in front of the block, out to 14 m from its face (and round the turn to the cliff), more columns stand packed
-    // against it, thick and thin, their tops tipped every way (their heights: below).
-    const S = 14, band = off(foot0E, [0, -S, -S, 0]), inPoly = (poly, x, d) => { for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; if ((b[0] - a[0]) * (d - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; } return true; };
-    const distOut = (x, d) => { let m = 1e9; for (let i = 1; i < 4; i++) { const a = F0[i], b = F0[(i + 1) % 4], ex = b[0] - a[0], ed = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (d - a[1]) * ed) / (ex * ex + ed * ed))); m = Math.min(m, Math.hypot(x - a[0] - ex * t, d - a[1] - ed * t)); } return m; };      // how far out from the block's front and sides (to the nearest point of them)
-    const fs = []; { const xs0 = Math.min(...band.map(v => v[0])), xs1 = Math.max(...band.map(v => v[0])), ds1 = Math.max(...band.map(v => v[1])), all = () => seeds.concat(fs);
-      for (let t = 0; t < 20000 && fs.length < 400; t++) { const sx = xs0 + (xs1 - xs0) * r(), sd = ds1 * r(); if (!inPoly(band, sx, sd) || inE(sx, sd) || r() > Math.exp(-distOut(sx, sd) / 6)) continue;
-        const rr = (2.4 + 3 * vnz(sx * .12 - 5.3, sd * .12 + 2.9)) * (1 + .03 * distOut(sx, sd)); if (all().some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; fs.push([sx, sd]); } }
-    { const all = seeds.concat(fs); for (let i = 0; i < fs.length; i++) { let poly = band.map(q => q.slice()); const [ax, ad] = fs[i];
-      for (const [bx, bd] of all) { if (bx === ax && bd === ad) continue; const nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 81) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; }
-      if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue; const s = distOut(cx, cd);
-      // MOST UP TO THE EDGE (owner, on build 1122: "Most columns should go up to edge with increasingly fewer with heights less as we go down"): most
-      // stand close against the face and reach nearly to its lip (a hand to a few metres under it), fewer the further out (they are placed more thinly),
-      // and those further out lower; a few broken off well down
-      const lip = crestF(cx) - TS * Math.max(0, cd - s);
-      // and, as in the painting, they rise in tiers toward the tower on the right: low great blocks at the left of the face, higher and higher to the right,
-      // those by the prow and round the turn standing nearly the tower's whole height
-      const u = TP3.CX + TP3.F * cx / (TP3.D - cd), tier = Math.max(0, Math.min(1, (965 - u) / 200));
-      let drop = .3 + .7 * s + 13 * Math.pow(tier, 1.5) * (.7 + .6 * r()) + 2.5 * Math.pow(r(), 3); if (r() < .06) drop += 4 + 8 * r();
-      cols.push({ poly, cx, cd, h0: lip - TS * s, gx: (r() - .5) * .4, gd: -TS + (r() - .5) * .4, o: -drop, front: 1, lean: r() < .45 ? .5 + .5 * r() : 0 }); } }
-    // THE SLOPE'S FACE AS COLUMNS TOO (owner, on build 1122: "why do columns stop at long column down middle?"): only the summit block was columns, so
-    // left of it the face we look at was the old smooth rock. Now the whole face of the ramp he climbs, from past the picture's left edge to the block, is columns as
-    // well: thick and thin, each top nearly level at the height of the old slope where it stands (so together they step down it), some broken lower; a
-    // thin strip along his line (under a metre) stays the old rock, so his path is as it was.
-    const SL0 = .8, XL = (-200 - CX) / K, XR = foot0E[0][0], DM = 60, rect = [[XL, SL0], [XR, SL0], [XR, DM], [XL, DM]], ss = [];
-    for (let t = 0; t < 60000 && ss.length < 2200; t++) { const sx = XL + (XR - XL) * r(), sd = SL0 + (DM - SL0) * r(); if (env(sx, sd) < -75) continue;
-      const rr = (1.8 + 2.6 * vnz(sx * .13 + 7.7, sd * .13 - 4.1)) * (1 + .015 * sd); if (ss.some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; ss.push([sx, sd]); }
-    for (let i = 0; i < ss.length; i++) { let poly = rect.map(q => q.slice()); const [ax, ad] = ss[i];
-      for (let j = 0; j < ss.length; j++) { if (j === i) continue; const [bx, bd] = ss[j], nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 100) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; }
-      if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue;
-      // AS IN THE PAINTING (owner, on build 1128: "look at original and make columns produce something like that"): the slope is great rounded slabs, each
-      // top tipped nearly with the slope where it stands, so they read as sloping slabs stepped a little one from the next
-      const e = env(cx, cd), ex = env(cx + .5, cd) - env(cx - .5, cd), ed = Math.max(-1.6, env(cx, cd + .5) - env(cx, cd - .5)), near = sm(1.5, 8, cd);
-      let o = (r() - .5) * (.15 + 1.6 * near); if (cd > 4 && r() < .08) o -= 1 + 2.5 * r();      // a hand up or down near his line, more lower down; a few broken off
-      cols.push({ poly, cx, cd, h0: e, gx: ex * .8 + (r() - .5) * .15 * near, gd: ed * (.7 + .2 * r()), o, slope: 1, lean: .85 }); }
-    const inSlope = (x, d) => x > XL && x < XR && d > SL0;
+    // THE FACE WE LOOK AT, AFTER THE PAINTING (owner, on build 1116: "The zoomed out needs much more foreground columns of varying heights and thickness up
+    // the face that we are looking at"; on build 1128: "look at original and make columns produce something like that"; on build 1131: "give some of the
+    // columns angle and we think of the dark sides (of original) as the length and the light sides (of original) the tops"). In the painting the ramp and
+    // the tower are ONE pale shoulder, rounding over from his line down toward us, of a few dozen great slabs lying like tilted shingles along the ridge,
+    // and that shoulder is cut off by one sheer dark face whose edge runs down to the left across the picture, stepping out in buttresses; the low ground
+    // at the far left is the same shoulder in rounder boulders. So here: one target top (surf), the summit block's own slanted triangle carried on out in
+    // front of it and along the whole ramp (so no wall stands between block and ramp: the owner's "why do columns stop at long column down middle?"),
+    // steepening as it goes out; one edge (EDGE, in plan), past which the columns are broken off far down; and ONE packing of columns over all of it, long
+    // slabs on the shoulder, great round upright ones at the edge and down the face.
+    const XL = (-200 - CX) / K, SL0 = .8, SMAX = 12, XRt = X1 + 15, Q2 = .03;
+    const inPoly = (poly, x, d) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > d) !== (b[1] > d) && x < (b[0] - a[0]) * (d - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    // the edge of the shoulder in plan, from the cliff's side round the prow and away to the left: close under the tower, then stepping out toward us in
+    // three buttresses (the painting's proud buttress at the tower's left the first of them)
+    const tip = foot0E[2], EDGE = [foot0E[1], tip, [Xp - 2.5, tip[1] + .5], [Xp - 3, 20], [15, 21.5], [14.5, 23.5], [3, 24], [2.5, 25.5], [-10, 26], [XL - 20, 27]], PL = [[XL - 20, 0]].concat(EDGE);
+    const edgeAt = (x, d) => { let m = 1e9, px = 0, pd = 0, k = 0; for (let i = 0; i < EDGE.length - 1; i++) { const a = EDGE[i], b = EDGE[i + 1], ex = b[0] - a[0], ed = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (d - a[1]) * ed) / (ex * ex + ed * ed))), qx = a[0] + ex * t, qd = a[1] + ed * t, l = Math.hypot(x - qx, d - qd); if (l < m) { m = l; px = qx; pd = qd; k = i; } }
+      return { s: inPoly(PL, x, d) ? -m : m, x: px, d: pd, k }; };      // s: metres out past the edge (inside the shoulder: below 0); x, d: the edge's nearest point; k: which stretch of it
+    const dB = X => X < Xp ? Math.max(3, DP + (X - Xp) * LS) : Math.max(0, DP - (X - Xp) * RS);      // how far out the top keeps the block's own even tip before it starts to round over
+    const surf = (X, d) => { const e = Math.max(0, d - dB(X)); return crestF(Math.min(X, X1 - .5)) - TS * d - Q2 * e * e };
+    // how long a slab is along the ridge for its width: about two to one on the shoulder (the painting's long shingles), rounder among the boulders at
+    // the far left, and round at the edge and down the face
+    const asp = (x, s) => 1 + 1.2 * sm(1, 6, -s) * (.4 + .6 * sm(-26, -14, x));
+    const us = [];
+    // first a rim of slabs close round the summit block (a metre out from its whole columns, three or four metres apart), so the shoulder meets the block
+    // all the way round: left to chance, the nearest slab was often some metres off, and the block's wall stood bare in the gap
+    for (const k of [1, 2, 3]) { const a = F0[k], b = F0[(k + 1) % 4], ex = b[0] - a[0], ed = b[1] - a[1], l = Math.hypot(ex, ed); for (let t = 1.2 + r(); t < l - .8; t += 2.6 + 1.4 * r()) { const x = a[0] + ex * t / l + ed / l, d = a[1] + ed * t / l - ex / l; if (d > SL0 + .3) us.push([x, d]); } }
+    for (let t = 0; t < 40000 && us.length < 700; t++) { const sx = XL + (XRt - XL) * r(), sd = SL0 + (44 - SL0) * r(); if (inE(sx, sd)) continue; const e = edgeAt(sx, sd); if (e.s > SMAX) continue;
+      const a = asp(sx, e.s), rr = e.s < 0 ? 2.8 + 2.2 * vnz(sx * .07 + 7.7, sd * .13 - 4.1) : 2.6 + 2.6 * vnz(sx * .12 - 5.3, sd * .12 + 2.9);
+      if (us.some(q => ((q[0] - sx) / a) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; us.push([sx, sd]); }
+    const rect0 = [[XL - 5, SL0], [XRt + 2, SL0], [XRt + 2, 48], [XL - 5, 48]];
+    for (let i = 0; i < us.length; i++) { let poly = rect0.map(q => q.slice()); const [ax, ad] = us[i];
+      // each cell: nearer to its own middle than to any other's, the distance along the ridge counted short by the slab's length there (so the cells come out long)
+      for (let j = 0; j < us.length && poly.length >= 3; j++) { if (j === i) continue; const [bx, bd] = us[j], nx = bx - ax, nd = bd - ad; if (nx * nx / 9 + nd * nd > 400) continue; const mx = (ax + bx) / 2, md = (ad + bd) / 2, a = asp(mx, edgeAt(mx, md).s), n0 = nx / (a * a); poly = clip(poly, n0, nd, n0 * mx + nd * md); }
+      for (let j = 0; j < seeds.length && poly.length >= 3; j++) { const [bx, bd] = seeds[j], nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 100 || !inside0(bx, bd)) continue;      /* cut only against the block's whole columns: the slab runs in over the broken ones at the block's ragged edge, or the block's wall stood bare over the slabs */ poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); }
+      if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .3) continue; const e = edgeAt(cx, cd);
+      if (e.s < 0) {
+        // ON THE SHOULDER: a slab. Its top is tipped a little less than the shoulder where it lies, along the ridge and out toward us, so its lower end
+        // stands proud of the next slab down and its upper end tucks under the next one up: tilted shingles running up to the right with the ridge.
+        // It LEANS, square to its top (the painting's pale planes are tops, its dark faces long sides), so the proud end's side faces down, in shade.
+        // Beside his line it lies even with the ridge (no shingling, never above it: his feet must show); at the edge it stands upright, to make the face.
+        const minD = Math.min(...poly.map(v => v[1])), nearL = sm(1.5, 6, minD), bl = 1 - sm(-26, -14, cx), h = surf(cx, cd), g = surf(cx + .5, cd) - surf(cx - .5, cd), sd = surf(cx, cd + .5) - surf(cx, cd - .5);
+        const gx = g * (1 - .16 * nearL) + (r() - .5) * .12 * nearL + (r() - .5) * .5 * bl, gd = sd * (1 - (.12 + .1 * r()) * sm(1.5, 6, cd)) + (r() - .5) * .4 * bl; let o = (r() - .5) * (.1 + .7 * nearL) - 1.0 * bl * r() * nearL;
+        let dev = -1e9; for (let k = 0; k < poly.length; k++) for (let t = 0; t < 1; t += .25) { const a = poly[k], b = poly[(k + 1) % poly.length], x = a[0] + (b[0] - a[0]) * t, d = a[1] + (b[1] - a[1]) * t; if (d < 3 || nearL > 0) dev = Math.max(dev, h + gx * (x - cx) + gd * (d - cd) - surf(x, d)); }
+        const allow = .05 + 1.8 * nearL; if (dev + o > allow || nearL < .01) o = allow - dev;      /* a slab that reaches his line lies right up against the ridge there, or the old rock along his line stood over it as a blue rim */
+        cols.push({ poly, cx, cd, h0: h, gx, gd, o, slope: 1, lean: .85 * sm(.5, 5, -e.s) });
+      } else {
+        // PAST THE EDGE: broken off far down, out of the picture, so the shoulder ends in one sheer face made by the long sides of the great upright
+        // columns at its edge (the painting's dark faces); round the cliff's side they step down and out, so the tower's foot spreads as the painting's
+        // does; their tops are tipped away from us and do not show (a heap of pale tops in front of the tower read as rubble, and as organ pipes: do
+        // not bring back); only here and there one stands as a pale ledge a little under the edge
+        const base = surf(e.x, e.d), flank = e.k === 0, ledge = !flank && e.s < 5 && r() < .12, drop = ledge ? 2 + 4 * r() : flank ? (9 + 4 * e.s) * (.9 + .2 * r()) : 30 + 5 * e.s;
+        cols.push({ poly, cx, cd, h0: base, gx: flank ? -.25 - .4 * r() : (r() - .5) * .3, gd: ledge ? -.3 : .2 + (r() - .5) * .1, o: -drop, front: 1, lean: 0 }); } }
+    const inSlope = (x, d) => x > XL && x < X0 + .1 && d > SL0, inBand = (x, d) => d > SL0 && x < XRt && edgeAt(x, d).s < SMAX - 1;
     const topY = (q, x, d) => q.h0 + q.gx * (x - q.cx) + q.gd * (d - q.cd) + q.o;
     const inner = (x, d) => { const e = .15; return inside(x, d) && inside(x - e, d) && inside(x + e, d) && inside(x, d + e) && (d < e || inside(x, d - e)); };
     const backY = X => { let best = null, bd = 1e9; for (const q of cols) { if (q.front || q.slope) continue; const dd = (q.cx - X) ** 2 + q.cd * q.cd * .0; if (q.poly.some(v => v[1] < .01)) { const xs = q.poly.filter(v => v[1] < .01).map(v => v[0]); if (X >= Math.min(...xs) - 1e-6 && X <= Math.max(...xs) + 1e-6) return topY(q, X, 0); } } return null; };
-    return { cols, topY, inside, inner, backY, X0, X1, band, inBand: (x, d) => inPoly(band, x, d), inSlope }; })();
+    return { cols, topY, inside, inner, backY, X0, X1, inBand, inSlope }; })();
   TP3.cols = PR;
   // EACH SLICE MEASURED ALONG ITS OWN OUTLINE: the rows of the mesh are spaced evenly along the big shape's outline (out in front and down), not evenly in
   // depth, so a near-vertical wall gets as many rows as a slope (a plain height grid snapped the walls' lips row to row: teeth and stripes); one row lies
@@ -191,13 +207,14 @@ function tp3Init() {
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 n; varying vec3 q; uniform sampler2D T; uniform float tex;
     vec3 pt(vec2 w){ vec2 u = vec2(w.x / 32., -w.y / 8.7); u.x += fract(floor(u.y) * .618); return texture2D(T, u).rgb; }
     // a face turned away from the eye is never drawn (the columns' inner walls showed through as a thin bright line)
-    void main(){ vec3 N = normalize(n), L = normalize(vec3(.55, .55, .6)); if (dot(N, -q) < 0.) discard; float up = clamp(N.y, 0., 1.);
-      vec3 face = vec3(.46, .48, .60), top = vec3(.88, .85, .90), c = mix(face, top, smoothstep(.35, .92, up));      // faces toward us in blue shade, tops pale under the sky
+    void main(){ vec3 N = normalize(n), L = normalize(vec3(.55, .55, .6)); if (dot(N, -q) < 0.) discard; float up = clamp(N.y, 0., 1.), tp = step(1.5, length(n));
+      vec3 face = vec3(.40, .43, .57), top = vec3(.88, .85, .90), c = mix(face, top, max(tp * (.82 + .18 * up), smoothstep(.35, .92, up)));      // faces toward us in blue shade, tops pale under the sky
       c += vec3(.30, .20, .14) * max(0., dot(N, L)) * smoothstep(.2, .8, up);      // the dawn's warmth on the tops that lean to it
       vec3 L2 = normalize(vec3(.85, .35, -.25)); c *= mix(1., .72 + .5 * max(0., dot(N, L2)), smoothstep(.5, .95, up));      // the low light from the right picks out the top's small hollows and sheet edges
+      c = mix(c, top * (.84 + .16 * up) + vec3(.04, .01, 0.), tp * .7);      // a column's top is pale however it is tipped (the painting's pale planes are the tops)
       c += vec3(.10, .07, .05) * max(0., N.x);      // a little warmth on what faces right, toward the light
       c *= 1. - .3 * max(0., -N.x);
-      c *= 1. - .35 * max(0., -N.y);      // a leaning column's long side, facing down toward us, deeper in shade (the painting's dark faces)      // what faces left, away from the light, a little darker (the block's left side seen edge on read as a bright line)
+      c *= 1. - .55 * max(0., -N.y);      // a leaning column's long side, facing down toward us, deeper in shade (the painting's dark faces)      // what faces left, away from the light, a little darker (the block's left side seen edge on read as a bright line)
       float d = clamp((${TP3.D.toFixed(1)} - q.z) / 70., 0., 1.); c *= 1. - .14 * d;
       if (tex > .5) { vec3 a = pow(abs(N), vec3(4.)); a /= a.x + a.y + a.z; vec3 g = pt(q.zy) * a.x + pt(vec2(q.x, q.z * 1.7)) * a.y + pt(q.xy) * a.z;
         c *= mix(vec3(1.), g / vec3(.61, .58, .56), .55); }      // the light's own colour kept; the paint's marks laid in it, gently
@@ -210,10 +227,10 @@ function tp3Init() {
   // the columns: each a flat top and sides down out of sight along its own axis, every face with its own flat normal (so each column reads as a solid)
   // SOME LEAN (owner, on build 1131: "give some of the columns angle and we think of the dark sides (of original) as the length and the light sides (of
   // original) the tops"): in the painting the pale planes are the columns' tops and the dark faces their long sides, so a column there stands square to
-  // its top, leaning with it: the slope's columns lean out toward us, square to their tipped tops (lean .85), and some of those in front of the tower too;
+  // its top, leaning with it: the shoulder's slabs lean out toward us, square to their tipped tops (lean .85, easing to upright at the shoulder's edge, where their long sides make the sheer face);
   // their long sides then face down toward us, in shade. The summit block's own columns stay upright (his walk is on them).
   const CV = [], D = TP3.D, push = (x, y, d, n) => CV.push(x, y, D - d, n[0], n[1], n[2]);
-  for (const q of TP3.cols.cols) { const poly = q.poly, top = poly.map(v => TP3.cols.topY(q, v[0], v[1])), nl = Math.hypot(q.gx, 1, q.gd), nt = [-q.gx / nl, 1 / nl, q.gd / nl];
+  for (const q of TP3.cols.cols) { const poly = q.poly, top = poly.map(v => TP3.cols.topY(q, v[0], v[1])), nl = Math.hypot(q.gx, 1, q.gd), nt = [-2 * q.gx / nl, 2 / nl, 2 * q.gd / nl];      /* a top's normal is sent at twice the length: that is how the paint knows a top from a side */
     const ln = q.lean || 0, ax0 = -q.gx / nl * ln, ay0 = 1 - ln + ln / nl, ad0 = -q.gd / nl * ln, al = Math.hypot(ax0, ay0, ad0), A = [ax0 / al, ay0 / al, ad0 / al];      // its axis, in metres across, up and out toward us
     for (let i = 1; i < poly.length - 1; i++) for (const k of [0, i, i + 1]) push(poly[k][0], top[k], poly[k][1], nt);
     const bot = (v, t) => { const L = (t + 150) / A[1]; return [v[0] - A[0] * L, -150, v[1] - A[2] * L]; };
