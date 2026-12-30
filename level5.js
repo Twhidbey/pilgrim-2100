@@ -32,7 +32,7 @@ const L5 = (() => {
   const L = { n: 5, key: 'l5', name: 'The Cross', on: false };
   const remember = (k, v) => { try { localStorage.setItem('pp-l5-' + k, v); } catch (e) {} };
   // ---------- the pictures (loaded as each place is reached, let go once it is behind him) ----------
-  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', top: 'l5-top', pack: 'l5-pack', nopack: 'l5-nopack', coat: 'l5-coat', letter: 'l5-letter', letterUp: 'l5-letter-up', sun: 'l5-sunrise', anorak: 'l5-anorak', leap1: 'l5-leap1', leap2: 'l5-leap2', topSky: 'l5-top-sky' }, IMG = {};
+  const PIC = { night: 'l5-night', forest: 'l5-forest', front: 'l5-forest-front', band1: 'l5-forest-band1', band2: 'l5-forest-band2', top: 'l5-top', pack: 'l5-pack', nopack: 'l5-nopack', coat: 'l5-coat', letter: 'l5-letter', letterUp: 'l5-letter-up', sun: 'l5-sunrise', anorak: 'l5-anorak', leap1: 'l5-leap1', leap2: 'l5-leap2', topSky: 'l5-top-sky', granite: 'l5-granite' }, IMG = {};
   function want(...ks) { for (const k of ks) if (!IMG[k]) { const im = new Image(); im.src = 'assets/' + PIC[k] + '.webp?v=13'; IMG[k] = im; } }
   function drop(...ks) { for (const k of ks) delete IMG[k]; }
   const ok = k => IMG[k] && IMG[k].complete && IMG[k].naturalWidth > 0;
@@ -91,7 +91,7 @@ const L5 = (() => {
   function fadeTo(then, speed = .035) { st.fade = { a: st.fade.a, to: 1, then, sp: speed }; }
   function fadeTick() { const F = st.fade, sp = F.sp || .035; if (F.to > F.a) { F.a = Math.min(1, F.a + sp); if (F.a >= 1 && F.then) { const f = F.then; F.then = null; f(); F.to = 0; } } else F.a = Math.max(0, F.a - sp); }
   // ---------- the places, one after another ----------
-  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want(typeof TP3 !== 'undefined' && TP3.on ? 'topSky' : 'top', 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
+  function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want(...(typeof TP3 !== 'undefined' && TP3.on ? ['topSky', 'granite'] : ['top']), 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
   function toSummit() { st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
   // CHOICE 1 WITH THE COMPASS (owner, Dec 28 2026: "Yes" to the compass working at the gully): if he took it from the keeper's table he may look at it first; the needle swings and settles along the trail, never up the
   // gully, he says the keeper's "Every turning that looks easier." (not "Straight on.": the other answer is "Straight up the gully."), and once it is put away the two ways are asked again. It tells; the child still chooses
@@ -149,8 +149,8 @@ const L5 = (() => {
     want('night', 'forest', 'front', 'band1', 'band2');
     const mq = new URLSearchParams(location.search).get('m') || '';      // quick jumps for testing and links
     if (/^(forest|switchbacks)$/.test(mq)) { toForest(); st.fade.a = 1; }
-    else if (/^(summit|haystack)$/.test(mq)) { want(typeof TP3 !== 'undefined' && TP3.on ? 'topSky' : 'top', 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); toSummit(); }
-    else if (/^(cross|the-cross)$/.test(mq)) { want(typeof TP3 !== 'undefined' && TP3.on ? 'topSky' : 'top', 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
+    else if (/^(summit|haystack)$/.test(mq)) { want(...(typeof TP3 !== 'undefined' && TP3.on ? ['topSky', 'granite'] : ['top']), 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); toSummit(); }
+    else if (/^(cross|the-cross)$/.test(mq)) { want(...(typeof TP3 !== 'undefined' && TP3.on ? ['topSky', 'granite'] : ['top']), 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); toSummit(); st.s = plen(SUM_PATH); st.view = V_CLOSE.slice(); st.viewTo = V_CLOSE.slice(); st.ph = 'arrive'; st.timer = 0; }
     if (st.ph !== 'arrive') hint('l5', 'Hold anywhere to walk.');
   }
   function stop() { L.on = false; for (const k in IMG) delete IMG[k]; st = null; }
@@ -318,7 +318,7 @@ const L5 = (() => {
       for (const q of st.pebbles) { c.fillStyle = '#1c1d28'; c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * .7, q.a, 0, 7); c.fill(); }
     } else {
       inView(c);
-      if (typeof TP3 !== 'undefined' && TP3.on) { if (ok('topSky')) c.drawImage(IMG.topSky, 0, 0, 1280, 720); tp3Draw(c, viewNow(), VW, VH, DPR); }      // ?top=3d (owner, Dec 30 2026: "we need to make hilltop 3d and then paint onto it later"): the summit as a solid, plain stone for now (top3d.js), over the painting's own sky
+      if (typeof TP3 !== 'undefined' && TP3.on) { if (ok('topSky')) c.drawImage(IMG.topSky, 0, 0, 1280, 720); tp3Draw(c, viewNow(), VW, VH, DPR, ok('granite') ? IMG.granite : null); }      // ?top=3d (owner, Dec 30 2026: "we need to make hilltop 3d and then paint onto it later"): the summit as a solid, plain stone for now (top3d.js), over the painting's own sky
       else if (ok('top')) c.drawImage(IMG.top, 0, 0, 1280, 720);      // build 939: the settled summit painting
       dawnLight(c);
       drawCross(c, CROSS[0], CROSS[1], S_MAN);

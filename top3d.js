@@ -98,24 +98,34 @@ function tp3Init() {
     void main(){ float Z = p.z; gl_Position = vec4(((${TP3.CX.toFixed(1)} - W.x) * Z + ${TP3.F.toFixed(2)} * p.x) / W.z * 2. - Z, Z - ((${TP3.HY.toFixed(1)} - W.y) * Z - ${TP3.F.toFixed(2)} * p.y) / W.w * 2.,
       ((Z - ${TP3.ZN.toFixed(1)}) / ${(TP3.ZF - TP3.ZN).toFixed(1)} * 2. - 1.) * Z, Z); n = nn; q = p; }`));
   // plain stone in the dawn: sky light from above (its tops pale), the low warm light from behind on the right (the sun not yet up), the faces toward us in shade
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 n; varying vec3 q;
+  // THE PAINT (owner, Dec 30 2026: "Look at level 3 granite pic and wall"): the Level 3 wall's own painted granite columns (assets/l5-granite.webp, baked by
+  // sources/level5/top3d/bake-granite.py), laid on from three sides at once so each face takes it square on (upright faces from the front and the side,
+  // the top from above), each repeat shifted along so it does not read as a pattern, at 4 times the wall's own size (the summit is far bigger, and seen from 300 m); the light
+  // in the model still shades it (the faces toward us blue in shade, the tops pale, the dawn's warmth from the right). Plain stone until it has loaded.
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 n; varying vec3 q; uniform sampler2D T; uniform float tex;
+    vec3 pt(vec2 w){ vec2 u = vec2(w.x / 32., -w.y / 8.7); u.x += fract(floor(u.y) * .618); return texture2D(T, u).rgb; }
     void main(){ vec3 N = normalize(n), L = normalize(vec3(.55, .55, .6)); float up = clamp(N.y, 0., 1.);
       vec3 face = vec3(.46, .48, .60), top = vec3(.88, .85, .90), c = mix(face, top, smoothstep(.35, .92, up));      // faces toward us in blue shade, tops pale under the sky
       c += vec3(.30, .20, .14) * max(0., dot(N, L)) * smoothstep(.2, .8, up);      // the dawn's warmth on the tops that lean to it
       vec3 L2 = normalize(vec3(.85, .35, -.25)); c *= mix(1., .72 + .5 * max(0., dot(N, L2)), smoothstep(.5, .95, up));      // the low light from the right picks out the top's small hollows and sheet edges
       c += vec3(.10, .07, .05) * max(0., N.x);      // a little warmth on what faces right, toward the light
       float d = clamp((${TP3.D.toFixed(1)} - q.z) / 70., 0., 1.); c *= 1. - .14 * d;
+      if (tex > .5) { vec3 a = pow(abs(N), vec3(4.)); a /= a.x + a.y + a.z; vec3 g = pt(q.zy) * a.x + pt(vec2(q.x, q.z * 1.7)) * a.y + pt(q.xy) * a.z;
+        c *= mix(vec3(1.), g / vec3(.61, .58, .56), .55); }      // the light's own colour kept; the paint's marks laid in it, gently
       gl_FragColor = vec4(c, 1.); }`));
   gl.linkProgram(pr); gl.useProgram(pr);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
   const ap = gl.getAttribLocation(pr, 'p'), an = gl.getAttribLocation(pr, 'nn'); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(an);
   gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 24, 12);
-  gl.enable(gl.DEPTH_TEST); Object.assign(TP3, { gl, cv, pr, n: I.length, uW: gl.getUniformLocation(pr, 'W') });
+  gl.enable(gl.DEPTH_TEST); Object.assign(TP3, { gl, cv, pr, n: I.length, uW: gl.getUniformLocation(pr, 'W'), uTex: gl.getUniformLocation(pr, 'tex'), tx: null });
 }
-function tp3Draw(c, view, vw, vh, dpr) {      // view: [left, top, width] in picture units of the window shown; c drawn to in screen units
+function tp3Draw(c, view, vw, vh, dpr, paint) {      // view: [left, top, width] in picture units of the window shown; c drawn to in screen units; paint: the granite tile, once loaded
   if (!TP3.on) return false; tp3Init(); if (TP3.bad || !TP3.gl) return false;
-  const { gl, cv } = TP3, W = Math.round(vw * dpr), H = Math.round(vh * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  if (paint && !TP3.tx) { const gl = TP3.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, paint);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); TP3.tx = t; }
+  const { gl, cv } = TP3; gl.uniform1f(TP3.uTex, TP3.tx ? 1 : 0); const W = Math.round(vw * dpr), H = Math.round(vh * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniform4f(TP3.uW, view[0], view[1], view[2], view[2] * vh / vw); gl.drawElements(gl.TRIANGLES, TP3.n, gl.UNSIGNED_INT, 0);
   c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.drawImage(cv, 0, 0, vw, vh); c.restore(); return true;
