@@ -123,7 +123,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
       // those by the prow and round the turn standing nearly the tower's whole height
       const u = TP3.CX + TP3.F * cx / (TP3.D - cd), tier = Math.max(0, Math.min(1, (965 - u) / 200));
       let drop = .3 + .7 * s + 13 * Math.pow(tier, 1.5) * (.7 + .6 * r()) + 2.5 * Math.pow(r(), 3); if (r() < .06) drop += 4 + 8 * r();
-      cols.push({ poly, cx, cd, h0: lip - TS * s, gx: (r() - .5) * .4, gd: -TS + (r() - .5) * .4, o: -drop, front: 1 }); } }
+      cols.push({ poly, cx, cd, h0: lip - TS * s, gx: (r() - .5) * .4, gd: -TS + (r() - .5) * .4, o: -drop, front: 1, lean: r() < .45 ? .5 + .5 * r() : 0 }); } }
     // THE SLOPE'S FACE AS COLUMNS TOO (owner, on build 1122: "why do columns stop at long column down middle?"): only the summit block was columns, so
     // left of it the face we look at was the old smooth rock. Now the whole face of the ramp he climbs, from past the picture's left edge to the block, is columns as
     // well: thick and thin, each top nearly level at the height of the old slope where it stands (so together they step down it), some broken lower; a
@@ -138,7 +138,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
       // top tipped nearly with the slope where it stands, so they read as sloping slabs stepped a little one from the next
       const e = env(cx, cd), ex = env(cx + .5, cd) - env(cx - .5, cd), ed = Math.max(-1.6, env(cx, cd + .5) - env(cx, cd - .5)), near = sm(1.5, 8, cd);
       let o = (r() - .5) * (.15 + 1.6 * near); if (cd > 4 && r() < .08) o -= 1 + 2.5 * r();      // a hand up or down near his line, more lower down; a few broken off
-      cols.push({ poly, cx, cd, h0: e, gx: ex * .8 + (r() - .5) * .15 * near, gd: ed * (.7 + .2 * r()), o, slope: 1 }); }
+      cols.push({ poly, cx, cd, h0: e, gx: ex * .8 + (r() - .5) * .15 * near, gd: ed * (.7 + .2 * r()), o, slope: 1, lean: .85 }); }
     const inSlope = (x, d) => x > XL && x < XR && d > SL0;
     const topY = (q, x, d) => q.h0 + q.gx * (x - q.cx) + q.gd * (d - q.cd) + q.o;
     const inner = (x, d) => { const e = .15; return inside(x, d) && inside(x - e, d) && inside(x + e, d) && inside(x, d + e) && (d < e || inside(x, d - e)); };
@@ -196,7 +196,8 @@ function tp3Init() {
       c += vec3(.30, .20, .14) * max(0., dot(N, L)) * smoothstep(.2, .8, up);      // the dawn's warmth on the tops that lean to it
       vec3 L2 = normalize(vec3(.85, .35, -.25)); c *= mix(1., .72 + .5 * max(0., dot(N, L2)), smoothstep(.5, .95, up));      // the low light from the right picks out the top's small hollows and sheet edges
       c += vec3(.10, .07, .05) * max(0., N.x);      // a little warmth on what faces right, toward the light
-      c *= 1. - .3 * max(0., -N.x);      // what faces left, away from the light, a little darker (the block's left side seen edge on read as a bright line)
+      c *= 1. - .3 * max(0., -N.x);
+      c *= 1. - .35 * max(0., -N.y);      // a leaning column's long side, facing down toward us, deeper in shade (the painting's dark faces)      // what faces left, away from the light, a little darker (the block's left side seen edge on read as a bright line)
       float d = clamp((${TP3.D.toFixed(1)} - q.z) / 70., 0., 1.); c *= 1. - .14 * d;
       if (tex > .5) { vec3 a = pow(abs(N), vec3(4.)); a /= a.x + a.y + a.z; vec3 g = pt(q.zy) * a.x + pt(vec2(q.x, q.z * 1.7)) * a.y + pt(q.xy) * a.z;
         c *= mix(vec3(1.), g / vec3(.61, .58, .56), .55); }      // the light's own colour kept; the paint's marks laid in it, gently
@@ -206,13 +207,21 @@ function tp3Init() {
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I.subarray(0, q), gl.STATIC_DRAW);
   const ap = gl.getAttribLocation(pr, 'p'), an = gl.getAttribLocation(pr, 'nn'); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(an);
   gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 24, 12);
-  // the columns: each a flat top and upright sides down out of sight, every face with its own flat normal (so each column reads as a solid)
+  // the columns: each a flat top and sides down out of sight along its own axis, every face with its own flat normal (so each column reads as a solid)
+  // SOME LEAN (owner, on build 1131: "give some of the columns angle and we think of the dark sides (of original) as the length and the light sides (of
+  // original) the tops"): in the painting the pale planes are the columns' tops and the dark faces their long sides, so a column there stands square to
+  // its top, leaning with it: the slope's columns lean out toward us, square to their tipped tops (lean .85), and some of those in front of the tower too;
+  // their long sides then face down toward us, in shade. The summit block's own columns stay upright (his walk is on them).
   const CV = [], D = TP3.D, push = (x, y, d, n) => CV.push(x, y, D - d, n[0], n[1], n[2]);
   for (const q of TP3.cols.cols) { const poly = q.poly, top = poly.map(v => TP3.cols.topY(q, v[0], v[1])), nl = Math.hypot(q.gx, 1, q.gd), nt = [-q.gx / nl, 1 / nl, q.gd / nl];
+    const ln = q.lean || 0, ax0 = -q.gx / nl * ln, ay0 = 1 - ln + ln / nl, ad0 = -q.gd / nl * ln, al = Math.hypot(ax0, ay0, ad0), A = [ax0 / al, ay0 / al, ad0 / al];      // its axis, in metres across, up and out toward us
     for (let i = 1; i < poly.length - 1; i++) for (const k of [0, i, i + 1]) push(poly[k][0], top[k], poly[k][1], nt);
-    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], ta = top[i], tb = top[(i + 1) % poly.length], ex = b[0] - a[0], ed = b[1] - a[1], el = Math.hypot(ex, ed) || 1;
-      let nX = ed / el, nD = -ex / el; const mx = (a[0] + b[0]) / 2 - q.cx, md = (a[1] + b[1]) / 2 - q.cd; if (nX * mx + nD * md < 0) { nX = -nX; nD = -nD; } const ns = [nX, 0, -nD];
-      for (const [v, y] of [[a, ta], [b, tb], [b, -150], [a, ta], [b, -150], [a, -150]]) push(v[0], y, v[1], ns); } }
+    const bot = (v, t) => { const L = (t + 150) / A[1]; return [v[0] - A[0] * L, -150, v[1] - A[2] * L]; };
+    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], ta = top[i], tb = top[(i + 1) % poly.length];
+      const e = [b[0] - a[0], tb - ta, b[1] - a[1]]; let n = [e[1] * A[2] - e[2] * A[1], e[2] * A[0] - e[0] * A[2], e[0] * A[1] - e[1] * A[0]]; const l = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map(v => v / l);
+      const mx = (a[0] + b[0]) / 2 - q.cx, md = (a[1] + b[1]) / 2 - q.cd; if (n[0] * mx + n[2] * md < 0) n = n.map(v => -v); const ns = [n[0], n[1], -n[2]];
+      const ba = bot(a, ta), bb = bot(b, tb);
+      for (const [x, y, d] of [[a[0], ta, a[1]], [b[0], tb, b[1]], bb, [a[0], ta, a[1]], bb, ba]) push(x, y, d, ns); } }
   const cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(CV), gl.STATIC_DRAW);
   gl.enable(gl.DEPTH_TEST); Object.assign(TP3, { vb, cb, ap, an, nc: CV.length / 6, gl, cv, pr, n: q, uW: gl.getUniformLocation(pr, 'W'), uTex: gl.getUniformLocation(pr, 'tex'), tx: null });
 }
