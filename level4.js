@@ -116,7 +116,7 @@ const L4 = (() => {
     return wind; }
   function windSet(k, gust) { const w = windBed(); if (!w) return; const t = AC.currentTime;
     // how much of the storm reaches the ear (owner, Dec 28 2026: "Rain and wind sounds needs to go way down in room, and then ... again still pretty far down to hear dialogue"): almost nothing indoors, a little in the yard, less again while anyone speaks
-    const say = G.state === 'dialog' || G.state === 'choice', low = mode !== 'in' && !say && saying(), V = mode === 'in' && st && st.inside ? st.inside.room ? .05 : say ? .11 : .2 : say ? .3 : low ? .22 : .5;      /* .5 outside (owner, Dec 29 2026: "rain is pretty loud... can't really hear music"; it was 1) */      // low: he whispers to himself, and the storm lets it be heard
+    const say = G.state === 'dialog' || G.state === 'choice', low = mode !== 'in' && !say && saying(), V = mode === 'in' && st && st.inside ? st.inside.ph === 'power' ? .02 : st.inside.room ? .05 : say ? .11 : .2 : say ? .3 : low ? .22 : .5;      /* .5 outside (owner, Dec 29 2026: "rain is pretty loud... can't really hear music"; it was 1) */      // low: he whispers to himself, and the storm lets it be heard
     w.g.gain.setTargetAtTime((.05 + .2 * k) * V, t, V < 1 ? .5 : .25); w.bp.frequency.setTargetAtTime(520 + 900 * k, t, .3);
     if (rainG) rainG.gain.setTargetAtTime((.05 + .12 * k + (gust ? .05 : 0)) * V, t, .4); }
   function windOff() { waterOff(); if (window.shFree) shFree(); SHR.length = 0; if (wind) { wind.g.gain.setTargetAtTime(0, AC.currentTime, .3); } if (rainG && AC) rainG.gain.setTargetAtTime(0, AC.currentTime, .5); }
@@ -286,7 +286,7 @@ const L4 = (() => {
   // A BOOT DOWN: in the wood leaves, on the hill grass, on the road packed earth, and in one of its pools water: a splash with a few drops that fall as drops do, and rings running out from it
   const SPL = [], RIP = []; let CREEK = null, creekN = null, waterAsk = false;
   const pudAt = x => Math.abs(x - CKX) < 138 ? [CKX, 0, 150, 60] : PUDS.find(q => Math.hypot((x - q[0]) / q[2], q[1] / q[3]) < .84);
-  function footfall(v, big = 1) { const x = P.x + 13, q = mode === 'out' && pudAt(x); if (!q) { stepOn(P.x > CUT0 ? 'grass' : P.x > WOOD - 120 ? 'leaves' : 'dirt', v); return; }
+  function footfall(v, big = 1) { const x = P.x + 13, q = mode === 'out' && pudAt(x); if (!q) { stepOn(st.inside && st.inside.ph === 'power' ? 'stone' : P.x > CUT0 ? 'grass' : P.x > WOOD - 120 ? 'leaves' : 'dirt', v); return; }
     if (!sfxPlay('step-splash', 4, STEP_VOL * v * 3.4 * big)) stepOn('dirt', v); RIP.push({ x, z: -3, t: 0, R: 46 * big });
     for (let i = 0; i < 9 * big; i++) { const s = Math.random() < .5 ? -1 : 1; SPL.push({ x: x + s * (4 + 7 * Math.random()), y: 0, vx: s * (.3 + 1.1 * Math.random()) + .25, vy: (1 + 1.5 * Math.random()) * Math.sqrt(big), r: .6 + .7 * Math.random() }); } }
   function waterTick() { for (let i = SPL.length - 1; i >= 0; i--) { const d = SPL[i]; d.vy -= .16; d.x += d.vx; d.y += d.vy; if (d.y < 0) { if (pudAt(d.x) && Math.random() < .4) RIP.push({ x: d.x, z: -3 + 8 * (Math.random() - .5), t: 0, R: 10 }); SPL.splice(i, 1); } } for (let i = RIP.length - 1; i >= 0; i--) if ((RIP[i].t += .022) > 1) RIP.splice(i, 1);
@@ -495,16 +495,22 @@ const L4 = (() => {
   function insideTick(want) {
     const I = st.inside; I.t++;
     if (I.room && I.t === 78) doorClunk(.8);
-    if (!I.room) { const v = yardView(I); for (let i = 0; i < 5; i++) { I.v[i] += (v[i] - I.s[i]) * .00042 - I.v[i] * .041; I.s[i] += I.v[i]; } }      // a heavy camera: it starts and stops softly
+    if (!I.room && I.ph !== 'power') { const v = yardView(I); for (let i = 0; i < 5; i++) { I.v[i] += (v[i] - I.s[i]) * .00042 - I.v[i] * .041; I.s[i] += I.v[i]; } }      // a heavy camera: it starts and stops softly
     if (I.ph === 'out') { if (I.big) want = false; walk(want ? 1 : 0, ROOM_OUT, false); if (want) clearHint('l4'); if (P.x >= ROOM_OUT - 1) { I.ph = 'leave'; I.lv = st.t; doorClunk(.5); G.state = 'wait'; P.vx = 0; P.stand = { t: 0, st: 0 }; } }
     else if (I.ph === 'leave') { if (!I.gone && st.t - I.lv > 34) { I.gone = true; veil(goYard); } }
     else if (I.ph === 'walk') { walk(want ? 1 : 0, IN_TOWER, false); if (want) clearHint('l4'); if (P.x >= IN_TOWER - 1) { I.ph = 'light'; G.state = 'wait'; P.stand = { t: 0, st: 0 }; P.vx = 0;
       I.pose = 4; talk(L4_WORDS.light, () => { I.ph = 'pack'; I.pose = 0; talk(L4_WORDS.pack, () => { I.pose = 3; talk(L4_WORDS.road, () => { I.ph = 'go'; G.state = 'play'; G.calm = 0; }); }); }); } }
-    else if (I.ph === 'go') { walk(want ? 1 : 0, IN_LEN - 40, false); if (P.x >= IN_END) finish(); }
+    else if (I.ph === 'go') { hutTick(); walk(want ? 1 : 0, IN_LEN - 40, false); if (P.x >= IN_END) finish(); }
+    else if (I.ph === 'power') POW.tick();
     else if (I.ph !== 'end') { walk(0, IN_LEN, false); }
   }
+  // ---------- THE POWER ROOM UNDER THE TOWER (owner, Dec 30 2026: "can we make power room at base of tower explorable"; power3d.js): a touch on the hut's door, once the keeper has said farewell, takes him down; he may walk on by. The yard and the tower stay as they are ----------
+  const HUT = (() => { const c = Math.cos(TW3.YAW), s = Math.sin(TW3.YAW), o = (x, y) => [x * c - y * s, x * s + y * c]; return { l: o(-1.8, -2.15), r: o(-.22, -2.15), x: TX + o(-1.01, -2.15)[0] * 83 }; })(), hutBy = () => Math.abs(P.x - HUT.x) < 260;
+  function hutTick() { const I = st.inside; if (P.x > HUT.x - 330 && P.x < HUT.x + 260) pw3Load(); else if (PW3.im && P.x > HUT.x + 420) pw3Free(); if (!I.hutH && Math.abs(P.x - HUT.x) < 150) { I.hutH = st.t; hint('l4', 'Touch the door to look inside.'); } if (I.hutH && I.hutH > 0 && (P.x > HUT.x + 240 || st.t - I.hutH > 900)) { clearHint('l4'); I.hutH = -1; } }
+  function hutTouch(sx, sy) { const I = st.inside; if (I.ph !== 'go' || !hutBy() || I.down) return; const W = lookFrom(I), a = W.at(TX + HUT.l[0] * TM, 2.95, TD + HUT.l[1]), b = W.at(TX + HUT.r[0] * TM, 0, TD + HUT.r[1]); if (sx < a[0] - 8 || sx > b[0] + 8 || sy < a[1] - 6 || sy > b[1] + 10) return; I.down = true; clearHint('l4'); I.hutH = -1; G.state = 'wait'; P.vx = 0; P.stand = { t: 0, st: 0 }; doorClunk(.6); veil(goDown); }
+  function goDown() { const I = st.inside; if (!L.on || !I) return; I.ph = 'power'; I.down = false; windSet(.06, false); POW.enter({ walk, clunk: doorClunk, out: () => { I.ph = 'go'; I.s = yardView(I); I.v = [0, 0, 0, 0, 0]; G.state = 'play'; G.calm = G.t + 14; windSet(.4, false); } }); }
   function finish() {
-    st.inside.ph = 'end'; G.state = 'end'; G.ended = false;
+    pw3Free(); st.inside.ph = 'end'; G.state = 'end'; G.ended = false;
     const c = document.getElementById('endc'); c.querySelector('h1').textContent = 'The gate';
     const ps = c.querySelectorAll('p'); ps[0].textContent = 'He came through the gate.'; ps[1].textContent = '';
     document.getElementById('on2').style.display = '';      /* on to the Cross, the same night: a quick cut, no line */
@@ -516,7 +522,7 @@ const L4 = (() => {
   }
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
-    heroTick.col = 0; roomFree();      // also on "Walk again"
+    heroTick.col = 0; roomFree(); POW.free();      // also on "Walk again"
     if (!bakes) bake(); if (!CLOUD) CLOUD = cloudStrip(); hillLoad(); eggLoad(); gunLoad(); keepLoad(); layLoad(); woodLoad();
     if (!DRP.length) { const T4 = fetch('assets/pack-crops.json?v=' + PACK_V).then(r => r.ok ? r.json() : {}).catch(() => ({})), lp = (n, a) => T4.then(T => { const w = []; w.cropT = T[n]; return loadPack(n, w).then(() => { a.length = 0; for (const b of w) a.push(b && b.__crop ? new PackCrop(b, ...b.__crop) : b); }); }).catch(() => {});      /* each cut picture keeps its place in the whole one (PackCrop), or he floats (build 1016's fault) */  lp('pilgrim-drop', DRP); lp('pilgrim-getup', GUP);      /* cropped to the figure as they load, as in Level 2 */ }
     l4Voices();      // recorded (build 989): the words follow the note's switch, as in every level
@@ -533,11 +539,11 @@ const L4 = (() => {
   // the jump list's places (moments.js): straight there once the level has begun
   function jump(k) { clearHint('l4'); const at = x => { P.x = x; cam = camFor(x); camY = camYFor(x); st.sawThere = x > THERE; hint('l4', st.atTree ? 'Hold to run. Let go to lie flat.' : 'Hold anywhere to walk.'); };
     if (k === 'light') at(HELI_IN - 60); else if (k === 'hill') { st.atTree = true; at(CUT0 + 500); } else if (k === 'door') { st.atTree = true; at(STAND - 260); }
-    else { st.atTree = st.sawThere = true; goInside(k === 'tower'); if (k === 'tower') goYard(); } }
+    else { st.atTree = st.sawThere = true; goInside(k !== 'room'); if (k === 'tower' || k === 'power') goYard(); if (k === 'power') { st.inside.ph = 'go'; P.x = HUT.x; goDown(); } } }
   // every line fetched quietly in story order while he walks the valley, so none is late
   async function l4Voices() { const all = []; (function dig(a) { if (typeof a[0] === 'string') all.push(a); else a.forEach(dig); })(Object.values(L4_WORDS)); for (const [w, t] of all) { if (!L.on) return; const v = vox(w, t); await v.raw; await voxBuf(v); } }
   function stop() {      // leaving the level: give back what it took
-    L.on = false; windOff(); heliOff(); pullFree(); gt3Free(); he3Free(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = DWC = FIRI = FIRT = BARKI = BARKN = RAMI = RAMS = BTMP = null; DOORI = DOORN = WALLI = ROOMD = BOULI = CAPD = WHOLE = LEAF = CAPI = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
+    L.on = false; POW.free(); windOff(); heliOff(); pullFree(); gt3Free(); he3Free(); bakes = null; roomFree(); keepFree([2, 3, 4]); BEAM = DWC = FIRI = FIRT = BARKI = BARKN = RAMI = RAMS = BTMP = null; DOORI = DOORN = WALLI = ROOMD = BOULI = CAPD = WHOLE = LEAF = CAPI = EGGI = STUMP = BOARD = null; BOOKC = CPI = null; heroTick.col = 0; LIM = null; LYA = 0; BKS = []; tw3Free(); CLOUD = null; MISTC = null; FIG_TINT = null;
     if (st && st.capGo) G.capGo = false;
   }
   let CLOUD = null;
@@ -1163,17 +1169,17 @@ const L4 = (() => {
       man(P.x, () => { const np0 = NO_PATCH, fl0 = FIG_LOOK; NO_PATCH = true; FIG_LOOK = { deep: false, foot: [16, 18, 32, .85, .3] }; FIG_TINT = C.figOut; drawChristian(0, 2, P.face, 1); FIG_TINT = C.fig; NO_PATCH = np0; FIG_LOOK = fl0; }); }
     rain(c); }
   function bl2(c, x, y, r) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,186,110,.42)'); g.addColorStop(1, 'rgba(255,160,80,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  function drawIn(c) { if (st.inside.room) drawRoom(c); else drawYard(c); }
+  function drawIn(c) { if (st.inside.ph === 'power') POW.draw(c); else if (st.inside.room) drawRoom(c); else drawYard(c); }
   function draw() {
     if (!L.on || !bakes) return;
     const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
     if (mode === 'in') { cam = st.inside.room ? 0 : st.inside.s[3] * .2; drawIn(c); } else drawOut(c);
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; drawItems();      // his things in the corner, as in Levels 1 and 2 (the compass goes there)
   }
-  function touch(sx, sy) { if (mode === 'in' && st.inside && st.inside.room) return roomTouch(sx, sy); if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); else if (mode === 'out') coinTouch(sx, sy); }
+  function touch(sx, sy) { if (mode === 'in' && st.inside && st.inside.room) return roomTouch(sx, sy); if (mode === 'in' && st.inside) return st.inside.ph === 'power' ? POW.touch(sx, sy) : hutTouch(sx, sy); if (mode === 'out' && st.door.ph !== 'none') doorTouch(sx, sy); else if (mode === 'out') coinTouch(sx, sy); }
   // its own piece all through (owner, Dec 29 2026: "also need music for this level... complementry to other 3"; sources/music/gen-l4-gate.py): low strings, a lone viola, a far piano note; softer indoors, where they talk
-  function music() { MUSV.l4 = mode === 'out' ? st && raidOn() ? .5 : .3 : .17; return G.state === 'end' ? null : 'l4'; }
-  Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col, wind: wind ? +wind.g.gain.value.toFixed(4) : 0, rain: rainG ? +rainG.gain.value.toFixed(4) : 0, solids: !!GH3.gl }), go, start, stop, update, draw, touch, pick, music, jump, hasCompass, lamp, roomAt: n => { const [x, y, w, h] = boxR(n), z = zRoom(); return [(x + w * (n === 'stove' ? .3 : .5) - roomX) * z, GY + (y + h * .5 - GY) * z]; }, next: () => veil(go5), words: L4_WORDS });
+  function music() { MUSV.l4 = mode === 'out' ? st && raidOn() ? .5 : .3 : st && st.inside && st.inside.ph === 'power' ? .08 : .17; return G.state === 'end' ? null : 'l4'; }
+  Object.assign(L, { dbg: () => st, held: () => ({ land: !!bakes, room: !!ROOMI, tower: !!TW3.gl, colour: heroTick.col, wind: wind ? +wind.g.gain.value.toFixed(4) : 0, rain: rainG ? +rainG.gain.value.toFixed(4) : 0, solids: !!GH3.gl, power: !!PW3.gl }), go, start, stop, update, draw, touch, pick, music, jump, hasCompass, lamp, roomAt: n => { const [x, y, w, h] = boxR(n), z = zRoom(); return [(x + w * (n === 'stove' ? .3 : .5) - roomX) * z, GY + (y + h * .5 - GY) * z]; }, next: () => veil(go5), words: L4_WORDS });
   // leaving for another level: the engine turns every plug off before starting one; give back what this one took then
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
   setInterval(() => { if (bakes && !L.on) stop(); else if (L.on && others()) stop(); }, 1000);
