@@ -111,7 +111,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     const distOut = (x, d) => { let m = 1e9; for (let i = 1; i < 4; i++) { const a = F0[i], b = F0[(i + 1) % 4], ex = b[0] - a[0], ed = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (d - a[1]) * ed) / (ex * ex + ed * ed))); m = Math.min(m, Math.hypot(x - a[0] - ex * t, d - a[1] - ed * t)); } return m; };      // how far out from the block's front and sides (to the nearest point of them)
     const fs = []; { const xs0 = Math.min(...band.map(v => v[0])), xs1 = Math.max(...band.map(v => v[0])), ds1 = Math.max(...band.map(v => v[1])), all = () => seeds.concat(fs);
       for (let t = 0; t < 20000 && fs.length < 400; t++) { const sx = xs0 + (xs1 - xs0) * r(), sd = ds1 * r(); if (!inPoly(band, sx, sd) || inE(sx, sd) || r() > Math.exp(-distOut(sx, sd) / 6)) continue;
-        const rr = (.75 + 1.7 * vnz(sx * .21 - 5.3, sd * .21 + 2.9)) * (1 + .035 * distOut(sx, sd)); if (all().some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; fs.push([sx, sd]); } }
+        const rr = (2.4 + 3 * vnz(sx * .12 - 5.3, sd * .12 + 2.9)) * (1 + .03 * distOut(sx, sd)); if (all().some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; fs.push([sx, sd]); } }
     { const all = seeds.concat(fs); for (let i = 0; i < fs.length; i++) { let poly = band.map(q => q.slice()); const [ax, ad] = fs[i];
       for (const [bx, bd] of all) { if (bx === ax && bd === ad) continue; const nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 81) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; }
       if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue; const s = distOut(cx, cd);
@@ -119,7 +119,10 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
       // stand close against the face and reach nearly to its lip (a hand to a few metres under it), fewer the further out (they are placed more thinly),
       // and those further out lower; a few broken off well down
       const lip = crestF(cx) - TS * Math.max(0, cd - s);
-      let drop = .3 + .9 * s + 4 * Math.pow(r(), 3); if (r() < .08) drop += 4 + 10 * r();
+      // and, as in the painting, they rise in tiers toward the tower on the right: low great blocks at the left of the face, higher and higher to the right,
+      // those by the prow and round the turn standing nearly the tower's whole height
+      const u = TP3.CX + TP3.F * cx / (TP3.D - cd), tier = Math.max(0, Math.min(1, (965 - u) / 200));
+      let drop = .3 + .7 * s + 13 * Math.pow(tier, 1.5) * (.7 + .6 * r()) + 2.5 * Math.pow(r(), 3); if (r() < .06) drop += 4 + 8 * r();
       cols.push({ poly, cx, cd, h0: lip - TS * s, gx: (r() - .5) * .4, gd: -TS + (r() - .5) * .4, o: -drop, front: 1 }); } }
     // THE SLOPE'S FACE AS COLUMNS TOO (owner, on build 1122: "why do columns stop at long column down middle?"): only the summit block was columns, so
     // left of it the face we look at was the old smooth rock. Now the whole face of the ramp he climbs, from past the picture's left edge to the block, is columns as
@@ -127,13 +130,15 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     // thin strip along his line (under a metre) stays the old rock, so his path is as it was.
     const SL0 = .8, XL = (-200 - CX) / K, XR = foot0E[0][0], DM = 60, rect = [[XL, SL0], [XR, SL0], [XR, DM], [XL, DM]], ss = [];
     for (let t = 0; t < 60000 && ss.length < 2200; t++) { const sx = XL + (XR - XL) * r(), sd = SL0 + (DM - SL0) * r(); if (env(sx, sd) < -75) continue;
-      const rr = (.75 + 1.7 * vnz(sx * .21 + 7.7, sd * .21 - 4.1)) * (1 + .02 * sd); if (ss.some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; ss.push([sx, sd]); }
+      const rr = (1.8 + 2.6 * vnz(sx * .13 + 7.7, sd * .13 - 4.1)) * (1 + .015 * sd); if (ss.some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; ss.push([sx, sd]); }
     for (let i = 0; i < ss.length; i++) { let poly = rect.map(q => q.slice()); const [ax, ad] = ss[i];
       for (let j = 0; j < ss.length; j++) { if (j === i) continue; const [bx, bd] = ss[j], nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 100) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; }
       if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue;
-      const e = env(cx, cd), ex = (env(cx + .5, cd) - env(cx - .5, cd)), near = sm(1.5, 8, cd);
-      let o = (r() - .5) * (.15 + 1.4 * near); if (cd > 2.5 && r() < .15) o -= 1 + 3 * r();      // a hand up or down near his line, more lower down; some broken off
-      cols.push({ poly, cx, cd, h0: e, gx: ex * .5 + (r() - .5) * .2 * near, gd: -TS + (r() - .5) * .3 * near, o, slope: 1 }); }
+      // AS IN THE PAINTING (owner, on build 1128: "look at original and make columns produce something like that"): the slope is great rounded slabs, each
+      // top tipped nearly with the slope where it stands, so they read as sloping slabs stepped a little one from the next
+      const e = env(cx, cd), ex = env(cx + .5, cd) - env(cx - .5, cd), ed = Math.max(-1.6, env(cx, cd + .5) - env(cx, cd - .5)), near = sm(1.5, 8, cd);
+      let o = (r() - .5) * (.15 + 1.6 * near); if (cd > 4 && r() < .08) o -= 1 + 2.5 * r();      // a hand up or down near his line, more lower down; a few broken off
+      cols.push({ poly, cx, cd, h0: e, gx: ex * .8 + (r() - .5) * .15 * near, gd: ed * (.7 + .2 * r()), o, slope: 1 }); }
     const inSlope = (x, d) => x > XL && x < XR && d > SL0;
     const topY = (q, x, d) => q.h0 + q.gx * (x - q.cx) + q.gd * (d - q.cd) + q.o;
     const inner = (x, d) => { const e = .15; return inside(x, d) && inside(x - e, d) && inside(x + e, d) && inside(x, d + e) && (d < e || inside(x, d - e)); };
