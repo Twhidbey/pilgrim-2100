@@ -41,7 +41,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
   const topW = px => { const dx = (px - PROW) / K;      // the top's width out from his line (metres): the axe head's outline, and the ramp's band
     const axe = dx < 0 ? DP + dx * LS : DP - dx * RS;      // the left face a little off square to us; the right face turned back to the cliff
     return Math.max(0, Math.min(axe, px < PROW ? BAND + 99 * sm(W[0], W[1], px) : 99)) * sm(W[0] - 220, W[0] - 80, px) * (1 - sm(1066, 1090, px)); };
-  const wall = px => sm(W[0], W[1], px) * (1 - sm(W[2], W[3], px));      // how much the ground under the lip is the axe head's upright faces
+  const wall = px => sm(Math.max(W[0], 790), Math.max(W[1], 850), px) * (1 - sm(W[2], W[3], px));      // its turn to upright only under the columns (from picture x 760): left of them the turn folded into a bright streak      // how much the ground under the lip is the axe head's upright faces
   const env = (X, d) => { const c = crest(X); if (d <= 0) return c - 1.1 * Math.pow(-d, 1.15) - .4 * (-d);
     const px = CX + X * K, tw = topW(px), steep = (.5 + (RAMP - .5) * sm(W[0] - 200, W[0], px)) * (1 - wall(px)) + 16 * wall(px);
     if (tw <= 0) return c - steep * d;
@@ -63,6 +63,29 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     y -= .12 * g1 * g1 + .45 * g2 * g2;      // the joints running toward us fine and shallow (seen end on they read as stripes); those across the top deeper
     for (const p of GR.pans) { const rr = Math.hypot(X - p.x, (d - p.d) * 1.1) / p.rad; if (rr < 1.25) y -= p.dep * (1 - sm(.7, 1.25, rr)); }
     return y * m; };
+  // THE BLOCK AS COLUMNS (owner, on build 1110: "I would compose it out of 100 tall prisms put together so tops are semi smooth slanted triangle"): the summit
+  // block under the axe head's outline is about a hundred tall upright columns packed together, as granite and basalt stand in columnar joints: in plan each
+  // column is one cell of the block (cells made even by two rounds of moving each to its middle), from far below up to its own flat top; each top is tipped
+  // with the slanted triangle (the flat top, TS toward us) and by a little of its own, a hand higher or lower than its neighbours, so together the tops make
+  // one semi-smooth slanted triangle and the joints between the columns are the cracks. The back of the block is his line (the crest, Z = D).
+  const PR = (() => { const r = tp3Rng(9203), Xp = (PROW - CX) / K, X0 = (760 - CX) / K - .45, M = .3,      /* the columns start a little left of where the old rock is cut, so their face hides its edge */ X1 = Xp + (DP + M) / RS;
+    const foot = [[X0, 0], [X1, 0], [Xp, DP + M], [X0, DP + M + (X0 - Xp) * LS]];      // the axe head's outline in plan (metres across, metres out from his line), a little proud of the old lip
+    const clip = (poly, nx, nd, c) => { const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], fa = a[0] * nx + a[1] * nd - c, fb = b[0] * nx + b[1] * nd - c;
+      if (fa <= 0) out.push(a); if ((fa < 0) !== (fb < 0) && fa !== fb) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return out; };
+    const inside = (x, d) => { for (let i = 0; i < 4; i++) { const a = foot[i], b = foot[(i + 1) % 4]; if ((b[0] - a[0]) * (d - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; } return true; };
+    let seeds = []; const G = 1.6; for (let x = X0; x < X1; x += G) for (let d = 0; d < DP + M; d += G) { const sx = x + G * (.15 + .7 * r()), sd = d + G * (.15 + .7 * r()); if (inside(sx, sd)) seeds.push([sx, sd]); }
+    const cellOf = i => { let poly = foot.map(q => q.slice()); const [ax, ad] = seeds[i];
+      for (let j = 0; j < seeds.length; j++) { if (j === i) continue; const [bx, bd] = seeds[j], nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 36) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; } return poly; };
+    const mid = poly => { let A = 0, cx = 0, cd = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], w = a[0] * b[1] - b[0] * a[1]; A += w; cx += (a[0] + b[0]) * w; cd += (a[1] + b[1]) * w; } return A ? [cx / (3 * A), cd / (3 * A), A / 2] : [poly[0][0], poly[0][1], 0]; };
+    for (let it = 0; it < 2; it++) seeds = seeds.map((q, i) => { const c = mid(cellOf(i)); return c[2] > 0 ? [c[0] * .8 + q[0] * .2, c[1] * .8 + q[1] * .2] : q; });      // even them out, not quite all the way (columns are never all alike)
+    const cols = []; for (let i = 0; i < seeds.length; i++) { const poly = cellOf(i); if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue;
+      const g = (crest(cx + .2) - crest(cx - .2)) / .4, h0 = crest(cx) - TS * cd;
+      cols.push({ poly, cx, cd, h0, gx: g + (r() - .5) * .1, gd: -TS + (r() - .5) * .1, o: (r() - .5) * .24 }); }      // each top: the slanted triangle, its own small tip, a hand up or down
+    const topY = (q, x, d) => q.h0 + q.gx * (x - q.cx) + q.gd * (d - q.cd) + q.o;
+    const inner = (x, d) => { const e = .15; return inside(x, d) && inside(x - e, d) && inside(x + e, d) && inside(x, d + e) && (d < e || inside(x, d - e)); };
+    const backY = X => { let best = null, bd = 1e9; for (const q of cols) { const dd = (q.cx - X) ** 2 + q.cd * q.cd * .0; if (q.poly.some(v => v[1] < .01)) { const xs = q.poly.filter(v => v[1] < .01).map(v => v[0]); if (X >= Math.min(...xs) - 1e-6 && X <= Math.max(...xs) + 1e-6) return topY(q, X, 0); } } return null; };
+    return { cols, topY, inside, inner, backY, X0, X1 }; })();
+  TP3.cols = PR;
   // EACH SLICE MEASURED ALONG ITS OWN OUTLINE: the rows of the mesh are spaced evenly along the big shape's outline (out in front and down), not evenly in
   // depth, so a near-vertical wall gets as many rows as a slope (a plain height grid snapped the walls' lips row to row: teeth and stripes); one row lies
   // exactly on his line. P: the points, nx by nz, x y z each.
@@ -71,7 +94,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
   for (let i = 0; i < nx; i++) { const X = xs[i];
     // the outline in front: its length so far at each fine step
     const L = new Float32Array(ds.length); let prev = env(X, 0); for (let k = 1; k < ds.length; k++) { const y = env(X, ds[k]); L[k] = L[k - 1] + Math.hypot(.05, y - prev); prev = y; }
-    const tw = topW(CX + X * K), at = (j, d) => { const e = env(X, d); let y = e + granite(X, d, tw);
+    const tw = topW(CX + X * K), at = (j, d) => { const e = env(X, d); let y = e + granite(X, d, tw); if (d > 0 && X > PR.X0 + .02 && X < PR.X1 + .05) y = -400;      // the block is the columns alone: the old rock in front of his line there is taken away (sunk far out of sight), or its walls poked out through the columns' faces
       const sl = Math.abs(env(X, d + .3) - e) / .3;
       y += ((vn(X * .6, (D - d) * .6) - .5) * .18 + (vn(X * 2.3, (D - d) * 2.3) - .5) * .06) * sm(0, 1.5, Math.abs(d)) / (1 + sl * sl);      // only a little unevenness: the cracks are for the paint
       const o = (j * nx + i) * 3; P[o] = X; P[o + 1] = Math.max(y, -140); P[o + 2] = D - d; };
@@ -81,17 +104,22 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
   }
   return { nx, nz, P };
 }
+function tp3LineY(px) {      // the picture y of the rock's top on his line at picture x (the columns' backs where they stand, else the ridge), for laying his path on peak A
+  const F = TP3.field || (TP3.field = tp3Field()), X = (px - TP3.CX) / TP3.K, y = TP3.cols.backY(X);
+  if (y !== null) return TP3.HY - TP3.F * y / TP3.D;
+  const P = TP3.peak.P; for (let i = 0; i < P.length - 1; i++) if (px >= P[i][0] && px <= P[i + 1][0]) return P[i][1] + (P[i + 1][1] - P[i][1]) * (px - P[i][0]) / (P[i + 1][0] - P[i][0]);
+  return null; }
 function tp3Init() {
   if (TP3.gl || TP3.bad) return; const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
   if (!gl || !gl.getExtension('OES_element_index_uint')) { TP3.bad = true; return; }
-  const { nx, nz, P } = tp3Field(), V = new Float32Array(nx * nz * 6), pt = (i, j) => (j * nx + i) * 3;
+  const { nx, nz, P } = TP3.field || (TP3.field = tp3Field()), V = new Float32Array(nx * nz * 6), pt = (i, j) => (j * nx + i) * 3;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const a = pt(Math.max(0, i - 1), j), b = pt(Math.min(nx - 1, i + 1), j), c = pt(i, Math.max(0, j - 1)), d = pt(i, Math.min(nz - 1, j + 1)), o = pt(i, j);
+    const o = pt(i, j), ok = k => P[k + 1] > -300 ? k : o, a = ok(pt(Math.max(0, i - 1), j)), b = ok(pt(Math.min(nx - 1, i + 1), j)), c = ok(pt(i, Math.max(0, j - 1))), d = ok(pt(i, Math.min(nz - 1, j + 1)));      // a neighbour taken away (under the columns) is not leaned on, or the edge strip lit up bright
     const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[c], vy = P[d + 1] - P[c + 1], vz = P[d + 2] - P[c + 2];
     let nX = uy * vz - uz * vy, nY = uz * vx - ux * vz, nZ = ux * vy - uy * vx; if (nY < 0 || (Math.abs(nY) < 1e-9 && nZ > 0)) { nX = -nX; nY = -nY; nZ = -nZ; } const l = Math.hypot(nX, nY, nZ) || 1;
     V.set([P[o], P[o + 1], P[o + 2], nX / l, nY / l, nZ / l], (j * nx + i) * 6); }
   const I = new Uint32Array((nx - 1) * (nz - 1) * 6); let q = 0;
-  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; I.set([a, c, b, b, c, d], q); q += 6; }
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; if (P[a * 3 + 1] < -300 || P[b * 3 + 1] < -300 || P[c * 3 + 1] < -300 || P[d * 3 + 1] < -300) continue; I.set([a, c, b, b, c, d], q); q += 6; }      // none where the old rock is taken away (under the columns)
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('top3d', gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
   // W: the view window (its left, top, width and height in picture units)
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec3 p; attribute vec3 nn; uniform vec4 W; varying vec3 n; varying vec3 q;
@@ -104,21 +132,31 @@ function tp3Init() {
   // in the model still shades it (the faces toward us blue in shade, the tops pale, the dawn's warmth from the right). Plain stone until it has loaded.
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 n; varying vec3 q; uniform sampler2D T; uniform float tex;
     vec3 pt(vec2 w){ vec2 u = vec2(w.x / 32., -w.y / 8.7); u.x += fract(floor(u.y) * .618); return texture2D(T, u).rgb; }
-    void main(){ vec3 N = normalize(n), L = normalize(vec3(.55, .55, .6)); float up = clamp(N.y, 0., 1.);
+    // a face turned away from the eye is never drawn (the columns' inner walls showed through as a thin bright line)
+    void main(){ vec3 N = normalize(n), L = normalize(vec3(.55, .55, .6)); if (dot(N, -q) < 0.) discard; float up = clamp(N.y, 0., 1.);
       vec3 face = vec3(.46, .48, .60), top = vec3(.88, .85, .90), c = mix(face, top, smoothstep(.35, .92, up));      // faces toward us in blue shade, tops pale under the sky
       c += vec3(.30, .20, .14) * max(0., dot(N, L)) * smoothstep(.2, .8, up);      // the dawn's warmth on the tops that lean to it
       vec3 L2 = normalize(vec3(.85, .35, -.25)); c *= mix(1., .72 + .5 * max(0., dot(N, L2)), smoothstep(.5, .95, up));      // the low light from the right picks out the top's small hollows and sheet edges
       c += vec3(.10, .07, .05) * max(0., N.x);      // a little warmth on what faces right, toward the light
+      c *= 1. - .3 * max(0., -N.x);      // what faces left, away from the light, a little darker (the block's left side seen edge on read as a bright line)
       float d = clamp((${TP3.D.toFixed(1)} - q.z) / 70., 0., 1.); c *= 1. - .14 * d;
       if (tex > .5) { vec3 a = pow(abs(N), vec3(4.)); a /= a.x + a.y + a.z; vec3 g = pt(q.zy) * a.x + pt(vec2(q.x, q.z * 1.7)) * a.y + pt(q.xy) * a.z;
         c *= mix(vec3(1.), g / vec3(.61, .58, .56), .55); }      // the light's own colour kept; the paint's marks laid in it, gently
       gl_FragColor = vec4(c, 1.); }`));
   gl.linkProgram(pr); gl.useProgram(pr);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
-  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I.subarray(0, q), gl.STATIC_DRAW);
   const ap = gl.getAttribLocation(pr, 'p'), an = gl.getAttribLocation(pr, 'nn'); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(an);
   gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 24, 12);
-  gl.enable(gl.DEPTH_TEST); Object.assign(TP3, { gl, cv, pr, n: I.length, uW: gl.getUniformLocation(pr, 'W'), uTex: gl.getUniformLocation(pr, 'tex'), tx: null });
+  // the columns: each a flat top and upright sides down out of sight, every face with its own flat normal (so each column reads as a solid)
+  const CV = [], D = TP3.D, push = (x, y, d, n) => CV.push(x, y, D - d, n[0], n[1], n[2]);
+  for (const q of TP3.cols.cols) { const poly = q.poly, top = poly.map(v => TP3.cols.topY(q, v[0], v[1])), nl = Math.hypot(q.gx, 1, q.gd), nt = [-q.gx / nl, 1 / nl, q.gd / nl];
+    for (let i = 1; i < poly.length - 1; i++) for (const k of [0, i, i + 1]) push(poly[k][0], top[k], poly[k][1], nt);
+    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], ta = top[i], tb = top[(i + 1) % poly.length], ex = b[0] - a[0], ed = b[1] - a[1], el = Math.hypot(ex, ed) || 1;
+      let nX = ed / el, nD = -ex / el; const mx = (a[0] + b[0]) / 2 - q.cx, md = (a[1] + b[1]) / 2 - q.cd; if (nX * mx + nD * md < 0) { nX = -nX; nD = -nD; } const ns = [nX, 0, -nD];
+      for (const [v, y] of [[a, ta], [b, tb], [b, -150], [a, ta], [b, -150], [a, -150]]) push(v[0], y, v[1], ns); } }
+  const cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(CV), gl.STATIC_DRAW);
+  gl.enable(gl.DEPTH_TEST); Object.assign(TP3, { vb, cb, ap, an, nc: CV.length / 6, gl, cv, pr, n: q, uW: gl.getUniformLocation(pr, 'W'), uTex: gl.getUniformLocation(pr, 'tex'), tx: null });
 }
 function tp3Draw(c, view, vw, vh, dpr, paint) {      // view: [left, top, width] in picture units of the window shown; c drawn to in screen units; paint: the granite tile, once loaded
   if (!TP3.on) return false; tp3Init(); if (TP3.bad || !TP3.gl) return false;
@@ -127,6 +165,8 @@ function tp3Draw(c, view, vw, vh, dpr, paint) {      // view: [left, top, width]
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); TP3.tx = t; }
   const { gl, cv } = TP3; gl.uniform1f(TP3.uTex, TP3.tx ? 1 : 0); const W = Math.round(vw * dpr), H = Math.round(vh * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.uniform4f(TP3.uW, view[0], view[1], view[2], view[2] * vh / vw); gl.drawElements(gl.TRIANGLES, TP3.n, gl.UNSIGNED_INT, 0);
+  gl.uniform4f(TP3.uW, view[0], view[1], view[2], view[2] * vh / vw);
+  gl.bindBuffer(gl.ARRAY_BUFFER, TP3.vb); gl.vertexAttribPointer(TP3.ap, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(TP3.an, 3, gl.FLOAT, false, 24, 12); gl.drawElements(gl.TRIANGLES, TP3.n, gl.UNSIGNED_INT, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, TP3.cb); gl.vertexAttribPointer(TP3.ap, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(TP3.an, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(gl.TRIANGLES, 0, TP3.nc);
   c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.drawImage(cv, 0, 0, vw, vh); c.restore(); return true;
 }

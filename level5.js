@@ -92,7 +92,12 @@ const L5 = (() => {
   function fadeTick() { const F = st.fade, sp = F.sp || .035; if (F.to > F.a) { F.a = Math.min(1, F.a + sp); if (F.a >= 1 && F.then) { const f = F.then; F.then = null; f(); F.to = 0; } } else F.a = Math.max(0, F.a - sp); }
   // ---------- the places, one after another ----------
   function toForest() { st.mode = 'forest'; setPath(F_LEG1); st.ph = 'leg1'; st.moving = false; want(...(typeof TP3 !== 'undefined' && TP3.on ? ['topSky', 'granite'] : ['top']), 'coat', 'letter', 'letterUp', 'pack', 'nopack', 'anorak', 'leap1', 'leap2'); drop('night'); G.state = 'play'; G.calm = G.t + 20; }
-  function toSummit() { st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
+  function fitTop() {      // ?top=3d (build 1111): his path up, where he stands, the cross and the cliff the pack falls down, laid onto peak A's own rock (top3d.js: the ridge, then the columns' tops)
+    if (typeof TP3 === 'undefined' || !TP3.on || fitTop.done) return; fitTop.done = 1; const y = x => tp3LineY(x), P = [];
+    for (let x = 60; x <= 985; x += 10) P.push([x, y(x)]); SUM_PATH.splice(0, SUM_PATH.length, ...P);
+    AT[1] = y(985); CROSS[1] = y(1040); EDGE[1] = y(1056); BRINK[1] = y(1066) + 2;
+    FACE.splice(0, FACE.length, [1068, y(1066) + 4], [1072, 140], [1084, 270], [1095, 400], [1106, 580], [1118, 760], [1140, 900]); }
+  function toSummit() { fitTop(); st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
   // CHOICE 1 WITH THE COMPASS (owner, Dec 28 2026: "Yes" to the compass working at the gully): if he took it from the keeper's table he may look at it first; the needle swings and settles along the trail, never up the
   // gully, he says the keeper's "Every turning that looks easier." (not "Straight on.": the other answer is "Straight up the gully."), and once it is put away the two ways are asked again. It tells; the child still chooses
   const TRAIL = Math.atan2(F_CLIMB[1][0] - F_CLIMB[0][0], F_CLIMB[0][1] - F_CLIMB[1][1]) + .12;
