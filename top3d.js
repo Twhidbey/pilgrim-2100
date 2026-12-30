@@ -38,11 +38,16 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
   // left, the right face turned well to the right, back to the cliff; seen from above, the top is the axe head's outline. Along the ramp the top runs on as
   // a pale band over a steep slope; on the left, slabs. No ledges, no plates: the cracks are for the paint.
   const { PROW, DP, TS, LS, RS, BAND, W, RAMP } = TP3.peak, hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  // THE TOP ROUNDS OVER AWAY FROM US (owner, on build 1113: "as columns get further from viewer they can descend a little more curving top edge"): out past
+  // the prow toward the cliff, where the axe's right face turns back away from us, the rock sits a little lower and lower, more and more, so the skyline
+  // curves down over the brink instead of running flat (about 2.2 m lower at the far end); the columns, the old ridge along his line and his path all follow
+  const xa = (PROW - CX) / K - 2, xb = (PROW - CX) / K + (DP + .3) / RS + 1.5, fall = x => { const t = Math.max(0, Math.min(1, (x - xa) / (xb - xa))); return 2.2 * t * t * t; }, crestF = X => crest(X) - fall(X);
+  TP3.crestF = crestF;
   const topW = px => { const dx = (px - PROW) / K;      // the top's width out from his line (metres): the axe head's outline, and the ramp's band
     const axe = dx < 0 ? DP + dx * LS : DP - dx * RS;      // the left face a little off square to us; the right face turned back to the cliff
     return Math.max(0, Math.min(axe, px < PROW ? BAND + 99 * sm(W[0], W[1], px) : 99)) * sm(W[0] - 220, W[0] - 80, px) * (1 - sm(1066, 1090, px)); };
   const wall = px => sm(Math.max(W[0], 790), Math.max(W[1], 850), px) * (1 - sm(W[2], W[3], px));      // its turn to upright only under the columns (from picture x 760): left of them the turn folded into a bright streak      // how much the ground under the lip is the axe head's upright faces
-  const env = (X, d) => { const c = crest(X); if (d <= 0) return c - 1.1 * Math.pow(-d, 1.15) - .4 * (-d);
+  const env = (X, d) => { const c = crestF(X); if (d <= 0) return c - 1.1 * Math.pow(-d, 1.15) - .4 * (-d);
     const px = CX + X * K, tw = topW(px), steep = (.5 + (RAMP - .5) * sm(W[0] - 200, W[0], px)) * (1 - wall(px)) + 16 * wall(px);
     if (tw <= 0) return c - steep * d;
     const R = .7; return c - (TS * d + (steep - TS) * R * Math.log1p(Math.exp((d - tw) / R))); };      // the top, then the fall below its lip (the lip rounded over under a metre)
@@ -93,7 +98,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     const mid = poly => { let A = 0, cx = 0, cd = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], w = a[0] * b[1] - b[0] * a[1]; A += w; cx += (a[0] + b[0]) * w; cd += (a[1] + b[1]) * w; } return A ? [cx / (3 * A), cd / (3 * A), A / 2] : [poly[0][0], poly[0][1], 0]; };
     seeds = seeds.map((q, i) => { const c = mid(cellOf(i)); return c[2] > 0 ? [c[0] * .35 + q[0] * .65, c[1] * .35 + q[1] * .65] : q; });      // evened only a little: thick and thin both kept
     const cols = []; for (let i = 0; i < seeds.length; i++) { const poly = cellOf(i); if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue;
-      const back = poly.some(v => v[1] < .01), out = !back && !inside0(cx, cd), edgeD = distIn(cx, cd), g = (crest(cx + .2) - crest(cx - .2)) / .4, h0 = crest(cx) - TS * cd;
+      const back = poly.some(v => v[1] < .01), out = !back && !inside0(cx, cd), edgeD = distIn(cx, cd), g = (crestF(cx + .2) - crestF(cx - .2)) / .4, h0 = crestF(cx) - TS * cd;
       let o = (r() - .5) * (.24 + .9 * sm(1.5, 6, cd));      // a hand up or down near his line, more further out
       if (out) { if (r() < .4) continue; o = -(.5 + 3 * r()); }      // past the old edge: only some stand, each stepped down (broken off)
       else if (!back && edgeD < 1.6 && cd > 1.5 && r() < .35) o -= .4 + 1.8 * r();      // some along the edge a little down
@@ -125,8 +130,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
 function tp3LineY(px) {      // the picture y of the rock's top on his line at picture x (the columns' backs where they stand, else the ridge), for laying his path on peak A
   const F = TP3.field || (TP3.field = tp3Field()), X = (px - TP3.CX) / TP3.K, y = TP3.cols.backY(X);
   if (y !== null) return TP3.HY - TP3.F * y / TP3.D;
-  const P = TP3.peak.P; for (let i = 0; i < P.length - 1; i++) if (px >= P[i][0] && px <= P[i + 1][0]) return P[i][1] + (P[i + 1][1] - P[i][1]) * (px - P[i][0]) / (P[i + 1][0] - P[i][0]);
-  return null; }
+  return TP3.HY - TP3.F * TP3.crestF(X) / TP3.D; }      // else the ridge itself (with its fall toward the cliff)
 function tp3Init() {
   if (TP3.gl || TP3.bad) return; const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
   if (!gl || !gl.getExtension('OES_element_index_uint')) { TP3.bad = true; return; }

@@ -96,7 +96,7 @@ const L5 = (() => {
     if (typeof TP3 === 'undefined' || !TP3.on || fitTop.done) return; fitTop.done = 1; const y = x => tp3LineY(x), P = [];
     for (let x = 60; x <= 985; x += 10) P.push([x, y(x)]); SUM_PATH.splice(0, SUM_PATH.length, ...P);
     AT[1] = y(985); CROSS[1] = y(1040); EDGE[1] = y(1056); BRINK[1] = y(1066) + 2;
-    FACE.splice(0, FACE.length, [1068, y(1066) + 4], [1072, 140], [1084, 270], [1095, 400], [1106, 580], [1118, 760], [1140, 900]); }
+    const b = y(1066); FACE.splice(0, FACE.length, [1068, b + 4], [1072, b + 16], [1084, b + 146], [1095, b + 276], [1106, b + 456], [1118, b + 636], [1140, Math.max(900, b + 780)]); }      // peak A's cliff, from wherever its brink now is (the top rounds over toward it)
   function toSummit() { fitTop(); st.mode = 'summit'; setPath(SUM_PATH); st.ph = 'climb'; st.moving = false; st.man = S_MAN; st.view = V_RIDGE.slice(); st.viewTo = V_RIDGE.slice(); st.dawn = st.dawnTo = .05; want('sun'); drop('forest', 'front', 'band1', 'band2'); G.state = 'play'; G.calm = G.t + 20; }
   // CHOICE 1 WITH THE COMPASS (owner, Dec 28 2026: "Yes" to the compass working at the gully): if he took it from the keeper's table he may look at it first; the needle swings and settles along the trail, never up the
   // gully, he says the keeper's "Every turning that looks easier." (not "Straight on.": the other answer is "Straight up the gully."), and once it is put away the two ways are asked again. It tells; the child still chooses
