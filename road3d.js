@@ -6,9 +6,9 @@
 const R3 = { far: null, sheet: null, gl: null, cv: null, bad: false, part: null, FW: 2726, FH: 2490,
   A: { trees: [0, 0, 2620, 273], ground: [0, 279, 3586, 352], grass: [0, 637, 1556, 178] },
   // each far piece: its place in the sheet (px), where it stands at the start (units), its pace, and the haze over it (r, g, b, how much, how much more at its foot)
-  L: { sky: [0, 0, 2600, 640, -305, -78, .006, 0, 0, 0, 0, 0], mtn: [0, 646, 1740, 560, 190, 0, .014, .70, .65, .59, .30, .25], r1: [0, 2104, 1400, 380, 330, 120, .024, .58, .56, .565, .32, .2],
-    r5: [1406, 2104, 1160, 300, 560, 190, .034, .51, .51, .53, .14, 0], r3: [0, 1598, 1520, 500, -40, 110, .042, .49, .495, .525, .16, 0], r4: [1526, 1598, 1200, 460, 290, 150, .052, .44, .455, .49, .05, 0],
-    r2: [1746, 646, 980, 520, -60, 110, .062, 0, 0, 0, 0, 0], hill: [0, 1212, 2300, 380, 330, 220, .1, 0, 0, 0, 0, 0] },
+  L: { sky: [0, 0, 2600, 640, -305, -78, .006, 0, 0, 0, 0, 0], mtn: [0, 646, 1740, 560, 190, 0, .014, .70, .65, .59, .30, .25], r1: [0, 2104, 1400, 380, 330, 120, .021, .58, .56, .565, .44, .2],
+    r5: [1406, 2104, 1160, 300, 560, 190, .027, .51, .51, .53, .32, 0], r3: [0, 1598, 1520, 500, -40, 110, .031, .49, .495, .525, .34, 0], r4: [1526, 1598, 1200, 460, 290, 150, .037, .44, .455, .49, .25, 0],
+    r2: [1746, 646, 980, 520, -60, 110, .043, .46, .475, .51, .19, 0], hill: [0, 1212, 2300, 380, 330, 220, .1, 0, 0, 0, 0, 0] },
   TREES: [.3, 249], GROUND: 362, GRASS: [1.25, 470] };
 function r3Load() { if (R3.far) return; const im = s => { const i = new Image(); i.decoding = 'async'; i.src = 'assets/' + s + '.webp?v=' + PACK_V; return i; }; R3.far = im('l3-road-far'); R3.sheet = im('l3-road'); }
 function r3Ready() { if (R3.part) return true; r3Load(); if (![R3.far, R3.sheet].every(i => i.complete && i.naturalWidth)) return false;
@@ -33,12 +33,12 @@ function r3Init() {
       float L = length((p - vec2(1110., 146.)) * vec2(1., 1.1)); c += vec3(1., .86, .60) * (.34 * exp(-L * L / 60.) + .24 * exp(-L / 18.) + .16 * exp(-L / 80.));      // the far light, past the mountain's right shoulder
       ${at('mtn', 'float up = smoothstep(66., 48., p.y) * smoothstep(300., 350., p.x) * smoothstep(590., 540., p.x); if (up > .01) { vec2 w = vec2(n(p * .007 + T * .004), n(p * .007 + .5 - T * .003)) - .5; t = mix(t, flow(p + o + w * 5., vec2(-4., -13.), 11., n(p * .0035) * .35), up); vec2 g = (p - vec2(452., 66.)) / vec2(36., 13.); t.rgb += vec3(.25, .115, .02) * exp(-dot(g, g)) * up * t.a * (.75 + .25 * n(vec2(T * .021, .3))); }')}
       L = length(p - vec2(598., 149.)); c += vec3(1., .74, .38) * (.85 * exp(-L * L / 1.5) + .12 * exp(-L * L / 26.));      // the shelter's one light on the mountain's flank
-      ${mist(150, 225, .35, .02, .0016, .1)}
-      ${at('r1')} ${mist(212, 275, .5, .03, .0022, .4)}
-      ${at('r5')} ${mist(245, 305, .4, .04, .0025, .7)}
-      ${at('r3')} ${mist(255, 330, .42, .048, .0028, .25)}
-      ${at('r4')} ${mist(290, 362, .52, .058, .0032, .5)}
-      ${at('r2')} ${mist(322, 378, .74, .08, .0036, .6)}
+      ${mist(155, 225, .35, .02, .0016, .1)}
+      ${at('r1')} ${mist(205, 255, .5, .025, .0022, .4)}
+      ${at('r5')} ${mist(238, 282, .42, .03, .0025, .7)}
+      ${at('r3')} ${mist(228, 285, .46, .034, .0028, .25)}
+      ${at('r4')} ${mist(258, 312, .56, .04, .0032, .5)}
+      ${at('r2')} ${mist(270, 335, .78, .06, .0036, .6)}
       ${at('hill')} ${mist(358, 408, .5, .14, .0045, .85)}
       gl_FragColor = vec4(c + (n(gl_FragCoord.xy / 128.) - .5) * .012, 1.); }`));
   gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { R3.bad = true; return; } gl.useProgram(pr);
