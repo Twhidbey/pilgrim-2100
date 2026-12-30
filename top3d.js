@@ -106,26 +106,39 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
       cols.push({ poly, cx, cd, h0, gx: g + (r() - .5) * .16, gd: -TS + (r() - .5) * .16, o }); }
     // COLUMNS UP THE FACE WE LOOK AT (owner, on build 1116: "The zoomed out needs much more foreground columns of varying heights and thickness up the
     // face that we are looking at"): in front of the block, out to 14 m from its face (and round the turn to the cliff), more columns stand packed
-    // against it, each broken off well below the lip (8 to 40 m down, lower the further out, a few reaching high), thick and thin, their tops tipped
-    // every way; all below the close view's foot (picture y 315), so the zoomed-in summit is as it was.
+    // against it, thick and thin, their tops tipped every way (their heights: below).
     const S = 14, band = off(foot0E, [0, -S, -S, 0]), inPoly = (poly, x, d) => { for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; if ((b[0] - a[0]) * (d - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; } return true; };
     const distOut = (x, d) => { let m = 1e9; for (let i = 1; i < 4; i++) { const a = F0[i], b = F0[(i + 1) % 4], ex = b[0] - a[0], ed = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (d - a[1]) * ed) / (ex * ex + ed * ed))); m = Math.min(m, Math.hypot(x - a[0] - ex * t, d - a[1] - ed * t)); } return m; };      // how far out from the block's front and sides (to the nearest point of them)
     const fs = []; { const xs0 = Math.min(...band.map(v => v[0])), xs1 = Math.max(...band.map(v => v[0])), ds1 = Math.max(...band.map(v => v[1])), all = () => seeds.concat(fs);
-      for (let t = 0; t < 20000 && fs.length < 400; t++) { const sx = xs0 + (xs1 - xs0) * r(), sd = ds1 * r(); if (!inPoly(band, sx, sd) || inE(sx, sd)) continue;
+      for (let t = 0; t < 20000 && fs.length < 400; t++) { const sx = xs0 + (xs1 - xs0) * r(), sd = ds1 * r(); if (!inPoly(band, sx, sd) || inE(sx, sd) || r() > Math.exp(-distOut(sx, sd) / 6)) continue;
         const rr = (.75 + 1.7 * vnz(sx * .21 - 5.3, sd * .21 + 2.9)) * (1 + .035 * distOut(sx, sd)); if (all().some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; fs.push([sx, sd]); } }
     { const all = seeds.concat(fs); for (let i = 0; i < fs.length; i++) { let poly = band.map(q => q.slice()); const [ax, ad] = fs[i];
       for (const [bx, bd] of all) { if (bx === ax && bd === ad) continue; const nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 81) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; }
       if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue; const s = distOut(cx, cd);
-      // THE SHAPE OF A PEAK (owner, on build 1119: "make left half match right half and make columns not so random but getting general shape of a peak"):
-      // the tops follow one outline as seen from the eye, highest at the face's middle (picture x 925, just under the close view's foot) and falling evenly
-      // to both sides and toward us, each column only a little off it, its top tipped only a little
-      const Zc = TP3.D - cd, u = TP3.CX + TP3.F * cx / Zc, side = Math.abs(u - 925) / 175;
-      const yT = 340 + 170 * Math.pow(side, 1.4) + 7 * s + (r() - .5) * 26, Yt = -(yT - TP3.HY) * Zc / TP3.F, lip = crestF(cx) - TS * cd;
-      cols.push({ poly, cx, cd, h0: Math.min(Yt, lip - 1.5), gx: (r() - .5) * .2, gd: -.03 + (r() - .5) * .06, o: 0, front: 1 }); } }
+      // MOST UP TO THE EDGE (owner, on build 1122: "Most columns should go up to edge with increasingly fewer with heights less as we go down"): most
+      // stand close against the face and reach nearly to its lip (a hand to a few metres under it), fewer the further out (they are placed more thinly),
+      // and those further out lower; a few broken off well down
+      const lip = crestF(cx) - TS * Math.max(0, cd - s);
+      let drop = .3 + .9 * s + 4 * Math.pow(r(), 3); if (r() < .08) drop += 4 + 10 * r();
+      cols.push({ poly, cx, cd, h0: lip - TS * s, gx: (r() - .5) * .4, gd: -TS + (r() - .5) * .4, o: -drop, front: 1 }); } }
+    // THE SLOPE'S FACE AS COLUMNS TOO (owner, on build 1122: "why do columns stop at long column down middle?"): only the summit block was columns, so
+    // left of it the face we look at was the old smooth rock. Now the whole face of the ramp he climbs, from past the picture's left edge to the block, is columns as
+    // well: thick and thin, each top nearly level at the height of the old slope where it stands (so together they step down it), some broken lower; a
+    // thin strip along his line (under a metre) stays the old rock, so his path is as it was.
+    const SL0 = .8, XL = (-200 - CX) / K, XR = foot0E[0][0], DM = 60, rect = [[XL, SL0], [XR, SL0], [XR, DM], [XL, DM]], ss = [];
+    for (let t = 0; t < 60000 && ss.length < 2200; t++) { const sx = XL + (XR - XL) * r(), sd = SL0 + (DM - SL0) * r(); if (env(sx, sd) < -75) continue;
+      const rr = (.75 + 1.7 * vnz(sx * .21 + 7.7, sd * .21 - 4.1)) * (1 + .02 * sd); if (ss.some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; ss.push([sx, sd]); }
+    for (let i = 0; i < ss.length; i++) { let poly = rect.map(q => q.slice()); const [ax, ad] = ss[i];
+      for (let j = 0; j < ss.length; j++) { if (j === i) continue; const [bx, bd] = ss[j], nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 100) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; }
+      if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue;
+      const e = env(cx, cd), ex = (env(cx + .5, cd) - env(cx - .5, cd)), near = sm(1.5, 8, cd);
+      let o = (r() - .5) * (.15 + 1.4 * near); if (cd > 2.5 && r() < .15) o -= 1 + 3 * r();      // a hand up or down near his line, more lower down; some broken off
+      cols.push({ poly, cx, cd, h0: e, gx: ex * .5 + (r() - .5) * .2 * near, gd: -TS + (r() - .5) * .3 * near, o, slope: 1 }); }
+    const inSlope = (x, d) => x > XL && x < XR && d > SL0;
     const topY = (q, x, d) => q.h0 + q.gx * (x - q.cx) + q.gd * (d - q.cd) + q.o;
     const inner = (x, d) => { const e = .15; return inside(x, d) && inside(x - e, d) && inside(x + e, d) && inside(x, d + e) && (d < e || inside(x, d - e)); };
-    const backY = X => { let best = null, bd = 1e9; for (const q of cols) { if (q.front) continue; const dd = (q.cx - X) ** 2 + q.cd * q.cd * .0; if (q.poly.some(v => v[1] < .01)) { const xs = q.poly.filter(v => v[1] < .01).map(v => v[0]); if (X >= Math.min(...xs) - 1e-6 && X <= Math.max(...xs) + 1e-6) return topY(q, X, 0); } } return null; };
-    return { cols, topY, inside, inner, backY, X0, X1, band, inBand: (x, d) => inPoly(band, x, d) }; })();
+    const backY = X => { let best = null, bd = 1e9; for (const q of cols) { if (q.front || q.slope) continue; const dd = (q.cx - X) ** 2 + q.cd * q.cd * .0; if (q.poly.some(v => v[1] < .01)) { const xs = q.poly.filter(v => v[1] < .01).map(v => v[0]); if (X >= Math.min(...xs) - 1e-6 && X <= Math.max(...xs) + 1e-6) return topY(q, X, 0); } } return null; };
+    return { cols, topY, inside, inner, backY, X0, X1, band, inBand: (x, d) => inPoly(band, x, d), inSlope }; })();
   TP3.cols = PR;
   // EACH SLICE MEASURED ALONG ITS OWN OUTLINE: the rows of the mesh are spaced evenly along the big shape's outline (out in front and down), not evenly in
   // depth, so a near-vertical wall gets as many rows as a slope (a plain height grid snapped the walls' lips row to row: teeth and stripes); one row lies
@@ -135,7 +148,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
   for (let i = 0; i < nx; i++) { const X = xs[i];
     // the outline in front: its length so far at each fine step
     const L = new Float32Array(ds.length); let prev = env(X, 0); for (let k = 1; k < ds.length; k++) { const y = env(X, ds[k]); L[k] = L[k - 1] + Math.hypot(.05, y - prev); prev = y; }
-    const tw = topW(CX + X * K), at = (j, d) => { const e = env(X, d); let y = e + granite(X, d, tw); if (d > 0 && ((X > PR.X0 + .02 && X < PR.X1 + .05) || PR.inBand(X, d))) y = -400;      // the block is the columns alone: the old rock in front of his line there is taken away (sunk far out of sight), or its walls poked out through the columns' faces
+    const tw = topW(CX + X * K), at = (j, d) => { const e = env(X, d); let y = e + granite(X, d, tw); if (d > 0 && ((X > PR.X0 + .02 && X < PR.X1 + .05) || PR.inBand(X, d) || PR.inSlope(X, d))) y = -400;      // the block is the columns alone: the old rock in front of his line there is taken away (sunk far out of sight), or its walls poked out through the columns' faces
       const sl = Math.abs(env(X, d + .3) - e) / .3;
       y += ((vn(X * .6, (D - d) * .6) - .5) * .18 + (vn(X * 2.3, (D - d) * 2.3) - .5) * .06) * sm(0, 1.5, Math.abs(d)) / (1 + sl * sl);      // only a little unevenness: the cracks are for the paint
       const o = (j * nx + i) * 3; P[o] = X; P[o + 1] = Math.max(y, -140); P[o + 2] = D - d; };
