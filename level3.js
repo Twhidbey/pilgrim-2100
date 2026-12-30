@@ -1516,6 +1516,7 @@ const L3 = (() => {
     FIG_TINT = hex('#6b6966'); ph = 'walk'; setPlace('road', 170);
     hint('l3', 'Hold anywhere to walk.');
     if (/[?&]at=bikes\b/.test(location.search)) { jumpMon(DOOR_STOP); ph = 'door'; phl.x = PH_SOUTH; phl.face = 1; phl.a = phl.to = 1; P.face = -1; standStill(); clearHint('l3'); bikeAsk(); }      // build 682 (owner: "link ... right after you are given choice of bikes"): ?level=3&at=bikes starts at the door with Phillip there and the bike choice waiting
+    else if (/[?&]at=ride\b/.test(location.search)) jumpRide('d2', RIDE_FROM);      /* owner, Dec 30 2026: "Link to ride down": ?level=3&at=ride starts on the bike at the top of the ride */
     else if (/[?&]at=mon\b/.test(location.search)) jumpMon(1650);     // build 651 (owner: "give me link to selection of bike or dirtbike"): ?level=3&at=mon starts at the monastery, a short walk from the door and the choice
   }
   // the road east: the car comes up behind him and stops ahead; the stranger is there
