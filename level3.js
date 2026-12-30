@@ -1234,13 +1234,13 @@ const L3 = (() => {
     c.globalAlpha = ga * al; c.drawImage(half, dx, dy, w, h);      // a solid half-sharp body, so nothing behind ever shows through him
     c.globalAlpha = ga * al * (.7 - .25 * mv); c.drawImage(figC, dx, dy, w, h); c.globalAlpha = ga;
   }
-  // THE MOTORCYCLE THAT MOVES (owner, Dec 30 2026: "can we make motorcycle 3d?", "Yes"; a TEST, on only with ?bike=3d): the bike is no longer one
+  // THE MOTORCYCLE THAT MOVES (owner, Dec 30 2026: "can we make motorcycle 3d?", "Yes"; LIVE since build 1115, the owner's "Yes"; ?bike=flat shows the old painted bike): the bike is no longer one
   // still picture under him. Its own painting is cut into parts (assets/l3-mx-parts.webp, sources/level3/motocross/make-parts.py: the body, the
   // fork's lower leg, the swingarm, two whole tyres) and he is cut off it (assets/pilgrim-mx-r.pack, make-rider.py), and each frame they are
   // put together again in the pack's own px: the tyres turn with the road, the wheels follow the stones at once, and the body with him on it
   // rides on two simulated springs (it sinks as a wheel comes up under it, dips at the front as he brakes, sits back as he pulls away), the
   // fork sliding and the swingarm swinging to keep hold of the wheels. The picture made goes on through drawFrame and blendIn as his frame did.
-  const MX3 = { on: /[?&]bike=3d\b/.test(location.search), im: null, rp: [], c: null, yf: 0, yr: 0, vf: 0, vr: 0, pv: 0, st: 0, s: null, solid: false, flat: /[?&]bike=parts\b/.test(location.search), FH: [389.4, 262.2], RH: [192, 262.9], PIV: [262, 252], W: 469, H: 327 };
+  const MX3 = { on: !/[?&]bike=flat\b/.test(location.search), im: null, rp: [], c: null, yf: 0, yr: 0, vf: 0, vr: 0, pv: 0, st: 0, s: null, solid: false, flat: /[?&]bike=parts\b/.test(location.search), FH: [389.4, 262.2], RH: [192, 262.9], PIV: [262, 252], W: 469, H: 327 };
   function mx3Load() { if (!MX3.on || MX3.im) return; MX3.im = img('assets/l3-mx-parts.webp'); loadPack('pilgrim-mx-r', MX3.rp).catch(() => {}); }
   const mx3Ready = () => MX3.on && MX3.im && MX3.im.complete && MX3.im.naturalWidth && MX3.rp.ready;
   function mx3Spring(hf, hr) {      // one tick of the two springs; hf, hr: how far each wheel is lifted just now (pack px, up is negative)
