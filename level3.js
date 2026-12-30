@@ -696,7 +696,7 @@ const L3 = (() => {
   const PT3_SP = .7;      // build 811: the turn, about a second (35 pictures)
   function standStill() { P.vx = 0; if (!P.stand) P.stand = { t: 0, st: 0 }; P.sp = null; }
   // ---------- the far booms of the mountain (natural; no shake: only sound, steam and ash) ----------
-  function phComes() { phl.x = PH_SOUTH; phl.face = 1; phl.to = 1; wait(40, () => talk(sentAway() ? L3_WORDS.phil2 : L3_WORDS.phil, () => asked('ask4', ['A man told me there was an easier way.', '(say nothing)', 'Will they still let me in?']))); }
+  function phComes() { phl.x = PH_SOUTH; phl.face = 1; phl.to = 1; wait(40, () => talk(sentAway() ? L3_WORDS.phil2 : L3_WORDS.phil, () => ringAsk('ask4', 'Answer him, or look back down the road. Touch one.', () => { const a = zAt(phl.x, sy(WALL_X) - 92), b = zAt(phl.x - 300, sy(WALL_X) - 74); return [[a[0], a[1], true, [a[0] - 24, a[1] - 40, a[0] + 24, a[1] + 60]], [Math.max(34, b[0]), b[1], null]]; }, 900))); }
   function boom(k = 1) { if (!audio()) return; sweep(52, 24, 2.6, .09 * k, false); sweep(40, 22, 3.6, .06 * k, false, .3); hiss(110, .6, .08 * k, 3.4, 'lowpass'); hiss(240, .7, .03 * k, 1.4, 'lowpass', .1); ash.k = Math.min(1, ash.k + .15 * k); }
   // ---------- the ride's own scenery (build 293; owner, Dec 9: "a mountain like rainier you're not really riding down the sides of mt
   // itself but the foothills . we should imagine that this shelter is at paradise and we are riding down the hills from that
@@ -1110,7 +1110,7 @@ const L3 = (() => {
   // starts to draw back, as if he came by the professor's car (way 'car', so Phillip at the door says the car-way lines)
   function jumpClimb() { clearHint('l3'); stg.a = stg.to = 0; phl.a = phl.to = 0; toClimb(); }      // Dec 21 (owner: "we need a link to the climbing level"): the moment 'The climb' goes straight to the foot of the cliff (the three lines, then the climb)
   function jumpMon(x = 1650) { way = 'car'; remember('way', 'car'); clearHint('l3'); setPlace('south', x); car.on = false; stg.a = stg.to = 0; phl.a = phl.to = 0;
-    L.heavy = x >= HEAVY_X ? 1 : 0; L.wrong = x >= WRONG_X ? 1 : 0; ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }
+    L.heavy = x >= HEAVY_X ? 1 : 0; L.wrong = x >= WRONG_X ? 1 : 0; ph = 'track'; play(); holdMsg(); }
   function jumpRide(p, x) { if (p === 'd1') p = 'd2'; way = 'car'; MOTO = true; HT = /[?&]bike=(hardtail|bicycle)/.test(location.search); enterRide(); clearHint('l3'); RK.mile = { place: p, x }; restartAtMile(); }
   function restartAtMile() {
     const m = RK.mile; for (const k in bakes) if (k !== BK_OF(m.place) && k !== 'road' && !POOL.includes(k)) delete bakes[k];
@@ -1146,7 +1146,7 @@ const L3 = (() => {
     // the forks: the last one, "Keep to the road." to himself; then a touch picks the line (the stones unless the smooth line is touched)
     if (place === 'down') FORKS.forEach((F, i) => {
       if (F.last && x > F.x - 760 && !L.kept) { L.kept = 1; caption(L3_WORDS.keep); }
-      if (R.fork < i && x > F.x - 560) { R.fork = i; R.pick[i] = 0; hint('l3', 'The track forks. Touch the smooth line, or keep to the stones.'); }
+      if (R.fork < i && x > F.x - 900) { R.fork = i; R.pick[i] = 0; R.told = 0; hint('l3', 'The track forks. Smooth ash, or stones? Touch one.'); }
       if (x >= F.x && x < F.x + F.len && R.line !== (R.pick[i] && !R.spilled[i] ? 1 : 0) && x < F.x + 40) R.line = R.pick[i] && !R.spilled[i] ? 1 : 0;
       if (x >= F.x + F.len && R.fork === i) R.line = 0;
       if (R.line === 1 && x >= F.x + F.ash && !R.spilled[i] && R.mode === 'ride') spill(i);
@@ -1158,7 +1158,7 @@ const L3 = (() => {
     if (R.clip && R.clip.k === 'race') return;      // the race clip's stop and start move him themselves
     const onStones = !R.line && rough(x), near = place === 'down' ? PUSH_X - x : 1e9;
     const sl = (gAt(x + 20) - gAt(x - 20)) / 40;
-    let vmax = 2.8 * ((R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 22) * (1 + .5 * clamp((sl - .09) / .05));      /* half as fast again on the steep runs (owner, Dec 10) */      /* even faster (owner, Dec 10: "he can go even faster") */      /* the steep runs carry him faster (owner: "faster", "more downhill") */ if (near < 420 && !MOTO) vmax = Math.min(vmax, .4 + near / 420 * 3);      // twice as fast (owner, Dec 10)
+    let vmax = 2.8 * ((R.line ? 5.4 : onStones ? 2.8 : 4.2) + sl * 22) * (1 + .5 * clamp((sl - .09) / .05));      /* half as fast again on the steep runs (owner, Dec 10) */      /* even faster (owner, Dec 10: "he can go even faster") */      /* the steep runs carry him faster (owner: "faster", "more downhill") */ { const j = R.fork, Q = FORKS[j]; if (place === 'down' && Q && !R.told && x < Q.x - 10 && x > Q.x - 900) vmax = Math.min(vmax, 3.4 + 6 * clamp((Q.x - 640 - x) / 260)); }      /* he slows toward a fork until a line is touched, so there is time to look and choose */ if (near < 420 && !MOTO) vmax = Math.min(vmax, .4 + near / 420 * 3);      // twice as fast (owner, Dec 10)
     if (R.pump > 0) R.pump--;
     if (want && R.mode === 'ride') R.v += R.v < vmax ? (R.pump > 0 ? .14 : .06) : -.12; else { R.pump = 0; R.v = Math.max(0, R.v - Math.max(.16, .22 - sl * .25)); }      // he brakes hard: about a second from full speed
     P.x += R.v; R.spin += R.v / MXR();
@@ -1514,18 +1514,39 @@ const L3 = (() => {
     laySlices(c, embTile(), EMB_H, wx => belowY(wx) - 5);
   }
   const liftOf = part => { const y = R.camY + (R.lb || 0), s2 = 900 * (1 - Math.exp(-Math.max(0, y) / 900)); return s2 * (part === 'far' ? .05 : part === 'mid' ? .1 : 0); };      // the far land rises a little as he drops, to a limit (the long ride drops far); carried across the join (R.lb)      // as he drops, the far land rises a little against him
+  const forkSpots = i => { const F = FORKS[i], wx = Math.min(F.x + 230, cam + VW0 - 90), y = sy3(wx); return [[wx - cam, y - 40, 1], [wx - cam - 80, sy3(wx - 80) + 14, 0]]; }, sy3 = wx => GY + gAt(wx) - R.camY;      // the smooth ash line above, the stones below
+  const forkOpen = () => { const i = R.fork, F = FORKS[i]; return !!(place === 'down' && F && !R.told && P.x < F.x - 10 && !R.spilled[i]); };
+  function forkRings() { const i = R.fork; if (!RIDING()) return; if (forkOpen()) { if (!RG) RG = { t: G.t, spots: () => forkSpots(i), quiet: 0 }; } else if (RG) RG = null; }
   function rideTouch(sx, sy) {
     const i = R.fork, F = FORKS[i]; if (i < 0 || !F || P.x >= F.x - 10 || R.spilled[i]) return;
-    const ry = sy - (gAt(sx + cam) - R.camY);      // the touch's height against the road under it
-    if (ry > GY - 34 && ry < GY - 7) { R.pick[i] = 1; clearHint('l3'); } else if (ry >= GY - 7 && ry < GY + 26) { R.pick[i] = 0; clearHint('l3'); }
+    const S = forkSpots(i), d = S.map(q => Math.hypot(sx - q[0], sy - q[1])), n = sy < sy3(sx + cam) - 14 ? 0 : 1; if (Math.min(d[0], d[1]) > 110 * ringK()) return;      /* above the track the smooth ash, on it or under it the stones: the rings slide by as he rides, so the height decides, not the nearer ring */
+    R.pick[i] = n ? 0 : 1; R.told = 1; clearHint('l3'); RGP = { n, t: G.t, t0: G.t - 90, spots: () => forkSpots(i) };
   }
   // ---------- the story ----------
   const play = () => { G.state = 'play'; G.calm = 0; };
-  const asked = (kind, opts) => { G.state = 'wait'; L.asking = kind; offer('l3', ...opts); };
   // build 651 (owner: "instead of having words to select can you make it so one can click on option they want"): the two bikes by the
   // wall ARE the choice: a touch on one picks it (no word buttons); the engine lets a touch through to the scene while G.choiceKind is 'scene'
   const BIKE_AT = () => [['dirt', WALL_X + 400, 2.0], ['bicycle', WALL_X + 562, 1.92]], BIKE_HIT = {};      // BIKE_HIT: each bike's box on the screen as last drawn (the door is drawn zoomed)
-  function bikeAsk() { lahpLoad(); G.state = 'play'; hint('l3', 'Touch the bike you want.'); G.state = 'choice'; G.choiceKind = 'scene'; L.asking = 'ask5'; }
+  function bikeAsk() { lahpLoad(); ringAsk('ask5', 'Two ways down. Touch one.', () => ['dirt', 'bicycle'].map((b, i) => { const h = BIKE_HIT[b] || [-99, -99, -99, -99]; return [(h[0] + h[2]) / 2, h[1] + (h[3] - h[1]) * .42, i === 0, h]; })); }
+  // THE CHOICES ARE GLOWING RINGS ON THE THINGS THEMSELVES (build 1145, owner: "what are some choices (with circles) we can put in here and now we have automatic walk so let's implement it"; the plain small ring of Level 1's fork): no word buttons. spots() gives [x, y, answer, touch box]
+  // in the picture's own units; answer true, false or null (his third, silent answer), as pick() takes it. quiet: the ticks after which, untouched, he says nothing and the talk goes on
+  let RG = null, RGP = null;
+  const zAt = (wx, wy) => { const z = monZoom(), VWz = VW0 / z, cz = z > .999 ? cam : clamp(cam - (VWz - VW0) * .36, 0, PLACE.south.len - VWz); return [(wx - cz) * z, VH * (1 - z) + wy * z]; };      // a place in the world, on the screen (the camera drawn back at the lodge)
+  function ringAsk(kind, msg, spots, quiet = 0) { G.state = 'play'; hint('l3', msg); G.state = 'choice'; G.choiceKind = 'scene'; L.asking = kind; RG = { t: G.t, spots, quiet }; }
+  function ringTouch(sx, sy) {      // the nearest ring, a finger's width round it, or anywhere on the thing it marks
+    let b = null, bd = 1e9; const near = 34 * ringK(); RG.spots().forEach((q, n) => { const h = q[3], d = h && sx > h[0] - 12 && sx < h[2] + 12 && sy > h[1] - 25 && sy < h[3] + 25 ? Math.min(20, Math.hypot(sx - q[0], sy - q[1])) : Math.hypot(sx - q[0], sy - q[1]); if (d < bd) { bd = d; b = n; } });
+    if (b == null || bd > Math.max(60, near)) return; const q = RG.spots()[b]; RGP = { n: b, t: G.t, spots: RG.spots, t0: RG.t }; RG = null; clearHint('l3'); pick(q[2]); }
+  let RK_W = 0, RK_T = -99; const ringK = () => { if (G.t - RK_T > 60 || G.t < RK_T) { RK_T = G.t; const e = document.getElementById('stage'); RK_W = e ? e.getBoundingClientRect().width : 0; } return clamp(VW0 / (RK_W || VW0), 1, 1.9); };      // upright on a phone the picture is small: the rings a little larger in it
+  function ringsDraw(c) {
+    const pk = RGP, g0 = RG || pk; if (!g0) return; if (pk && !RG && G.t - pk.t > 34) { RGP = null; return; }
+    const t = G.t - (RG ? RG.t : pk.t0), u = pk && !RG ? (G.t - pk.t) / 34 : 0; c.save();
+    g0.spots().forEach(([x, y], n) => { const mine = !RG && pk.n === n, a = clamp((t - n * 16) / 30) * (RG ? 1 : mine ? 1 - Math.max(0, u - .5) / .5 : clamp(1 - u / .3)); if (a <= 0) return;
+      const br = Math.sin(t * .05 + n * 2.1), R = 12 * ringK() * (1 + .07 * br) * (mine ? 1 + .25 * Math.min(1, u * 2) : 1);
+      c.globalCompositeOperation = 'lighter'; const q = c.createRadialGradient(x, y, 0, x, y, R * 2.6); q.addColorStop(0, `rgba(255,230,174,${.16 * a})`); q.addColorStop(.45, `rgba(255,230,174,${.12 * a})`); q.addColorStop(1, 'rgba(255,230,174,0)'); c.fillStyle = q; c.fillRect(x - R * 2.6, y - R * 2.6, R * 5.2, R * 5.2);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = a * (.8 + .12 * br); c.shadowColor = 'rgba(20,16,14,.75)'; c.shadowBlur = 5; c.strokeStyle = '#ffe6ae'; c.lineWidth = (mine ? 2.6 : 2) * Math.sqrt(ringK()); c.beginPath(); c.arc(x, y, R, 0, 6.2832); c.stroke(); c.shadowColor = 'rgba(255,214,140,.9)'; c.shadowBlur = 8; c.stroke(); c.shadowBlur = 0; c.globalAlpha = 1; });
+    c.restore(); }
+  // HE WALKS BY HIMSELF here too (build 1145; Level 1 since build 1135): on the road east, up to the lodge and on past Phillip. A touch on nothing changes nothing; a hold on the left fifth still turns him back, and let go he turns and walks on. The ride keeps its hold (letting go is his brake); ?walk=hold is the old way
+  const walksOn = () => WAYS && !RIDING() && ph !== 'choose' && G.t >= (G.calm || 0) + 40, holdMsg = () => { if (!WAYS) hint('l3', 'Hold anywhere to walk.'); };
   function go() {
     CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); store.set(3);
     const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start();
@@ -1542,14 +1563,14 @@ const L3 = (() => {
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
     document.body.classList.add('playing'); document.body.classList.remove('slough'); G.opening = null; hush();
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
-    downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = 0;
+    downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; RG = RGP = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = 0;
     Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false, leave: null, sink: 0, far: null, rear: null });
     Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); const toRide = /[?&]at=ride\b/.test(location.search); if (!toRide) { strangerPacks(); colourPacks(); }      /* the link straight to the ride fetches none of the road east: not the professor, not its paintings (owner: "Taking a long time to load") */
     Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
     Object.assign(ash, { k: .12 }); Object.assign(door, { lamp: 1, flick: 0 });
     if (LAHM.on) lahmEnd();
     FIG_TINT = hex('#6b6966'); ph = 'walk'; if (!toRide) setPlace('road', 170);
-    hint('l3', 'Hold anywhere to walk.');
+    holdMsg();
     if (/[?&]at=bikes\b/.test(location.search)) { jumpMon(DOOR_STOP); ph = 'door'; phl.x = PH_SOUTH; phl.face = 1; phl.a = phl.to = 1; P.face = -1; standStill(); clearHint('l3'); bikeAsk(); }      // build 682 (owner: "link ... right after you are given choice of bikes"): ?level=3&at=bikes starts at the door with Phillip there and the bike choice waiting
     else if (/[?&]at=ride\b/.test(location.search)) jumpRide('d2', RIDE_FROM);      /* owner, Dec 30 2026: "Link to ride down": ?level=3&at=ride starts on the bike at the top of the ride */
     else if (/[?&]at=climb\b/.test(location.search)) L.jumpClimb();      /* ?level=3&at=climb: the foot of the cliff */
@@ -1563,9 +1584,9 @@ const L3 = (() => {
     else { Object.assign(stg, { x: ST_X, face: -1 }); stg.to = 1; wait(55, meet); } }
   function meet() {
     ph = 'meet'; standStill();
-    talk(L3_WORDS.meet, () => asked('ask1', ['I\'m going to the light.', '(lift the Bible)', '(say nothing)']));
+    talk(L3_WORDS.meet, () => ringAsk('ask1', 'Touch the light, or his Bible.', () => [[805 - cam * .006, 68, true], [P.x - cam + 14, GY - 96, false]], 900));
   }
-  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 ? [l[0], l[1], null, () => stGesture(-1)] : i === 4 ? [l[0], l[1], null, () => stLater(300, -1, 'invite')] : l), () => asked('ask2', ['Show me the way.', 'I\'ll keep to the road.', '(say nothing)'])); }      // build 331: toward the mountain, toward the car
+  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 ? [l[0], l[1], null, () => stGesture(-1)] : i === 4 ? [l[0], l[1], null, () => stLater(300, -1, 'invite')] : l), () => ringAsk('ask2', 'Two ways. Touch one.', () => { const x = stg.x - cam; return [[x, GY - 88, true, [x - 34, GY - 150, x + 34, GY]], [Math.min(VW0 - 60, x + 215), GY - 20, false]]; })); }      // build 331: toward the mountain, toward the car
   // THE CLIMB (build 654; owner: "we can remove car now and have rock climb instead"; since build 1078 the owner's climbing maze, one painted wall from the grass to the top): under a veil the level hands over to climb.html?embed=1 in a frame over the scene
   // (climb.js: the professor first on the rope, his flight, the maze, the great shaking and the cleft). It tells the level what happens by postMessage: 'start' (the lines at the foot; the level answers 'go' when they are said and he climbs), 'led' (the child can climb: "Climb where I climb..."),
   // 'quake', 'hard' (at the ledge, "He's a hard man..." from above), 'pin' (the old pin pocketed), 'done' (at the top: the walk up to the lodge)
@@ -1589,7 +1610,7 @@ const L3 = (() => {
     if (m === 'pin') remember('pin', '1');
     if (m === 'done') { removeEventListener('message', climbMsg);
       veil(() => { if (climbF && climbF.remove) climbF.remove(); climbF = null; setPlace('south', DROP_X - 40); P.face = 1; ph = 'drop'; G.state = 'wait';
-        wait(50, () => talk(L3_WORDS.drop, () => { ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); })); }, 900, 600); }
+        wait(50, () => talk(L3_WORDS.drop, () => { ph = 'track'; play(); holdMsg(); })); }, 900, 600); }
   }
   function getIn() {      // Scene 3: he gets in (a short veil), south off the road (the car: no longer used, build 654)
     way = 'car'; remember('way', 'car'); ph = 'veil';
@@ -1602,7 +1623,7 @@ const L3 = (() => {
     if (stMoves() && stg.a > .5) { play(); ph = 'parting'; stWalkTo(car.x + 170, () => { stg.a = stg.to = 0; go(); }); }      // build 331: back round the car, in at its far side
     else { stg.to = 0; wait(20, go); } }
   function pick(home) {
-    const k = L.asking; L.asking = null; G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
+    const k = L.asking; L.asking = null; RG = null; clearHint('l3'); G.choiceKind = null; document.getElementById('chThird').style.display = 'none'; document.body.classList.remove('talking');
     const i = home === true ? 0 : home === false ? 1 : 2;
     if (k === 'ask1') { talk(L3_WORDS.ask1[i].map((l, j) => i === 0 && j === 1 ? [l[0], l[1], null, () => stLater(40, -1, 'point')] : l), theOffer); return; }      // build 479: he points far ahead at the light
     if (k === 'ask2') {
@@ -1640,15 +1661,16 @@ const L3 = (() => {
       else if (car.leave === 'brow') { car.v = Math.max(1.2, car.v - .015); car.sink = Math.min(1, (car.sink || 0) + .0055);      /* build 338: gentler (owner: "Descent can be more gradual"), about 3 s */
         if (car.sink >= 1) { car.on = false; car.leave = null; car.far = { s: 0, a: 0, wait: FAR_WAIT }; } }      // build 342: out again on the far road 30 s later
       if (ph === 'drive' || ph === 'arrive') { const left = DROP_X - car.x; if (left > 300) car.v = Math.min(car.v + .03, 3.6); else car.v = Math.max(0, Math.min(car.v, Math.sqrt(Math.max(0, left)) * .2)); if (left < 1) { car.x = DROP_X; car.v = 0;
-          if (ph === 'arrive') { ph = 'drop'; setPlaceKeep(car.x - 50); P.face = 1; wait(30, () => talk(L3_WORDS.drop, () => { ph = 'leave'; G.state = 'wait'; car.v = .4; car.goAway = true; wait(80, () => { ph = 'track'; play(); hint('l3', 'Hold anywhere to walk.'); }); })); } } }
+          if (ph === 'arrive') { ph = 'drop'; setPlaceKeep(car.x - 50); P.face = 1; wait(30, () => talk(L3_WORDS.drop, () => { ph = 'leave'; G.state = 'wait'; car.v = .4; car.goAway = true; wait(80, () => { ph = 'track'; play(); holdMsg(); }); })); } } }
       car.x += car.v; car.spin += car.v / (TRUCK.r * TRUCK.len / TRUCK.w); carSprings();
     }
     if (car.far) { const F = car.far;      // build 336, 342: the car small and far off, up the valley
       if (F.wait > 0) F.wait = P.x > PH_ROAD - 820 ? 0 : F.wait - 1; else {      /* 30 s, or sooner once he nears Phillip, so it is out before Phillip is */ const p = farAt(F.s); F.s += .13 * (1 - .5 * F.s / FAR_TOT) * (.4 + .6 * Math.min(1, p.bend * .15)); F.a = Math.min(1, F.a + .02);
         if (F.s > FAR_TOT * .8) F.a = Math.max(0, 1 - (F.s - FAR_TOT * .8) / (FAR_TOT * .2)); if (F.s >= FAR_TOT) car.far = null; } }
     // the traveler
-    const want = G.state === 'play' && (keys.r || held());
-    if (want) clearHint('l3');
+    if (RG && RG.quiet && G.state === 'choice' && G.t - RG.t > RG.quiet) { const k = L.asking; RG = null; clearHint('l3'); pick(k === 'ask4' ? false : null); }      // he says nothing
+    const want = G.state === 'play' && (keys.r || held() || walksOn());
+    if (want && !(RIDING() && forkOpen())) clearHint('l3');      // the fork's words stay while its rings do
     let limit = PLACE[place].len - 40;
     if (!RIDING() && LHS) lahSilence();
     if (RIDING()) { rideUpdate(want); cam += (clamp(P.x + Math.min(R.v * 16, 170) * (1 - .8 * LH.k) - VW * (.36 + .2 * (LH.cl || 0)),      /* build 466: as the lahar closes in the camera eases back to show it, him nearer the middle */ 0, PLACE[place].len - (NEXT_STRETCH[place] ? 0 : VW)) - cam) * Math.min(.3, .08 + R.v * .006);      /* the faster he goes, the closer the camera keeps up, so he stays left with the road ahead in view */      /* the camera looks ahead with speed, never so far he is lost at the left */ R.camOff = (R.camOff || 0) + (80 * clamp((slopeAt(P.x + 200) - .07) / .09) - (R.camOff || 0)) * .02; R.camY += (gAt(P.x) + R.camOff - R.camY) * .1;      /* on a steep run the camera sinks a little to show the road falling away ahead (owner, Dec 10) */ weatherTick(); return ashTick(); }
@@ -2000,7 +2022,8 @@ const L3 = (() => {
     if (!LAHM.on || place !== 'south') return; const t = G.t - LAHM.t0, a = LAHV.dim * smooth(LAHM_F0 + 40, LAHM_F1, t); if (a <= .01) return;
     const g = c.createLinearGradient(VW * .3, 0, VW, 0); g.addColorStop(0, 'rgba(20,16,20,0)'); g.addColorStop(1, `rgba(20,16,20,${a})`); c.fillStyle = g; c.fillRect(0, -UPX - 40, VW, GY + UPX + 80); }
   const monZoom = () => LAHM.on ? LAHM.z : monZoom0(), monZoom0 = () => place !== 'south' || ph === 'drive' || ph === 'arrive' ? 1 : 1 - .3 * smooth(WALL_X - 1900, WALL_X - 900, P.x);      /* build 711: one steady draw-back to .7 (the lodge is far now: no push in at its door) */
-  function draw() {
+  function draw() { drawAll(); forkRings(); if (RG || RGP) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ringsDraw(ctx); } }
+  function drawAll() {
     const z = RIDING() ? 1 - .22 * (LH.cl || 0) : monZoom(); if (z > .999) return drawScene(1);      // build 479: on the ride the camera eases back as the lahar closes in, so the taller flow fits
     const cam0 = cam; VW = VW0 / z; cam = RIDING() ? cam - (VW - VW0) * .2 : clamp(cam - (VW - VW0) * .36, 0, PLACE.south.len - VW);
     try { drawScene(z); } finally { VW = VW0; cam = cam0; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
@@ -2068,11 +2091,10 @@ const L3 = (() => {
   }
   function touch(sx, sy) {
     if (RIDING()) { rideTouch(sx, sy); return; }
-    if (L.asking === 'ask5' && G.state === 'choice') {
-      for (const b of ['dirt', 'bicycle']) { const h = BIKE_HIT[b]; if (h && sx > h[0] - 12 && sx < h[2] + 12 && sy > h[1] - 25 && sy < h[3] + 25) { clearHint('l3'); pick(b === 'dirt'); return; } }
-      return; }
+    if (G.state === 'choice') { if (RG && G.t - RG.t > 20) ringTouch(sx, sy); return; }
     if (ph === 'choose') { const x = sx + cam; if (Math.abs(x - stg.x) < 70 && sy > GY - 2.4 * M && sy < GY + 20) { clearHint('l3'); toClimb(); } }      // build 654: touch the professor
   }
+  L.ring = () => RG && RG.spots();
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
   const music = () => G.state === 'end' ? null : climbF ? (CL3.hush ? null : 'l3c') : 'l3';      /* the climb's own piece: from the foot of the wall, silent from the great shaking until he lifts his head in the cleft */
   Object.assign(L, { bikeHit: BIKE_HIT, colourOff: () => { travColour(false); if (R.eng || PED) engineOff(); }, car, go, start, update, draw, touch, pick, peek, music, jumpRide, jumpMon, jumpClimb, next: () => veil(go4), words: L3_WORDS, rideTest: { R, RK, enterRide, FORKS, bikesIn, danger: () => (RK.rocks[place] || []).some(q => (q.st === 'warn' || q.st === 'fall') && q.x > P.x - 60), paintDown, bakes: () => bakes } });      // rideTest: for the stills scripts
