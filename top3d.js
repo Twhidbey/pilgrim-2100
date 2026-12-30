@@ -47,6 +47,22 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     if (tw <= 0) return c - steep * d;
     const R = .7; return c - (TS * d + (steep - TS) * R * Math.log1p(Math.exp((d - tw) / R))); };      // the top, then the fall below its lip (the lip rounded over under a metre)
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
+  // THE TOP AS GRANITE (owner, on build 1105: "can we now add variation to top face - think about how granite acts"): granite weathers in its own way, and
+  // the flat top shows it: (1) it DOMES a little, shedding its skin in curved sheets (exfoliation); (2) a few of those thin SHEETS still lie on it, peeling
+  // back, each a low patch with a rounded edge a hand to a foot high (never steps: the owner turned steps down, build 939); (3) it splits along two sets of
+  // straight JOINTS that cross nearly square, worn into shallow grooves; (4) rain sitting on the flat dissolves shallow round WEATHERING PANS. All of it
+  // only on the top's face: none on his line (the crest stays exactly his path) and none at the lip.
+  const GR = (() => { const r = tp3Rng(7741), x0 = (760 - CX) / K, x1 = (1070 - CX) / K, R = (a, b) => a + (b - a) * r();
+    const sheets = []; for (let k = 0; k < 4; k++) { const a = R(x0, x1 - 6), w = R(5, 13); sheets.push({ a, b: Math.min(x1, a + w), d0: R(1.6, 3.5), d1: R(5, 11), t: R(.3, .55), ph: R(0, 6.3), f: R(.25, .6) }); }
+    const ang = R(-.25, .25), J1 = [], J2 = []; for (let X = x0 + R(2, 6); X < x1; X += R(4, 9)) J1.push(X); for (let d = R(3, 5); d < 18; d += R(3.5, 7)) J2.push(d);
+    const pans = []; for (let k = 0; k < 7; k++) pans.push({ x: R(x0 + 2, x1 - 2), d: R(2.5, 12), rad: R(.7, 1.6), dep: R(.12, .28) });
+    return { sheets, ang, J1, J2, pans }; })();
+  const granite = (X, d, tw) => { if (tw < 2.5 || d <= .8) return 0; const m = sm(.8, 2, d) * (1 - sm(tw - 1.4, tw - .3, d)); if (m <= 0) return 0; let y = .8 * Math.sin(Math.PI * Math.min(1, d / tw));
+    for (const q of GR.sheets) { const edge = q.d1 + .9 * Math.sin(X * q.f + q.ph) + .5 * Math.sin(X * q.f * 2.3 + q.ph * 1.7), ins = sm(q.a, q.a + 1.2, X) * (1 - sm(q.b - 1.2, q.b, X)) * sm(q.d0, q.d0 + .5, d) * (1 - sm(edge - .25, edge, d)); y += q.t * ins; }
+    let g1 = 0, g2 = 0; for (const jx of GR.J1) { const dist = Math.abs(X - jx - d * GR.ang); g1 = Math.max(g1, Math.max(0, 1 - dist / .22)); } for (const jd of GR.J2) { const dist = Math.abs(d - jd - (X - (900 - CX) / K) * .08); g2 = Math.max(g2, Math.max(0, 1 - dist / .45)); }
+    y -= .12 * g1 * g1 + .45 * g2 * g2;      // the joints running toward us fine and shallow (seen end on they read as stripes); those across the top deeper
+    for (const p of GR.pans) { const rr = Math.hypot(X - p.x, (d - p.d) * 1.1) / p.rad; if (rr < 1.25) y -= p.dep * (1 - sm(.7, 1.25, rr)); }
+    return y * m; };
   // EACH SLICE MEASURED ALONG ITS OWN OUTLINE: the rows of the mesh are spaced evenly along the big shape's outline (out in front and down), not evenly in
   // depth, so a near-vertical wall gets as many rows as a slope (a plain height grid snapped the walls' lips row to row: teeth and stripes); one row lies
   // exactly on his line. P: the points, nx by nz, x y z each.
@@ -55,7 +71,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
   for (let i = 0; i < nx; i++) { const X = xs[i];
     // the outline in front: its length so far at each fine step
     const L = new Float32Array(ds.length); let prev = env(X, 0); for (let k = 1; k < ds.length; k++) { const y = env(X, ds[k]); L[k] = L[k - 1] + Math.hypot(.05, y - prev); prev = y; }
-    const at = (j, d) => { const e = env(X, d); let y = e;
+    const tw = topW(CX + X * K), at = (j, d) => { const e = env(X, d); let y = e + granite(X, d, tw);
       const sl = Math.abs(env(X, d + .3) - e) / .3;
       y += ((vn(X * .6, (D - d) * .6) - .5) * .18 + (vn(X * 2.3, (D - d) * 2.3) - .5) * .06) * sm(0, 1.5, Math.abs(d)) / (1 + sl * sl);      // only a little unevenness: the cracks are for the paint
       const o = (j * nx + i) * 3; P[o] = X; P[o + 1] = Math.max(y, -140); P[o + 2] = D - d; };
@@ -86,6 +102,7 @@ function tp3Init() {
     void main(){ vec3 N = normalize(n), L = normalize(vec3(.55, .55, .6)); float up = clamp(N.y, 0., 1.);
       vec3 face = vec3(.46, .48, .60), top = vec3(.88, .85, .90), c = mix(face, top, smoothstep(.35, .92, up));      // faces toward us in blue shade, tops pale under the sky
       c += vec3(.30, .20, .14) * max(0., dot(N, L)) * smoothstep(.2, .8, up);      // the dawn's warmth on the tops that lean to it
+      vec3 L2 = normalize(vec3(.85, .35, -.25)); c *= mix(1., .72 + .5 * max(0., dot(N, L2)), smoothstep(.5, .95, up));      // the low light from the right picks out the top's small hollows and sheet edges
       c += vec3(.10, .07, .05) * max(0., N.x);      // a little warmth on what faces right, toward the light
       float d = clamp((${TP3.D.toFixed(1)} - q.z) / 70., 0., 1.); c *= 1. - .14 * d;
       gl_FragColor = vec4(c, 1.); }`));
