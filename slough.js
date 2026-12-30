@@ -1004,7 +1004,7 @@ const SL = (() => {
     // (pp-alone, set by index.html at choice 5), the pilgrim crosses the plain alone: no talk on the plain, no quarrel in the mire
     alone = true;      // build 123 (owner: "The skinny guy should hang with him till he gets to gate but then skedaddle ... that simplifies level two"): he always leaves at the barricade, so Level 2 is always the traveler alone (the young man's Level 2 code is kept, unused)
     pli = alone ? null : { x: START - 80, y: 0, face: 1, anim: 0, alpha: 1, sink: 0, mode: 'follow', px: START - 80, stop: { t: 50, x0: START - 80 - 72.5 * CHR_K, cx: START } };      // he starts standing (his stop video's breathing part)      // he starts standing (his stop video's breathing part)
-    prints = []; mudA = 1; coughT = 0; HERON.t0 = 0; HERON.called = 0; BEAR.t0 = 0; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; ferryF = 0; ferryV = 0; if (motor || obm) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
+    prints = []; mudA = 1; coughT = 0; HERON.t0 = 0; HERON.called = 0; BEAR.t0 = 0; fogH = 1; fogS = 1; help = null; mv = null; lift = null; boatOff = 0; ferryT = 0; ferryF = 0; ferryV = 0; if (motor || obm) motorSet(0); if (wsnd) waterSet(0, 0); WAKE = []; BM.pitch = BM.pv = 0; rings = []; steps = []; gloom = gloomTo = 0; noteI = 0; strain = 0; slipT = 0; fearT = 300; fearsSaid = false; histT = 0; histA = 0; travT = 0; travA = 0; struggleSaid = false; stillSaid = false; goldT = 0; onwayT = 0; OPEN_SETS = alone ? OPEN_ALONE : OPEN_WITH; capsSaid = new Set(); nearSaid = false; roadT = -1; road = null; drone = null; SUNK = {}; fdReset(); if (WY2) wyReset(); C2.run = false; G.whistle = null; if (typeof whistlePic === 'function') whistlePic(ctx, -9999, -9999, 1, 0);      /* build 445: fetch the painted whistle early */ drift = 0; pliGo = 0; cityT = -1; fearT2 = -1; fearHelpT = 0; preDk = 0; beatT = -1e9; quietT = 0; helpSayT = 0; helpWaitT = 0;
     motes = [...Array(LAST.length)].map((_, i) => ({ ox: -30 - Math.random() * 50, oy: -112 - Math.random() * 40, x: START, y: -150, tw: Math.random() * 6, i }));
     // BUILD 98, THE DROWNED ROAD (scene 2): a line of leaning marker posts runs along the road from the plain, down into the
     // flood and on out across it to the far bank, showing where the road still is, under the water. The steps are the posts:
@@ -1049,7 +1049,7 @@ const SL = (() => {
     }
   }
   let whoT = 0;
-  function onWay() { turnC(1, 1.5); ph = 'onway'; talk(ONWAY, () => { ph = 'on'; hint('walk2', 'Hold to go on your way.'); if (help) help.lv = { t: 0, w: 0, d: 0 }; }); }
+  function onWay() { turnC(1, 1.5); ph = 'onway'; talk(ONWAY, () => { ph = 'on'; if (!WY2) hint('walk2', 'Hold to go on your way.'); if (help) help.lv = { t: 0, w: 0, d: 0 }; }); }
   // SPLASHES (build 121, owner: "splashes are great - maybe crank that up a bit"): drops of mud thrown up from the water
   // line wherever someone heaves, falls or is hauled out; they rise, fall back and leave a small ring
   let drops = [], churns = [];
@@ -1210,7 +1210,88 @@ const SL = (() => {
   // speaks as he starts down, and THE CIRCLE NEVER WAITS FOR THE VOICE: it shows the moment his hand is out (picture 42); a touch then is kept (C2.gripQ) and taken as
   // his line ends. tools/hand-wait.js measures it and fails over 1.5 s: run it after any change to the rescue
   const handOut = () => !!(mv && mv.t >= (NEWR() ? KNEEL_OUT : 150) && C2.handGo && !C2.reachGo && !lift), handReady = () => handOut() && helpSaid();
+  // ---------- THE WALK BY ITSELF AND THE RINGS (build 1146; owner, Dec 30 2026: "what are some choices (with circles) we can put in here and now we have automatic walk", then "Yeah" to a test link) ----------
+  // ONLY with ?play=ways: Level 2 without it is untouched. He walks, and in the drone fields runs, by himself; the child looks after him. A touch on the ground still drops him flat, and he gets up
+  // by himself once the drone has gone. Plain glowing rings (index.html, WAY_RING 1's look), never while a drone aims or dives: (1) the ditch or the open field, the one place he waits; (2) at the
+  // shed and under the harvester: touch it and he stops there, hidden, till the ring on the road is touched; not touched, he runs on; (3) in the flood, the drowned tree: he rests at it, and
+  // is not dragged under later. Swimming is still held. The ditch (DI): nearer us than the field's path, cut in the ground's own layer, to his chest: no drone sees him, he is slow, and his pack
+  // is soaked, so he swims slower after. Kept for later levels: pp-l2-way ('ditch' or 'field').
+  const WY2 = /[?&]play=ways\b/.test(location.search), DI = { a: -6800, b: -5230, d: 80, v: 1.75 }, WY_FORK = -6930, TREE_X = 40;
+  let WY = {};
+  const diK = x => smooth(DI.a, DI.a + 260, x) * (1 - smooth(DI.b - 260, DI.b, x)), inDitch = () => WY2 && ph === 'plain' && WY.way === 'ditch' && C2.x > DI.a && C2.x < DI.b, low = () => inDitch() ? DI.d * diK(C2.x) : 0;
+  const wyReset = () => { WY = { way: null, rings: [], used: {}, hide: null, go: null, tree: null, pick: null, forkT: 0 }; };
+  // where he can hide: a place well inside each cover
+  const wySpots = () => { const b = COVERS.find(c => c.kind === 'barn').x; return [['shed', b - 10, b - 185], ['leg', -4344], ['leg2', -3476], ['blade', -2960]]; };
+  const wyBusy = () => { const P = FLD && FLD.pass; return !!(P && (P.ph === 'lock' || P.ph === 'dive')); };
+  const wySx = x => (x - cam.cx) * cam.z + VW / 2, wySy = y => cam.wl + y * cam.z;
+  function wyWant() {      // does he go on by himself this tick?
+    if (G.state !== 'play') return false; const F = FLD;
+    if (ph === 'on') return true;
+    if (ph === 'wade') return WY.tree === 'go';
+    if (ph !== 'plain' || !F || WY.fork || WY.hide) return false;
+    if (F.duckTo || F.tapDown) { const P = F.pass, near = P && !P.past && P.ph !== 'leave' && P.x > C2.x - 420; if (near || wyBusy()) WY.upT = G.t; return G.t - Math.max(WY.upT || 0, F.dropT || 0) > 50; }
+    return true;
+  }
+  function wyTick() {
+    const F = FLD; if (!F) return; const put = (id, x, y) => WY.rings.push({ id, x, y }); const was = WY.rings.map(q => q.id).join(); WY.rings = [];
+    if (WY.pick && G.t - WY.pick.t > 34) WY.pick = null;
+    if (ph === 'plain') {
+      if (!WY.way && C2.x >= WY_FORK && G.state === 'play' && !C2.hg && !F.autoWalk && !F.lock) { WY.fork = 1; if (!WY.forkT) WY.forkT = G.t; }
+      if (WY.fork) { put('ditch', DI.a + 250, 16); put('field', DI.a + 330, -74); if (G.hint !== 'fork' && !saying()) hint('fork', 'The ditch, or the open field? Touch one.'); if (keys.r && G.t - WY.forkT > 90) wyTake('field'); }
+      const at = wySpots();
+      if (WY.go && (C2.x >= WY.go.x || G.state !== 'play' || F.rs || F.pose)) { if (C2.x >= WY.go.x && C2.x < WY.go.x + 60 && !F.pose && !F.rs) { WY.hide = { ...WY.go, t: G.t, seen: 0 }; WY.used[WY.go.id] = 1; } WY.go = null; }
+      const H = WY.hide;
+      if (H) { if (F.pose || F.rs) WY.hide = null; else { const P = F.pass; if (P && Math.abs(P.x - C2.x) < 500) H.seen = 1; const gone = H.seen && (!P || P.x < C2.x - 150); if (!P && !H.seen && F.started) F.quiet += 3;      // no long wait: the next drone comes a little sooner while he hides
+          if (G.t - H.t > 40 && !wyBusy()) put('road', C2.x + 250, -60);
+          if (!saying() && G.cap <= 0 && !G.capQ.length && !['hid', 'cover', 'dive'].includes(G.hint)) { const k = gone ? 'wygo' : 'wywait'; if (G.hint !== k && WY.told !== k) { hint(k, gone ? 'It has gone. Touch the ring to go on.' : 'Hidden. Wait for the drone to pass, then touch the ring.'); if (G.hint === k) WY.told = k; } } } }
+      else if (WY.way && !WY.fork && !WY.go && !F.rs && !F.pose && !F.duckTo && !inDitch() && !wyBusy() && C2.x < FD_END) for (const [id, x, rx = x] of at) if (!WY.used[id] && x - C2.x > 60 && wySx(rx) < VW - 46 && x - C2.x < 900) { put(id, rx, -78); break; }
+      if (inDitch()) { WY.wet = 1; if (C2.sd == null && G.t % 26 === 0) { rings.push({ x: C2.x, y: 0, t: 0, k: .01 }); if (audio() && !(typeof sfxPlay === 'function' && sfxPlay('bog-wade', 6, .22))) sfxS.wade(); } }
+    }
+    if (ph === 'wade') {
+      if (!WY.tree && C2.x > WADE0 + 90 && wySx(TREE_X) < VW - 80 && C2.x < TREE_X - 130) { put('tree', TREE_X, -70); put('swim', C2.x + 210, 62); if (!WY.treeT && !saying() && G.cap <= 0) { hint('wytree', 'Touch the tree to rest there, or hold to swim on.'); if (G.hint === 'wytree') WY.treeT = G.t; } }
+      if (WY.tree === 'go' && C2.x >= TREE_X - 40) { WY.tree = 'rest'; WY.restT = G.t; WY.rested = 1; clearHint('wade'); }
+      if (WY.tree === 'rest') { if (G.t - WY.restT > 150) put('swim', TREE_X + 170, 40); if (G.t - WY.restT > 160 && !saying() && G.cap <= 0 && G.hint !== 'wyrest') hint('wyrest', 'He has his breath back. Touch the ring, and hold to swim on.'); if (keys.r && G.t - WY.restT > 260) wyTake('swim'); }
+      if (G.hint === 'wytree' && (WY.tree || C2.x > TREE_X - 150)) clearHint('wytree'); }
+    else if (G.hint === 'wytree' || G.hint === 'wyrest') clearHint(G.hint);
+    for (const q of WY.rings) { const o = WY.born && WY.born[q.id]; q.t = o || G.t; } WY.born = Object.fromEntries(WY.rings.map(q => [q.id, q.t]));
+  }
+  function wyTake(id) {
+    const q = WY.rings.find(o => o.id === id); if (q) WY.pick = { x: q.x, y: q.y, t: G.t }; clearHint('fork'); clearHint('wywait'); clearHint('wygo'); clearHint('hid'); clearHint('wytree'); clearHint('wyrest');
+    if (id === 'ditch' || id === 'field') { WY.way = id; WY.fork = 0; try { localStorage.setItem('pp-l2-way', id); } catch (e) {} }
+    else if (id === 'road') WY.hide = null;
+    else if (id === 'tree') WY.tree = 'go'; else if (id === 'swim') WY.tree = 'done';
+    else { const a = wySpots().find(o => o[0] === id); if (a) WY.go = { id, x: a[1] }; }
+  }
+  const wyHit = (sx, sy) => { let b = null, bd = 74; for (const q of WY.rings) { const d = Math.hypot(sx - wySx(q.x), sy - wySy(q.y)); if (d < bd) { bd = d; b = q; } } return b; };
+  function wyTouch(sx, sy) { const q = wyHit(sx, sy); if (!q) return false; wyTake(q.id); return true; }
+  function wyRings(c) {
+    const one = (ex, ey, t, n, u) => { let a = clamp(t / 26); if (u != null) a *= 1 - Math.max(0, u - .5) / .5; if (a <= 0) return; const br = Math.sin(G.t * .05 + n * 2.1), R = 12 * (1 + .07 * br) * (u != null ? 1 + .25 * Math.min(1, u * 2) : 1); c.save(); c.globalCompositeOperation = 'lighter';
+      const q = c.createRadialGradient(ex, ey, 0, ex, ey, R * 2.6); q.addColorStop(0, `rgba(255,230,174,${.16 * a})`); q.addColorStop(.45, `rgba(255,230,174,${.12 * a})`); q.addColorStop(1, 'rgba(255,230,174,0)'); c.fillStyle = q; c.fillRect(ex - R * 2.6, ey - R * 2.6, R * 5.2, R * 5.2);
+      c.globalCompositeOperation = 'source-over'; c.strokeStyle = '#ffe6ae'; c.shadowColor = 'rgba(255,214,140,.9)'; c.shadowBlur = 8; c.lineWidth = u != null ? 2.4 : 1.8; c.globalAlpha = a * (.78 + .12 * br); c.beginPath(); c.arc(ex, ey, R, 0, 6.2832); c.stroke(); c.restore(); };
+    WY.rings.forEach((q, n) => one(wySx(q.x), wySy(q.y), G.t - q.t, n)); if (WY.pick) one(wySx(WY.pick.x), wySy(WY.pick.y), 99, 0, (G.t - WY.pick.t) / 34);
+  }
+  // THE DITCH, drawn over the finished ground: its far wall and its water in the ground's own dark, then him to the chest in it, then the near bank (the field's own painted earth again) over him
+  const diFar = x => bankY(x) + 5 + 2.2 * bankN(x * .05, 4), diNear = x => diFar(x) + (44 + 12 * bankN(x * .021, 6)) * diK(x), diWat = x => diFar(x) + 5 + 7 * diK(x) + 3 * bankN(x * .04, 8);
+  function drawDitch(X, Y, z, wl, land, S) {
+    if (ph !== 'plain') return; const x0 = Math.max(DI.a, cam.cx - VW / 2 / z - 20), x1 = Math.min(DI.b, cam.cx + VW / 2 / z + 20); if (x1 <= x0) return; const c = ctx, st = 5, line = f => { for (let x = x0; x <= x1; x += st) c.lineTo(X(x), Y(f(x))); };
+    c.save(); c.setTransform(S, 0, 0, S, 0, 0); c.save(); c.beginPath(); c.moveTo(X(x0), Y(diFar(x0))); line(diFar); for (let x = x1; x >= x0; x -= st) c.lineTo(X(x), Y(diNear(x) + 2)); c.closePath(); c.save(); c.clip();
+    c.fillStyle = css(tone(.06)); c.fillRect(X(x0), Y(-40), X(x1) - X(x0), 120 * z);      // the far bank's wet earth
+    c.beginPath(); c.moveTo(X(x0), Y(80)); line(diWat); c.lineTo(X(x1), Y(80)); c.closePath(); c.clip();      // the water: the pale sky lying in it, paler far off, darker under the near bank
+    const g = c.createLinearGradient(0, Y(-6), 0, Y(42)); g.addColorStop(0, css(tone(.47))); g.addColorStop(.45, css(tone(.36))); g.addColorStop(1, css(tone(.15))); c.fillStyle = g; c.fillRect(X(x0), Y(-20), X(x1) - X(x0), 90 * z);
+    for (let x = Math.ceil(x0 / 26) * 26; x < x1; x += 26) { const u = bankN(x * .031, 11), y = -2 + 34 * bankN(x * .077, 9), w = 24 + 46 * u; c.globalAlpha = .3 * (.6 + .4 * Math.sin(G.t * .018 + x * .05)); c.fillStyle = css(tone(u > .5 ? .6 : .15)); c.beginPath(); c.ellipse(X(x), Y(y), w * z, 1.1 * z, 0, 0, 7); c.fill(); }      // slow streaks of light and dark along it
+    if (inDitch() && low() > 20) { const cx0 = C2.x, a = smooth(20, 70, low()); c.globalAlpha = .4 * a; c.fillStyle = css(tone(.08)); for (let q = 0; q < 9; q++) { const w = (30 - 2 * q) * (.8 + .3 * Math.sin(G.t * .05 + q * 1.7)); c.beginPath(); c.ellipse(X(cx0 + 3 * Math.sin(G.t * .04 + q)), Y(3 + q * 4), w * z, 1.7 * z, 0, 0, 7); c.fill(); }      // his shape broken in the water, and the rings he pushes ahead of him
+      c.lineWidth = 1.2 * z; for (const h of [0, .5]) { const q = (G.t / 70 + h) % 1; c.globalAlpha = .4 * a * (1 - q); c.strokeStyle = css(tone(.8)); c.beginPath(); c.ellipse(X(cx0), Y(1), (30 + 70 * q) * z, (3 + 8 * q) * z, 0, 0, 7); c.stroke(); } c.globalAlpha = 1; }
+    c.restore(); c.restore();
+    if (inDitch() && low() > .5) { TALKM = null; const f0 = FIG_WET; FIG_WET = null; FIG_GREY = 1; c.save(); c.setTransform(S * z, 0, 0, S * z, S * (VW / 2 - cam.cx * z), S * wl); drawChr(c, mix(WY.fig, tone(.03), .5 * smooth(0, 40, low())), 1); c.restore(); FIG_WET = f0; FIG_GREY = 0; }
+    { const e = 30; for (let q = 0; q < 6; q++) { c.beginPath(); c.moveTo(X(x0), Y(diNear(x0))); line(diNear); for (let x = x1; x >= x0; x -= st) c.lineTo(X(x), Y(diNear(x) + e * (1 - q / 6) * diK(x))); c.closePath(); c.globalAlpha = .3; c.fillStyle = css(land); c.fill(); } c.globalAlpha = 1; }      // the near bank's dark lip, going down softly into the field
+    // the near bank's grass: the far shore's painted grass, thin slices along its edge
+    if (BACK) { const b = BK.bank, P = b[2] / 2, q = 6; for (let x = Math.floor(x0 / q) * q; x < x1; x += q) { const k = diK(x); if (k < .05) continue; let u = ((x % (2 * P)) + 2 * P) % (2 * P); if (u >= P) u = 2 * P - u - q; c.globalAlpha = smooth(.05, .5, k); c.drawImage(BACK, b[0] + Math.min(b[2] - 2 * q, Math.max(0, u * 2)), b[1], 2 * q, 60, X(x), Y(diNear(x) - 15), (q + .5) * z, 30 * z); } c.globalAlpha = 1; }
+    c.restore();
+  }
+  // THE DROWNED TREE: a bare tree standing in the flood a little beyond him, baked once as he falls in
+  function drawWayTree(n, x0, x1) { if (!['fall', 'pli', 'wade', 'stuck', 'help', 'drawn', 'ferry'].includes(ph) || TREE_X + 400 < x0 || TREE_X - 400 > x1) return; if (!WY.pic) WY.pic = bakeTree(oak(37, false, 4), tone(.13), 1); n.save(); n.beginPath(); n.rect(x0, -900, x1 - x0, 900); n.clip(); putTree(n, WY.pic, TREE_X, 12, .62); n.restore(); }
   function touch(sx, sy) {
+    if (WY2 && wyTouch(sx, sy)) return;
     for (const f of FLOT_HIT) if (Math.hypot(sx - f.x, sy - f.y) < f.r) { SUNK[f.i] = G.t; if (audio() && !(typeof sfxPlay === 'function' && sfxPlay('bog-plop', 3, .3))) sfxS.wade(); return; }      // build 284: the easter egg (see SUNK)
     const wx = (sx - VW / 2) / cam.z + cam.cx, wy = (sy - cam.wl) / cam.z;
     if (G.act === 'hand') { const [hx, hy] = handPt(); if (handOut() && Math.hypot(wx - hx, wy - hy) * cam.z < 120) { grip(); } else G.actT = Math.max(G.actT, 60); return; }
@@ -1366,7 +1447,7 @@ const SL = (() => {
       { const u = ww / N, on = []; for (let i = 0; i < N; i++) if (arr[i]) on.push(i); if (on.length) { if (key === 'barn') arr.fill(1, Math.max(0, on[0] - Math.ceil(20 / u)), Math.min(N, on[on.length - 1] + 1 + Math.ceil(20 / u))); else for (const i of on) arr.fill(1, Math.max(0, i - Math.ceil(32 / u)), Math.min(N, i + 1 + Math.ceil(32 / u))); } }
       COVMASK[key] = { x0: wx0, w: ww, arr }; } catch (e) {} }
   const MECH_COV = [[-4420, -4268], [-3552, -3400], [-3100, -2720]];      // build 823: where the harvester hides him, near legs and blade (it was read from the old pictures each time; checked at eight places)
-  const covered = x => COVERS.some(c => { if (!HIDES(c)) return false; if (c.kind === 'mech') return MECH_COV.some(([a, b]) => x >= a && x <= b); const m = COVMASK[c.kind]; if (!m) return Math.abs(x - c.x) < c.w / 2; const u = (x - m.x0) / m.w; return u >= 0 && u < 1 && m.arr[Math.floor(u * m.arr.length)] === 1; });
+  const covered = x => (WY2 && inDitch() && diK(x) > .4) || COVERS.some(c => { if (!HIDES(c)) return false; if (c.kind === 'mech') return MECH_COV.some(([a, b]) => x >= a && x <= b); const m = COVMASK[c.kind]; if (!m) return Math.abs(x - c.x) < c.w / 2; const u = (x - m.x0) / m.w; return u >= 0 && u < 1 && m.arr[Math.floor(u * m.arr.length)] === 1; });
   const ease = t => t * t * (3 - 2 * t);
   // where the first drone's line catches: a high fork of the bare tree
   const SNAG_PT = () => ({ x: SNAG_X - 34, y: -150 });
@@ -1374,7 +1455,7 @@ const SL = (() => {
   function diveCue() { if (typeof SFXB === 'undefined' || !SFXB['timp-c'] || !audio()) return; try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = SFXB['timp-c']; s.playbackRate.value = 1.1225; g.gain.value = .32; s.connect(g); g.connect(SFXG); s.start(); } catch (e) {} }
   const inFields = () => ph === 'plain' && FLD && C2.x > COVERS[0].x - 260 && C2.x < FD_END && !FLD.rs;
   // a touch below his waist (or below the picture) is a touch on the ground
-  const groundAt = (sx, sy) => ph === 'plain' && FLD && (sy - cam.wl) / cam.z > (C2.y || 0) - 110;
+  const groundAt = (sx, sy) => ph === 'plain' && FLD && !(WY2 && wyHit(sx, sy)) && !(WY2 && (WY.fork || WY.hide || inDitch())) && (sy - cam.wl) / cam.z > (C2.y || 0) - 110;
   // a touch on the ground drops him the moment it lands while a drone has him (or the first drone waits for it)
   const dropNow = () => ph === 'plain' && FLD && ((FLD.lesson && FLD.atk && !FLD.atk.go) || (inFields() && FLD.atk && FLD.atk.done && FLD.pass && (FLD.pass.ph === 'lock' || FLD.pass.ph === 'dive' || (FLD.pass.ph === 'sweep' && !FLD.pass.past && FLD.pass.x > C2.x))));
   function fieldsTick(want) {
@@ -1444,13 +1525,13 @@ const SL = (() => {
    
     for (const c of COVERS) if (Math.abs(C2.x - c.x) < c.w / 2) F.lastCover = c.x;
     if (A && A.done && !F.lock && !F.rs && !F.pass && C2.x < FD_END && C2.x > COVERS[0].x - 260) {
-      if (!F.pose || F.pose.k === 'down' && F.duckTo) F.quiet++;      /* build 575: the gap before the next drone counts only while he is up (or lying low by choice), not while he is knocked down, coming to or getting up */ if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 1150, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep', cloudy: true }; F.quiet = 0; F.hinted = 1; F.noRun = false; F.autoRun = HG_RUN; caption(GETDOWN); F.heard = 1;      /* build 802 (owner: "he should not say listen when he has that other thing to say when the second drone shows up"): "Listen." only with the next two */ F.hintDue = 1; }      /* build 691 (owner: "maybe he starts running again when next drone is heard ... a line like 'i should get down' and a note to get the player to get him to ground"): he walked on after the holy ground; the drone's whine and he runs and says it, then the note */      // the first: as he comes under the first tree
+      if (!F.pose || F.pose.k === 'down' && F.duckTo) F.quiet++;      /* build 575: the gap before the next drone counts only while he is up (or lying low by choice), not while he is knocked down, coming to or getting up */ if (!F.started && C2.x > COVERS.find(c => c.kind === 'barn').x - 1000) {      /* build 446: once the shed is in sight (it is a screen past the burning tree now) */ F.started = true; F.pass = { x: cam.cx + VW / 2 / cam.z + 1150, y: -470, vx: -6, vy: 0, t: 0, ph: 'sweep', cloudy: true }; F.quiet = 0; F.hinted = 1; F.noRun = false; F.autoRun = HG_RUN; if (WY2 && inDitch()) F.heard = 1; else caption(GETDOWN); F.heard = 1;      /* build 802 (owner: "he should not say listen when he has that other thing to say when the second drone shows up"): "Listen." only with the next two */ F.hintDue = WY2 && inDitch() ? 0 : 1; }      /* build 691 (owner: "maybe he starts running again when next drone is heard ... a line like 'i should get down' and a note to get the player to get him to ground"): he walked on after the holy ground; the drone's whine and he runs and says it, then the note */      // the first: as he comes under the first tree
       else if (F.started && F.quiet > 300) { if ((F.heard = (F.heard || 0) + 1) <= 3) { caption(LISTEN2); F.hintDue = 2; } else if (F.heard === 4) caption(LISTEN);      /* build 870 (owner: "How about 'listen another drone is coming' two times and the third time just 'listen'"): the whole line with the next two drones, its message with it; the one after, only "Listen." */ F.pass = { x: cam.cx + VW / 2 / cam.z + 1150, y: -515, vx: -6, vy: 0, t: 0, ph: 'sweep', cloudy: (F.passN = (F.passN || 0) + 1) % 2 === 1 };      /* build 706 (owner: "i like the smaller drone hiding in clouds ... include this variety with other drones"): the next, the third and so on alternate: one in and out of the clouds and a little smaller while it sweeps, the other plain */ F.quiet = 0; } }
     if (!F.farBoom && F.hg && !C2.hg && ph === 'plain' && !F.lock && !F.pass && !F.pose && C2.x > -7080 && C2.x < -6700 && (G.state === 'play' || F.autoWalk)) { F.farBoom = 1; burstLoad(); FLD.blasts.push({ x: FAR_BOOM1, t: 0, miss: 0, d: -80, k: .3, fy: 1.14, q: 2, far: 1, lay: .61 }); F.farBoom2 = G.t + 150;      /* build 753 (owner: the far strikes only between the bush and the shed): both stand at fixed places in that gap, and the second only goes off if he is still in it */ if (typeof SFXB !== 'undefined' && SFXB['field-blast'] && typeof audio === 'function' && audio()) fxPlay(SFXB['field-blast'], .35, .34, .6); else blastSynth(.3);      /* build 749 (owner: "a drone explosion off in the distance when he's walking between the burning bush and the first harvester ... a really scaled down version of the explosion"): the strike, a fifth the size, far off on the horizon, and its thump a good deal later and lower, answered by the valley */ }
     if (F.farBoom2 && G.t >= F.farBoom2 && ph === 'plain') { F.farBoom2 = 0; if (C2.x < FAR_BOOM_END) { burstLoad(); FLD.blasts.push({ x: FAR_MECH_X - 860, t: 0, miss: 0, d: -84, k: .3, q: 1, far: 1, lay: .64 }      /* build 781 (owner: "several yards to the left" of the distant harvester, in its layer) */); if (typeof SFXB !== 'undefined' && SFXB['field-blast'] && typeof audio === 'function' && audio()) fxPlay(SFXB['field-blast'], .6, .16, .8); else blastSynth(.15); } }      /* build 752 (owner: "one more even more in distance a couple beats later, almost like warfare"): a second, smaller and higher on the horizon, a couple of seconds on, quieter */
     // build 867 (owner: a player "found 'listen' line confusing"): measured, the message came 3.3 seconds after "Listen.", when the drone had already seen him (it waited for the line's words to
     // clear, though they are hidden): now it comes up in the same moment as his voice, and says what he hears and what to do ('keep': it leaves the voice speaking)
-    if (F.hintDue && F.pass && G.state === 'play' && ph === 'plain' && !G.capQ.length) { F.hintDue = 0; F.hintT = 0; G.cap = 0; G.hint = 'cover'; words('', F.heard === 1 ? 'Listen! A drone is coming. Tap the ground to lie flat, or hide in the shed.' : 'Listen! Another drone is coming. Tap the ground to lie flat, or hide.', 'cap hint keep'); document.body.classList.add('capped'); }
+    if (F.hintDue && F.pass && G.state === 'play' && ph === 'plain' && !G.capQ.length) { F.hintDue = 0; F.hintT = 0; G.cap = 0; G.hint = 'cover'; words('', F.heard === 1 ? WY2 ? 'Listen! A drone is coming. Tap the ground to lie flat, or hide where a ring glows.' : 'Listen! A drone is coming. Tap the ground to lie flat, or hide in the shed.' : 'Listen! Another drone is coming. Tap the ground to lie flat, or hide.', 'cap hint keep'); document.body.classList.add('capped'); }
     { const bn = COVERS.find(c => c.kind === 'barn'), inS = bn && ph === 'plain' && Math.abs(C2.x - bn.x) < bn.w / 2 - 40;      /* build 719: the shed's door and floor, heard (the first time he goes in, the door; then a creak on a few of his steps) */
       if (inS && !F.shedIn) { F.shedIn = 1; F.shedX = C2.x; F.shedD = 0; boatFx('door', 1); }
       else if (!inS && F.shedIn) F.shedIn = 0;
@@ -1885,7 +1966,7 @@ const SL = (() => {
     { const b = ['help', 'drawn', 'ferry', 'look', 'hist'].includes(ph) && help ? 1 : ['plain', 'on', 'onway'].includes(ph) ? 0 : .85 * SWP; HWA += (b - HWA) * (['onway', 'on'].includes(ph) ? .006 : .02); }      /* the boat scene's light and far mist: nearly all there by the time he sticks, the last of it with the boat */
     { const f = ph === 'plain' ? NW : ['fall', 'pli', 'wade', 'stuck'].includes(ph) || (ph === 'help' && !help) ? 1 - .9 * SWP : 0; FWA += (f - FWA) * (f > FWA ? .018 : .015); }      /* build 781: one eased share (0 to 1) for the swim's extra water (grey far rows, front patches, wash, swells, glints), so it fades out about a second after the boat comes instead of switching off with the phase */
     gloom += (gloomTo - gloom) * .02; if (C2.sd != null) C2.sd = NEWP() ? Math.max(0, C2.sd - .4) : C2.sd + .4; for (const pr of prints) pr.t++; C2.faceA = clamp((C2.faceA ?? 1) + (C2.face - (C2.faceA ?? 1)) * .06, -1, 1);
-    const want = (G.state === 'play' && (keys.r || held())) || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg);      // build 556: he walks to the burning tree by himself
+    if (WY2) wyTick(); const want = WY2 && ph !== 'wade' ? wyWant() || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg) : (G.state === 'play' && WY.tree !== 'rest' && (keys.r || held() || (WY2 && wyWant()))) || !!(ph === 'plain' && FLD && FLD.autoWalk && !FLD.pose && !C2.hg);      // build 556: he walks to the burning tree by himself
     fStep();
     // (5) how high the mud has reached on him, above his feet (it stays when he rises, and dries off very slowly)
     if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph) && !lift) C2.D = Math.max(C2.D || 0, C2.y);
@@ -1912,12 +1993,14 @@ const SL = (() => {
         if (FLD.pass) { drone = FLD.pass; drone.ph = 'chase'; drone.t = 0; FLD.pass = null; } else drone = { x: C2.x + 1100, y: -565, ph: 'chase', t: 0 };      /* one drone: one already over the fields turns on him */ clearHint('walk'); clearHint('cover'); clearHint('dive'); }
       // build 283 (owner: "Ok he should be running"): in the drone fields he RUNS while the child holds (the run pack); let go and he stands
       { const inF = ph === 'plain' && FLD && FLD.atk && FLD.atk.done && C2.x > COVERS[0].x - 600 && C2.x < ROAD_STOP - 60 && !C2.run && !FLD.autoWalk; if (FLD && FLD.autoRun > 0) FLD.autoRun--;      // build 324 (owner: "he should be able to run to slough"): he runs on past the drone fields to the water's edge
-        if (inF && (want || FLD.autoRun > 0) && !fLock && !FLD.noRun && (!heldBack() || C2.face === -1)) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
+        if (WY2 && (WY.fork || WY.hide || inDitch())) FLD.autoRun = 0;
+        if (inF && !(WY2 && inDitch()) && (want || FLD.autoRun > 0) && !fLock && !FLD.noRun && (!heldBack() || C2.face === -1)) { if (!C2.frun) { C2.frun = true; C2.ra = 3; } }
         else if (C2.frun) { C2.frun = false; C2.sd = 0; C2.sp = null; C2.stand = 1; } }
       if (ph === 'plain' && C2.frun) v = PR_META.vpx * CHR_K * .4;
       if (ph === 'plain' && C2.run) v = PR_META.vpx * CHR_K * .4;
       if (v && ph === 'plain' && saying()) { const nx = Math.min(...openAt().filter((x, i) => !capsSaid.has(i)), nearSaid ? Infinity : ROAD_STOP, FALL_X); if (C2.x + v >= nx - 1) v = 0; }
       if (v && ph === 'plain' && !nearSaid && C2.x + v >= ROAD_STOP) v = 0;      // build 98: he stops at the water's edge for scene 2
+      if (v && WY2 && inDitch()) v = DI.v;
       if (v && ph === 'plain' && road === 'hurry') v *= 1.4;      // "Hurry. Straight across."
       // STOPPING AS IN LEVEL 1 (owner, build 114: the dissolve into standing "is jerky"): letting go, he finishes his
       // stride to walk frame 28 or 1, where his own stopping video joins (STD from 0, or from STAND_FROM_1), and that video
@@ -1946,7 +2029,7 @@ const SL = (() => {
       C2.x += v * dirv;
       if (nw && C2.sp != null) { C2.sp += v / PW_STEP; if (C2.sp >= PST_END) { C2.anim = PST_JOIN + (C2.sp - PST_END); C2.sp = null; } }
       else C2.anim = stepAnim(C2.anim, v, wkStep(), WM);
-      C2.y = standY(C2.x) + 4 + (inBoat(C2.x) ? 0 : MUDDY(C2.x));
+      C2.y = standY(C2.x) + 4 + (inBoat(C2.x) ? 0 : MUDDY(C2.x)) + (WY2 ? low() : 0);
       C2.stand = C2.sd != null ? 1 : 0;
       // faint wet footprints in the soft ground near the bog (owner's idea, build 114: "mud prints or feet sinking slightly")
       const fr1 = ((Math.floor(C2.anim) % WS.length) + WS.length) % WS.length;
@@ -1959,7 +2042,7 @@ const SL = (() => {
         // comes up behind them over the fields; then choice 1 (roadTick)
         if (!nearSaid && C2.x >= ROAD_STOP - MAXV - 1 && !saying() && G.state === 'play' && C2.sd != null && NEWR()) { nearSaid = true; G.state = 'auto'; const nl = alone ? NEAR_ALONE : NEAR_WITH, goOn = () => { G.state = 'auto'; roadT = 0; drone = { x: C2.x + 900, y: -340, ph: 'chase', t: 0 }; }; if (nl.length) talk(nl, goOn); else goOn(); }
         if (C2.x >= FALL_X) { C2.run = false; C2.stand = 0; C2.sd = null; C2.sp = null; ph = 'fall'; G.state = 'auto'; G.capQ.length = 0; C2.fallT = 0; C2.fy = C2.y; sfxS.fall(); clearHint('walk'); splash(C2.x, 13, 1.15); if (pli) splash(pli.x, 11, 1.1); for (const fx of [C2.x, pli ? pli.x : null]) if (fx != null) { fPush(fx, -3, 9); fPush(fx - 20, 2.4, 8); fPush(fx + 20, 2.4, 8); } }
-        if (!G.walked && G.t > 400 && C2.x < START + 20) { G.walked = true; hint('walk', 'Hold to walk.'); }
+        if (!G.walked && G.t > 400 && C2.x < START + 20) { G.walked = true; if (!WY2) hint('walk', 'Hold to walk.'); }
         if (want) clearHint('walk');
       } else {
         C2.stand = nw ? (C2.sd != null ? 1 : 0) : clamp(C2.stand + (want ? -.08 : .04));      // build 55: the new pilgrim stops and sets off by his own frames, no dissolve
@@ -2013,7 +2096,7 @@ const SL = (() => {
       // build 120 (owner: "can we make christian move across possibly happen quicker? it's a bit of a slog"): he makes more
       // ground with each heave (.55 a tick, was .32: about 14 s of holding, was 24); the tune still has a note for each footfall
       const p = clamp((C2.x - WADE0) / (STUCK_X - WADE0)), v = want && !C2.tv ? lerp(SWIM_V0, SWIM_V1, smooth(0, 1, p)) * (NEWR() ? 1.35 : 1) : 0;      // build 406 (owner: "draw out his movement across slough a tad"): .58 a tick slowing to .42 by the far bank (was .7 all the way), as the going gets heavier      // (build 183: DEEP 8, was 22: more of him shows at the far bank, head, shoulders and chest; owner: "show a bit more of Christian at the far bank")
-      const dv = (C2.dip ? .55 : 1) * v * tireK(); C2.x = Math.min(STUCK_X, C2.x + dv); if (!C2.tv) C2.face = 1;
+      const dv = (C2.dip ? .55 : 1) * v * (WY2 ? (WY.rested ? 1 : tireK()) * (WY.wet && !WY.rested ? .84 : 1) : tireK()); C2.x = Math.min(STUCK_X, C2.x + dv); if (!C2.tv) C2.face = 1;
       waStep(v ? .2 : .08);
       if (v) { C2.anim += v / CHR_STEP * 3; footfall(); } else C2.anim = stepAnim(C2.anim, 0, CHR_STEP, CHR_META);
       // build 114 (owner: "make christian sink even further as he moves from one end of pond to other (till just head is
@@ -2046,7 +2129,7 @@ const SL = (() => {
       // build 789 (owner: "he should start to bob when he says pack is dragging him down and then go under a beat and back up before boatman shows up"): lower and lower with each bob while he speaks, then right under for about a second, and up again before the boat
       // build 791 (owner: "the bobs need to be much slower"): one bob in about three and a half seconds (was 1.7), then down over a second and a half, under for a beat, and up as slowly
       { const dT = C2.dragT || 0, uT = C2.underAt && G.t > C2.underAt ? G.t - C2.underAt : 0; let b = 0; if (dT && !help) { C2.dragT++; b = (4 + 6 * smooth(0, 200, dT)) * (1 - Math.cos(dT * .03)) * (1 - smooth(10, 90, uT)); }
-        if (uT && uT < 400) { if (uT === 74 || uT === 150) { rings.push({ x: C2.x, y: 0, t: 0, k: 1.2 }); if (audio()) sfxS.wade(); } b = Math.max(b, 50 * smooth(0, 100, uT) * (1 - smooth(110, 225, uT))); }
+        if (uT && uT < 400) { if (uT === 74 || uT === 150) { rings.push({ x: C2.x, y: 0, t: 0, k: 1.2 }); if (audio()) sfxS.wade(); } b = Math.max(b, (WY2 && WY.rested ? 16 : 50) * smooth(0, 100, uT) * (1 - smooth(110, 225, uT))); }
         C2.bob = b < .05 && !C2.bob ? 0 : (C2.bob || 0) + (b - (C2.bob || 0)) * .15; }
       if (!help && helpWaitT && G.t >= helpWaitT && W2) { helpWaitT = 0; help = { a: 0, t: 0, w: 0, bt: 0 }; boatOff = BOAT_IN; helpSayT = G.t + 75; }
       if (help && C2.reach < 1) C2.reach = Math.min(1, C2.reach + .05);
@@ -2577,6 +2660,7 @@ const SL = (() => {
     for (const q of POSTS) { if (q.bx < x0 - 20 || q.bx > x1 + 20) continue; n.save(); n.translate(q.bx, q.g); n.rotate(q.lean); if (BACK) bk(n, 'q' + Math.abs(Math.round(q.bx / 37)) % 6, -4.2, -q.h, 8.4, q.h); n.restore(); }
     if (ph === 'plain') drawFarMech(n, x0, x1);
     if (ph === 'plain') { n.save(); n.setTransform(S, 0, 0, S, 0, 0); drawBlasts(n, X, Y, z, 'far0'); n.restore(); }      /* build 781 (owner: the explosion should be IN FRONT of the distant harvester, and behind the pilgrim): the far strikes' smoke goes on the near layer right after the fields (the far harvester is drawn there) and before him */
+    if (WY2) drawWayTree(n, x0, x1);
     if (ph === 'plain') drawFieldsNear(n, x0, x1);      // build 276: the drone fields
     // Pliable. In the mire he is drawn later, straight onto the screen (pliMire): never mirrored, and after the mud
     // surface so its collar and strings lie on him (build 143)
@@ -2652,7 +2736,7 @@ const SL = (() => {
       else if (lift && NEWR()) { RCLIP = clipHelp(HX + MIR * HAUL_SPLIT); const hf = Math.min(HAUL_END, Math.floor(lt)), kb = 1 / gHaul(hf), bf = lerp(KNEEL_K / RGK, 1, smooth(50, 72, hf)) / kb;      /* build 775 (owner: he enlarges at the very end as he leans over and puts his arm out): measured (heads at drawn size), the haul's boatman was drawn .83 while the kneel ended at .91, so he shrank 12% at the join, then swelled 20% as he stood (.82 to 1.0, pictures 56 to 70). Now the kneel's .91 carries through the pull and eases to 1.0 only as he stands, pictures 50 to 72 */      /* build 753: it starts where the bigger kneel left him and eases to its own size */      /* build 700 (owner: "the boatman increases in size by maybe 10% in the reaching"): the haul's picture of him is about 9% bigger than the kneel's, so at the join he swelled; drawn smaller there, easing to its own size by picture 60, about his hand so the two hands stay joined */ FIG_S = kb * bf; figure(n, 'lift', HAUL[hf], META.res, HX + MIR * kb * (1 - bf) * HAND[0], kb * (1 - bf) * HAND[1], MIR, fig, false, mixIn); FIG_S = 1; RCLIP = null; haulLate = Math.min(HAUL_END, Math.floor(lt)); }
       else if (lift) { const lf = at(LIFT_SRC, lt); MREC = 'L'; FIG_WET = liftWet(lf); figure(n, 'lift', LIFT[lf], META.lift, HX, HY(), 1, fig, true, mixIn); MREC = null; FIG_WET = null; }
       chrLate = 0;
-      if (!lift || mixIn < 1) { if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) chrLate = 1 - mixIn; else { TALKM = C2.reach > 0 ? null : talkC; drawChr(n, fig, 1 - mixIn); TALKM = null; } }
+      if (!lift || mixIn < 1) { if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) chrLate = 1 - mixIn; else if (WY2 && inDitch() && low() > .5) WY.fig = fig; else { TALKM = C2.reach > 0 ? null : talkC; if (WY2 && WY.wet && ph === 'plain') FIG_WET = { D: 92, a: .5 }; drawChr(n, fig, 1 - mixIn); TALKM = null; if (WY2) FIG_WET = null; } }
     }
     if (ph === 'plain') drawFieldsFront(n, x0, x1);      // build 299: the sheds' walls in front of him
     // build 65: the boat's hull in front of whoever is in it (it hides their legs below the gunwale, as a boat's side does)
@@ -2952,6 +3036,7 @@ const SL = (() => {
     if (FP > .01) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); const B = darkMist().band, bw = 1200, bh = 110, off = (((-cx * .12 - G.t * .1) % bw) + bw) % bw;      /* build 789 (owner: "the mist parallaxes when we zoom out when boat shows up"): it was laid from the picture's left edge at the near pace and the camera's zoom, so the pull-back slid it some 220 across the scene; far mist now: its own size, a slow drift, barely moved by the camera */      // build 381: a low band of dark mist lying flat across the mire behind him (drawn before the figures, so never over him)
       ctx.globalAlpha = Math.min(1, .85 * FP) * DARK_K; tiles(ctx, B, off - bw, bw, wl - 190 * z, bh); ctx.restore(); }
     if (pliIn) { TALKM = talkMove(YM); pliMire(ctx); TALKM = null; }
+    if (WY2) drawDitch(X, Y, z, wl, land, S);
     if (haulLate >= 0 && BOARD.ready && lift) { const bf = Math.min(BOARD.length - 1, Math.floor(lift.t / HAUL_END * (BOARD.length - 1))); figure(ctx, 'board', BOARD[bf], BOARD_META, HX, 0, 1, fig, false, clamp(lift.t / 3.2)); }      /* build 339: both men, as filmed with the boat. build 776 (owner: "if the boat gets a reflection then they should, when they meet"): the two men are mirrored under the water line like the hull, faint */
     else if (haulLate >= 0) { const f = haulLate, a = clamp(lift ? lift.t / 3.2 : 1), bk = 1 - smooth(31, 36, f); FIG_S = 1 / gHaul(f);
       // build 337 (owner: "when pilgrim climbs into boat he interacts with side in funny way and his feet are clipped off"): he is cut by the near
@@ -3173,6 +3258,7 @@ const SL = (() => {
     // touches, the ring that shows where to touch, the things he carries
     for (const tp of G.taps) { tp.t++; ctx.strokeStyle = css(LIGHT, .5 * (1 - tp.t / 40)); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(tp.x, tp.y, 6 + tp.t * .8, 0, 7); ctx.stroke(); }
     G.taps = G.taps.filter(tp => tp.t < 40);
+    if (WY2 && (WY.rings.length || WY.pick)) wyRings(ctx);
     if (G.ring) { const [x, y] = G.ring(); ctx.strokeStyle = '#ffe6ae'; ctx.lineWidth = 2; for (const k of [0, .5]) { const q = (G.t / 80 + k) % 1; ctx.globalAlpha = .65 * (1 - q); ctx.beginPath(); ctx.arc(x, y, 14 + q * 40, 0, 6.2832); ctx.stroke(); } ctx.globalAlpha = 1; }
     if (SL.on) drawItems();
   }
@@ -3427,5 +3513,5 @@ const SL = (() => {
   // for testing: SL.peek() tells where the story is
   // grow, ribbons: the tree grower and its painter, for Level 3's oak in leaf (hill.js, bakeOak): keep these exports
   // oakPic: the great oak baked small in one colour, for Level 1's far glimpse of the Slough (index.html, drawFarSlough)
-  return { still: () => C2.sd != null && C2.stand > .9 && C2.y <= 2 && !C2.pt && !C2.tv && !C2.hg && !C2.run && !(FLD && FLD.pose) && (ph === 'plain' || ph === 'onway' || ph === 'on' || ph === 'look'), turnDbg: () => C2.pt && { t: +C2.pt.t.toFixed(1), e: C2.pt.e, d: C2.pt.d, b: C2.pt.b }, hits: () => TOUCH_HIT, camNow: () => cam, pokes: () => POKE, jumpDrone2, freeAll, cov: x => covered(x), mech: () => NMECH, music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, ft: C2.fallT, bear: BEARX, ferry: ferryT, boom: !!BOOM.sliced, hg: C2.hg && C2.hg.st, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, ask: help ? !!help.askHand : null, rise: help ? help.rise : null, mvt: mv ? mv.t : null, hs: help ? !!help.said : null, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
+  return { still: () => C2.sd != null && C2.stand > .9 && C2.y <= 2 && !C2.pt && !C2.tv && !C2.hg && !C2.run && !(FLD && FLD.pose) && (ph === 'plain' || ph === 'onway' || ph === 'on' || ph === 'look'), turnDbg: () => C2.pt && { t: +C2.pt.t.toFixed(1), e: C2.pt.e, d: C2.pt.d, b: C2.pt.b }, hits: () => TOUCH_HIT, camNow: () => cam, pokes: () => POKE, jumpDrone2, freeAll, cov: x => covered(x), ways: () => { WY.ready = NEWR(); return WY; }, c2: () => C2, wayRing: id => { const q = WY.rings.find(o => o.id === id); return q && [wySx(q.x), wySy(q.y)]; }, mech: () => NMECH, music, fld: () => FLD, flot: () => FLOT_HIT, diving: () => !!(FLD && ((FLD.pass && FLD.pass.ph === 'dive') || (FLD.lesson && FLD.atk && !FLD.atk.go))), tapField: () => { if (ph === 'plain' && FLD) FLD.tapped = true; }, groundAt: (sx, sy) => groundAt(sx, sy), dropNow: () => dropNow(), inFields: () => inFields(), bakes: () => ({ mudMap, mudDk, mudLt }), on: false, show: false, title, start, phase: () => ph, update, draw, touch, grip, pick, preload, lines: ALL, oakPic: (col, k) => bakeTree(oak(18), col, k), grow: (seed, hero, depth) => oak(seed, hero, depth), ribbons, peek: () => ({ ph, ft: C2.fallT, bear: BEARX, ferry: ferryT, boom: !!BOOM.sliced, hg: C2.hg && C2.hg.st, fld: FLD && { lives: FLD.lives, restarts: FLD.restarts, rs: !!FLD.rs, pose: FLD.pose && FLD.pose.k, ptick: FLD.pass && FLD.pass.t, atk: FLD.atk && (FLD.atk.done ? 'done' : FLD.atk.t), pass: FLD.pass && FLD.pass.ph, px: FLD.pass && Math.round(FLD.pass.x), cov: COVERS.some(c => Math.abs(C2.x - c.x) < c.w / 2 - 20), nextCov: (COVERS.find(c => c.x > C2.x) || {}).x, caught: FLD.caught, lock: FLD.lock }, dr: drone && { ph: drone.ph, y: Math.round(drone.y) }, nd: nearDk, hw: help && help.w, ask: help ? !!help.askHand : null, rise: help ? help.rise : null, mvt: mv ? mv.t : null, hs: help ? !!help.said : null, give: help ? help.give : null, seat: C2.seat ? (C2.seat.up ?? -C2.seat.t) : null, thk: { cityT, fearT2 }, mem: { histT, histA, travT, travA }, x: C2.x, y: C2.y, mv: mv && mv.t, lift: lift && lift.t, pli: pli && pli.mode, plx: pli && Math.round(pli.x), plStop: !!(pli && pli.stop), cam, mud: { strings: strings.length, hmax: Math.max(...fh), hmin: Math.min(...fh), drops: drops.length, rings: rings.length, recs: Object.fromEntries(Object.entries(RECS).map(([o, r]) => [o, { body: r.body, arms: (r.arms || []).length, act: MS[o] ? MS[o].act : 0, y: r.y, a: r.a }])) }, c2: { wa: C2.wa, D: C2.D, rt: C2.rt, hf: C2.hf, reachGo: C2.reachGo, reach: C2.reach, fallT: C2.fallT }, pl: pli && { y: pli.y, ct: pli.ct, wk: pli.wk, wal: pli.wal, fa: pli.fa, wt: pli.wt, x: pli.x, duck: pli.duck, mode: pli.mode, out: pli.out, ot: pli.ot } }) };
 })();
