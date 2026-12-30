@@ -15,17 +15,25 @@ function tp3Crest() {      // the crest's height for each picture x (-160..1440,
   const out = new Float32Array(1601); let j = 0;
   for (let i = 0; i <= 1600; i++) { const x = i - 160; while (j < P.length - 2 && P[j + 1][0] < x) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1], t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))); out[i] = (TP3.HY - (y0 + (y1 - y0) * t)) / TP3.K; }
   return out; }
-function tp3Field() {      // the height field: X columns by Z rows; returns {xs, zs, H}
+function tp3Field() {      // the rock: X columns by rows along each slice's outline; returns {nx, nz, P}
   const { K, D, CX } = TP3, C = tp3Crest(), r = tp3Rng(5101), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const xs = []; for (let X = (-160 - CX) / K; X <= (1440 - CX) / K; X += .3) xs.push(X);
-  const zs = []; for (let d = -15.6; d < 72; d += d < 0 ? .6 : .3 + d * .03) zs.push(D - (Math.abs(d) < 1e-6 ? 0 : d)); zs.reverse();      // a row exactly on his line (d = 0)
   const crest = X => { const f = CX + X * K + 160, i = Math.max(0, Math.min(1599, Math.floor(f))), t = Math.max(0, Math.min(1, f - i)); return C[i] + (C[i + 1] - C[i]) * t; };
   // THE BIG SHAPE (the envelope): the front's steepness (metres down per metre out) goes from slabs on the left, through the ramp, to the near-vertical
   // block below the top and the cliff; it steps out in broad ledges (the painting's tiers) as it goes down
+  const topW = px => (10 + 9 * sm(780, 900, px) - 13 * sm(930, 1040, px)) * sm(520, 660, px) * (1 - sm(1060, 1100, px));      // the top's flat face (as the painting): broad along the ramp, broadest under where he walks up (about 11 m down to the lip), narrow under the cross, where the wall comes close
   const LED = []; { let h = 3 + r() * 4; while (h < 150) { LED.push([h, 1.2 + r() * 3]); h += 7 + r() * 10; } }
   const env = (X, d) => { const c = crest(X); if (d <= 0) return c - 1.1 * Math.pow(-d, 1.15) - .4 * (-d);
-    const px = CX + X * K, steep = .5 + .8 * sm(540, 740, px) + 6.5 * sm(770, 880, px); let h = 0, dd = 0;
-    for (const [lh, lw] of LED) { const dl = dd + (lh - h) / steep; if (d <= dl) return c - h - (d - dd) * steep; h = lh; dd = dl; if (d <= dd + lw) return c - h - (d - dd) * .12; h += lw * .12; dd += lw; }
+    const px = CX + X * K, steep = .5 + .8 * sm(540, 740, px) + 6.5 * sm(770, 880, px);
+    // THE TOP'S FLAT FACE (owner: "Needs flat face on top (see light rock)"): from his line out to the lip of the big block, one broad slab tipped a
+    // little toward us, pale under the sky, before the wall drops away
+    const tw = topW(px), ts = .6;
+    if (d <= tw) return c - d * ts;
+    let h = tw * ts, dd = tw;
+    if (tw > 0) {      // the lip rounded over about a metre (a sharp fold lying slantwise across the grid showed as a comb of teeth)
+      const R = .8, first = LED.find(q => q[0] > h + .5), dl1 = first ? dd + (first[0] - h) / steep : 1e9;
+      if (d <= dl1) return c - (ts * d + (steep - ts) * R * Math.log1p(Math.exp((d - tw) / R))); }
+    for (const [lh, lw] of LED) { if (lh <= h + .5) continue; const dl = dd + (lh - h) / steep; if (d <= dl) return c - h - (d - dd) * steep; h = lh; dd = dl; if (d <= dd + lw) return c - h - (d - dd) * .12; h += lw * .12; dd += lw; }
     return c - h - (d - dd) * steep; };
   // THE JOINTS: the rock broken into slabs, Voronoi cells across the ground (wider than deep), each a flat plate following the big shape at its middle,
   // with its own small tilt (most dipping down to the right, as in the painting) and a little lift or sink, so each plate's edge is a small step
@@ -38,22 +46,33 @@ function tp3Field() {      // the height field: X columns by Z rows; returns {xs
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = cellAt(ix + a, id + b), u = (X - q.cx) / SX, v = (d - q.cd) / SD, dist = u * u + v * v; if (dist < bd) { bd = dist; best = q; } }
     const q = best, dx = X - q.cx, dd = d - q.cd; return q.h0 + (q.gx + q.tx) * dx + (q.gd + q.td) * dd + q.o; };
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
-  const H = new Float32Array(xs.length * zs.length);
-  for (let i = 0; i < xs.length; i++) { const X = xs[i];
-    for (let j = 0; j < zs.length; j++) { const d = D - zs[j], e = env(X, d);
-      let y = d <= 0 ? e : e + (Math.min(facet(X, d), e + .6) - e) * sm(.2, 2.2, d);      // on his line the crest is exact; the plates only below it, never far above the big shape
-      y += ((vn(X * .6, zs[j] * .6) - .5) * .35 + (vn(X * 2.3, zs[j] * 2.3) - .5) * .12) * sm(0, 1.5, Math.abs(d));      // the stone's small unevenness, none on his line
-      H[j * xs.length + i] = Math.max(y, -140); } }
-  return { xs, zs, H };
+  // EACH SLICE MEASURED ALONG ITS OWN OUTLINE: the rows of the mesh are spaced evenly along the big shape's outline (out in front and down), not evenly in
+  // depth, so a near-vertical wall gets as many rows as a slope (a plain height grid snapped the walls' lips row to row: teeth and stripes); one row lies
+  // exactly on his line. P: the points, nx by nz, x y z each.
+  const NB = 34, NF = 230, nz = NB + 1 + NF, nx = xs.length, P = new Float32Array(nx * nz * 3), DB = -15.6, DF = 72;
+  const ds = []; for (let d = 0; d <= DF; d += .05) ds.push(d);
+  for (let i = 0; i < nx; i++) { const X = xs[i], tw = topW(CX + X * K);
+    // the outline in front: its length so far at each fine step
+    const L = new Float32Array(ds.length); let prev = env(X, 0); for (let k = 1; k < ds.length; k++) { const y = env(X, ds[k]); L[k] = L[k - 1] + Math.hypot(.05, y - prev); prev = y; }
+    const at = (j, d) => { const e = env(X, d); let y = d <= 0 ? e : e + (Math.min(facet(X, d), e + .6) - e) * sm(.2, 2.2, d) * sm(tw - .3, tw + 1.6, d);
+      const sl = Math.abs(env(X, d + .3) - e) / .3;
+      y += ((vn(X * .6, (D - d) * .6) - .5) * .35 + (vn(X * 2.3, (D - d) * 2.3) - .5) * .12) * sm(0, 1.5, Math.abs(d)) / (1 + sl * sl);
+      const o = (j * nx + i) * 3; P[o] = X; P[o + 1] = Math.max(y, -140); P[o + 2] = D - d; };
+    for (let j = 0; j < NB; j++) at(j, DB * (1 - j / NB));      // behind his line: plain steps (it only falls away)
+    at(NB, 0);
+    let k = 0; for (let j = 1; j <= NF; j++) { const want = L[L.length - 1] * Math.pow(j / NF, 1.25); while (k < L.length - 2 && L[k + 1] < want) k++; const t = (want - L[k]) / Math.max(1e-6, L[k + 1] - L[k]); at(NB + j, ds[k] + .05 * Math.max(0, Math.min(1, t))); }
+  }
+  return { nx, nz, P };
 }
 function tp3Init() {
   if (TP3.gl || TP3.bad) return; const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
   if (!gl || !gl.getExtension('OES_element_index_uint')) { TP3.bad = true; return; }
-  const { xs, zs, H } = tp3Field(), nx = xs.length, nz = zs.length, V = new Float32Array(nx * nz * 6);
+  const { nx, nz, P } = tp3Field(), V = new Float32Array(nx * nz * 6), pt = (i, j) => (j * nx + i) * 3;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const k = j * nx + i, i0 = Math.max(0, i - 1), i1 = Math.min(nx - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(nz - 1, j + 1);
-    const dx = (H[j * nx + i1] - H[j * nx + i0]) / (xs[i1] - xs[i0]), dz = (H[j1 * nx + i] - H[j0 * nx + i]) / (zs[j1] - zs[j0]), l = Math.hypot(dx, 1, dz);
-    V.set([xs[i], H[k], zs[j], -dx / l, 1 / l, -dz / l], k * 6); }
+    const a = pt(Math.max(0, i - 1), j), b = pt(Math.min(nx - 1, i + 1), j), c = pt(i, Math.max(0, j - 1)), d = pt(i, Math.min(nz - 1, j + 1)), o = pt(i, j);
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[c], vy = P[d + 1] - P[c + 1], vz = P[d + 2] - P[c + 2];
+    let nX = uy * vz - uz * vy, nY = uz * vx - ux * vz, nZ = ux * vy - uy * vx; if (nY < 0 || (Math.abs(nY) < 1e-9 && nZ > 0)) { nX = -nX; nY = -nY; nZ = -nZ; } const l = Math.hypot(nX, nY, nZ) || 1;
+    V.set([P[o], P[o + 1], P[o + 2], nX / l, nY / l, nZ / l], (j * nx + i) * 6); }
   const I = new Uint32Array((nx - 1) * (nz - 1) * 6); let q = 0;
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; I.set([a, c, b, b, c, d], q); q += 6; }
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('top3d', gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
