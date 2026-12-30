@@ -113,3 +113,10 @@ l4-gun-0..1.mp3, l4-hit-0..3.mp3, l4-dirt-0..1.mp3 (build 1087: Level 4, the rai
   "100 CC0 metal and wood SFX" (https://opengameart.org/content/100-cc0-metal-and-wood-sfx) and "Metal Impact Sounds" (https://opengameart.org/content/metal-impact-sounds), OpenGameArt.org
   Licence: CC0 (public domain)
   Changes: single shots lowered and laid into bursts with an echo; hits lowered and shortened (sources/level4/raid/make-raid.py).
+
+l7-growl-a.mp3, l7-growl-b.mp3, l7-attack-a.mp3, l7-attack-b.mp3, step-snow-0..3.mp3, l7-wind.mp3 (build 1117: Level 7, the dogs' road to the lit house)
+  The growls: "dog growls" by congusbongus, OpenGameArt.org (https://opengameart.org/content/dog-growls), derived from "Dogs growling.wav" by juskiddink (https://freesound.org/people/juskiddink/sounds/121565/)
+  Licence: Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  With, all CC0 (public domain), OpenGameArt.org: "Dog snarl, grunt, grumble" (/content/dog-snarl-grunt-grumble), "Dog barking (mono)" (/content/dog-barking-mono), "80 CC0 RPG SFX" (/content/80-cc0-rpg-sfx),
+  "100 CC0 metal and wood SFX" (/content/100-cc0-metal-and-wood-sfx), "42 snow and gravel footsteps" (/content/42-snow-and-gravel-footsteps), "Storm Arwen 2022" (/content/storm-arwen-2022)
+  Changes: growls lowered and joined into loops; growls, snarls, barks and chain laid to the dogs' film; all lifted for small speakers (sources/level7/sound/make-sound.py).
