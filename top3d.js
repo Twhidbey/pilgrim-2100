@@ -89,7 +89,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     const footE = off(foot, [0, E, E, E]);      // the back edge (his line) stays where it is
     const vnz = (x, y) => { const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
     const inE = (x, d) => { for (let i = 0; i < 4; i++) { const a = footE[i], b = footE[(i + 1) % 4]; if ((b[0] - a[0]) * (d - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; } return true; };
-    const rad = (x, d) => .62 + 1.25 * vnz(x * .16 + 3.1, d * .16 - 1.7);      // how far apart the columns stand here: thin and packed, or thick
+    const rad = (x, d) => 1.5 + 1.9 * vnz(x * .12 + 3.1, d * .12 - 1.7);      /* FEWER AND BIGGER (owner, on build 1139: "reduce number of columns but make sure the gaps and incongruences are small") */      // how far apart the columns stand here: thin and packed, or thick
     let seeds = []; { const xs0 = Math.min(...footE.map(v => v[0])), xs1 = Math.max(...footE.map(v => v[0])), ds1 = Math.max(...footE.map(v => v[1]));
       for (let t = 0; t < 6000 && seeds.length < 400; t++) { const sx = xs0 + (xs1 - xs0) * r(), sd = ds1 * r(); if (!inE(sx, sd)) continue; const rr = rad(sx, sd); if (seeds.some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; seeds.push([sx, sd]); } }
     const foot0E = footE.map(q => q.slice()); foot.splice(0, 4, ...footE);      // the cells are cut to the larger outline; foot0's line still says where the axe head's edge was
@@ -99,11 +99,15 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     seeds = seeds.map((q, i) => { const c = mid(cellOf(i)); return c[2] > 0 ? [c[0] * .35 + q[0] * .65, c[1] * .35 + q[1] * .65] : q; });      // evened only a little: thick and thin both kept
     const cols = []; for (let i = 0; i < seeds.length; i++) { const poly = cellOf(i); if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue;
       const back = poly.some(v => v[1] < .01), out = !back && !inside0(cx, cd), edgeD = distIn(cx, cd), g = (crestF(cx + .2) - crestF(cx - .2)) / .4, h0 = crestF(cx) - TS * cd;
-      let o = (r() - .5) * (.24 + .9 * sm(1.5, 6, cd));      // a hand up or down near his line, more further out
-      if (out) { if (r() < .4) continue; o = -(.5 + 3 * r()); }      // past the old edge: only some stand, each stepped down (broken off)
-      else if (!back && edgeD < 1.6 && cd > 1.5 && r() < .35) o -= .4 + 1.8 * r();      // some along the edge a little down
-      if (!out && cd > 3 && r() < .08) o += .4 + .7 * r();      // a few standing proud
-      cols.push({ poly, cx, cd, h0, gx: g + (r() - .5) * .16, gd: -TS + (r() - .5) * .16, o }); }
+      // the joins kept small (owner, on build 1139): a column only a few centimetres off its neighbours, more only along the outer edge
+      let o = (r() - .5) * (.06 + .2 * sm(1.5, 6, cd)), gx = g + (r() - .5) * .04, gd = -TS + (r() - .5) * .04, hh = h0;
+      if (out) { if (r() < .25) continue; o = -(.3 + 1.2 * r()); }      // past the old edge: most stand, each stepped down a little (broken off)
+      else if (!back && edgeD < 1.6 && cd > 1.5 && r() < .3) o -= .2 + .6 * r();      // some along the edge a little down
+      if (!out && cd > 3 && r() < .06) o += .15 + .3 * r();      // a few standing a hand proud
+      if (back) {      // a column on his line meets the ridge exactly at both ends of its back edge, so his path runs on from one to the next with no step
+        const bx = poly.filter(v => v[1] < .01).map(v => v[0]), xa = Math.min(...bx), xb = Math.max(...bx);
+        gx = xb - xa > .05 ? (crestF(xb) - crestF(xa)) / (xb - xa) : g; gd = -TS; o = 0; hh = crestF(xa) + gx * (cx - xa) - TS * cd; }
+      cols.push({ poly, cx, cd, h0: hh, gx, gd, o }); }
     // THE FACE WE LOOK AT, AFTER THE PAINTING (owner, on build 1116: "The zoomed out needs much more foreground columns of varying heights and thickness up
     // the face that we are looking at"; on build 1128: "look at original and make columns produce something like that"; on build 1131: "give some of the
     // columns angle and we think of the dark sides (of original) as the length and the light sides (of original) the tops"). In the painting the ramp and
