@@ -2239,6 +2239,7 @@ function wayMarks() { const pk = G.wayPick, t = G.t - (G.wayT || 0); if (pk && G
     ctx.strokeStyle = '#f0e6c8'; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.shadowColor = 'rgba(8,10,16,.6)'; ctx.shadowBlur = 3; ctx.beginPath();
     for (let i = 0, M = 64; i <= M * 1.07 * g; i++) { const an = -2.2 + n * .9 + i / M * 6.2832, r = R * (1 + .05 * Math.sin(i / M * 12.566 + n * 2) + .03 * Math.sin(i / M * 18.85 + 1 + n) + .035 * i / M); i ? ctx.lineTo(ex + Math.cos(an) * r, ey + Math.sin(an) * r * .95) : ctx.moveTo(ex + Math.cos(an) * r, ey + Math.sin(an) * r * .95); } ctx.stroke(); });
   ctx.restore(); }
+function wayTake(n) { G.wayHold = null; G.wayPick = { n, t: G.t }; clearHint('fork'); if (!n) G.wayIn = csFence(); else { CS.skip = true; G.autoRun = CS.FG + 80; } }      /* the ring touched: 0 the gate, one touch takes him in; 1 the road, and he sets off by himself */
 const waySpots = () => { const gx = (CS.L + CS.R) / 2 - G.cam * .88; return [[gx, GY - 34], [Math.min(VW - 80, Math.max(gx + 200, P.x - G.cam + 300)), GY + 38]]; };      /* ?play=ways: the gate, and the road on */
 function touchAt(sx, sy) {
   const cam = G.cam, wx = sx + cam, lp = lightPos();
@@ -2413,11 +2414,11 @@ function update() {
   // everything before it starts being talked about)"). While the storyteller is still speaking, he cannot reach the next
   // place where new words begin: he comes to a stop there and goes on (if still held) as soon as the words are done.
   G.blo = null; G.bkz = false;
-  if (waysOn() && typeof CS !== 'undefined') {      /* ?play=ways: the fork at the yard's gate */
-    if (G.state === 'play' && !G.wayTold && G.evanGone && !P.stand) { G.wayTold = G.t; hint('ways', 'He walks on by himself. Touch the road to run.'); } if (G.wayTold && G.hint === 'ways' && G.t - G.wayTold > 330) clearHint('ways');
-    if (CS.atPile && !CS.wayAsked && !CS.push && !CS.st && G.state === 'play' && (CS.L + CS.R) / 2 - G.cam * .88 < VW * .7) {      /* once the gate stands well in the picture */ CS.wayAsked = 1; G.wayHold = 'fork'; G.wayT = G.t + 40; hint('fork', 'Two ways. Touch one.'); }
-    if (G.wayHold === 'fork' && (G.state !== 'play' || CS.st || CS.yard)) G.wayHold = null; else if (G.wayHold === 'fork' && G.hint !== 'fork' && !saying()) hint('fork', 'Two ways. Touch one.');
-    if (G.wayIn) { if (CS.st || CS.yard || G.state === 'end') G.wayIn = false; else if (CS.push) CS.then = 1; }
+  if (waysOn() && G.state === 'play' && !G.wayTold && G.evanGone && !P.stand) { G.wayTold = G.t; hint('ways', 'He walks on by himself. Touch the road to run.'); } if (G.wayTold && G.hint === 'ways' && G.t - G.wayTold > 330) clearHint('ways');
+  if (levelNo() === 1 && typeof CS !== 'undefined') {      /* THE FORK AT THE YARD'S GATE (the test's, build 1057; for everyone since build 1134, the plain glowing ring): into the yard and out past the two men, or on along the road to them */
+    const gx = (CS.L + CS.R) / 2 - G.cam * .88; if (CS.atPile && !CS.wayAsked && !CS.skip && !CS.push && !CS.st && G.state === 'play' && gx < VW * .66 && gx > VW * .2) { CS.wayAsked = 1; G.autoRun = 0; G.wayHold = 'fork'; G.wayT = G.t + 20; hint('fork', 'Two ways. Touch one.'); }      /* once the gate stands well in the picture */
+    if (G.wayHold === 'fork' && (G.state !== 'play' || CS.st || CS.yard)) { G.wayHold = null; clearHint('fork'); } else if (G.wayHold === 'fork' && G.hint !== 'fork' && !saying()) hint('fork', 'Two ways. Touch one.');
+    if (G.wayIn) { if (CS.st || CS.yard || G.state === 'end') { G.wayIn = false; CS.then = 0; } else if (CS.push) CS.then = 1; }
     if ((G.wayHold || G.wayIn) && G.state === 'play') dir = 0; }      /* he waits at the gate until it has swung in, then goes in */
   {      /* build 815 (owner: "Do the same back-walking in Level 1"): on the run street, from Evangelist's place to short of the yard (the yard's pictures load at CS.FG - 620, and what is left behind past the neighbours is let go), a hold on the left fifth or the left arrow stops him, turns him by his filmed turn (PTN, mirrored) and runs him back as far as Evangelist; forward again turns him round the same way. Never in a story moment, the yard, the two men or after. */
     const hi = (typeof CS !== 'undefined' ? CS.FG : 7110) - 660, bkz = levelNo() === 1 && G.state === 'play' && G.evanDone && G.evanGone && !G.homeTo && !G.neigh && !G.through && !G.autoRun && !P.turnV && !P.turnTo && !P.turn && !P.weep && !P.climb && !P.crouch && pwOn() && PTN.ready && P.x < hi && !(G.tank && G.tank.go);
@@ -3153,7 +3154,7 @@ function drawWorld() {
   for (const m of G.motes) { const x = m.x - cam, tw = (.75 + .25 * Math.sin(G.t / 9 + m.tw)) * (m.a ?? 1); glow(x, m.y, 26, .5 * tw * dim); glow(x, m.y, 8.5, tw * dim); }
   for (const g of G.glints) { const x = g.x - cam * g.par, a = Math.sin(Math.PI * g.t / 56); glow(x, g.y, 34, .6 * a); glow(x, g.y, 12, .8 * a); }      // build 102: a soft round glint only (its four-pointed star of lines read as a cross)
   for (const t of G.taps) { ctx.globalAlpha = .5 * (1 - t.t / 26); ctx.strokeStyle = '#fff3d0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(t.x, t.y, 6 + t.t * 1.3, 0, 6.2832); ctx.stroke(); }
-  if ((G.wayHold === 'fork' || G.wayPick) && waysOn()) wayMarks();
+  if ((G.wayHold === 'fork' || G.wayPick) && levelNo() === 1) wayMarks();
   if (G.ring) { const [x, y] = G.ring(); ctx.strokeStyle = '#ffe6ae'; ctx.lineWidth = 2; for (const k of [0, .5]) { const ph = (G.t / 80 + k) % 1; ctx.globalAlpha = .65 * (1 - ph); ctx.beginPath(); ctx.arc(x, y, 14 + ph * 40, 0, 6.2832); ctx.stroke(); } }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   // zoomed out (see draw()): the rain falls through the sky above the old top edge too
@@ -3471,7 +3472,8 @@ stage.addEventListener('pointerdown', e => {
   if (G.state === 'choice' && G.choiceKind === 'scene') { const NL = newLevelOn(); if (NL) NL.touch(sx, sy); return; }      // build 651: a choice made by touching a thing in the scene (Level 3's bikes)
   if (G.state === 'maze') { if (typeof mzTouch === 'function') mzTouch(sx, sy); return; }      // Dec 20 2026: in the container yard seen from above, a touch sends him along the aisle
   if (G.state !== 'play') return;
-  if (waysOn() && !newLevelOn() && !SL.on) { if (G.wayHold === 'fork') { const [g, r] = waySpots(), dg = Math.hypot(sx - g[0], sy - g[1]), dr = Math.hypot(sx - r[0], sy - r[1]); if (Math.min(dg, dr) < 110) { G.wayHold = null; G.wayPick = { n: dg <= dr ? 0 : 1, t: G.t }; clearHint('fork'); if (dg <= dr) { G.wayIn = true; csFence(); } else CS.skip = true; } return; }
+  if (G.wayHold === 'fork') { const [g, r] = waySpots(), dg = Math.min(Math.hypot(sx - g[0], sy - g[1]), Math.abs(sx - g[0]) < 70 && sy < GY && sy > GY - 200 ? 20 : 1e9), dr = Math.hypot(sx - r[0], sy - r[1]); if (Math.min(dg, dr) < 110) wayTake(dg <= dr ? 0 : 1); return; }
+  if (waysOn() && !newLevelOn() && !SL.on) {
     if (!touchAt(sx, sy) || sy >= GY - 8) { G.wayRun = !G.wayRun; clearHint('ways'); } return; }      /* a touch on the road (or on nothing): he runs; another, he walks again (owner: "click to run (and don't have him run after certain time like before)") */
   downs.set(e.pointerId, G.t); downX.set(e.pointerId, sx); const NL = newLevelOn(); if (NL) NL.touch(sx, sy); else if (HL.on) HL.touch(sx, sy); else if (SL.on) SL.touch(sx, sy); else if (CR.on) CR.touch(sx, sy); else touchAt(sx, sy);
 });
@@ -4372,7 +4374,7 @@ let GPUS = null; function gpuMark() { GPUS = mk(300, 300); const c = GPUS.getCon
 function gpuCheck(wait = 250) { setTimeout(() => { if (!GPUS || gpuCheck.off || G.state === 'title') return; let ok = true; try { ok = GPUS.getContext('2d').getImageData(150, 150, 1, 1).data[3] > 0; } catch (e) {} if (ok) { gpuMark(); return; }
   let last = 0; try { last = +sessionStorage.getItem('pp-wiped') || 0; sessionStorage.setItem('pp-wiped', Date.now()); } catch (e) {} if (Date.now() - last < 30000) { gpuMark(); return; }
   gpuCheck.off = true; const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0f0f13'; document.body.appendChild(v);
-  const q = new URLSearchParams(location.search), n = levelNo(); if (!q.get('lay')) { for (const k of ['x', 'at', 'm']) q.delete(k); q.set('level', n); if (n === 1) q.set('x', Math.round(CS.yard ? (hasLantern() ? CS.after : CS.FG - 200) : P.x)); } location.replace(location.pathname + '?' + q); }, wait); }
+  const q = new URLSearchParams(location.search), n = levelNo(); if (!q.get('lay')) { for (const k of ['x', 'at', 'm']) q.delete(k); q.set('level', n); if (n === 1) q.set('x', Math.round(CS.yard ? (hasLantern() ? CS.far : CS.FG - 200) : P.x)); } location.replace(location.pathname + '?' + q); }, wait); }
 gpuMark(); document.addEventListener('visibilitychange', () => { if (!document.hidden) gpuCheck(600); });
 let L1READY = null, bootL1 = () => Promise.resolve();
 // BUILD 625 (memory, the Studio chat; owner: "Yes" to letting Level 1's street go while the other levels play): the street's far layers (cut into
@@ -4471,7 +4473,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="ride3d.js?v=2"></script>
 <script src="lodge3d.js?v=14"></script>
 <script src="dream-scene.js?v=4"></script>
-<script src="level1.js?v=200"></script>
+<script src="level1.js?v=201"></script>
 <script src="openings.js?v=12"></script>
 <script src="mech3d.js?v=3"></script>
 <script src="shed3d.js?v=1"></script>
