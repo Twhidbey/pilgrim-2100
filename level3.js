@@ -1510,10 +1510,11 @@ const L3 = (() => {
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
     downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = 0;
     Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false, leave: null, sink: 0, far: null, rear: null });
-    Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); strangerPacks(); colourPacks(); Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
+    Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); const toRide = /[?&]at=ride\b/.test(location.search); if (!toRide) { strangerPacks(); colourPacks(); }      /* the link straight to the ride fetches none of the road east: not the professor, not its paintings (owner: "Taking a long time to load") */
+    Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
     Object.assign(ash, { k: .12 }); Object.assign(door, { lamp: 1, flick: 0 });
     if (LAHM.on) lahmEnd();
-    FIG_TINT = hex('#6b6966'); ph = 'walk'; setPlace('road', 170);
+    FIG_TINT = hex('#6b6966'); ph = 'walk'; if (!toRide) setPlace('road', 170);
     hint('l3', 'Hold anywhere to walk.');
     if (/[?&]at=bikes\b/.test(location.search)) { jumpMon(DOOR_STOP); ph = 'door'; phl.x = PH_SOUTH; phl.face = 1; phl.a = phl.to = 1; P.face = -1; standStill(); clearHint('l3'); bikeAsk(); }      // build 682 (owner: "link ... right after you are given choice of bikes"): ?level=3&at=bikes starts at the door with Phillip there and the bike choice waiting
     else if (/[?&]at=ride\b/.test(location.search)) jumpRide('d2', RIDE_FROM);      /* owner, Dec 30 2026: "Link to ride down": ?level=3&at=ride starts on the bike at the top of the ride */
