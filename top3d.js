@@ -92,7 +92,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     const rad = (x, d) => .62 + 1.25 * vnz(x * .16 + 3.1, d * .16 - 1.7);      // how far apart the columns stand here: thin and packed, or thick
     let seeds = []; { const xs0 = Math.min(...footE.map(v => v[0])), xs1 = Math.max(...footE.map(v => v[0])), ds1 = Math.max(...footE.map(v => v[1]));
       for (let t = 0; t < 6000 && seeds.length < 400; t++) { const sx = xs0 + (xs1 - xs0) * r(), sd = ds1 * r(); if (!inE(sx, sd)) continue; const rr = rad(sx, sd); if (seeds.some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; seeds.push([sx, sd]); } }
-    const foot0 = foot; foot.splice(0, 4, ...footE);      // the cells are cut to the larger outline; foot0's line still says where the axe head's edge was
+    const foot0E = footE.map(q => q.slice()); foot.splice(0, 4, ...footE);      // the cells are cut to the larger outline; foot0's line still says where the axe head's edge was
     const cellOf = i => { let poly = foot.map(q => q.slice()); const [ax, ad] = seeds[i];
       for (let j = 0; j < seeds.length; j++) { if (j === i) continue; const [bx, bd] = seeds[j], nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 49) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; } return poly; };
     const mid = poly => { let A = 0, cx = 0, cd = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], w = a[0] * b[1] - b[0] * a[1]; A += w; cx += (a[0] + b[0]) * w; cd += (a[1] + b[1]) * w; } return A ? [cx / (3 * A), cd / (3 * A), A / 2] : [poly[0][0], poly[0][1], 0]; };
@@ -104,10 +104,26 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
       else if (!back && edgeD < 1.6 && cd > 1.5 && r() < .35) o -= .4 + 1.8 * r();      // some along the edge a little down
       if (!out && cd > 3 && r() < .08) o += .4 + .7 * r();      // a few standing proud
       cols.push({ poly, cx, cd, h0, gx: g + (r() - .5) * .16, gd: -TS + (r() - .5) * .16, o }); }
+    // COLUMNS UP THE FACE WE LOOK AT (owner, on build 1116: "The zoomed out needs much more foreground columns of varying heights and thickness up the
+    // face that we are looking at"): in front of the block, out to 14 m from its face (and round the turn to the cliff), more columns stand packed
+    // against it, each broken off well below the lip (8 to 40 m down, lower the further out, a few reaching high), thick and thin, their tops tipped
+    // every way; all below the close view's foot (picture y 315), so the zoomed-in summit is as it was.
+    const S = 14, band = off(foot0E, [0, -S, -S, 0]), inPoly = (poly, x, d) => { for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; if ((b[0] - a[0]) * (d - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; } return true; };
+    const distOut = (x, d) => { let m = 1e9; for (let i = 1; i < 4; i++) { const a = F0[i], b = F0[(i + 1) % 4], ex = b[0] - a[0], ed = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (d - a[1]) * ed) / (ex * ex + ed * ed))); m = Math.min(m, Math.hypot(x - a[0] - ex * t, d - a[1] - ed * t)); } return m; };      // how far out from the block's front and sides (to the nearest point of them)
+    const fs = []; { const xs0 = Math.min(...band.map(v => v[0])), xs1 = Math.max(...band.map(v => v[0])), ds1 = Math.max(...band.map(v => v[1])), all = () => seeds.concat(fs);
+      for (let t = 0; t < 20000 && fs.length < 400; t++) { const sx = xs0 + (xs1 - xs0) * r(), sd = ds1 * r(); if (!inPoly(band, sx, sd) || inE(sx, sd)) continue;
+        const rr = (.75 + 1.7 * vnz(sx * .21 - 5.3, sd * .21 + 2.9)) * (1 + .035 * distOut(sx, sd)); if (all().some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; fs.push([sx, sd]); } }
+    { const all = seeds.concat(fs); for (let i = 0; i < fs.length; i++) { let poly = band.map(q => q.slice()); const [ax, ad] = fs[i];
+      for (const [bx, bd] of all) { if (bx === ax && bd === ad) continue; const nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 81) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; }
+      if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue; const s = distOut(cx, cd);
+      const lip = crestF(cx) - TS * Math.max(0, cd - s);      // the block's lip just behind this column
+      let drop = 3 + 1.5 * s + 11 * Math.pow(r(), 1.3); if (r() < .15) drop *= .55;      // lower the further out, jagged neighbour to neighbour, a few reaching high
+      const h0 = lip - TS * s, Zc = TP3.D - cd, cap = -(330 - TP3.HY) * Zc / TP3.F;      // never up into the close view (its foot is picture y 315)
+      cols.push({ poly, cx, cd, h0, gx: (r() - .5) * .5, gd: -TS + (r() - .5) * .6, o: h0 - drop > cap - 1 ? cap - h0 - 1.5 - 14 * r() : -drop, front: 1 }); } }
     const topY = (q, x, d) => q.h0 + q.gx * (x - q.cx) + q.gd * (d - q.cd) + q.o;
     const inner = (x, d) => { const e = .15; return inside(x, d) && inside(x - e, d) && inside(x + e, d) && inside(x, d + e) && (d < e || inside(x, d - e)); };
-    const backY = X => { let best = null, bd = 1e9; for (const q of cols) { const dd = (q.cx - X) ** 2 + q.cd * q.cd * .0; if (q.poly.some(v => v[1] < .01)) { const xs = q.poly.filter(v => v[1] < .01).map(v => v[0]); if (X >= Math.min(...xs) - 1e-6 && X <= Math.max(...xs) + 1e-6) return topY(q, X, 0); } } return null; };
-    return { cols, topY, inside, inner, backY, X0, X1 }; })();
+    const backY = X => { let best = null, bd = 1e9; for (const q of cols) { if (q.front) continue; const dd = (q.cx - X) ** 2 + q.cd * q.cd * .0; if (q.poly.some(v => v[1] < .01)) { const xs = q.poly.filter(v => v[1] < .01).map(v => v[0]); if (X >= Math.min(...xs) - 1e-6 && X <= Math.max(...xs) + 1e-6) return topY(q, X, 0); } } return null; };
+    return { cols, topY, inside, inner, backY, X0, X1, band, inBand: (x, d) => inPoly(band, x, d) }; })();
   TP3.cols = PR;
   // EACH SLICE MEASURED ALONG ITS OWN OUTLINE: the rows of the mesh are spaced evenly along the big shape's outline (out in front and down), not evenly in
   // depth, so a near-vertical wall gets as many rows as a slope (a plain height grid snapped the walls' lips row to row: teeth and stripes); one row lies
@@ -117,7 +133,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
   for (let i = 0; i < nx; i++) { const X = xs[i];
     // the outline in front: its length so far at each fine step
     const L = new Float32Array(ds.length); let prev = env(X, 0); for (let k = 1; k < ds.length; k++) { const y = env(X, ds[k]); L[k] = L[k - 1] + Math.hypot(.05, y - prev); prev = y; }
-    const tw = topW(CX + X * K), at = (j, d) => { const e = env(X, d); let y = e + granite(X, d, tw); if (d > 0 && X > PR.X0 + .02 && X < PR.X1 + .05) y = -400;      // the block is the columns alone: the old rock in front of his line there is taken away (sunk far out of sight), or its walls poked out through the columns' faces
+    const tw = topW(CX + X * K), at = (j, d) => { const e = env(X, d); let y = e + granite(X, d, tw); if (d > 0 && ((X > PR.X0 + .02 && X < PR.X1 + .05) || PR.inBand(X, d))) y = -400;      // the block is the columns alone: the old rock in front of his line there is taken away (sunk far out of sight), or its walls poked out through the columns' faces
       const sl = Math.abs(env(X, d + .3) - e) / .3;
       y += ((vn(X * .6, (D - d) * .6) - .5) * .18 + (vn(X * 2.3, (D - d) * 2.3) - .5) * .06) * sm(0, 1.5, Math.abs(d)) / (1 + sl * sl);      // only a little unevenness: the cracks are for the paint
       const o = (j * nx + i) * 3; P[o] = X; P[o + 1] = Math.max(y, -140); P[o + 2] = D - d; };
