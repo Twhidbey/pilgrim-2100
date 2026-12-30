@@ -8,10 +8,23 @@
 // y = HY - F Y / Z.
 const TP3 = { on: /[?&]top=3d\b/.test(location.search), gl: null, bad: false, cv: null, K: 22 / 1.8, D: 300, CX: 640, HY: 105, ZN: 200, ZF: 340, n: 0 };
 TP3.F = TP3.K * TP3.D;
+// THREE PEAKS TO CHOOSE FROM (owner, on build 1103: "maybe scratch current look and make 3 different 3d peaks of your own and I can pick one"): ?peak=a, b or c.
+// Each is built of the same big planes (a flat top tipped toward us; under its lip two upright faces meeting at a prow, the axe head), but its own shape.
+// All three keep the spot he stands on by the cross (picture x 960 to 1066 at y 124 to 125); the ridge he climbs is each peak's own (his path to be laid
+// on the chosen one). P: the crest, in picture units; PROW: where the axe's edge is (picture x); DP: how far out from his line the top reaches there (m);
+// LS, RS: how fast the top narrows to the left and right of the prow (the faces' turn); TS: the top's tip toward us; BAND: the pale band along the ramp (m);
+// W: where the ground under the lip is upright faces (picture x: rising from W[0] to W[1], falling from W[2] to W[3]); RAMP: the steepness elsewhere.
+TP3.PEAKS = {
+  a: { name: 'The axe', P: [[-160, 500], [60, 520], [300, 512], [480, 478], [600, 420], [700, 320], [800, 222], [900, 146], [960, 125], [1066, 124], [1072, 140], [1095, 400], [1118, 760], [1300, 1100], [1440, 1100]],
+    PROW: 950, DP: 14, LS: .3, RS: 1.4, TS: .55, BAND: 8, W: [740, 830, 1110, 1170], RAMP: 1.1 },
+  b: { name: 'The fin', P: [[-160, 430], [40, 470], [200, 560], [420, 562], [600, 500], [720, 360], [820, 220], [900, 150], [940, 128], [985, 125], [1066, 124], [1072, 134], [1082, 300], [1104, 520], [1132, 760], [1300, 1100], [1440, 1100]],
+    PROW: 1010, DP: 7, LS: .55, RS: 1.0, TS: .45, BAND: 4, W: [600, 700, 1120, 1180], RAMP: 2.2 },
+  c: { name: 'The anvil', P: [[-160, 520], [60, 540], [380, 560], [560, 520], [640, 380], [700, 230], [760, 150], [800, 136], [900, 130], [985, 125], [1066, 124], [1074, 132], [1086, 380], [1140, 420], [1160, 560], [1176, 760], [1300, 1100], [1440, 1100]],
+    PROW: 860, DP: 19, LS: .7, RS: .9, TS: .32, BAND: 6, W: [640, 720, 1100, 1160], RAMP: 1.6 } };
+TP3.peak = TP3.PEAKS[(location.search.match(/[?&]peak=([abc])/) || [0, 'a'])[1]];
 function tp3Rng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function tp3Crest() {      // the crest's height for each picture x (-160..1440, a unit apart), in metres: his path, the flat top, then the sheer face
-  const P = [[-160, 470], [20, 470], [60, 512], [200, 515], [330, 514], [440, 500], [520, 470], [580, 447], [640, 372], [670, 328], [700, 301], [740, 256], [780, 218], [820, 196], [860, 172], [900, 140], [925, 129], [960, 125], [985, 125], [1066, 124],
-    [1068, 128], [1086, 160], [1090, 200], [1094, 260], [1099, 300], [1108, 340], [1110, 400], [1114, 440], [1131, 480], [1157, 500], [1164, 560], [1168, 620], [1183, 640], [1197, 700], [1205, 760], [1240, 980], [1440, 1100]];
+  const P = TP3.peak.P;
   const out = new Float32Array(1601); let j = 0;
   for (let i = 0; i <= 1600; i++) { const x = i - 160; while (j < P.length - 2 && P[j + 1][0] < x) j++; const [x0, y0] = P[j], [x1, y1] = P[j + 1], t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))); out[i] = (TP3.HY - (y0 + (y1 - y0) * t)) / TP3.K; }
   return out; }
@@ -24,13 +37,13 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
   // under the lip TWO UPRIGHT FACES meeting at a sharp edge that points toward us (the axe head's edge, the PROW): the left face turned toward us and a little
   // left, the right face turned well to the right, back to the cliff; seen from above, the top is the axe head's outline. Along the ramp the top runs on as
   // a pale band over a steep slope; on the left, slabs. No ledges, no plates: the cracks are for the paint.
-  const PROW = 950, DP = 13, TS = .6, hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const { PROW, DP, TS, LS, RS, BAND, W, RAMP } = TP3.peak, hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
   const topW = px => { const dx = (px - PROW) / K;      // the top's width out from his line (metres): the axe head's outline, and the ramp's band
-    const axe = dx < 0 ? DP + dx * .32 : DP - dx * 1.3;      // left face: about 18 degrees off square to us; right face: about 52 degrees, back to the cliff
-    return Math.max(0, Math.min(axe, px < PROW ? 8 + 99 * sm(700, 800, px) : 99)) * sm(520, 660, px) * (1 - sm(1066, 1090, px)); };
-  const wall = px => sm(720, 820, px) * (1 - sm(1110, 1170, px));      // how much the ground under the lip is the axe head's upright faces
+    const axe = dx < 0 ? DP + dx * LS : DP - dx * RS;      // the left face a little off square to us; the right face turned back to the cliff
+    return Math.max(0, Math.min(axe, px < PROW ? BAND + 99 * sm(W[0], W[1], px) : 99)) * sm(W[0] - 220, W[0] - 80, px) * (1 - sm(1066, 1090, px)); };
+  const wall = px => sm(W[0], W[1], px) * (1 - sm(W[2], W[3], px));      // how much the ground under the lip is the axe head's upright faces
   const env = (X, d) => { const c = crest(X); if (d <= 0) return c - 1.1 * Math.pow(-d, 1.15) - .4 * (-d);
-    const px = CX + X * K, tw = topW(px), steep = (.5 + .8 * sm(540, 740, px)) * (1 - wall(px)) + 16 * wall(px);
+    const px = CX + X * K, tw = topW(px), steep = (.5 + (RAMP - .5) * sm(W[0] - 200, W[0], px)) * (1 - wall(px)) + 16 * wall(px);
     if (tw <= 0) return c - steep * d;
     const R = .7; return c - (TS * d + (steep - TS) * R * Math.log1p(Math.exp((d - tw) / R))); };      // the top, then the fall below its lip (the lip rounded over under a metre)
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
