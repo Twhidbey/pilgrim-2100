@@ -333,7 +333,7 @@ every year.</div>
   </div>
   <button id="snd" aria-label="Sound on or off">♪</button>
   <button id="autoWalk" aria-label="He walks on by himself"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
-  <div id="build">build 1117 · Dec 30 2026</div>
+  <div id="build">build 1118 · Dec 30 2026</div>
   <canvas id="eyes" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9999;pointer-events:none;display:none;background:#000"></canvas>
 </div></div>
 <div id="rot">Turn your phone sideways for a bigger picture</div>
@@ -1548,6 +1548,7 @@ let AUTOW = autoOn();
 const setAuto = on => { AUTOW = !!on; try { localStorage.setItem('pp-auto', on ? '1' : '0'); } catch (e) {} for (const b of document.querySelectorAll('#autoWalk')) b.classList.toggle('on', AUTOW); if (typeof KS !== 'undefined' && KS.autoLabel) KS.autoLabel(); };
 // A TEST LINK, ?play=ways (owner, Dec 28 2026: "holding down walk being main interaction isn't too interesting"; asked to try a test stretch): in Level 1 he walks on BY HIMSELF, a touch on
 // nothing stops him or sets him going again, and where the road forks (the yard's gate) he stops and the two ways glow: a touch on one takes it. Nothing changes without the link.
+const WAY_RING = (m => m ? +m[1] : 1)(/[?&]ring=([0-3])\b/.exec(location.search));
 const WAYS = /[?&]play=ways\b/.test(location.search), waysOn = () => WAYS && typeof levelNo === 'function' && levelNo() === 1;
 const autoHeld = () => (AUTOW || (waysOn() && !G.wayHold)) && G.t >= (G.calm || 0) + 40;
 const NOHOLD = new Set();      // build 341: a finger that dropped him flat in the drone fields (a tap on the ground) never holds him running
@@ -2216,6 +2217,12 @@ let TVR = null;      // where the shop window's TV was last drawn (screen units)
 // second from a start that its end overlaps, sitting on the ground where he would step, over a faint flat pool of the level's own light; then it only breathes (no growing, so it is never
 // taken for the rain's rings), the two in turn, never together; dimmer than the far light. On a touch the chosen ring is drawn over once, brighter, and the other is rubbed out.
 function wayMarks() { const pk = G.wayPick, t = G.t - (G.wayT || 0); if (pk && G.t - pk.t > 34) { G.wayPick = null; return; }
+  if (WAY_RING) { ctx.save(); waySpots().forEach(([ex, ey], n) => { const g = clamp((t - n * 16) / 30), u = pk ? (G.t - pk.t) / 34 : 0, br = Math.sin(t * .05 + n * 2.1); let a = g * (pk ? (pk.n === n ? 1 - Math.max(0, u - .5) / .5 : clamp(1 - u / .3)) : 1); if (a <= 0) return;      /* build 1118 (owner: "make circle small like rock wall one and glowing and expanding contracting ever so slightly"): ?play=ways&ring=1, 2 or 3; ring=0 is the pencil ring */
+      const R = (WAY_RING === 2 ? 9 : 12) * (1 + .07 * br) * (pk && pk.n === n ? 1 + .25 * Math.min(1, u * 2) : 1);
+      ctx.globalCompositeOperation = 'lighter'; const q = ctx.createRadialGradient(ex, ey, 0, ex, ey, R * 2.6); q.addColorStop(0, `rgba(255,230,174,${(WAY_RING === 2 ? .5 : .16) * a})`); q.addColorStop(.45, `rgba(255,230,174,${.12 * a})`); q.addColorStop(1, 'rgba(255,230,174,0)'); ctx.fillStyle = q; ctx.fillRect(ex - R * 2.6, ey - R * 2.6, R * 5.2, R * 5.2);      /* its glow, added as light */
+      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = '#ffe6ae'; ctx.shadowColor = 'rgba(255,214,140,.9)'; ctx.shadowBlur = 8; ctx.lineWidth = pk && pk.n === n ? 2.4 : 1.8; ctx.globalAlpha = a * (.78 + .12 * br); ctx.beginPath(); ctx.arc(ex, ey, R, 0, 6.2832); ctx.stroke();
+      if (WAY_RING === 3 && !pk) { const ph = ((t + n * 90) % 180) / 180; ctx.shadowBlur = 0; ctx.lineWidth = 1.2; ctx.globalAlpha = a * .4 * (1 - ph); ctx.beginPath(); ctx.arc(ex, ey, R + ph * 22, 0, 6.2832); ctx.stroke(); }      /* 3: one faint ripple going out now and then, as at the wall */
+    }); ctx.restore(); return; }
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   waySpots().forEach(([ex, ey], n) => { const R = 20, g = clamp((t - n * 16) / 30), turn = .5 + .5 * Math.sin(t * .0436 + n * Math.PI), u = pk ? (G.t - pk.t) / 34 : 0;
     let a = g >= 1 ? .55 + .3 * turn : .8, w = 2; if (pk) { if (pk.n === n) { a = 1 - .5 * Math.max(0, u - .6) / .4; w = 3; } else a *= clamp(1 - u / .3); } if (a <= 0 || g <= 0) return;
