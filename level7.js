@@ -1,16 +1,16 @@
 // LEVEL 7, "THE PASS" (notes/storyboards/level-7.md). So far ONE scene is in the game: the dogs' road to the lit house (beat 13, panel 10; hands-on 2). The book ({110}, {111}): the lions are chained, "keep in the midst of the path".
-// He is seen from behind. Each chain has worn a dark half circle in the snow; between them is a strip of clean snow. Three times he stops, and three small glowing rings lie on the snow: the child touches where he should walk. On
-// the clean strip he goes on and the dogs hit the end of their chains beside him; in a dog's half circle he will not go: that dog lunges, he steps back, and that ring is gone. Nothing ever touches him. Then hold to walk, up to the gate.
+// He is seen from behind. Each chain has worn a dark half circle in the snow; between them is a strip of clean snow. Three times he stops, and the child touches the snow where he should walk (no mark is drawn). On
+// the clean strip he goes on and the dogs hit the end of their chains beside him; in a dog's half circle he will not go: that dog lunges, and he steps back. Nothing ever touches him. Then hold to walk, up to the gate.
 // No word is spoken yet: the uncle's call from the window waits for the script's approval. Drawn by HY (house3d.js). Opened by ?lay=l7 (and &m=gate, past the dogs); not on the note.
 const L7 = (() => {
   const L = { n: 7, key: 'l7', name: 'The pass', on: false };
   const START = -5.6, PACE = .93, STRIDE = 1.4, F0 = .544, rest = k => START + F0 + .7 * k;      // metres past the dogs' line; he stops only where his feet pass each other, .7 m apart, so the step ends in his standing picture
   const STOPS = [rest(2), rest(4), rest(6), rest(13)], END = rest(20);
-  // at each stop: the clean ring's place ahead, the two worn ones [across, along], and which dog goes for him on the next stretch, and where (0 the left, 1 the right)
+  // at each stop: a place on the clean strip ahead, the two worn ones [across, along], and which dog goes for him on the next stretch, and where (0 the left, 1 the right)
   const PLAN = [{ ok: STOPS[0] + 2, du: 1.9, v: -2.4, go: [[0, -2.6]] }, { ok: STOPS[1] + 2, du: 1.45, v: -1.2, go: [[1, -1.9]] }, { ok: .7, du: 1.25, v: -.35, go: [[0, -.6], [1, -.05]] }];
   const MV = H3.MOVE.n, A0 = 45, A1 = 164, DOWN = 140;      // the attack in the film's frames (24 a second); DOWN: its forefeet are on the ground again
   let st = null;
-  const fresh = () => ({ t: 0, ph: 'load', hv: START, to: null, dir: 1, moving: false, n: 0, att: [0, 0], fired: {}, gone: {}, ringA: 0, side: 0, sv: 0, timer: 0, foot: -1, fade: 1, fadeTo: 1, pick: null });
+  const fresh = () => ({ t: 0, ph: 'load', hv: START, to: null, dir: 1, moving: false, n: 0, att: [0, 0], fired: {}, ready: 0, timer: 0, foot: -1, fade: 1, fadeTo: 1, pick: null });
   // ---------- sound: a growl for each dog, one recording locked to each attack's film, a quiet wind; all through one gain, silent while the note is open ----------
   const NAMES = ['growl-a', 'growl-b', 'attack-a', 'attack-b', 'wind']; let snd = null, asked = false;
   STEP_N.snow = 4;
@@ -41,46 +41,51 @@ const L7 = (() => {
   function go() { CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start(); }
   function start() {
     for (const m of PLUGS) m.on = false; CR.on = RM.on = SL.on = HL.on = false; SL.show = HL.show = false; L.on = true;
-    document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card'; document.body.classList.add('playing'); document.body.classList.remove('slough'); G.opening = null; hush();
+    document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card'; document.body.classList.add('playing'); document.body.classList.remove('slough'); document.body.classList.add('snow7'); G.opening = null; hush();
     Object.assign(G, { t: 0, state: 'wait', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
     downs.clear(); keys.r = keys.push = false; G.calm = 0; st = fresh(); HY.load();
     if (/^gate$/.test(new URLSearchParams(location.search).get('m') || '')) { st.hv = STOPS[3]; st.n = 3; }
   }
-  function stop() { L.on = false; st = null; quiet(); HY.free(); }
+  function stop() { document.body.classList.remove('snow7'); L.on = false; st = null; quiet(); HY.free(); }
   // ---------- every tick ----------
-  function rings() { st.ph = 'rings'; st.pick = null; G.state = 'play'; hint('l7', st.wrong ? 'Touch the clean snow. The dogs can\'t reach it.' : 'Touch where he should walk.'); }
+  function choose() { st.ph = 'choose'; st.pick = null; G.state = 'play'; hint('l7', st.wrong ? 'Touch the clean snow. The dogs can\'t reach it.' : 'Touch where he should walk.'); }
   function update() {
     if (!L.on || !st) return; st.t++; soundTick(); st.fade += clamp(st.fadeTo - st.fade, -.018, .018);
     for (const k of [0, 1]) if (st.att[k] && !busy(k)) st.att[k] = 0;
-    st.ringA = clamp(st.ringA + (st.ph === 'rings' ? .03 : -.05));
-    { const to = st.n < 3 && st.ph !== 'in' && st.ph !== 'load' && !(st.ph === 'go' && st.n === 2) ? 2.1 : 0; st.sv += (to - st.side) * .0009 - st.sv * .06; st.side += st.sv; }      // while he has to choose, the eye moves softly to the right, so the snow ahead of him is not hidden behind him; back as he goes through
+    st.ready = clamp(st.ready + (st.ph === 'choose' ? .03 : -.05));
     const want = G.state === 'play' && (keys.r || held());
     if (st.ph === 'load') { if (HY.bad) return finish(); if (HY.ready) { st.fadeTo = 0; G.state = 'play'; st.ph = st.n === 3 ? 'up' : 'in'; hint('l7', 'Hold anywhere to walk.'); } }
     else if (st.ph === 'in') { if (want) clearHint('l7'); st.to = STOPS[0]; step(want); if (st.hv >= STOPS[0] && !st.moving) { st.ph = 'settle'; st.timer = 50; G.state = 'wait'; } }
-    else if (st.ph === 'settle') { if (!up(0) && !up(1) && --st.timer <= 0) rings(); }
+    else if (st.ph === 'settle') { if (!up(0) && !up(1) && --st.timer <= 0) choose(); }
     else if (st.ph === 'go') {      // the stretch he was sent on
       step(true); for (const [k, v] of PLAN[st.n].go) { const id = st.n + ':' + k; if (!st.fired[id] && st.hv >= v && !busy(k)) { st.fired[id] = 1; lunge(k); } }
-      if (!st.moving) { st.n++; st.gone = {}; st.wrong = false; if (st.n < 3) { st.ph = 'settle'; st.timer = 30; } else { st.ph = 'up'; st.to = null; G.state = 'play'; hint('l7', 'Hold anywhere to walk.'); } }
+      if (!st.moving) { st.n++; st.wrong = false; if (st.n < 3) { st.ph = 'settle'; st.timer = 30; } else { st.ph = 'up'; st.to = null; G.state = 'play'; hint('l7', 'Hold anywhere to walk.'); } }
     }
     else if (st.ph === 'back') { if (--st.timer <= 0) { step(true); if (!st.moving) { st.dir = 1; st.ph = 'settle'; st.timer = 30; } } }
     else if (st.ph === 'up') { if (want) clearHint('l7'); step(want); if (st.hv >= END) { st.ph = 'gate'; st.timer = 60; G.state = 'wait'; } }
     else if (st.ph === 'gate') { if (--st.timer <= 0) st.fadeTo = 1; if (st.fade >= 1 && st.timer < 0) { st.ph = 'end'; finish(); } }
   }
-  const spots = () => { const p = PLAN[st.n]; return p ? [[-p.du, p.v, 0], [0, p.ok, 'ok'], [p.du, p.v, 1]].filter(q => !st.gone[q[2]]) : []; };
+  // no mark is drawn on the snow (owner, Dec 30: "Don't like circles"): the snow itself is touched. The clean strip between the two worn half circles, all the way to the house, is the way; a worn half circle, a dog, or the snow out past them is that dog's side.
+  const spots = () => { const p = PLAN[st.n]; return p ? [[-p.du, p.v, 0], [0, p.ok, 'ok'], [p.du, p.v, 1]] : []; };      // one sure place on each, for the tests
+  function sideOf(sx, sy) {
+    const him = HY.at(0, st.hv); if (Math.abs(sx - him[0]) < 30 && sy < him[1] && sy > him[1] - 160) return null;      // on him: nothing
+    for (const k of [0, 1]) { const [x, y] = HY.at(k ? 1.9 : -1.9, 0), w = Math.abs(HY.at(k ? 3.3 : -3.3, 0)[0] - x); if (Math.abs(sx - x) < w && sy < y && sy > y - w * .95) return k; }
+    const q = HY.on(sx, sy); if (!q) return null; const [u, v] = q, r = 4.8 * 4.8 - v * v, half = r > 0 ? 5.4 - Math.sqrt(r) : v > 0 ? 7 : 3; return Math.abs(u) < half ? 'ok' : u < 0 ? 0 : 1;
+  }
   function touch(sx, sy) {
-    if (!st || st.ph !== 'rings') return; let best = null, bd = 80; for (const q of spots()) { const [x, y] = HY.at(q[0], q[1]), d = Math.hypot(sx - x, (sy - y) * .7); if (d < bd) { bd = d; best = q; } } if (!best) return;
-    clearHint('l7'); st.pick = best[2]; G.state = 'wait';
-    if (best[2] === 'ok') { st.dir = 1; st.to = STOPS[st.n + 1]; st.ph = 'go'; }
-    else { const s = STOPS[st.n]; st.gone[best[2]] = 1; st.wrong = true; lunge(best[2]); st.ph = 'back'; st.timer = 34; st.dir = -1; st.to = Math.min(st.hv, s - .7); if (st.hv <= s - .69) { st.dir = 1; st.ph = 'settle'; st.timer = 60; } }      // he steps back once, no farther
+    if (!st || st.ph !== 'choose') return; const best = sideOf(sx, sy); if (best === null) return;
+    clearHint('l7'); st.pick = best; G.state = 'wait';
+    if (best === 'ok') { st.dir = 1; st.to = STOPS[st.n + 1]; st.ph = 'go'; }
+    else { const s = STOPS[st.n]; st.wrong = true; lunge(best); st.ph = 'back'; st.timer = 34; st.dir = -1; st.to = Math.min(st.hv, s - .7); if (st.hv <= s - .69) { st.dir = 1; st.ph = 'settle'; st.timer = 60; } }      // he steps back once, no farther
   }
   function finish() { G.state = 'end'; G.ended = false; quiet(); const c = document.getElementById('endc'); c.querySelector('h1').textContent = 'The pass'; const ps = c.querySelectorAll('p'); ps[0].textContent = 'He came to the lit house.'; ps[1].textContent = ''; document.getElementById('on2').style.display = 'none'; }
   function draw() {
     if (!L.on || !st) return; const c = ctx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#04050a'; c.fillRect(0, 0, VW, VH);
-    if (st.ph !== 'load' && st.ph !== 'end') { const b = .82 + .18 * Math.sin(st.t / 60 * 2.2), seen = st.ringA > 0 && st.ph !== 'settle' ? (st.ph === 'rings' ? spots() : []).map(q => [q[0], q[1], st.ringA * b]) : []; HY.draw(c, { hv: st.hv, cell: cell(), dog: [cellOf(0), cellOf(1)], rings: seen, side: st.side }, VW, VH, DPR); }
+    if (st.ph !== 'load' && st.ph !== 'end') HY.draw(c, { hv: st.hv, cell: cell(), dog: [cellOf(0), cellOf(1)], t: st.t / 60 }, VW, VH, DPR);
     if (st.fade > 0) { c.fillStyle = `rgba(4,5,10,${st.fade})`; c.fillRect(0, 0, VW, VH); }
     if (st.fade < 1) drawItems();
   }
-  Object.assign(L, { go, start, stop, update, draw, touch, music: () => null, next: null, peek: () => ({ ph: st ? st.ph + st.n : 'off' }), dbg: () => st, spots });
+  Object.assign(L, { go, start, stop, update, draw, touch, music: () => null, next: null, peek: () => ({ ph: st ? st.ph + st.n : 'off' }), dbg: () => st, spots, sideOf });
   const others = () => PLUGS.some(m => m !== L && m.on) || CR.on || RM.on || SL.on || HL.on;
   setInterval(() => { if (st && !L.on) stop(); else if (L.on && others()) stop(); }, 1000);
   return addLevel(L);

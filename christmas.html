@@ -198,6 +198,8 @@ body.slough #endc .btn{background:rgba(58,43,31,.78);border-color:rgba(58,43,31,
    (localStorage pp-words '1'); side messages (#dlg.hint) and the gold prompt to act (.more) always show */
 body.nowords #dlg:not(.hint) .who,body.nowords #dlg:not(.hint) .txt{visibility:hidden}
 body.nowords #dlg:not(.hint){background:none!important}
+body.snow7 #dlg{background:none;text-shadow:0 0 2px rgba(8,12,26,.95),0 1px 5px rgba(8,12,26,.9),0 0 14px rgba(8,12,26,.75)}      /* build 1121: Level 7, no grey band over the bright snow */
+body.snow7 #dlg.hint .txt{color:#fbf5e6}
 body.slough #dlg{background:linear-gradient(rgba(14,14,20,0),rgba(14,14,20,.78) 34%)}
 #dlg .who{font-style:italic;color:#e8c27c}
 #dlg .who:not(:empty)::after{content:': '}
@@ -4469,7 +4471,7 @@ function freeLate() { if (!loadLate.p) return; loadLate.p = null; loadLate.done 
 <script src="tower3d.js?v=26"></script><script src="gate3d.js?v=7"></script><script src="room3d.js?v=6"></script><script src="shield.js?v=1"></script><script src="heli3d.js?v=3"></script><script src="power3d.js?v=2"></script>
 <script src="level4.js?v=100"></script>
 <script src="top3d.js?v=10"></script><script src="level5.js?v=25"></script>
-<script src="house3d.js?v=1"></script><script src="level7.js?v=1"></script>
+<script src="house3d.js?v=2"></script><script src="level7.js?v=2"></script>
 <script src="xmas.js?v=c0d483e42"></script>
 <script src="arrange.js?v=1"></script>
 </body>
