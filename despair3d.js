@@ -1,0 +1,59 @@
+// GIANT DESPAIR (Level 10), drawn live: a farm machine on two long thin legs, made of the parts of Level 2's own harvester (assets/mech3d.bin, .webp), a dark calm shape against the light. Owner, Dec 30 2026: "we need to despair more like
+// farm mechs but two legged"; the thick rusty first try: "Not liking this" (do not bring back). ABOUT 60 FEET TALL; only his feet, his shins and his tool arm are ever in the picture. A LEG: two of the shovel's riveted booms drawn out thin, a drum at the
+// knee, one ram, one hose, the clawed foot. AN ARM: the same boom, and for a hand a small grab, two of the harvester's shovels face to face. DG.draw(o, cam) returns a canvas (cam's own picture, 1920 x 1080 units, at 3/4 of the size):
+// o: feet [{ x, h (sole), d, yaw, pitch, knee: [x, h], hip: [x, h], lit }] (metres, the knee and hip from the foot), hands [{ x, h (the tips), d, yaw, open, elbow, shoulder, lit }], sun [screen x], sky / light / rim / edge colours, amb. From sources/storyboards/level-10/giant.js.
+const DG = (() => {
+  const W = 1440, HH = 810, K = W / 1920, FOOT = .0185, JAW = .0058; let gl = null, cv = null, st = null, want = 0, last = '';
+  const PT = { knee: [[14392, 14641]], foot: [[15286, 15814]], drum: [[14828, 15077]], boom: [[9931, 10318], [11377, 12320]], barrel: [[11090, 11141]], rod: [[11142, 11193]], jaw: [[10319, 10860], [17183, 17825]], hose: [[15815, 17182]] };
+  const VS = `#version 300 es
+in vec3 p; in vec2 t; in float l; uniform vec4 M, N, Y; uniform vec4 C; uniform vec2 R; uniform float zc; out vec2 uv; out float li; out vec3 w;
+void main(){ vec3 q = vec3(M.x*p.x + M.z*p.y + N.x, M.y*p.x + M.w*p.y + N.y, (p.z - zc)*N.z + N.w); w = vec3(Y.x + q.x*cos(Y.w) + q.z*sin(Y.w), Y.y + q.y, Y.z - q.x*sin(Y.w) + q.z*cos(Y.w)); uv = t; li = l;
+ float d = w.z; vec2 s = vec2(C.y + w.x*C.x/d, C.z + (C.w - w.y)*C.x/d); gl_Position = vec4((s.x/R.x*2.-1.)*d, (1.-s.y/R.y*2.)*d, ((d-8.)/80.*2.-1.)*d, d); }`;
+  const FS = `#version 300 es
+precision highp float; in vec2 uv; in float li; in vec3 w; uniform sampler2D S; uniform vec3 cS, cL, cR, sun; uniform float amb, lit, haze, eye; out vec4 o;
+void main(){ float t = mix(.44, texture(S, uv, 1.5).r, .42);
+ vec3 n = normalize(cross(dFdx(w), dFdy(w))), v = normalize(vec3(-w.x, eye - w.y, -w.z)); if (dot(n, v) < 0.) n = -n;
+ vec3 base = mix(vec3(.36,.20,.115), vec3(.58,.59,.53), smoothstep(.14,.5,t)) * (.42 + .95*t);
+ float up = .5 + .5*n.y, k = .45 + .55*li; vec3 c = base*(mix(cS*.62, cS*1.5, up)*k*amb + cL*.10*(1.-up)), sn = normalize(sun);
+ c += base*cL*2.6*max(0., dot(n, sn))*k; c += cR*pow(1.-max(0.,dot(n,v)), 2.5)*.4*smoothstep(-.2,.5,dot(n,sn));
+ c += lit*base*cL*(.22 + .85*max(0., dot(n, normalize(vec3(.62,.34,-.7)))))*k;
+ c *= mix(.42, 1., smoothstep(-.1, 1.3, w.y)); c = mix(c*(1.-haze*.9), cS*.13, haze); c = mix(c, vec3(.17,.16,.115)*(.5+t), .45*smoothstep(.9,.0,w.y)*min(1., cS.r*3.3));
+ o = vec4(pow(c, vec3(.82)), 1.); }`;
+  // the second pass: a thin edge of the low sun on every side turned to it
+  const VQ = `#version 300 es
+void main(){ vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(p*4.-1., 0., 1.); }`, FQ = `#version 300 es
+precision highp float; uniform sampler2D S; uniform vec4 E; uniform float sx; out vec4 o;
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(S, p, 0); int m = gl_FragCoord.x < sx ? 2 : -2; float a = texelFetch(S, p + ivec2(m, 0), 0).a; float e = E.a*(1.-a); o = vec4(mix(c.rgb, E.rgb*c.a, e), c.a); }`;
+  const prog = (a, b) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, a], [gl.FRAGMENT_SHADER, b]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); const u = {}; return { p, u: n => n in u ? u[n] : (u[n] = gl.getUniformLocation(p, n)) }; };
+  async function load() { if (st || want) return; const me = ++load.n; want = me;
+    try { const [b, im] = await Promise.all([fetch('assets/mech3d.bin?v=1').then(r => r.arrayBuffer()), new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = 'assets/mech3d.webp?v=1'; })]); if (want !== me) return;
+      const h = new Int32Array(b, 0, 6), n = h[0], q = new Int16Array(b, 24, n * 8), v = new Float32Array(n * 6), ix = new Uint16Array(b.slice(24 + n * 16, 24 + n * 16 + (h[1] + h[2]) * 2));
+      for (let i = 0; i < n; i++) v.set([q[i * 8] / 8, q[i * 8 + 1] / 8, q[i * 8 + 2] / 8, q[i * 8 + 3] / 4 / h[3], q[i * 8 + 4] / 4 / h[4], q[i * 8 + 5] / 1000], i * 6);
+      // the shovel is modelled swung 30 degrees toward us: turned back square, so that two of them can close on each other
+      const done = new Set(), c = Math.cos(Math.PI / 6), s = .5; for (const [a, e] of PT.jaw) for (let i = a * 3; i < (e + 1) * 3; i++) { const j = ix[i]; if (done.has(j)) continue; done.add(j); const x = v[j * 6] - 1514, z = v[j * 6 + 2] - 179.5; v[j * 6] = 1480 + x * c - z * s; v[j * 6 + 2] = 179.5 + x * s + z * c; }
+      cv = document.createElement('canvas'); cv.width = W; cv.height = HH; gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!gl) { DG.bad = true; return; }
+      const A = prog(VS, FS), B = prog(VQ, FQ), va = gl.createVertexArray(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+      for (const [n, s, at] of [['p', 3, 0], ['t', 2, 12], ['l', 1, 20]]) { const a = gl.getAttribLocation(A.p, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, s, gl.FLOAT, false, 24, at); }
+      const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      const rb = f => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, f, W, HH); return r; }, f1 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f1); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb(gl.RGBA8)); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb(gl.DEPTH_COMPONENT16));
+      const t2 = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t2); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, HH); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); const f2 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f2); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t2, 0);
+      st = { A, B, va, tx, t2, f1, f2, e: gl.createVertexArray() }; last = ''; cv.addEventListener('webglcontextlost', () => { st = null; want = 0; });
+    } catch (e) { DG.bad = true; console.warn('despair3d', e); } finally { if (want === me && !st) want = 0; } }
+  load.n = 0;
+  function free() { want = 0; load.n++; if (gl) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } gl = st = cv = null; }
+  // a flat placing: the painting's point (ax, ay) goes to (u, v) metres, turned by a, k metres a unit; m = -1 mirrors it
+  const flat = (k, a, ax, ay, u, v, m = 1) => { const c = Math.cos(a), s = Math.sin(a); return { k, f: (x, y) => [u + m * k * ((x - ax) * c - (y - ay) * s), v - k * ((x - ax) * s + (y - ay) * c)], M: [m * k * c, -k * s, -m * k * s, -k * c, u - m * k * (ax * c - ay * s), v + k * (ax * s + ay * c)] }; };
+  // a limb: a part's own axis a..b laid from P to Q, its width by kp metres a unit whatever its length
+  const limb = (kp, a, b, P, Q) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ex = (b[0] - a[0]) / L, ey = (b[1] - a[1]) / L, ux = (Q[0] - P[0]) / L, uy = (Q[1] - P[1]) / L, D = Math.hypot(ux, uy), nx = uy / D * kp, ny = -ux / D * kp, A = ux * ex - nx * ey, B = uy * ex - ny * ey, C = ux * ey + nx * ex, E = uy * ey + ny * ex; return { k: kp, M: [A, B, C, E, P[0] - A * a[0] - C * a[1], P[1] - B * a[0] - E * a[1]] }; };
+  const BA = [1228, 588], BB = [1462, 815], at = (P, Q, t, o = 0) => { const x = Q[0] - P[0], y = Q[1] - P[1], L = Math.hypot(x, y); return [P[0] + x * t - y / L * o, P[1] + y * t + x / L * o]; };
+  function draw(o, cam) { if (!st || gl.isContextLost()) return null; const sig = JSON.stringify([o, cam], (k, v) => typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v); if (sig === last) return cv; last = sig;      // nothing moved: the picture we have
+    const F = cam.S * cam.D0 * K, { A, B } = st, u = (n, ...v) => gl['uniform' + v.length + 'f'](A.u(n), ...v); gl.bindFramebuffer(gl.FRAMEBUFFER, st.f1); gl.viewport(0, 0, W, HH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.useProgram(A.p); gl.bindVertexArray(st.va); gl.bindTexture(gl.TEXTURE_2D, st.tx);
+    u('R', W, HH); u('C', F, cam.VX * K, cam.H * K, cam.EYE); u('eye', cam.EYE); u('cS', ...o.sky); u('cL', ...o.light); u('cR', ...o.rim); u('amb', o.amb || 1); let Y;
+    const put = (q, f, zc = 40, z = 0, zk = f.k) => { u('M', ...f.M.slice(0, 4)); u('N', f.M[4], f.M[5], Math.abs(zk), z); u('zc', zc); u('Y', ...Y); for (const [a, e] of PT[q]) gl.drawElements(gl.TRIANGLES, (e - a + 1) * 3, gl.UNSIGNED_SHORT, a * 6); }, sunAt = (x, d) => u('sun', (o.sun[0] - cam.VX) / (cam.S * cam.D0) - x / d, .1, 1), dr = (P, k, z) => put('drum', flat(k, 0, 1124.5, 592.5, ...P), 1, z);
+    for (const f of o.feet) { Y = [f.x, f.h, f.d, f.yaw || 0]; sunAt(f.x, f.d); u('lit', f.lit || 0); u('haze', .35); const ft = flat(FOOT, f.pitch || 0, 1147, 996, 0, 0), an = ft.f(1135, 948), Kn = f.knee, H_ = f.hip; put('foot', ft, 45); put('boom', limb(.0051, BA, BB, Kn, an), 153); put('boom', limb(.0062, BA, [1476, 830], H_, Kn), 153, .1); dr(Kn, .0098, -.5); dr(an, .005, -.36);
+      const P = at(Kn, an, .2, -.5), Q = at(Kn, an, .93, -.36), m = at(P, Q, .55); put('barrel', limb(.0066, [1210, 734], [1299, 779], P, m), 120, 0); put('rod', limb(.0066, [1297, 776], [1395, 825], m, Q), 120, 0); put('hose', limb(.0075, [1019, 590], [1022, 867], at(Kn, H_, .3), at(Kn, an, .3)), 60, -.3, .0095); }
+    for (const h of o.hands || []) { Y = [h.x, h.h, h.d, h.yaw || 0]; sunAt(h.x, h.d); u('lit', h.lit || 0); u('haze', .35 * (1 - (h.lit || 0))); const op = h.open, hy = JAW * 352 * Math.cos(op * .8) + .08, J = [1, -1].map(m => flat(JAW, .925 + op, 1490, 740, -m * .2, hy, m)); J.forEach(j => put('jaw', j, 179.5));
+      const W_ = [0, hy + .3], E_ = h.elbow, S_ = h.shoulder; put('boom', limb(.0046, BA, BB, E_, W_), 153); put('boom', limb(.0055, BA, [1476, 830], S_, E_), 153, .1); dr([0, hy + .1], .0075, -.6); dr(E_, .0082, -.45); J.forEach((j, i) => { const P = at(W_, E_, .32, i ? -.24 : .24), Q = j.f(1475, 842), m = at(P, Q, .55); put('barrel', limb(.006, [1210, 734], [1299, 779], P, m), 120, -.2); put('rod', limb(.006, [1297, 776], [1395, 825], m, Q), 120, -.2); }); }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, st.f1); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, st.f2); gl.blitFramebuffer(0, 0, W, HH, 0, 0, W, HH, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.useProgram(B.p); gl.bindVertexArray(st.e); gl.bindTexture(gl.TEXTURE_2D, st.t2); const e = o.edge || [1, .91, .675]; gl.uniform4f(B.u('E'), e[0], e[1], e[2], .8); gl.uniform1f(B.u('sx'), o.sun[0] * K); gl.drawArrays(gl.TRIANGLES, 0, 3); return cv; }
+  return { load, free, draw, get ready() { return !!st; }, bad: false };
+})();
