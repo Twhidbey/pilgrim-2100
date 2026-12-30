@@ -1240,7 +1240,7 @@ const L3 = (() => {
   // put together again in the pack's own px: the tyres turn with the road, the wheels follow the stones at once, and the body with him on it
   // rides on two simulated springs (it sinks as a wheel comes up under it, dips at the front as he brakes, sits back as he pulls away), the
   // fork sliding and the swingarm swinging to keep hold of the wheels. The picture made goes on through drawFrame and blendIn as his frame did.
-  const MX3 = { on: /[?&]bike=3d\b/.test(location.search), im: null, rp: [], c: null, yf: 0, yr: 0, vf: 0, vr: 0, pv: 0, FH: [389.4, 262.2], RH: [192, 262.9], PIV: [262, 252], W: 469, H: 327 };
+  const MX3 = { on: /[?&]bike=3d\b/.test(location.search), im: null, rp: [], c: null, yf: 0, yr: 0, vf: 0, vr: 0, pv: 0, st: 0, s: null, solid: false, flat: /[?&]bike=parts\b/.test(location.search), FH: [389.4, 262.2], RH: [192, 262.9], PIV: [262, 252], W: 469, H: 327 };
   function mx3Load() { if (!MX3.on || MX3.im) return; MX3.im = img('assets/l3-mx-parts.webp'); loadPack('pilgrim-mx-r', MX3.rp).catch(() => {}); }
   const mx3Ready = () => MX3.on && MX3.im && MX3.im.complete && MX3.im.naturalWidth && MX3.rp.ready;
   function mx3Spring(hf, hr) {      // one tick of the two springs; hf, hr: how far each wheel is lifted just now (pack px, up is negative)
@@ -1249,13 +1249,24 @@ const L3 = (() => {
     return [clamp(MX3.yf - hf, -5, 6), clamp(MX3.yr - hr, -5, 6)]; }
   function mx3Frame(f, cf, cr) {
     const { W, H, FH, RH, PIV, im } = MX3; if (!MX3.c) { MX3.c = document.createElement('canvas'); MX3.c.width = W; MX3.c.height = H; } const x = MX3.c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
-    for (const [hx, hy, r] of [[RH[0], RH[1], 53], [FH[0], FH[1], 54]]) { x.save(); x.translate(hx, hy); x.rotate(R.spin); x.drawImage(im, 2 * W + hx - r, hy - r, 2 * r, 2 * r, -r, -r, 2 * r, 2 * r); x.restore(); }
     const mx = (FH[0] + RH[0]) / 2, my = FH[1], ang = Math.atan2(cf - cr, FH[0] - RH[0]), dy = (cf + cr) / 2, body = () => { x.translate(mx, my + dy); x.rotate(ang); x.translate(-mx, -my); };
-    const ca = Math.cos(ang), sa = Math.sin(ang), px = mx + (PIV[0] - mx) * ca - (PIV[1] - my) * sa, py = my + dy + (PIV[0] - mx) * sa + (PIV[1] - my) * ca;      // where the swingarm's pivot has gone with the body
-    x.save(); x.translate(px, py); x.rotate(Math.atan2(RH[1] - py, RH[0] - px) - Math.atan2(RH[1] - PIV[1], RH[0] - PIV[0])); x.drawImage(im, W + 168, 232, 110, 56, 168 - PIV[0], 232 - PIV[1], 110, 56); x.restore();
-    x.drawImage(im, W + 352, 212, 56, 72, 352, 212, 56, 72);      // the fork's lower leg, on the wheel
-    x.save(); body(); x.drawImage(im, 0, 0, W, H, 0, 0, W, H); const rp = MX3.rp[clamp(f, 0, MX3.rp.length - 1)]; if (rp) x.drawImage(rp, 0, 0); x.restore();
+    // THE 3D MODEL (owner: "Add 3d model for bike"; moto3d.js): seen from the ride's own eye, its front wheel turned a little while he stands and as he sets off
+    MX3.st += ((R.v < .4 ? .2 : .05 * Math.sin((R.tick || 0) * .09) * (1 - sstep(1, 9, R.v))) - MX3.st) * .12;
+    const g = MX3.flat ? null : mb3Draw(im, { spin: R.spin, cf, cr, steer: MX3.st, kx: (P.x - cam - VW / 2) / (RD3.M * RD3.D0), ky: 1 / RD3.D0 }); MX3.solid = !!g;
+    if (g) x.drawImage(g, 0, 0, W, H);
+    else {      // no WebGL: the same parts laid flat
+      for (const [hx, hy, r] of [[RH[0], RH[1], 53], [FH[0], FH[1], 54]]) { x.save(); x.translate(hx, hy); x.rotate(R.spin); x.drawImage(im, 2 * W + hx - r, hy - r, 2 * r, 2 * r, -r, -r, 2 * r, 2 * r); x.restore(); }
+      const ca = Math.cos(ang), sa = Math.sin(ang), px = mx + (PIV[0] - mx) * ca - (PIV[1] - my) * sa, py = my + dy + (PIV[0] - mx) * sa + (PIV[1] - my) * ca;      // where the swingarm's pivot has gone with the body
+      x.save(); x.translate(px, py); x.rotate(Math.atan2(RH[1] - py, RH[0] - px) - Math.atan2(RH[1] - PIV[1], RH[0] - PIV[0])); x.drawImage(im, W + 168, 232, 110, 56, 168 - PIV[0], 232 - PIV[1], 110, 56); x.restore();
+      x.drawImage(im, W + 352, 212, 56, 72, 352, 212, 56, 72);      // the fork's lower leg, on the wheel
+      x.save(); body(); x.drawImage(im, 0, 0, W, H, 0, 0, W, H); x.restore(); }
+    x.save(); body(); const rp = MX3.rp[clamp(f, 0, MX3.rp.length - 1)]; if (rp) x.drawImage(rp, 0, 0); x.restore();
     return MX3.c; }
+  // his and the bike's SHADOW on the ash, thrown as the trunks' are (ride3d.js: the light low, behind us on the right): up the slope and to the left
+  function mx3Shadow(c, im, dx, dy, K) { const { W, H } = MX3; if (!MX3.s) { MX3.s = document.createElement('canvas'); MX3.s.width = W >> 1; MX3.s.height = H >> 3; MX3.s2 = document.createElement('canvas'); MX3.s2.width = W >> 1; MX3.s2.height = H >> 1; }
+    const h = MX3.s2.getContext('2d'); h.globalCompositeOperation = 'copy'; h.drawImage(im, 0, 0, W >> 1, H >> 1);      // made small in two steps, so it lies soft on the ground and never in steps
+    const x = MX3.s.getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(MX3.s2, 0, 0, W >> 1, H >> 3); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgb(38,32,30)'; x.fillRect(0, 0, W, H);
+    c.save(); c.globalAlpha *= .34; c.transform(1, 0, .5, .13, 0, 2); c.drawImage(MX3.s, dx, dy, W * K, H * K); c.restore(); }
   function drawMoto(c) {
     const S = RS(), PK = S.pack, PM = S.meta; if (!PK.ready) return;
     const [, f0] = ridePose(), f = clamp(f0, 0, PK.length - 1), K = CHR_K, ref = MXREF(f), rear = S.rear(f), fr = S.front();
@@ -1266,19 +1277,19 @@ const L3 = (() => {
       R.puffs.push({ x: rearX - 10 - Math.random() * 14, y: sy(rearX) + 3 - Math.random() * 4 + R.camY, w: 1, r: 3 + 5 * k + Math.random() * 3, vx: R.v * (.35 + Math.random() * .25), vy: -.15 - Math.random() * .35 * (.4 + k), a0: .12 + .16 * k, life: 45 + 40 * k, t: 0, a: .12 + .16 * k }); }
     for (const p of R.puffs) { const g = c.createRadialGradient(0, 0, 0, 0, 0, p.r); g.addColorStop(0, `rgba(170,158,150,${p.a})`); g.addColorStop(1, 'rgba(170,158,150,0)'); c.fillStyle = g; c.save(); c.translate(p.x - cam, p.w ? p.y - R.camY : p.y); if (p.life) c.scale(2.2, .8); c.fillRect(-p.r, -p.r, p.r * 2, p.r * 2); c.restore(); }      // drawn behind him; the dust in low streaks along the road
     c.save();
-    c.fillStyle = 'rgba(20,14,18,.35)'; c.beginPath(); c.ellipse(x + 8, sy(P.x + 8) + 5 + R.lineY, 66, 3, Math.atan(slopeAt(P.x)) * .9, 0, 7); c.fill();
-    c.translate(x, footY); c.rotate(pitch);
+    const m3 = mx3Ready() && S.k === 'mx', sus = m3 ? mx3Spring(R.line ? 0 : (hf - lift) / K, R.line ? 0 : (hr - lift) / K) : null, pre = m3 ? mx3Frame(f, sus[0], sus[1]) : null;
+    if (!m3) { c.fillStyle = 'rgba(20,14,18,.35)'; c.beginPath(); c.ellipse(x + 8, sy(P.x + 8) + 5 + R.lineY, 66, 3, Math.atan(slopeAt(P.x)) * .9, 0, 7); c.fill(); }
+    c.translate(x, footY); c.rotate(pitch); if (m3) mx3Shadow(c, pre, -ref * K, -S.foot * K, K);
     c.strokeStyle = S.ink; c.lineWidth = HT ? .5 : .7;
     const sp = sstep(3, 16, R.v), ga = c.globalAlpha;      // build 592 (owner: "even some blurring of the wheel might be useful to sort of give it a sense of speed"): the faster, the more the spokes smear round into a soft spinning disc
-    for (const [hx, hy, L, hub] of [rear, fr]) { const cx = (hx - ref) * K, cy = (hy - S.foot) * K;
+    for (const [hx, hy, L, hub] of m3 && MX3.solid ? [] : [rear, fr]) { const cx = (hx - ref) * K, cy = (hy - S.foot) * K;
       if (sp > .01) { const g = c.createRadialGradient(cx, cy, hub * K, cx, cy, L * K); g.addColorStop(0, `rgba(70,64,60,${.22 * sp})`); g.addColorStop(.85, `rgba(70,64,60,${.12 * sp})`); g.addColorStop(1, 'rgba(70,64,60,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, L * K, 0, 7); c.fill(); }
       const N = sp > .01 ? 4 : 1, da = Math.min(.5, R.v / MXR() * .9) / N;      // the spokes laid again a little behind themselves: a turning blur, fainter as it speeds
       for (let j = 0; j < N; j++) { c.globalAlpha = ga * (N > 1 ? (1 - .85 * sp) * (j ? .45 : 1) : 1); c.beginPath();
         for (let i = 0; i < S.spokes; i++) { const an = R.spin - j * da + i / S.spokes * Math.PI * 2, tw = (i % 2 ? .12 : -.12); c.moveTo(cx + Math.cos(an + tw) * hub * K, cy + Math.sin(an + tw) * hub * K); c.lineTo(cx + Math.cos(an) * L * K, cy + Math.sin(an) * L * K); }
         c.stroke(); } }
     c.globalAlpha = ga;
-    const m3 = mx3Ready() && S.k === 'mx', sus = m3 ? mx3Spring(R.line ? 0 : hf / K - lift / K, R.line ? 0 : hr / K - lift / K) : null;
-    const him = (p, al) => { const im = m3 ? mx3Frame(clamp(p[1], 0, PK.length - 1), sus[0], sus[1]) : PK[clamp(p[1], 0, PK.length - 1)]; if (!im) return; drawFrame(im, PM, (PM.ax - ref) * K, (PM.ground - S.foot) * K - FEET_SINK, 1, 0); blendIn(c, im, -ref * K, -S.foot * K, al); };      // build 592: drawn by blendIn, so he and the bike sit in the hillside's air
+    const him = (p, al) => { const im = m3 ? (al === 1 ? pre : mx3Frame(clamp(p[1], 0, PK.length - 1), sus[0], sus[1])) : PK[clamp(p[1], 0, PK.length - 1)]; if (!im) return; drawFrame(im, PM, (PM.ax - ref) * K, (PM.ground - S.foot) * K - FEET_SINK, 1, 0); blendIn(c, im, -ref * K, -S.foot * K, al); };      // build 592: drawn by blendIn, so he and the bike sit in the hillside's air
     const np = NO_PATCH; NO_PATCH = true; him(ridePose(), 1); if (R.fade && R.fade.p[0] === S.k) him(R.fade.p, Math.pow(1 - R.fade.t / R.fade.n, 2) * .85); NO_PATCH = np;
     c.restore();
     if (R.eng && (R.tick % Math.max(5, Math.round(22 - R.v * 2)) === 0)) { const ex = P.x + (150 - ref) * K, ey = footY + (205 - S.foot) * K; R.puffs.push({ x: ex - 4, y: ey, r: 3 + R.v * .3, vx: -.5 - R.v * .25, vy: -.12, a: .32, t: 0 }); }
@@ -2023,7 +2034,7 @@ const L3 = (() => {
   function drawScene0(z) {
     const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
     const b = bakePlace(place), ext = VH * (1 - z) / z; UPX = ext;
-    if (place === 'road') { roadEast(c, b); return; } if (R3.part) r3Free(); if (RD3.gl && !RIDING()) rd3Free();      // let go once he is off the road
+    if (place === 'road') { roadEast(c, b); return; } if (R3.part) r3Free(); if (RD3.gl && !RIDING()) rd3Free(); if (MB3.gl && !RIDING()) mb3Free();      // let go once he is off the road
     for (const part of ['far', 'mid', 'near']) { if (part === 'mid' && place === 'south' && !RIDING()) { lahmLand(c, ext); warmSky(c, ext); } if (part === 'near' && place === 'south' && !RIDING()) { const dy0 = sy(WALL_X) - GY; c.save(); c.translate(0, dy0); drawHillBack(c); c.restore(); }      /* build 730: the far ridge behind the walk up's burnt forest */ const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
       const hd = WRAP[place] && b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;
       if (part === 'near' && RIDING() && RD3.on && pics().trunks.complete && pics().trunks.naturalWidth && rd3Draw(c, pics().trunks, TRUNKS, cam, VW, VH, ext, DPR * z, VH * .5, VH * .29 / VW, PD().haze)) continue;      /* the test: the hillside as a true ground with solid trunks (ride3d.js, ?ride=3d) */
