@@ -55,9 +55,9 @@ function he3Init(im) { try {
     void main(){ vec3 a = p, b = n; if (m > 2.5 && m < 3.5) { float c = cos(sp), s = sin(sp); a.xy = vec2(c * a.x - s * a.y, s * a.x + c * a.y); b.xy = vec2(c * b.x - s * b.y, s * b.x + c * b.y); }
       q = a; e = n; N = A * b; vec3 w = A * a + C.xyz; W = w;      // C: where the hub is from our eye, metres (right, up, away), and the eye's own reach in px; B: the piece of the picture drawn, from the vanishing point
       vec2 s2 = vec2(w.x, -w.y) * C.w; k = m; gl_Position = vec4((s2.x - B.x * w.z) / B.z * 2. - w.z, w.z - (s2.y - B.y * w.z) / B.w * 2., (w.z - C.z) / 12. * w.z, w.z); }`));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float; uniform sampler2D t; uniform float near, sp, F; uniform vec3 G, D; varying vec3 q, N, W, e; varying float k;
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float; uniform sampler2D t; uniform float near, sp, F, dk; uniform vec3 G, D; varying vec3 q, N, W, e; varying float k;
     vec2 at(vec2 a){ return texture2D(t, a / vec2(2048., 1024.)).ra; }
-    void main(){ vec3 ink = vec3(.1137, .1255, .196);
+    void main(){ vec3 ink = mix(vec3(.1137, .1255, .196), vec3(.030, .034, .056), dk);      // dk: how black (owner, Dec 30 2026: "not black enough")
       if (k > 5.5) { float R = length(e.xy), a = atan(e.y, e.x), h = mod(k > 6.5 ? a - sp * 2.7 : sp - a, 3.14159), w = k > 6.5 ? .9 : .34, b = (1. - smoothstep(.03, w, h)) * smoothstep(0., .03, h), z = k > 6.5 ? .13 + .16 * b : .09 + .8 * b * smoothstep(.12, .22, R); z *= 1. - smoothstep(k > 6.5 ? .8 : .95, 1., R); z = clamp(z, 0., 1.); gl_FragColor = vec4(ink * (1. - .5 * near) * z, z); return; }
       vec3 n = normalize(N), v = -normalize(W), o = normalize(e); if (dot(n, v) < 0.) n = -n; vec2 P = vec2(q.x, -q.z) / ${HE3.M.toFixed(8)} + vec2(1701., 352.); float Y = q.y / ${HE3.M.toFixed(8)};
       vec3 w = pow(abs(o), vec3(4.)); w /= w.x + w.y + w.z; bool pd = k > .5 && k < 1.5;
@@ -68,11 +68,11 @@ function he3Init(im) { try {
       float f = pow(1. - max(dot(n, v), 0.), 3.) * smoothstep(-.1, .7, dot(n, normalize(vec3(-.5, .8, .35)))); h += vec3(.36, .42, .56) * f * .4 * (1. - .5 * gl);
       vec3 s = normalize(normalize(vec3(-.5, .7, -.55)) + v); h += vec3(.55, .62, .78) * gl * pow(max(dot(n, s), 0.), 60.) * .4;
       vec3 l = G - q; float r2 = length(l); vec3 warm = vec3(1., .68, .38); h += warm * (.12 + .7 * g) * F * max(dot(o, l / r2), 0.) / (1. + .55 * r2 * r2) * 1.7; h += warm * (.05 + .5 * g) * D.x * max(dot(n, normalize(vec3(.86, -.4, -.2))), 0.);
-      vec3 fr = ink * (.93 + .1 * up + .22 * f); gl_FragColor = vec4(mix(fr, h, near * .74), 1.); }`));
+      vec3 fr = ink * (.93 + .1 * up + .22 * f); gl_FragColor = vec4(mix(fr, h * (1. - .3 * dk), near * .74), 1.); }`));
   gl.bindAttribLocation(pr, 0, 'p'); gl.bindAttribLocation(pr, 1, 'n'); gl.bindAttribLocation(pr, 2, 'm'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, he3Mesh(), gl.STATIC_DRAW); for (const [i, n, o] of [[0, 3, 0], [1, 3, 12], [2, 1, 24]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); }
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
-  gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const U = {}; for (const n of ['A', 'C', 'B', 'sp', 'near', 'F', 'G', 'D']) U[n] = gl.getUniformLocation(pr, n);
+  gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const U = {}; for (const n of ['A', 'C', 'B', 'sp', 'near', 'F', 'G', 'D', 'dk']) U[n] = gl.getUniformLocation(pr, n);
   cv.addEventListener('webglcontextlost', () => { if (HE3.gl !== gl) return; HE3.gl = HE3.cv = null; if (++HE3.lost > 3) HE3.bad = true; else he3Load(); });      /* a phone may take it back while the game is put away: fetched again, the flat silhouette standing in for it */
   Object.assign(HE3, { gl, cv, U }); } catch (e) { HE3.bad = true; if (e && e.message) console.warn('heli3d', e.message); } }
 function he3Free() { const g = HE3.gl; HE3.on = false; HE3.gl = null; HE3.im = null; if (HE3.cv) HE3.cv.width = HE3.cv.height = 1; HE3.cv = null; if (g) { const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } }
@@ -84,6 +84,6 @@ HE3.draw = (c, S, L, dp, W, H) => { const { gl, cv, U } = HE3; if (!gl) return f
   x0 = Math.floor(Math.max(-2, x0 - 2) * dp) / dp; y0 = Math.floor(Math.max(-2, y0 - 2) * dp) / dp; const w = Math.ceil((Math.min(W + 2, x1 + 2) - x0) * dp), h = Math.ceil((Math.min(H + 2, y1 + 2) - y0) * dp); if (w < 2 || h < 2) return true;
   if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, Math.ceil(w / 64) * 64); cv.height = Math.max(cv.height, Math.ceil(h / 64) * 64); }
   gl.viewport(0, cv.height - h, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix3fv(U.A, false, S.A); gl.uniform4f(U.C, ...S.C, S.E.f); gl.uniform4f(U.B, x0 - S.E.x, y0 - S.E.y, w / dp, h / dp);
-  gl.uniform1f(U.sp, L.spin % 6.283185307); gl.uniform1f(U.near, L.near); gl.uniform1f(U.F, L.flash || 0); gl.uniform3f(U.G, 4.05, 0, -4.1); gl.uniform3f(U.D, L.door || 0, 0, 0);
+  gl.uniform1f(U.sp, L.spin % 6.283185307); gl.uniform1f(U.near, L.near); gl.uniform1f(U.dk, L.dark || 0); gl.uniform1f(U.F, L.flash || 0); gl.uniform3f(U.G, 4.05, 0, -4.1); gl.uniform3f(U.D, L.door || 0, 0, 0);
   gl.disable(gl.BLEND); gl.depthMask(true); gl.drawArrays(gl.TRIANGLES, 0, HE3.solid); gl.enable(gl.BLEND); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, HE3.solid, HE3.all - HE3.solid); gl.depthMask(true);
   c.drawImage(cv, 0, 0, w, h, x0, y0, w / dp, h / dp); return true; };
