@@ -51,6 +51,20 @@ const X = x => W / 2 + (x - cam.x) * S, Y = y => H * .5 - (y - cam.y) * S;
 const mark = u => { if (story.only) return [.02, 12.35]; if (u.way === 'down' && !N[u.to].stand) return [N[u.to].x + .02, N[at].y - .8]; if (N[u.to].stand) return [N[u.to].x, N[u.to].y + .02]; const h = N[u.to].h, q = u.way === 'right' ? h[1] : h[0]; return [q.x, q.y] };
 /* the lunge that comes back is 6 cm too tall for the grid: he takes it up in the air, between leaving his holds and catching the next */
 const lift = (p, i) => p.adj * Math.max(0, Math.min(1, (i / M[p.m].f.length - .42) / .2));
+/* a painted frame a little darker and cooler, near the rock's own values (build 1137, the artist: he looked laid on top of it); in the cleft (sh) his back and pack in its shade, his knees and boots less so. One small canvas, painted again only when the frame changes */
+const TN = document.createElement('canvas'), tg = TN.getContext('2d'); let tk = '';
+function toned(pic, f, sh) {
+  const k = [f[0], f[1], f[2], f[3], f[6], sh.toFixed(2)].join(); if (k === tk && TN.pic === pic) return TN; tk = k; TN.pic = pic; const w = Math.ceil(f[2]), h = Math.ceil(f[3]); if (TN.width < w || TN.height < h) { TN.width = Math.max(TN.width, w); TN.height = Math.max(TN.height, h) }
+  tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, TN.width, TN.height); tg.drawImage(pic, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = 'rgba(38,38,60,.13)'; tg.fillRect(0, 0, w, h);
+  if (sh > .01) { const e = tg.createLinearGradient(0, h * .1, w, h * .75); e.addColorStop(0, 'rgba(14,15,30,' + sh + ')'); e.addColorStop(.45, 'rgba(14,15,30,' + sh * .8 + ')'); e.addColorStop(1, 'rgba(14,15,30,0)'); tg.fillStyle = e; tg.fillRect(0, 0, w, h) }
+  return TN;
+}
+/* THE HEIGHT (build 1137, the artist's first word): a pale cool mist lying on the wall below him, none near the grass, more the higher he is; it lies on the rock behind him, never over him, its top edge soft and uneven, drifting very slowly */
+function mist(t) {
+  const by = story.feet(), a = Math.max(0, Math.min(1, (by - 3.5) / 7)), m = .74 * a * a * (3 - 2 * a); if (m < .01) return; const y0 = Y(by - .15), y1 = Y(by - 2.5); if (y0 > H) return;
+  const e = g.createLinearGradient(0, y0, 0, y1); e.addColorStop(0, 'rgba(150,154,176,0)'); e.addColorStop(.3, 'rgba(150,154,176,' + m * .16 + ')'); e.addColorStop(.65, 'rgba(150,154,176,' + m * .62 + ')'); e.addColorStop(1, 'rgba(150,154,176,' + m + ')'); g.fillStyle = e; g.fillRect(0, y0, W, H - y0);
+  for (let i = 0; i < 7; i++) { const x = X(-6 + ((i * 2.43 + t * .00004 * (1 + i % 3 * .4)) % 15)), y = Y(by - 1.75 - .5 * Math.sin(i * 2.1 + t * .00009)), r = (1.5 + .5 * Math.sin(i * 1.7)) * S; if (x < -r * 1.6 || x > W + r * 1.6) continue; g.save(); g.translate(x, y); g.scale(1.6, .55); const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, 'rgba(166,170,190,' + m * .4 + ')'); q.addColorStop(.5, 'rgba(166,170,190,' + m * .2 + ')'); q.addColorStop(1, 'rgba(166,170,190,0)'); g.fillStyle = q; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore() }
+}
 function man() {
   let m = 'twist', i = 0, b = N[at], dy = 0;
   if (hold) { b = hold.b; m = hold.in; i = M[m].f.length - 1 } else if (b.stand) { m = 'mantle'; i = M.mantle.f.length - 1; b = { x: b.x, y: b.y - LEDGE, s: b.s } }
@@ -61,8 +75,8 @@ function man() {
   const F = N.foot, sh = story.hide ? 0 : run ? run.b === F ? Math.max(0, 1 - i / run.L * 1.6) : 0 : at === 'foot' ? 1 : 0; if (sh) { g.save(); g.translate(X(F.x), Y(F.y - .03)); g.scale(S, S * .16); const q = g.createRadialGradient(0, 0, .04, 0, 0, .5); q.addColorStop(0, 'rgba(30,26,28,' + .62 * sh + ')'); q.addColorStop(1, 'rgba(30,26,28,0)'); g.fillStyle = q; g.fillRect(-.5, -.5, 1, 1); g.restore() }
   g.save(); g.translate(X(b.x), Y(b.y + dy)); g.scale(b.s * z, z);
   /* his own shadow on the rock, thrown by the same light, down and to the right */
-  if (W3.on && W3.use) { g.shadowColor = 'rgba(22,24,42,.5)'; g.shadowBlur = .09 * S * D; g.shadowOffsetX = .075 * S * D; g.shadowOffsetY = .1 * S * D }
-  g.drawImage(pic, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore();
+  if (W3.on && W3.use) { g.shadowColor = 'rgba(22,24,42,.55)'; g.shadowBlur = .05 * S * D; g.shadowOffsetX = .035 * S * D; g.shadowOffsetY = .05 * S * D }
+  g.drawImage(toned(pic, f, 0), 0, 0, f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore();
   /* the grass in front of his boots */
   { const h = TUFT * img.tuft.height / img.tuft.width; g.drawImage(img.tuft, X(F.x - TUFT / 2), Y(F.y - .06 + h), TUFT * S, h * S) }
 }
@@ -71,7 +85,7 @@ const came = u => hist.length && hist[hist.length - 1].from === u.to;
 function draw(t) {
   g.setTransform(D, 0, 0, D, 0, 0); if (W3.draw(cam, S, W, H, D)) g.clearRect(0, 0, W, H);
   else { g.fillStyle = '#17191c'; g.fillRect(0, 0, W, H); const [x, y, w, h] = MAP.WALL; for (let i = 0; i < 4; i++) { const a = Y(y - h * i / 4), b = Y(y - h * (i + 1) / 4); if (b > 0 && a < H && img['wall-' + i]) g.drawImage(img['wall-' + i], X(x), a, w * S, b - a + .6) } }
-  story.behind(t);
+  mist(t); story.behind(t);
   if (!story.hide) man();
   story.front(t);
   if (hold && !story.lock) { const a = X(hold.e.x), p = .5 + .45 * Math.sin(t / 420); g.strokeStyle = 'rgba(243,234,210,' + p + ')'; g.lineWidth = 2.5; for (const [dy, f] of [[2.25, -1], [-.35, 1]]) { const b = Y(hold.e.y + dy); g.beginPath(); g.ellipse(a, b, 17, 14, 0, 0, 7); g.moveTo(a - 7, b + f * 20); g.lineTo(a, b + f * 27); g.lineTo(a + 7, b + f * 20); g.stroke() } }
@@ -154,7 +168,7 @@ const story = (() => {
   function profTick(dt) { if (!P) return; const q = P.q[0]; if (!q) return; const i = q.a + (q.b > q.a ? 1 : -1) * pf(q)[0]; if (!strip(q.m, i)) return; need(q.m, M[q.m].f[i][6] + (q.b > q.a ? 1 : -1)); if (P.q[1]) need(P.q[1].m, M[P.q[1].m].f[P.q[1].a][6]); q.t += dt;
     if (pf(q)[1]) { const e = q.b > q.a ? M[q.m].end : [0, 0]; if (e[1]) { P.x += P.s * e[0]; P.y += e[1]; P.s = -P.s } P.q.shift(); if (q.then) q.then(); if (P && !P.q.length) P.q.push(idle()) } }
   function profPose() { const q = P.q[0], i = q.a + (q.b > q.a ? 1 : -1) * pf(q)[0], e = q.b > q.a ? M[q.m].end : [0, 0], u = sm(i / M[q.m].f.length); return { m: q.m, i, x: P.x + P.s * e[0] * u, y: P.y + e[1] * u } }
-  function figure(m, i, bx, by, s, a) { const pic = strip(m, i); let q = pic && { m, i, bx, by, s, pic }; if (m !== 'hide') { if (!q) q = P && P.last; else if (P) P.last = q } if (!q || !q.pic.width) return; const f = M[q.m].f[q.i], z = S / M[q.m].k; g.save(); g.globalAlpha = a; g.translate(X(q.bx), Y(q.by)); g.scale(q.s * z, z); if (W3.on && W3.use) { g.shadowColor = 'rgba(22,24,42,.5)'; g.shadowBlur = .09 * S * D; g.shadowOffsetX = .075 * S * D; g.shadowOffsetY = .1 * S * D } g.drawImage(q.pic, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore() }
+  function figure(m, i, bx, by, s, a) { const pic = strip(m, i); let q = pic && { m, i, bx, by, s, pic }; if (m !== 'hide') { if (!q) q = P && P.last; else if (P) P.last = q } if (!q || !q.pic.width) return; const f = M[q.m].f[q.i], z = S / M[q.m].k; g.save(); g.globalAlpha = a; g.translate(X(q.bx), Y(q.by)); g.scale(q.s * z, z); if (W3.on && W3.use) { g.shadowColor = 'rgba(22,24,42,.55)'; g.shadowBlur = .05 * S * D; g.shadowOffsetX = .035 * S * D; g.shadowOffsetY = .05 * S * D } g.drawImage(toned(q.pic, f, q.m === 'hide' ? shade() : 0), 0, 0, f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore() }
   /* --- the rope: thirty points held a length apart, with weight; its two ends in the two harnesses until it is let go; it ends in the grass */
   const body = () => { if (!run) return hold ? hold.e : N[at]; const u = cl(run.i / run.L), e = sm(run.dir > 0 ? u : 1 - u), a = run.from, b = run.e; return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e } };
   const belt = () => { const b = body(); return [b.x + .03, b.y + .96] }, his = () => { const p = profPose(); return [p.x + .04 * P.s, p.y + 1.02] };
@@ -197,6 +211,7 @@ const story = (() => {
   function great() { o.only = '0,7'; live(); say('The mountain is shaking! Touch the dark cleft.'); post('hush'); post('quake'); quake(60, 4); rumble(4); did.big = T; for (let i = 1; i < 6; i++) after(i * 2.6, () => { if (!H || H.t < 5) rumble(3.4) }); rain(26, 9, 0, .95, 1); after(8, () => { if (!run && !hold && o.only) window.setTimeout(() => { const u = ways()[0]; if (u && !run && !hold) goWay(u) }, 0) }) }
   /* the cleft, by its clock: the quarter turn, he settles and his head sinks, he rests; at 8.6 he lifts his head; from 11.1 he turns back the way he came. Over the first and last instant, and where the lifted head meets the turn back, one picture melts into the next (melt) */
   function hideAt() { const t = H.t, h = M.hide, L = h.f.length - 1; if (t < .13 || t > 12.87) return -1; if (t < .25) return 0; if (t < 1.55) return Math.min(h.sit, Math.floor((t - .25) * 24)); if (t < 3.3) return Math.min(h.rest - 1, h.sit + Math.floor((t - 1.55) * 12)); if (t < 8.6) { const n = h.lift - 1 - h.rest, k = Math.floor((t - 3.3) * 3) % (2 * n); return h.rest + (k > n ? 2 * n - k : k) } if (t < 11.1) return Math.min(L, h.lift + Math.floor((t - 8.6) * 12)); return Math.max(0, h.sit + 12 - Math.floor((t - 11.1) * 26)) }
+  const shade = () => !H ? 0 : .20 * sm((H.t - 1) / 1.4) * (1 - sm((H.t - 10.9) / 1.2)) * (1 - .45 * lit);
   const melt = () => H.t < .25 ? (H.t - .13) / .12 : H.t > 12.75 ? (12.87 - H.t) / .12 : 1;
   o.cam = () => { if (!H && P && W > innerHeight) { const z = Math.min(.8, innerHeight / 6.3 / S0), b = body().y; return look && !o.lock ? null : [1.6, b - .9 + innerHeight / 2 / (S0 * z), z] } if (!H) return null; const z = sm((H.t - 1) / 5) * (1 - sm((H.t - 12) / 1.2)); return H.t > 13 ? null : [HX, 11.95 + .1 * z, .92 + .43 * z] };
   o.tick = (dt, t) => {
@@ -216,11 +231,13 @@ const story = (() => {
     for (const s of stones) { const r = Math.max(1.5, s.r * S); g.save(); g.translate(X(s.x), Y(s.y)); g.rotate(s.a); g.drawImage(img.stones, s.k * 96, 0, 96, 96, -r, -r, 2 * r, 2 * r); g.restore() }
     if (P && P.flee) { const u = T - P.flee, a = sm((P.y - 3.0) / .9) * (1 - sm((u - 5.4) / .9)); for (let i = 0; i < 7; i++) { const x = X(1.55 + (rnd(i + 5) - .5) * 1.5), y = Y(6.1 + (rnd(i + 15) - .5) * 2.3 - .12 * u), r = (.75 + .45 * rnd(i + 25)) * S * (.7 + .3 * a), e = g.createRadialGradient(x, y, 0, x, y, r); e.addColorStop(0, 'rgba(132,126,122,' + .62 * a + ')'); e.addColorStop(.5, 'rgba(132,126,122,' + .36 * a + ')'); e.addColorStop(1, 'rgba(132,126,122,0)'); g.fillStyle = e; g.fillRect(x - r, y - r, 2 * r, 2 * r) } }
     dustDraw(dust);
-    if (gl > .01) { const b = body(), x = X(H ? HX : b.x), y = Y(H ? CH : b.y + 1.1), R = Math.min(W, HH * .62) * (did.big && !did.calm ? .46 : .62), e = g.createRadialGradient(x, y, R * .3, x, y, R * 1.6); e.addColorStop(0, 'rgba(12,13,21,' + gl * .24 + ')'); e.addColorStop(.45, 'rgba(12,13,21,' + gl * .50 + ')'); e.addColorStop(1, 'rgba(12,13,21,' + gl * .80 + ')'); g.fillStyle = e; g.fillRect(0, 0, W, HH) }
+    if (gl > .01) { const b = body(), x = X(H ? HX : b.x), y = Y(H ? CH : b.y + 1.1), R = Math.min(W, HH * .62) * (did.big && !did.calm ? .46 : .62), e = g.createRadialGradient(x, y, R * .3, x, y, R * 1.6); e.addColorStop(0, 'rgba(11,14,28,' + gl * .16 + ')'); e.addColorStop(.45, 'rgba(11,14,28,' + gl * .40 + ')'); e.addColorStop(1, 'rgba(11,14,28,' + gl * .62 + ')'); g.fillStyle = e; g.fillRect(0, 0, W, HH);
+      /* the storm's dark comes down from above, cooler and heavier there (build 1137) */
+      const q = g.createLinearGradient(0, 0, 0, HH * .72); q.addColorStop(0, 'rgba(8,11,30,' + gl * .60 + ')'); q.addColorStop(.35, 'rgba(8,11,30,' + gl * .30 + ')'); q.addColorStop(.7, 'rgba(8,11,30,' + gl * .06 + ')'); q.addColorStop(1, 'rgba(8,11,30,0)'); g.fillStyle = q; g.fillRect(0, 0, W, HH) }
     if (lit > .01 && H) { const x = X(.22), y = Y(12.75), r = 1.15 * S, a = lit * (1 - sm((H.t - 13) / 3)), e = g.createRadialGradient(x, y, 0, x, y, r); g.save(); g.globalCompositeOperation = 'lighter'; e.addColorStop(0, 'rgba(120,102,76,' + .55 * a + ')'); e.addColorStop(1, 'rgba(120,102,76,0)'); g.fillStyle = e; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.restore() }
     if (pin && !pin.gone && T - pin.t > 3.5) { const x = X(pin.x), y = Y(pin.y), r = (.20 + .03 * Math.sin(t * .006)) * S, e = g.createRadialGradient(x, y, 0, x, y, r); e.addColorStop(0, 'rgba(255,236,190,.42)'); e.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = e; g.fillRect(x - r, y - r, 2 * r, 2 * r) } };
   o.tap = (px, py) => { if (!pin || pin.gone || run || T - pin.t < 1 || Math.hypot(px - X(pin.x), py - Y(pin.y)) > 40) return false; pin.gone = 1; post('pin'); if (ac) for (const [f, d] of [[2400, .18], [3100, .12]]) { const s = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime; s.frequency.value = f; v.gain.setValueAtTime(.06, t); v.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(v); v.connect(ac.destination); s.start(); s.stop(t + d) } say(''); return true };
-  o.reset = () => { delete o.t1; o.begin() }; o.dbg = () => ({ T, H: H && H.t, gl, lit, P: P && [P.x, P.y, P.a], did, stones: stones.length }); return o;
+  o.feet = () => H ? HY : body().y; o.reset = () => { delete o.t1; o.begin() }; o.dbg = () => ({ T, H: H && H.t, gl, lit, P: P && [P.x, P.y, P.a], did, stones: stones.length }); return o;
 })();
 const goWay = u => go(u);
 fetch(url('moves.json')).then(r => r.json()).then(async j => { M = null; await Promise.all(WALLS.concat('tuft', 'stones').map(load)); const dp = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url('depth.png') });
