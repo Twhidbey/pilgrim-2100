@@ -2000,7 +2000,7 @@ const L3 = (() => {
   function drawScene0(z) {
     const c = ctx; c.setTransform(DPR * z, 0, 0, DPR * z, 0, VH * (1 - z) * DPR);
     const b = bakePlace(place), ext = VH * (1 - z) / z; UPX = ext;
-    if (place === 'road') { roadEast(c, b); return; } if (R3.part) r3Free();      // let go once he is off the road
+    if (place === 'road') { roadEast(c, b); return; } if (R3.part) r3Free(); if (RD3.gl && !RIDING()) rd3Free();      // let go once he is off the road
     for (const part of ['far', 'mid', 'near']) { if (part === 'mid' && place === 'south' && !RIDING()) { lahmLand(c, ext); warmSky(c, ext); } if (part === 'near' && place === 'south' && !RIDING()) { const dy0 = sy(WALL_X) - GY; c.save(); c.translate(0, dy0); drawHillBack(c); c.restore(); }      /* build 730: the far ridge behind the walk up's burnt forest */ const im = b[part], y = place !== 'road' ? -liftOf(part) : 0, u = cam * depthOf(place, part), w = im.width / BAKE_K, h = im.height / BAKE_K;
       const hd = WRAP[place] && b.head && b.head[part], hw = hd ? hd.width / BAKE_K : 0;
       if (part === 'near' && RIDING() && RD3.on && pics().trunks.complete && pics().trunks.naturalWidth && rd3Draw(c, pics().trunks, TRUNKS, cam, VW, VH, ext, DPR * z, VH * .5, VH * .29 / VW, PD().haze)) continue;      /* the test: the hillside as a true ground with solid trunks (ride3d.js, ?ride=3d) */

@@ -4,7 +4,7 @@
 // the live ride keeps its painted hillside (nearSlices in level3.js) until the owner has seen this. Metres: X along the road, Y up, Z away from the eye.
 // The road is RD3.D0 away, where a metre is RD3.M pixels (so what stands there moves with the road); the nearest trunks' feet lie on the same fixed diagonal line
 // on the screen the painted forest's did (level3.js nearSlide: do not key them to the road's ups and downs, build 592).
-const RD3 = { on: /[?&]ride=3d\b/.test(location.search), gl: null, bad: false, cv: null, M: 65, D0: 30, ZN: 33, ZF: 100, L: 220, S: .34, E: 1.6, n: [0, 0, 0] };
+const RD3 = { on: !/[?&]ride=flat\b/.test(location.search), gl: null, bad: false, cv: null, M: 65, D0: 30, ZN: 33, ZF: 100, L: 220, S: .34, E: 1.6, n: [0, 0, 0] };
 function rd3Rng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function rd3H(X, Z) { const k = 2 * Math.PI / RD3.L; return RD3.S * (Z - RD3.ZN) + 1.1 * Math.sin(X * k * 3 + Z * .05) * Math.sin(Z * .043 + 1.3) + .5 * Math.sin(X * k * 7 + 2.1) * Math.cos(Z * .11); }      // the ground's height: the slope and slow swells, the same every RD3.L along the road
 function rd3Mesh(T) {      // T: the trunk atlas's cells [x, y, w, h, foot x, body width], in pixels of a 1854 x 943 sheet
