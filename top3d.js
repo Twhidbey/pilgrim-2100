@@ -73,14 +73,32 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     const clip = (poly, nx, nd, c) => { const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], fa = a[0] * nx + a[1] * nd - c, fb = b[0] * nx + b[1] * nd - c;
       if (fa <= 0) out.push(a); if ((fa < 0) !== (fb < 0) && fa !== fb) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return out; };
     const inside = (x, d) => { for (let i = 0; i < 4; i++) { const a = foot[i], b = foot[(i + 1) % 4]; if ((b[0] - a[0]) * (d - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; } return true; };
-    let seeds = []; const G = 1.6; for (let x = X0; x < X1; x += G) for (let d = 0; d < DP + M; d += G) { const sx = x + G * (.15 + .7 * r()), sd = d + G * (.15 + .7 * r()); if (inside(sx, sd)) seeds.push([sx, sd]); }
+    const F0 = foot.map(q => q.slice()), inside0 = (x, d) => { for (let i = 0; i < 4; i++) { const a = F0[i], b = F0[(i + 1) % 4]; if ((b[0] - a[0]) * (d - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; } return true; };
+    const distIn = (x, d) => { let m = 1e9; for (let i = 1; i < 4; i++) { const a = F0[i], b = F0[(i + 1) % 4], ex = b[0] - a[0], ed = b[1] - a[1], l = Math.hypot(ex, ed); m = Math.min(m, Math.abs((x - a[0]) * ed - (d - a[1]) * ex) / l); } return m; };      // how far in from the old front and side edges (not his line)
+    // VARIED (owner, on build 1112: "add variation in thickness and height and allow the edge to change a bit"): the columns are placed with a spacing that
+    // wanders over the block (thin ones packed in some places, thick ones in others; evened only a little), so no two neighbours need match; the block's
+    // outline is let run past the axe head's line by a metre and a half, where only some columns stand, each stepped down a good way (broken off), so the
+    // edge is ragged; within, the tops vary a hand near his line (so his walk stays even) and more further out, a few standing proud.
+    const E = 1.5, off = (poly, dist) => { const n = poly.length, L = []; for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n], ex = b[0] - a[0], ed = b[1] - a[1], l = Math.hypot(ex, ed), nx = ed / l, nd = -ex / l, o = dist[i]; L.push([a[0] - nx * o, a[1] - nd * o, ex, ed]); }
+      return L.map((p, i) => { const q = L[(i + n - 1) % n], den = p[2] * q[3] - p[3] * q[2], t = ((q[0] - p[0]) * q[3] - (q[1] - p[1]) * q[2]) / den; return [p[0] + p[2] * t, p[1] + p[3] * t]; }); };
+    const footE = off(foot, [0, E, E, E]);      // the back edge (his line) stays where it is
+    const vnz = (x, y) => { const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
+    const inE = (x, d) => { for (let i = 0; i < 4; i++) { const a = footE[i], b = footE[(i + 1) % 4]; if ((b[0] - a[0]) * (d - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; } return true; };
+    const rad = (x, d) => .62 + 1.25 * vnz(x * .16 + 3.1, d * .16 - 1.7);      // how far apart the columns stand here: thin and packed, or thick
+    let seeds = []; { const xs0 = Math.min(...footE.map(v => v[0])), xs1 = Math.max(...footE.map(v => v[0])), ds1 = Math.max(...footE.map(v => v[1]));
+      for (let t = 0; t < 6000 && seeds.length < 400; t++) { const sx = xs0 + (xs1 - xs0) * r(), sd = ds1 * r(); if (!inE(sx, sd)) continue; const rr = rad(sx, sd); if (seeds.some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; seeds.push([sx, sd]); } }
+    const foot0 = foot; foot.splice(0, 4, ...footE);      // the cells are cut to the larger outline; foot0's line still says where the axe head's edge was
     const cellOf = i => { let poly = foot.map(q => q.slice()); const [ax, ad] = seeds[i];
-      for (let j = 0; j < seeds.length; j++) { if (j === i) continue; const [bx, bd] = seeds[j], nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 36) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; } return poly; };
+      for (let j = 0; j < seeds.length; j++) { if (j === i) continue; const [bx, bd] = seeds[j], nx = bx - ax, nd = bd - ad; if (nx * nx + nd * nd > 49) continue; poly = clip(poly, nx, nd, nx * (ax + bx) / 2 + nd * (ad + bd) / 2); if (poly.length < 3) break; } return poly; };
     const mid = poly => { let A = 0, cx = 0, cd = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], w = a[0] * b[1] - b[0] * a[1]; A += w; cx += (a[0] + b[0]) * w; cd += (a[1] + b[1]) * w; } return A ? [cx / (3 * A), cd / (3 * A), A / 2] : [poly[0][0], poly[0][1], 0]; };
-    for (let it = 0; it < 2; it++) seeds = seeds.map((q, i) => { const c = mid(cellOf(i)); return c[2] > 0 ? [c[0] * .8 + q[0] * .2, c[1] * .8 + q[1] * .2] : q; });      // even them out, not quite all the way (columns are never all alike)
+    seeds = seeds.map((q, i) => { const c = mid(cellOf(i)); return c[2] > 0 ? [c[0] * .35 + q[0] * .65, c[1] * .35 + q[1] * .65] : q; });      // evened only a little: thick and thin both kept
     const cols = []; for (let i = 0; i < seeds.length; i++) { const poly = cellOf(i); if (poly.length < 3) continue; const [cx, cd, A] = mid(poly); if (A < .05) continue;
-      const g = (crest(cx + .2) - crest(cx - .2)) / .4, h0 = crest(cx) - TS * cd;
-      cols.push({ poly, cx, cd, h0, gx: g + (r() - .5) * .1, gd: -TS + (r() - .5) * .1, o: (r() - .5) * .24 }); }      // each top: the slanted triangle, its own small tip, a hand up or down
+      const back = poly.some(v => v[1] < .01), out = !back && !inside0(cx, cd), edgeD = distIn(cx, cd), g = (crest(cx + .2) - crest(cx - .2)) / .4, h0 = crest(cx) - TS * cd;
+      let o = (r() - .5) * (.24 + .9 * sm(1.5, 6, cd));      // a hand up or down near his line, more further out
+      if (out) { if (r() < .4) continue; o = -(.5 + 3 * r()); }      // past the old edge: only some stand, each stepped down (broken off)
+      else if (!back && edgeD < 1.6 && cd > 1.5 && r() < .35) o -= .4 + 1.8 * r();      // some along the edge a little down
+      if (!out && cd > 3 && r() < .08) o += .4 + .7 * r();      // a few standing proud
+      cols.push({ poly, cx, cd, h0, gx: g + (r() - .5) * .16, gd: -TS + (r() - .5) * .16, o }); }
     const topY = (q, x, d) => q.h0 + q.gx * (x - q.cx) + q.gd * (d - q.cd) + q.o;
     const inner = (x, d) => { const e = .15; return inside(x, d) && inside(x - e, d) && inside(x + e, d) && inside(x, d + e) && (d < e || inside(x, d - e)); };
     const backY = X => { let best = null, bd = 1e9; for (const q of cols) { const dd = (q.cx - X) ** 2 + q.cd * q.cd * .0; if (q.poly.some(v => v[1] < .01)) { const xs = q.poly.filter(v => v[1] < .01).map(v => v[0]); if (X >= Math.min(...xs) - 1e-6 && X <= Math.max(...xs) + 1e-6) return topY(q, X, 0); } } return null; };
