@@ -973,7 +973,7 @@ const L3 = (() => {
     fadeFrom(); return clipTo(S.k, S.go[0], S.go[1], then, rate);      // the boot up, leaning into the ride
   }
   const bikesAsked = {};
-  function loadBikes() { const k0 = MOTO ? RS().k : 'bi'; if (bikesAsked[k0]) return; bikesAsked[k0] = true; pics(); if (MOTO && HT) { loadPack('pilgrim-ht', HTP).catch(() => {}); pedalLoad(); } else if (MOTO) { loadPack('pilgrim-mx', MXP).catch(() => {}); engineLoad(); } else for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
+  function loadBikes() { const k0 = MOTO ? RS().k : 'bi'; if (bikesAsked[k0]) return; bikesAsked[k0] = true; pics(); if (MOTO && HT) { loadPack('pilgrim-ht', HTP).catch(() => {}); pedalLoad(); } else if (MOTO) { loadPack('pilgrim-mx', MXP).catch(() => {}); mx3Load(); engineLoad(); } else for (const k in BP) loadPack('pilgrim-bike-' + k, BP[k]).catch(() => {}); }
   const bikesIn = () => MOTO ? RS().pack.ready : BP.ride.ready && BP.mount.ready && BP.push.ready && BP.spill.ready && BP.race.ready;
   const BTINT = {}, RIDE_TINT = '#6c6966';      // on the ride he and the bicycle are toned a neutral grey, to sit in the ash (owner: "tint him grey")
   function bikeTint(k) { const im = pics()[k]; if (!im.complete || !im.naturalWidth) return null; if (BTINT[k]) return BTINT[k];
@@ -1234,6 +1234,28 @@ const L3 = (() => {
     c.globalAlpha = ga * al; c.drawImage(half, dx, dy, w, h);      // a solid half-sharp body, so nothing behind ever shows through him
     c.globalAlpha = ga * al * (.7 - .25 * mv); c.drawImage(figC, dx, dy, w, h); c.globalAlpha = ga;
   }
+  // THE MOTORCYCLE THAT MOVES (owner, Dec 30 2026: "can we make motorcycle 3d?", "Yes"; a TEST, on only with ?bike=3d): the bike is no longer one
+  // still picture under him. Its own painting is cut into parts (assets/l3-mx-parts.webp, sources/level3/motocross/make-parts.py: the body, the
+  // fork's lower leg, the swingarm, two whole tyres) and he is cut off it (assets/pilgrim-mx-r.pack, make-rider.py), and each frame they are
+  // put together again in the pack's own px: the tyres turn with the road, the wheels follow the stones at once, and the body with him on it
+  // rides on two simulated springs (it sinks as a wheel comes up under it, dips at the front as he brakes, sits back as he pulls away), the
+  // fork sliding and the swingarm swinging to keep hold of the wheels. The picture made goes on through drawFrame and blendIn as his frame did.
+  const MX3 = { on: /[?&]bike=3d\b/.test(location.search), im: null, rp: [], c: null, yf: 0, yr: 0, vf: 0, vr: 0, pv: 0, FH: [389.4, 262.2], RH: [192, 262.9], PIV: [262, 252], W: 469, H: 327 };
+  function mx3Load() { if (!MX3.on || MX3.im) return; MX3.im = img('assets/l3-mx-parts.webp'); loadPack('pilgrim-mx-r', MX3.rp).catch(() => {}); }
+  const mx3Ready = () => MX3.on && MX3.im && MX3.im.complete && MX3.im.naturalWidth && MX3.rp.ready;
+  function mx3Spring(hf, hr) {      // one tick of the two springs; hf, hr: how far each wheel is lifted just now (pack px, up is negative)
+    const dive = clamp((MX3.pv - R.v) * 9, -3, 4); MX3.pv = R.v; const k = .1, d = .3;
+    MX3.vf += k * (hf + dive - MX3.yf) - d * MX3.vf; MX3.yf += MX3.vf; MX3.vr += k * (hr - dive - MX3.yr) - d * MX3.vr; MX3.yr += MX3.vr;
+    return [clamp(MX3.yf - hf, -5, 6), clamp(MX3.yr - hr, -5, 6)]; }
+  function mx3Frame(f, cf, cr) {
+    const { W, H, FH, RH, PIV, im } = MX3; if (!MX3.c) { MX3.c = document.createElement('canvas'); MX3.c.width = W; MX3.c.height = H; } const x = MX3.c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    for (const [hx, hy, r] of [[RH[0], RH[1], 53], [FH[0], FH[1], 54]]) { x.save(); x.translate(hx, hy); x.rotate(R.spin); x.drawImage(im, 2 * W + hx - r, hy - r, 2 * r, 2 * r, -r, -r, 2 * r, 2 * r); x.restore(); }
+    const mx = (FH[0] + RH[0]) / 2, my = FH[1], ang = Math.atan2(cf - cr, FH[0] - RH[0]), dy = (cf + cr) / 2, body = () => { x.translate(mx, my + dy); x.rotate(ang); x.translate(-mx, -my); };
+    const ca = Math.cos(ang), sa = Math.sin(ang), px = mx + (PIV[0] - mx) * ca - (PIV[1] - my) * sa, py = my + dy + (PIV[0] - mx) * sa + (PIV[1] - my) * ca;      // where the swingarm's pivot has gone with the body
+    x.save(); x.translate(px, py); x.rotate(Math.atan2(RH[1] - py, RH[0] - px) - Math.atan2(RH[1] - PIV[1], RH[0] - PIV[0])); x.drawImage(im, W + 168, 232, 110, 56, 168 - PIV[0], 232 - PIV[1], 110, 56); x.restore();
+    x.drawImage(im, W + 352, 212, 56, 72, 352, 212, 56, 72);      // the fork's lower leg, on the wheel
+    x.save(); body(); x.drawImage(im, 0, 0, W, H, 0, 0, W, H); const rp = MX3.rp[clamp(f, 0, MX3.rp.length - 1)]; if (rp) x.drawImage(rp, 0, 0); x.restore();
+    return MX3.c; }
   function drawMoto(c) {
     const S = RS(), PK = S.pack, PM = S.meta; if (!PK.ready) return;
     const [, f0] = ridePose(), f = clamp(f0, 0, PK.length - 1), K = CHR_K, ref = MXREF(f), rear = S.rear(f), fr = S.front();
@@ -1255,7 +1277,8 @@ const L3 = (() => {
         for (let i = 0; i < S.spokes; i++) { const an = R.spin - j * da + i / S.spokes * Math.PI * 2, tw = (i % 2 ? .12 : -.12); c.moveTo(cx + Math.cos(an + tw) * hub * K, cy + Math.sin(an + tw) * hub * K); c.lineTo(cx + Math.cos(an) * L * K, cy + Math.sin(an) * L * K); }
         c.stroke(); } }
     c.globalAlpha = ga;
-    const him = (p, al) => { const im = PK[clamp(p[1], 0, PK.length - 1)]; if (!im) return; drawFrame(im, PM, (PM.ax - ref) * K, (PM.ground - S.foot) * K - FEET_SINK, 1, 0); blendIn(c, im, -ref * K, -S.foot * K, al); };      // build 592: drawn by blendIn, so he and the bike sit in the hillside's air
+    const m3 = mx3Ready() && S.k === 'mx', sus = m3 ? mx3Spring(R.line ? 0 : hf / K - lift / K, R.line ? 0 : hr / K - lift / K) : null;
+    const him = (p, al) => { const im = m3 ? mx3Frame(clamp(p[1], 0, PK.length - 1), sus[0], sus[1]) : PK[clamp(p[1], 0, PK.length - 1)]; if (!im) return; drawFrame(im, PM, (PM.ax - ref) * K, (PM.ground - S.foot) * K - FEET_SINK, 1, 0); blendIn(c, im, -ref * K, -S.foot * K, al); };      // build 592: drawn by blendIn, so he and the bike sit in the hillside's air
     const np = NO_PATCH; NO_PATCH = true; him(ridePose(), 1); if (R.fade && R.fade.p[0] === S.k) him(R.fade.p, Math.pow(1 - R.fade.t / R.fade.n, 2) * .85); NO_PATCH = np;
     c.restore();
     if (R.eng && (R.tick % Math.max(5, Math.round(22 - R.v * 2)) === 0)) { const ex = P.x + (150 - ref) * K, ey = footY + (205 - S.foot) * K; R.puffs.push({ x: ex - 4, y: ey, r: 3 + R.v * .3, vx: -.5 - R.v * .25, vy: -.12, a: .32, t: 0 }); }
