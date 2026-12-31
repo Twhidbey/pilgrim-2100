@@ -1556,7 +1556,7 @@ const L3 = (() => {
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = a * (.8 + .12 * br); c.shadowColor = 'rgba(20,16,14,.75)'; c.shadowBlur = 5; c.strokeStyle = '#ffe6ae'; c.lineWidth = (mine ? 2.6 : 2) * Math.sqrt(ringK()); c.beginPath(); c.arc(x, y, R, 0, 6.2832); c.stroke(); c.shadowColor = 'rgba(255,214,140,.9)'; c.shadowBlur = 8; c.stroke(); c.shadowBlur = 0; c.globalAlpha = 1; });
     c.restore(); }
   // HE WALKS BY HIMSELF here too (build 1145; Level 1 since build 1135): on the road east, up to the lodge and on past Phillip. A touch on nothing changes nothing; a hold on the left fifth still turns him back, and let go he turns and walks on. The ride keeps its hold (letting go is his brake); ?walk=hold is the old way
-  const walksOn = () => WAYS && !RIDING() && ph !== 'choose' && G.t >= (G.calm || 0) + 40, holdMsg = () => { if (!WAYS) hint('l3', 'Hold anywhere to walk.'); };
+  const walksOn = () => WAYS && !RIDING() && G.t >= (G.calm || 0) + 40, holdMsg = () => { if (!WAYS) hint('l3', 'Hold anywhere to walk.'); };
   function go() {
     CR.on = false; CR.stop(); RM.on = false; RM.stop(); SL.on = false; SL.show = false; HL.on = false; HL.show = false; bookless(true); store.set(3);
     const t = document.getElementById('title'); t.style.opacity = 0; setTimeout(() => { t.style.display = 'none'; }, 900); start();
@@ -1597,7 +1597,7 @@ const L3 = (() => {
     ph = 'meet'; standStill();
     talk(L3_WORDS.meet, () => ringAsk('ask1', 'Touch the light, or his Bible.', () => [[805 - cam * .006, 68, true], [P.x - cam + 14, GY - 96, false]], 900));
   }
-  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 ? [l[0], l[1], null, () => stGesture(-1)] : i === 4 ? [l[0], l[1], null, () => stLater(300, -1, 'invite')] : l), () => ringAsk('ask2', 'Two ways. Touch one.', () => { const x = stg.x - cam; return [[x, GY - 88, true, [x - 34, GY - 150, x + 34, GY]], [Math.min(VW0 - 60, x + 215), GY - 20, false]]; })); }      // build 331: toward the mountain, toward the car
+  function theOffer() { talk(L3_WORDS.offer.map((l, i) => i === 1 ? [l[0], l[1], null, () => stGesture(-1)] : i === 4 ? [l[0], l[1], null, () => stLater(300, -1, 'invite')] : l), () => ringAsk('ask2', 'Touch the professor, or look to the light.', () => { const x = stg.x - cam; return [[x, GY - 88, true, [x - 34, GY - 150, x + 34, GY]], [805 - cam * .006, 68, false]]; })); }      // build 331: toward the mountain, toward the car
   // THE CLIMB (build 654; owner: "we can remove car now and have rock climb instead"; since build 1078 the owner's climbing maze, one painted wall from the grass to the top): under a veil the level hands over to climb.html?embed=1 in a frame over the scene
   // (climb.js: the professor first on the rope, his flight, the maze, the great shaking and the cleft). It tells the level what happens by postMessage: 'start' (the lines at the foot; the level answers 'go' when they are said and he climbs), 'led' (the child can climb: "Climb where I climb..."),
   // 'quake', 'hard' (at the ledge, "He's a hard man..." from above), 'pin' (the old pin pocketed), 'done' (at the top: the walk up to the lodge)
@@ -1628,7 +1628,6 @@ const L3 = (() => {
     veil(() => { setPlace('south', DRIVE_FROM); ph = 'drive'; stg.a = stg.to = 0; Object.assign(car, { on: true, x: DRIVE_FROM - 100, v: 3.2, face: 1, a: 1, goAway: false }); cam = clamp(car.x + TRUCK.len / 2 - VW / 2, 0, PLACE.south.len - VW);
       G.state = 'wait'; wait(70, () => talk(L3_WORDS.drive, () => { ph = 'arrive'; G.state = 'wait'; })); }, 500, 400);
   }
-  function walksOff() { ph = 'road'; play(); if (stMoves()) stWalkTo(cam + VW + 260, () => { stg.a = stg.to = 0; }); else stg.to = 0; }      // build 654: he walks off on ahead, toward the cliff
   function drivesOff() { ph = 'parting';
     const go = () => wait(30, () => { car.v = 1.2; car.leave = 'straight'; ph = 'road'; play(); });      // build 336: straight on, over the brow, then far off
     if (stMoves() && stg.a > .5) { play(); ph = 'parting'; stWalkTo(car.x + 170, () => { stg.a = stg.to = 0; go(); }); }      // build 331: back round the car, in at its far side
@@ -1638,9 +1637,10 @@ const L3 = (() => {
     const i = home === true ? 0 : home === false ? 1 : 2;
     if (k === 'ask1') { talk(L3_WORDS.ask1[i].map((l, j) => i === 0 && j === 1 ? [l[0], l[1], null, () => stLater(40, -1, 'point')] : l), theOffer); return; }      // build 479: he points far ahead at the light
     if (k === 'ask2') {
-      if (i === 0) talk(L3_WORDS.ask2[0], toClimb);
-      else if (i === 1) { way = 'road'; remember('way', 'road'); talk(L3_WORDS.ask2[1].map((l, j) => j === 1 ? [l[0], l[1], null, () => stLater(10, -1, 'shrug')] : l), walksOff); }
-      else talk(L3_WORDS.ask2[2].map(l => [l[0], l[1], null, () => stLater(20, -1, 'invite')]), () => { ph = 'choose'; play(); hint('l3', 'Touch the professor to go with him, or walk on.'); });
+      /* HE ALWAYS GOES WITH THE PROFESSOR, BY HIS OWN MISTAKE (build 1153, owner, of a way that kept to the road and missed the climb, the lodge, the mud and the ride: "shouldn't be road cause you miss too much", "I think he makes mistake isn't forced"; do not bring back the road as a way): the professor touched,
+         he goes at once; the light touched, he looks to it a moment and says nothing, and then goes all the same (pp-l3-looked) */
+      const go2 = () => talk(L3_WORDS.ask2[0], toClimb); remember('looked', i === 0 ? '0' : '1');
+      if (i === 0) go2(); else { G.state = 'wait'; wait(100, () => talk(L3_WORDS.ask2[2].map(l => [l[0], l[1], null, () => stLater(20, -1, 'invite')]), () => { G.state = 'wait'; wait(50, go2); })); }
       return;
     }
     if (k === 'turn') { if (i === 1) turnBack(); else play(); return; }
@@ -1655,7 +1655,7 @@ const L3 = (() => {
   function finish(title) {
     G.state = 'end'; G.ended = false; ph = 'end';
     const c = document.getElementById('endc'); c.querySelector('h1').textContent = title;
-    const ps = c.querySelectorAll('p'); ps[0].textContent = way === 'road' ? 'The game remembers he kept to the road.' : L.turned ? 'He turned back on his own.' : 'He went the easier way, and came back.'; ps[1].textContent = '';
+    const ps = c.querySelectorAll('p'); ps[0].textContent = L.turned ? 'He turned back on his own.' : 'He went the easier way, and came back.'; ps[1].textContent = '';
     document.getElementById('on2').style.display = '';      /* on to the gate, the same night: a quick cut, no line (the clock, build 926) */
   }
   function update() {
@@ -1689,11 +1689,8 @@ const L3 = (() => {
     if (place === 'road') {
       if (ph === 'walk' && P.x > 560 && !car.on) profCome();
       if (ph === 'profcome' || ph === 'meet') limit = MEET;
-      if (ph === 'choose') { limit = PLACE.road.len - 40; if (P.x > ST_X + 160) { way = 'road'; remember('way', 'road'); clearHint('l3'); walksOff(); } }
-      if (ph === 'road' && P.x >= KEEP_X && !L.kept) { L.kept = 1; caption(L3_WORDS.keep); }
-      if (ph === 'road') { if (P.x > PH_ROAD - 700) { phl.to = 1; phl.x = PH_ROAD; phl.face = -1; } limit = PH_STOP; if (P.x >= PH_STOP - .5 && G.state === 'play') { ph = 'kept'; standStill(); talk(sentAway() ? L3_WORDS.kept2.concat(L3_WORDS.kept.slice(1)) : L3_WORDS.kept, () => { ph = 'on'; play(); }); } }
-      if (ph === 'on' || ph === 'back') { limit = END_X; if (ph === 'on' && P.x > PH_STOP + 300) phl.to = 0; if (ph === 'back' && P.x >= BACK_X + 260 && !L.kept) { L.kept = 1; caption(L3_WORDS.keep); }
-        if (P.x >= END_X - .5 && G.state === 'play') finish(way === 'road' ? 'He kept to the road.' : 'He went back to the road.'); }
+      if (ph === 'back') { limit = END_X; if (P.x >= BACK_X + 260 && !L.kept) { L.kept = 1; caption(L3_WORDS.keep); }
+        if (P.x >= END_X - .5 && G.state === 'play') finish('He went back to the road.'); }
     } else {
       if (ph === 'track') { limit = DOOR_STOP;
         heavyK = 1 - .2 * clamp((P.x - DROP_X) / (DOOR_STOP - DROP_X));      // (Dec 17, owner: "when he walks up to [the monastery] don't make him walk so slow": slows to .8 at the door, was .55)
@@ -1707,7 +1704,7 @@ const L3 = (() => {
     }
     let dir = want ? (P.face < 0 && ph === 'door' ? 0 : 1) : 0, wlo = 30;
     {      /* build 811 (owner: "should he be able to walk backwards in entire game"): in the calm stretches (the road before the professor, the walk up to the lodge, the road on past Phillip) a hold on the left fifth or the left arrow turns him by his own filmed turn (PTN, mirrored) and walks him back, no further than where the stretch began; forward again turns him round the same way; never in a story moment, the flight or the ride */
-      const bkLo = RIDING() || G.state !== 'play' ? null : place === 'south' && ph === 'track' ? DROP_X - 50 : place === 'road' && ph === 'walk' ? 40 : place === 'road' && ph === 'on' ? PH_STOP + 20 : null, canTurn = !!(SWAP && PTN3.ready);
+      const bkLo = RIDING() || G.state !== 'play' ? null : place === 'south' && ph === 'track' ? DROP_X - 50 : place === 'road' && ph === 'walk' ? 40 : null, canTurn = !!(SWAP && PTN3.ready);
       if (ph === 'turnback') { dir = 0; if (P.ptn && canTurn) { P.ptn.t += PT3_SP; if (P.ptn.t >= PTN.length - 1) { P.face = -1; P.ptn = null; } } else if (P.face > 0) { if (canTurn) { if (P.stand) P.ptn = { t: 0, d: -1 }; } else P.face = -1; } else if (P.x > TB_STOP + 1) { dir = -1; wlo = TB_STOP; } else turnMeet(); }
       else if (P.ptn) { dir = 0; P.ptn.t += PT3_SP; if (P.ptn.t >= PTN.length - 1 || !canTurn) { P.face = P.ptn.d; P.ptn = null; } }
       else if (bkLo != null && canTurn) {
@@ -2107,7 +2104,6 @@ const L3 = (() => {
   function touch(sx, sy) {
     if (RIDING()) { rideTouch(sx, sy); return; }
     if (G.state === 'choice') { if (RG && G.t - RG.t > 20) ringTouch(sx, sy); return; }
-    if (ph === 'choose') { const x = sx + cam; if (Math.abs(x - stg.x) < 70 && sy > GY - 2.4 * M && sy < GY + 20) { clearHint('l3'); toClimb(); } }      // build 654: touch the professor
   }
   L.ring = () => RG && RG.spots();
   const peek = () => ({ ph: place + ':' + (RIDING() ? R.mode : ph) });
