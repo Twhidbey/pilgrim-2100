@@ -2,7 +2,7 @@
 // horizon, in place of the stacked flat bands: ploughed rows running to the level's one vanishing point, standing water in the furrows, the edge of the flood running back into the
 // distance, the flood itself; the barn a solid with a long side and an arched roof; and the boulder in the flood. Only with ?view=3d (the boulder also with ?play=ways). Free: code, and
 // paint we own (assets/l2-back.webp, l2-rock.webp). Units are the level's own (136 a metre); the eye is 140 above his ground line, D0 from it; a thing at pace p stands D0 / p away.
-const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0: 2200, E: 140, NEAR: (/[?&]near=([\d.,]+)/.exec(location.search) || [0, '.045,.2,1.55'])[1].split(',').map(Number) };
+const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0: 2200, E: 140, NEAR: (/[?&]near=([\d.,]+)/.exec(location.search) || [0, '.032,.15,1.2'])[1].split(',').map(Number) };
 (() => {
   const VS = `#version 300 es
   in vec3 p; in vec3 n; in vec3 t; uniform vec4 C; uniform vec3 V; uniform vec4 O; uniform float flip; out vec3 q, m, u; out vec2 s; out float k;
