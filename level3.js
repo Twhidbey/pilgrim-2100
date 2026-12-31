@@ -2047,21 +2047,32 @@ const L3 = (() => {
   // build 493 (owner: "I like the color ... but desaturate it a little bit to kind of make it that more monochromatic ... just a real light tinted
   // color"): the figures are COLOUR now (sources/level3/colour/): their own picture laid over itself (deep: their darks), their colour held back
   // part way to grey (desat), then a light warm dusk light over them (tint; was a dark grey for the grey figures).
-  const LOOK3 = { road: { rim: [240, 206, 156, .55], side: 1, desat: .5, deep: false, tint: '#aea595' }, south: { rim: [214, 200, 186, .3], side: 1, desat: .6, deep: false, tint: '#bab3aa' } };
+  const LOOK3 = { road: { rim: [240, 206, 156, .55], side: 1, desat: .52, deep: false, tint: '#aea595', shade: [104, 104, 124, .3], foot: [40, 38, 46, .3, .12] }, south: { rim: [214, 200, 186, .3], side: 1, desat: .6, deep: false, tint: '#bab3aa' } };
   // build 688 (owner, Dec 20, of the opening: "is he too light?", chose A): on the road east his tint is deeper, '#aea595' (was '#c9bdab'; his jacket about 104 -> 90 against a mountain of about 100), so he sits in the dusk and reads against it
   // build 484 (owner: "Individual diff coloring doesn't make sense"): ONE colour for everyone, the dusk's own warm light on them all; a colour per figure is out: do not bring back
   const hue3 = () => {};      // build 493: one light for all of them, set with the look
+  /* THE FIGURES SIT IN THE ROAD'S LAND (build 1167, a painter's look; the owner: "do characters fit in scenery"): they stand ON the asphalt (FEET_UP; they had stood on the dark edge past the white line, their boots lost), a thin mist at the foot of the wood behind them, a faint warm light flat on the road toward the far light, and a soft shadow thrown back from it */
+  const FEET_UP = 11;
+  const footMist = c => { const p = cam * R3.TREES[0] + 60, W = 230; for (let i = Math.floor((p - 300) / W); i * W < p + VW + 300; i++) { const h = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, x = i * W - p + h * 90, rx = 190 + h * 120, ry = 30 + h * 22, a = .13 + .15 * h;
+      c.save(); c.translate(x, 374 - h * 6); c.scale(rx, ry); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(158,153,150,${a})`); g.addColorStop(.55, `rgba(158,153,150,${a * .5})`); g.addColorStop(1, 'rgba(158,153,150,0)'); c.fillStyle = g; c.fillRect(-1, -1, 2, 1); c.scale(1, .42); c.fillRect(-1, 0, 2, 1); c.restore(); } };
+  const roadLight = c => { const g = c.createLinearGradient(0, 398, 0, 446); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, 'rgba(0,0,0,1)'); g.addColorStop(.8, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      const o = roadLight.o || (roadLight.o = document.createElement('canvas')); o.width = 240; o.height = 135; const q = o.getContext('2d'); q.setTransform(.25, 0, 0, .25, 0, 0); const h = q.createLinearGradient(0, 0, VW, 0); h.addColorStop(0, 'rgba(150,128,100,.05)'); h.addColorStop(1, 'rgba(178,146,104,.2)'); q.fillStyle = h; q.fillRect(0, 398, VW, 48); q.globalCompositeOperation = 'destination-in'; q.fillStyle = g; q.fillRect(0, 390, VW, 60);
+      c.drawImage(o, 0, 0, VW, VH); };
+  const roadShade = (c, x, a) => { if (a < .02) return; const y = GY + FEET_SINK - FEET_UP - 1; c.save(); c.globalAlpha = a; c.translate(x, y); c.transform(1, 0, -1.9, 1, 0, 0);      /* thrown left and a little toward us: the light is ahead, low, past the mountain's shoulder */
+      for (const [cx, cy, rx, ry, al] of [[0, 2.2, 58, 4.4, .36], [0, 0, 19, 2.4, .6]]) { c.save(); c.translate(cx, cy); c.scale(rx, ry); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(16,14,20,${al})`); g.addColorStop(.6, `rgba(16,14,20,${al * .5})`); g.addColorStop(1, 'rgba(16,14,20,0)'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); } c.restore(); };
   function drawScene(z) { const t0 = FIG_TINT; FIG_LOOK = RIDING() ? (MOTO ? LOOK3.south : null) : LOOK3[place] || null; if (FIG_LOOK && FIG_LOOK.tint) FIG_TINT = hex(FIG_LOOK.tint); try { drawScene0(z); } finally { FIG_LOOK = null; FIG_TINT = t0; } }
   // the road east: everything beyond the wood's edge by R3, then the trees, the verge, the side road, the road, the people, and the grass at our feet
   function roadEast(c, b) {
     if (b.wait) { c.fillStyle = '#000'; c.fillRect(0, 0, VW, VH); return; } R3.k = DPR;
     r3Back(c, VW, VH, cam, G.t, DPR);
-    r3Strip(c, 'trees', cam * R3.TREES[0] + 60, R3.TREES[1], VW); const off = cam - 520, V = 40; r3Strip(c, 'ground', off, R3.GROUND, VW, 0, V); if (TURN_ROAD) drawTurn(c); r3Strip(c, 'ground', off, R3.GROUND, VW, V); c.fillStyle = '#0c0b0c'; c.fillRect(0, R3.GROUND + 175, VW, VH);
+    r3Strip(c, 'trees', cam * R3.TREES[0] + 60, R3.TREES[1], VW); const off = cam - 520, V = 40; r3Strip(c, 'ground', off, R3.GROUND, VW, 0, V); footMist(c); if (TURN_ROAD) drawTurn(c); r3Strip(c, 'ground', off, R3.GROUND, VW, V); c.fillStyle = '#0c0b0c'; c.fillRect(0, R3.GROUND + 175, VW, VH);
     // people and the car, far to near: the car is beyond him on the road (he walks on its near side)
+    roadLight(c); if (!SKIP.people) { roadShade(c, stg.x - cam, stg.a); roadShade(c, phl.x - cam, phl.a); roadShade(c, P.x - cam, 1); }
+    const np0 = NO_PATCH; NO_PATCH = true; c.save(); c.translate(0, -FEET_UP);
     hue3('st'); if (stg.behind) drawStranger(c);      // build 331: on the car's far side
-    drawCar(c, car.x - cam);
+    c.restore(); drawCar(c, car.x - cam); c.save(); c.translate(0, -FEET_UP);
     hue3('st'); if (!stg.behind) drawStranger(c); hue3('ph'); drawPhillip(c);
-    hue3('pg'); drawChristian(P.x - cam, GY, P.face, 1);
+    hue3('pg'); drawChristian(P.x - cam, GY, P.face, 1); c.restore(); NO_PATCH = np0;
     // ash flakes
     c.fillStyle = 'rgba(38,34,33,.5)'; for (const f of ash.flakes) c.fillRect(f.x, f.y, f.s * .8, f.s * .8);
     r3Strip(c, 'grass', cam * R3.GRASS[0], R3.GRASS[1], VW);

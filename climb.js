@@ -65,6 +65,17 @@ function mist(t) {
   const e = g.createLinearGradient(0, y0, 0, y1); e.addColorStop(0, 'rgba(150,154,176,0)'); e.addColorStop(.3, 'rgba(150,154,176,' + m * .16 + ')'); e.addColorStop(.65, 'rgba(150,154,176,' + m * .62 + ')'); e.addColorStop(1, 'rgba(150,154,176,' + m + ')'); g.fillStyle = e; g.fillRect(0, y0, W, H - y0);
   for (let i = 0; i < 7; i++) { const x = X(-6 + ((i * 2.43 + t * .00004 * (1 + i % 3 * .4)) % 15)), y = Y(by - 1.75 - .5 * Math.sin(i * 2.1 + t * .00009)), r = (1.5 + .5 * Math.sin(i * 1.7)) * S; if (x < -r * 1.6 || x > W + r * 1.6) continue; g.save(); g.translate(x, y); g.scale(1.6, .55); const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, 'rgba(166,170,190,' + m * .4 + ')'); q.addColorStop(.5, 'rgba(166,170,190,' + m * .2 + ')'); q.addColorStop(1, 'rgba(166,170,190,0)'); g.fillStyle = q; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore() }
 }
+/* THE SHADOW HE THROWS ON THE ROCK (build 1167, the owner: "his shadow on climb should be better too"): no longer his own outline shifted a little all over, like a sticker's. His hands and boots touch the rock, so their shadow meets them; his back and pack stand well out from it,
+   so theirs falls away down to the right, as the overhangs' painted shadows do (far: how far, in metres), and is softer the farther it falls. Drawn small (a quarter), so it is soft and costs little; kept until the frame changes, one for each man */
+const SHD = {}; let SHF = .12;
+function cast(who, pic, f, s, far) {
+  const q = SHD[who] || (SHD[who] = { a: document.createElement('canvas'), b: document.createElement('canvas'), k: '' }), Z = 4, P_ = 24, w = Math.ceil(f[2] / Z), h = Math.ceil(f[3] / Z), k = [f[0], f[1], f[6], s, far].join(); if (k === q.k && q.pic === pic) return q; q.k = k; q.pic = pic; q.w = w + 2 * P_; q.h = h + 2 * P_;
+  const A_ = q.a.getContext('2d'), B = q.b.getContext('2d'); if (q.a.width < w || q.a.height < h) { q.a.width = Math.max(w, q.a.width); q.a.height = Math.max(h, q.a.height) } A_.globalCompositeOperation = 'source-over'; A_.clearRect(0, 0, q.a.width, q.a.height); A_.drawImage(pic, f[0], f[1], f[2], f[3], 0, 0, w, h); A_.globalCompositeOperation = 'source-in'; A_.fillStyle = '#1b1c30'; A_.fillRect(0, 0, w, h);
+  if (q.b.width < q.w || q.b.height < q.h) { q.b.width = Math.max(q.w, q.b.width); q.b.height = Math.max(q.h, q.b.height) } B.clearRect(0, 0, q.b.width, q.b.height);
+  const n = 26, m = far * M.twist.k / Z, out = v => Math.pow(Math.sin(Math.PI * Math.max(0, Math.min(1, v))), .85);
+  for (const [r, al] of [[.72, .2], [.9, .22], [1.08, .2], [1.26, .14]]) { B.globalAlpha = al; for (let i = 0; i < n; i++) { const v0 = i / n, v1 = (i + 1) / n, y0 = P_ + v0 * h + m * r * out(v0), y1 = P_ + v1 * h + m * r * out(v1); B.drawImage(q.a, 0, v0 * h, w, h / n, P_ + s * .72 * m * r * out((v0 + v1) / 2) + .6 * s, y0 + .8, w, y1 - y0) } } B.globalAlpha = 1; return q;
+}
+function lay(who, pic, f, s, far) { const q = cast(who, pic, f, s, far), Z = 4; g.imageSmoothingEnabled = true; g.drawImage(q.b, 0, 0, q.w, q.h, -f[4] - 24 * Z, -f[5] - 24 * Z, q.w * Z, q.h * Z) }
 function man() {
   let m = 'twist', i = 0, b = N[at], dy = 0;
   if (hold) { b = hold.b; m = hold.in; i = M[m].f.length - 1 } else if (b.stand) { m = 'mantle'; i = M.mantle.f.length - 1; b = { x: b.x, y: b.y - LEDGE, s: b.s } }
@@ -75,7 +86,7 @@ function man() {
   const F = N.foot, sh = story.hide ? 0 : run ? run.b === F ? Math.max(0, 1 - i / run.L * 1.6) : 0 : at === 'foot' ? 1 : 0; if (sh) { g.save(); g.translate(X(F.x), Y(F.y - .03)); g.scale(S, S * .16); const q = g.createRadialGradient(0, 0, .04, 0, 0, .5); q.addColorStop(0, 'rgba(30,26,28,' + .62 * sh + ')'); q.addColorStop(1, 'rgba(30,26,28,0)'); g.fillStyle = q; g.fillRect(-.5, -.5, 1, 1); g.restore() }
   g.save(); g.translate(X(b.x), Y(b.y + dy)); g.scale(b.s * z, z);
   /* his own shadow on the rock, thrown by the same light, down and to the right */
-  if (W3.on && W3.use) { g.shadowColor = 'rgba(22,24,42,.55)'; g.shadowBlur = .05 * S * D; g.shadowOffsetX = .035 * S * D; g.shadowOffsetY = .05 * S * D }
+  if (W3.on && W3.use) { SHF += ((b.stand || m === 'on' || m === 'off' ? .12 : /^chim|shakeC/.test(m) ? .1 : .3) - SHF) * .1; lay('he', pic, f, b.s, Math.round(SHF * 50) / 50) }
   g.drawImage(toned(pic, f, 0), 0, 0, f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore();
   /* the grass in front of his boots */
   { const h = TUFT * img.tuft.height / img.tuft.width; g.drawImage(img.tuft, X(F.x - TUFT / 2), Y(F.y - .06 + h), TUFT * S, h * S) }
@@ -168,7 +179,7 @@ const story = (() => {
   function profTick(dt) { if (!P) return; const q = P.q[0]; if (!q) return; const i = q.a + (q.b > q.a ? 1 : -1) * pf(q)[0]; if (!strip(q.m, i)) return; need(q.m, M[q.m].f[i][6] + (q.b > q.a ? 1 : -1)); if (P.q[1]) need(P.q[1].m, M[P.q[1].m].f[P.q[1].a][6]); q.t += dt;
     if (pf(q)[1]) { const e = q.b > q.a ? M[q.m].end : [0, 0]; if (e[1]) { P.x += P.s * e[0]; P.y += e[1]; P.s = -P.s } P.q.shift(); if (q.then) q.then(); if (P && !P.q.length) P.q.push(idle()) } }
   function profPose() { const q = P.q[0], i = q.a + (q.b > q.a ? 1 : -1) * pf(q)[0], e = q.b > q.a ? M[q.m].end : [0, 0], u = sm(i / M[q.m].f.length); return { m: q.m, i, x: P.x + P.s * e[0] * u, y: P.y + e[1] * u } }
-  function figure(m, i, bx, by, s, a) { const pic = strip(m, i); let q = pic && { m, i, bx, by, s, pic }; if (m !== 'hide') { if (!q) q = P && P.last; else if (P) P.last = q } if (!q || !q.pic.width) return; const f = M[q.m].f[q.i], z = S / M[q.m].k; g.save(); g.globalAlpha = a; g.translate(X(q.bx), Y(q.by)); g.scale(q.s * z, z); if (W3.on && W3.use) { g.shadowColor = 'rgba(22,24,42,.55)'; g.shadowBlur = .05 * S * D; g.shadowOffsetX = .035 * S * D; g.shadowOffsetY = .05 * S * D } g.drawImage(toned(q.pic, f, q.m === 'hide' ? shade() : 0), 0, 0, f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore() }
+  function figure(m, i, bx, by, s, a) { const pic = strip(m, i); let q = pic && { m, i, bx, by, s, pic }; if (m !== 'hide') { if (!q) q = P && P.last; else if (P) P.last = q } if (!q || !q.pic.width) return; const f = M[q.m].f[q.i], z = S / M[q.m].k; g.save(); g.globalAlpha = a; g.translate(X(q.bx), Y(q.by)); g.scale(q.s * z, z); if (W3.on && W3.use) lay(q.m === 'hide' ? 'he' : 'prof', q.pic, f, q.s, q.m === 'hide' ? .1 : .3); g.drawImage(toned(q.pic, f, q.m === 'hide' ? shade() : 0), 0, 0, f[2], f[3], -f[4], -f[5], f[2], f[3]); g.restore() }
   /* --- the rope: thirty points held a length apart, with weight; its two ends in the two harnesses until it is let go; it ends in the grass */
   const body = () => { if (!run) return hold ? hold.e : N[at]; const u = cl(run.i / run.L), e = sm(run.dir > 0 ? u : 1 - u), a = run.from, b = run.e; return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e } };
   const belt = () => { const b = body(); return [b.x + .03, b.y + .96] }, his = () => { const p = profPose(); return [p.x + .04 * P.s, p.y + 1.02] };
