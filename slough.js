@@ -2649,6 +2649,7 @@ const SL = (() => {
           putTree(ctx, h.b, gx, gy, s); ctx.globalAlpha = dk; drapeLines(ctx, h.b, 300 + i, gx, gy, s, h.tn, discX, lightCol, disc, cx, P); });      // build 332 (review: "lines sagging off both sides like tent ropes"): one tree in three carries fibre, one line over it and one long and low
         if (!bearIn) bearDraw();      /* build 784: with no nearer tree left the bear is drawn after them all */
         fibres(ctx, P, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } }
+    if (V3 && VALE < .95) { ctx.save(); ctx.globalAlpha = 1 - inV(.3, .95); F3.crops(ctx, V3C()); ctx.restore(); }      /* the orchard, the fence and the wheat (fields3d.js) */
     // --- everything near, painted apart so the water can mirror it: banks, oak, people, steps, lights ---
     const n = nearC.getContext('2d'); n.setTransform(1, 0, 0, 1, 0, 0); n.clearRect(0, 0, nearC.width, nearC.height);
     n.setTransform(S * z, 0, 0, S * z, S * (VW / 2 - cx * z), S * wl);
