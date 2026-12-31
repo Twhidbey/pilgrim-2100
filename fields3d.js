@@ -10,11 +10,13 @@ const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0
     vec3 w = p * O.w + O.xyz; q = w; m = n; u = t; k = (${F3.D0}. + w.z) / ${F3.D0}.; float h = w.y * flip; s = vec2(0.);
     gl_Position = vec4(2. * (w.x - C.x) * C.y / V.x, k - 2. * (C.z * k + (${F3.E}. - h) * C.y) / V.y, (w.z / 9000.) * k * .5, k); }`;
   const FS = `#version 300 es
-  precision highp float; in vec3 q, m, u; in vec2 s; in float k; out vec4 o; uniform vec4 C, V2, W; uniform vec3 V, A, B; uniform float flip, tm, land, al; uniform sampler2D T;
+  precision highp float; in vec3 q, m, u; in vec2 s; in float k; out vec4 o; uniform vec4 C, V2, W, D; uniform vec3 V, A, B; uniform float flip, tm, land, al; uniform sampler2D T;
   float h1(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
   float fb(vec2 p){ return vn(p) * .55 + vn(p * 2.1 + 7.) * .28 + vn(p * 4.3 + 3.) * .17; }
   vec3 tone(float v){ return mix(A, B, clamp(v, 0., 1.)); }
+  // THE DITCH: how far inside its water's edge a point of the ground lies (the same sum as F3.ditchIn): a channel along his way, between his line and us, its ends drawn in round
+  float dit(float x, float z){ float t = 1. - clamp(min(x - D.x, D.y - x) / 170., 0., 1.), e = 1. - t * t; if (e <= 0.) return -999.; return (272. - 70. * t) * sqrt(e) + (16. * sin(x * .013) + 9. * sin(x * .037 + 1.)) * e - abs(z + 385. - 20. * sin(x * .0061)); }
   void main(){
     if (C.w > .5) {   // a solid. u.xy its paint, u.z its kind: 0 painted, 1 roof, 2 stone
       vec3 N = normalize(m); float lit = .5 + .5 * dot(N, normalize(vec3(.62, .62, -.18))), g; float a = al;
@@ -55,6 +57,11 @@ const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0
     if (land > .5) wv2 = v;
     // THE DARK NEAR US (build 1151, owner: "can we darken picture where it's close to us to match dark of foreground before", "Maybe a gradient"): one long gradient in the ground itself, from the middle distance to the foot of the picture
     { float b0 = mix(mix(.235, .105, smoothstep(.75, 1.75, pp)), .60, pow(far, 1.55)), g = smoothstep(W.y, W.z, pp); v = mix(b0, W.x, g) + (v - b0) * mix(1., .45, g); v = max(v, 0.); }      /* an art director's: the base goes down to W.x and the rows quieten with it */
+    if (D.z > .5 && wt < .5) { float d0 = dit(X, Z); if (d0 > -70.) {      // the field's own edge here, and the water, 8 below it: between them we see the far bank's wet face
+        float p1 = pw * 140. / 128., X1 = (P.x - V.x * .5) / (p1 * C.y) + C.x, Z1 = 2200. / p1 - 2200., d1 = dit(X1, Z1), n1 = fb(vec2(X * .05, Z * .06)) - .5;
+        v = mix(v, v * .62, smoothstep(-70. + 40. * n1, -4., d0) * .8);      // trodden, wet ground round it
+        if (d0 > 0.) { float r1 = fb(vec2(X1 * .010 + tm * .05, Z1 * .040 - tm * .10)) - .5, r2 = vn(vec2(X1 * .035 - tm * .08, Z1 * .15 + tm * .22)) - .5;
+          float w0 = mix(.60, .40, smoothstep(-110., -660., Z1)) + .22 * r1 + .10 * r2; w0 = mix(w0 * .55, w0, smoothstep(0., 60., d1)); v = d1 < 0. ? .075 + .10 * (n1 + .5) : w0; } } }
     float edge = smoothstep(0., .5, wt) * (1. - smoothstep(.5, 1., wt)); v *= 1. - .18 * bankS * (1. - far); float t = mix(v, wv2, wt) - .10 * edge * (1. - far);
     t = mix(t, .94, hz * .92); float a = land > .5 ? 1. - wt : 1.; a *= al; o = vec4(tone(t) * a, a); }`;
   const mk = (gl, t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
@@ -78,17 +85,19 @@ const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0
       const parts = { ground: [-1, -1, 0, 0, 0, 0, 0, 0, 0, 3, -1, 0, 0, 0, 0, 0, 0, 0, -1, 3, 0, 0, 0, 0, 0, 0, 0], barn: barn(), rock: rock() }, all = []; F3.at = {}; for (const n in parts) { F3.at[n] = [all.length / 9, parts[n].length / 9]; for (const v of parts[n]) all.push(v); }
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(all), gl.STATIC_DRAW); ['p', 'n', 't'].forEach((n, i) => { const a = gl.getAttribLocation(pr, n); if (a < 0) return; gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 36, i * 12); });
       const tex = (im, wrap) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; };
-      F3.tb = tex(back, gl.CLAMP_TO_EDGE); F3.tr = tex(F3.stone, gl.MIRRORED_REPEAT); F3.u = {}; for (const n of ['C', 'V', 'O', 'flip', 'V2', 'W', 'A', 'B', 'tm', 'land', 'al']) F3.u[n] = gl.getUniformLocation(pr, n);
+      F3.tb = tex(back, gl.CLAMP_TO_EDGE); F3.tr = tex(F3.stone, gl.MIRRORED_REPEAT); F3.u = {}; for (const n of ['C', 'V', 'O', 'flip', 'V2', 'W', 'D', 'A', 'B', 'tm', 'land', 'al']) F3.u[n] = gl.getUniformLocation(pr, n);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (F3.gl === gl) F3.gl = null; }); F3.gl = gl; F3.cv = cv; F3.pr = pr; } catch (e) { F3.bad = true; console.warn('fields3d', e.message); } }
   F3.load = () => { if (F3.stone || F3.bad) return; const im = F3.stone = new Image(); im.onload = () => { im.ok = true; }; im.src = 'assets/l2-rock.webp?v=1'; };
-  F3.ready = back => { if (F3.bad || !back) return false; if (!F3.gl) { F3.load(); if (!F3.stone.ok) return false; init(back); } return !!F3.gl; };
+  F3.DITCH = [-6740, -5190, 0];      // where it begins and ends along his way; 1: there is one (slough.js, the ring choices)
+  F3.ditchIn = (x, z) => { const [a, b] = F3.DITCH, t = 1 - Math.max(0, Math.min(1, Math.min(x - a, b - x) / 170)), e = 1 - t * t; return e <= 0 ? -999 : (272 - 70 * t) * Math.sqrt(e) + (16 * Math.sin(x * .013) + 9 * Math.sin(x * .037 + 1)) * e - Math.abs(z + 385 - 20 * Math.sin(x * .0061)); };
+  F3.ready = back => { if (F3.bad || !back) return false; if (!F3.gl) { F3.load(); if (!F3.stone.ok) return false; init(back); if (F3.gl && F3.warm) F3.warm(); } return !!F3.gl; };
   F3.free = () => { const g = F3.gl; F3.gl = null; if (g) { const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } if (F3.cv) F3.cv.width = F3.cv.height = 1; F3.cv = F3.stone = null; };
   // c: the view { cx, z, hor, vw, vh, S, A, B (the dark and the light, 0 to 255), t }
   const begin = c => { c.S = Math.min(c.S, 2); const { gl, cv, u } = F3, w = Math.round(c.vw * c.S), h = Math.round(c.vh * c.S); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform3f(u.V, c.vw, c.vh, c.S); gl.uniform3f(u.A, ...c.A.map(v => v / 255)); gl.uniform3f(u.B, ...c.B.map(v => v / 255)); gl.uniform1f(u.tm, c.t / 60); gl.uniform1f(u.land, 0); gl.uniform1f(u.al, 1); gl.uniform1f(u.flip, 1); }; F3.begin = begin;
   const part = (n, dep) => { const { gl } = F3; gl[dep ? 'enable' : 'disable'](gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, ...F3.at[n]); };
   // the ground whole (land: only the field, clear where the flood is)
   F3.ground = (n, c, shore, land, deep) => { const { gl, u } = F3;
-    begin(c); gl.uniform4f(u.C, c.cx, c.z, c.hor, -1); gl.uniform4f(u.W, ...F3.NEAR, shore); gl.uniform4f(u.V2, deep, 0, 0, 0); gl.uniform1f(u.land, land ? 1 : 0); part('ground', false);
+    begin(c); gl.uniform4f(u.C, c.cx, c.z, c.hor, -1); gl.uniform4f(u.W, ...F3.NEAR, shore); gl.uniform4f(u.V2, deep, 0, 0, 0); gl.uniform1f(u.land, land ? 1 : 0); gl.uniform4f(u.D, F3.DITCH[0], F3.DITCH[1], F3.DITCH[2], 0); part('ground', false);
     n.drawImage(F3.cv, 0, 0, c.vw, c.vh); };
   // the barn standing in the flood, mirrored under itself: { x, p (its pace), s (units a painting's pixel), tn, mist, a }
   F3.barn = (n, c, bn) => { const { gl, u } = F3; if (bn.a <= .01) return; begin(c);
@@ -149,8 +158,9 @@ F3.CROP = { o0: -6130, o1: -5130, col: 497, deep: 5, fence: -4960, w0: -4900, w1
       K.trees = [11, 58, 203].map((s, i) => vao(apple(s), I[i])); K.fence = vao(fence(), [Q.fence, 0, 0, 1]); K.fence2 = vao(fence(true), [Q.fence, 0, 0, 1]); K.wv = gl.createVertexArray(); gl.bindVertexArray(null);
       K.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, K.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet()); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       for (const k of ['t', 'w']) { K['u' + k] = {}; for (const n of ['C', 'V', 'A', 'B', 'M', 'L', 'tm']) K['u' + k][n] = gl.getUniformLocation(K[k], n); } } catch (e) { K.bad = true; console.warn('fields3d crops', e.message); } gl.useProgram(F3.pr); gl.bindVertexArray(null); }
+  F3.warm = () => { if (!F3.K || F3.K.gl !== F3.gl) init(); };      // made ready with the rest, so nothing hitches when the first tree comes into view
   // laid over the far things and their mist, behind him and all that stands on his line. x0, x1: what the widest far row shows
-  F3.crops = (n, c, front) => { const Q = F3.CROP, far = c.vw / c.z * 2.6; if (c.cx + far < Q.o0 || c.cx - far > Q.w1 || (front && (c.cx + c.vw / c.z * .6 < Q.fence || c.cx - c.vw / c.z * .6 > Q.w1))) return; if (!F3.K || F3.K.gl !== F3.gl) init(); const K = F3.K, gl = F3.gl; if (K.bad) return; F3.begin(c); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  F3.crops = (n, c, front) => { const Q = F3.CROP, far = c.vw / c.z * 3.4; if (c.cx + far < Q.o0 || c.cx - far > Q.w1 || (front && (c.cx + c.vw / c.z * .6 < Q.fence || c.cx - c.vw / c.z * .6 > Q.w1))) return; if (!F3.K || F3.K.gl !== F3.gl) init(); const K = F3.K, gl = F3.gl; if (K.bad) return; F3.begin(c); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     const set = (pr, u) => { gl.useProgram(pr); gl.uniform4f(u.C, c.cx, c.z, c.hor, 0); gl.uniform3f(u.V, c.vw, c.vh, c.S); gl.uniform3f(u.A, ...c.A.map(v => v / 255)); gl.uniform3f(u.B, ...c.B.map(v => v / 255)); if (u.tm) gl.uniform1f(u.tm, c.t / 60); };
     if (c.cx + c.vw / c.z > Q.w0 && c.cx - far < Q.w1) { set(K.w, K.uw); gl.uniform4f(K.uw.L, Q.w0, Q.w1, front ? 1 : 0, 0); gl.bindTexture(gl.TEXTURE_2D, K.tex); gl.bindVertexArray(K.wv); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, NC * (front ? NF : NR)); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); }
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); set(K.t, K.ut); gl.uniform2f(K.ut.M, .20, 0); if (!front) for (const [v, a, b] of K.trees) { gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLES, 0, a, b); } gl.uniform2f(K.ut.M, front ? .07 : .13, 0); const fe = front ? K.fence2 : K.fence; gl.bindVertexArray(fe[0]); gl.drawArraysInstanced(gl.TRIANGLES, 0, fe[1], 1); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);

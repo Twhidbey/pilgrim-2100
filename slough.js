@@ -1216,9 +1216,13 @@ const SL = (() => {
   // shed and under the harvester: touch it and he stops there, hidden, till the ring on the road is touched; not touched, he runs on; (3) in the flood, the boulder: he rests at it, and
   // is not dragged under later. Swimming is still held. The ditch (DI): nearer us than the field's path, cut in the ground's own layer, to his chest: no drone sees him, he is slow, and his pack
   // is soaked, so he swims slower after. Kept for later levels: pp-l2-way ('ditch' or 'field').
-  const WY2 = /[?&]play=ways\b/.test(location.search), DI = { a: -6800, b: -5230, d: 80, v: 1.75 }, WY_FORK = -6930, ROCK_X = 40;
+  const WY2 = /[?&]play=ways\b/.test(location.search), DI = { a: -6800, b: F3.on ? -5110 : -5230, d: 80, v: 1.75 }, WY_FORK = -6930, ROCK_X = 40;
   let WY = {};
-  const diK = x => smooth(DI.a, DI.a + 260, x) * (1 - smooth(DI.b - 260, DI.b, x)), inDitch = () => WY2 && ph === 'plain' && WY.way === 'ditch' && C2.x > DI.a && C2.x < DI.b, low = () => inDitch() ? DI.d * diK(C2.x) : 0;
+  const diK = x => smooth(DI.a, DI.a + 260, x) * (1 - smooth(DI.b - 260, DI.b, x)), inDitch = () => WY2 && ph === 'plain' && WY.way === 'ditch' && C2.x > DI.a && C2.x < DI.b, low = () => !inDitch() ? 0 : V3 ? 70 * smooth(0, 120, F3.ditchIn(C2.x, wyDz())) : DI.d * diK(C2.x);
+  // HOW FAR FROM US HE WALKS, in 3D (build 1166, owner: "can the walk push him into distance just a bit and the ditch push him into foreground a bit", "If he wades he should be in middle of water of ditch"): by the field a
+  // little further off (and so through the shed, not along its wall), by the ditch nearer us, down the middle of its water; each a slow slant from his line and back to it. dz: his depth; dzT: his size and place for it
+  const wyDz = () => !V3 || !WY2 || ph !== 'plain' || !WY.way ? 0 : WY.way === 'ditch' ? -365 * smooth(-6900, -6430, C2.x) * (1 - smooth(-5520, -5070, C2.x)) : 150 * smooth(-6900, -6480, C2.x) * (1 - smooth(-5260, -5010, C2.x));
+  const dzP = () => F3.D0 / (F3.D0 + wyDz()), dzT = (n, S) => { const p = dzP(), z = cam.z; n.setTransform(S * z * p, 0, 0, S * z * p, S * (VW / 2 - cam.cx * z * p), S * (cam.wl - 140 * z + 140 * z * p)); }, dzX = (x, p) => (x - cam.cx) * p + cam.cx, dzY = (y, p) => -140 + (y + 140) * p;
   const wyReset = () => { WY = { way: null, rings: [], used: {}, hide: null, go: null, rock: null, pick: null, forkT: 0 }; };
   // where he can hide: a place well inside each cover
   const wySpots = () => { const b = COVERS.find(c => c.kind === 'barn').x; return [['shed', b - 10, b - 185], ['leg', -4344], ['leg2', -3476], ['blade', -2960]]; };
@@ -1237,7 +1241,7 @@ const SL = (() => {
     if (WY.pick && G.t - WY.pick.t > 34) WY.pick = null;
     if (ph === 'plain') {
       if (!WY.way && C2.x >= WY_FORK && G.state === 'play' && !C2.hg && !F.autoWalk && !F.lock) { WY.fork = 1; if (!WY.forkT) WY.forkT = G.t; }
-      if (WY.fork) { put('ditch', DI.a + 250, 16); put('field', DI.a + 330, -74); if (G.hint !== 'fork' && !saying()) hint('fork', 'The ditch, or the open field? Touch one.'); if (keys.r && G.t - WY.forkT > 90) wyTake('field'); }
+      if (WY.fork) { if (V3) put('ditch', dzX(-6560, 1.2), dzY(-18, 1.2)); else put('ditch', DI.a + 250, 16); put('field', DI.a + 330, -74); if (G.hint !== 'fork' && !saying()) hint('fork', 'The ditch, or the open field? Touch one.'); if (keys.r && G.t - WY.forkT > 90) wyTake('field'); }
       const at = wySpots();
       if (WY.go && (C2.x >= WY.go.x || G.state !== 'play' || F.rs || F.pose)) { if (C2.x >= WY.go.x && C2.x < WY.go.x + 60 && !F.pose && !F.rs) { WY.hide = { ...WY.go, t: G.t, seen: 0 }; WY.used[WY.go.id] = 1; } WY.go = null; }
       const H = WY.hide;
@@ -1288,6 +1292,18 @@ const SL = (() => {
     if (BACK) { const b = BK.bank, P = b[2] / 2, q = 6; for (let x = Math.floor(x0 / q) * q; x < x1; x += q) { const k = diK(x); if (k < .05) continue; let u = ((x % (2 * P)) + 2 * P) % (2 * P); if (u >= P) u = 2 * P - u - q; c.globalAlpha = smooth(.05, .5, k); c.drawImage(BACK, b[0] + Math.min(b[2] - 2 * q, Math.max(0, u * 2)), b[1], 2 * q, 60, X(x), Y(diNear(x) - 15), (q + .5) * z, 30 * z); } c.globalAlpha = 1; }
     c.restore();
   }
+  // THE DITCH IN 3D (build 1166; owner: "ditch start (point) doesn't lol right"): its water and banks are in the ground itself (fields3d.js, dit); here only he in it, cut at the water where he stands, his broken shape
+  // and rings on it, and the dead grass along its two edges, the near one over him
+  function ditch3(S) { const [a, b] = F3.DITCH, z = cam.z, hor = cam.wl - 140 * z, P = (x, y, zz) => { const p = F3.D0 / (F3.D0 + zz); return [(x - cam.cx) * z * p + VW / 2, hor + (120 - y) * z * p, p]; }, c = ctx, hw = VW / z; if (a - cam.cx > hw || cam.cx - b > hw) return; c.save(); c.setTransform(S, 0, 0, S, 0, 0); c.lineCap = 'round';
+    const edge = (x, sd) => { let lo = 0, hi = 330; const m = -385 + 20 * Math.sin(x * .0061); if (F3.ditchIn(x, m) <= 4) return null; for (let i = 0; i < 12; i++) { const q = (lo + hi) / 2; if (F3.ditchIn(x, m + sd * q) > 0) lo = q; else hi = q; } return m + sd * lo; };
+    const grass = (sd, h0) => { for (let i = Math.ceil(Math.max(a, cam.cx - hw * .56) / 13); i * 13 < Math.min(b, cam.cx + hw * .56); i++) { const x = i * 13, R = rngS(Math.abs(i) * 7 + (sd > 0 ? 3 : 11)); R(); const e = edge(x, sd); const cl = smooth(.42, .74, bankN(x * .017, sd > 0 ? 5 : 8)); if (e == null || R() > .12 + .88 * cl) continue; for (let q = 0; q < 2 + Math.round(4 * cl); q++) { const zz = e + sd * (4 + 26 * R()), [X0, Y0, p] = P(x + 13 * R(), 0, zz), hh = h0 * (.4 + .8 * R()) * z * p, le = (R() - .4) * 13 * z * p; c.strokeStyle = css(tone(.05 + .17 * R() + (sd > 0 ? .05 : 0)), .9); c.lineWidth = (.9 + .6 * R()) * z * p; c.beginPath(); c.moveTo(X0, Y0 + 1); c.quadraticCurveTo(X0 + le * .2, Y0 - hh * .6, X0 + le, Y0 - hh); c.stroke(); } } };
+    grass(1, 13);
+    const dz = wyDz(); if (dz < -.5 && WY.fig) { const [hx, wy, p] = P(C2.x, -8, dz), lw = low(), wet = lw > 1, f0 = FIG_WET; TALKM = null; FIG_WET = null; FIG_GREY = 1;
+      if (wet) { const a2 = smooth(6, 60, lw); c.save(); c.globalAlpha = .3 * a2; c.beginPath(); c.moveTo(hx - 130 * z, wy); c.lineTo(hx + 130 * z, wy); for (let q = 6; q >= -6; q--) { const x = C2.x + q * 18, e = edge(x, -1); if (e != null) { const [X0, Y0] = P(x, 0, e); c.lineTo(X0, Math.max(wy, Y0)); } } c.closePath(); c.clip(); c.translate(0, 2 * wy); c.scale(1, -1); { const q = c.getTransform(), k = z * p; c.transform(k, 0, 0, k, VW / 2 - cam.cx * k, hor + 140 * k); drawChr(c, tone(.14), .34 * a2); c.setTransform(q); } c.restore();
+        c.lineWidth = 1.1 * z * p; for (const h of [0, .5]) { const q = (G.t / 70 + h) % 1; c.globalAlpha = .5 * a2 * (1 - q); c.strokeStyle = css(tone(.85)); c.beginPath(); c.ellipse(hx + 6 * z, wy, (26 + 74 * q) * z * p, (2.4 + 7 * q) * z * p, 0, 0, 7); c.stroke(); } c.globalAlpha = 1; }
+      c.save(); if (wet) { c.beginPath(); c.rect(0, -50, VW, wy + 50); c.clip(); } dzT(c, S); drawChr(c, WY.fig, 1); c.restore();
+      if (wet) { c.globalAlpha = .5 * smooth(6, 40, lw); c.fillStyle = css(tone(.12)); c.beginPath(); c.ellipse(hx, wy, 25 * z * p, 2 * z * p, 0, 0, 7); c.fill(); c.globalAlpha = 1; } FIG_WET = f0; FIG_GREY = 0; }
+    grass(-1, 24); c.restore(); }
   // THE BOULDER in the flood (build 1149, owner: "Let's do rock instead of tree"; the drowned tree is out: do not bring back): a solid stone (fields3d.js), a little beyond him
   function drawWayRock(x0, x1) { if (!['fall', 'pli', 'wade', 'stuck', 'help', 'drawn', 'ferry'].includes(ph) || ROCK_X + 400 < x0 || ROCK_X - 400 > x1 || !F3.ready(BACK)) return; ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); F3.rock(ctx, V3C(), ROCK_X + 104, 110, .30); ctx.restore(); }
   function touch(sx, sy) {
@@ -1809,7 +1825,7 @@ const SL = (() => {
   const mechDraw3 = (n, mx, my) => M3.draw(n, false, m3View(mx, my)) || !M3.bad, farLegs = (n, mx, my, fog) => M3.draw(n, true, m3View(mx, my - 4, { fade: fog ? [850, 955] : [945, 995] }));      // the far legs, in a pass of their own behind him; fog: their shape for cutting the ground mist
   // the sheds' walls, in front of him (build 299: "shed should be 'filled in' to count"): plank walls under the roof, a dark doorway, so he is hidden behind it
   function drawFieldsFront(n, x0, x1) { if (!FLD) return;
-    for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? Math.max(NMECH.c.width / NMECH.k * MECH_S * .6, fibReach(NMECH, 71) * MECH_S) + 300 : 700; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
+    for (const c of COVERS) { const hw = c.kind === 'mech' && NMECH ? Math.max(NMECH.c.width / NMECH.k * MECH_S * .6, fibReach(NMECH, 71) * MECH_S) + 300 : 900; if (c.x + hw < x0 || c.x - hw > x1) continue; const g = bankY(c.x) + 4;      // build 306 (owner: "when harvester comes into view it 'appears' along with wire"): its whole width, so it slides in
       if (c.kind === 'barn' && NSHED === SHED3) shed3(n, 1, c.x, g); else if (c.kind === 'barn' && NSHED) { const W = SHED_W, H = W * NSHED.height / NSHED.width; n.drawImage(NSHED, c.x - W / 2, g + 6 - H, W, H); }      // 136 units a metre (he is 1.8 m, about 245)
       else if (c.kind === 'mech' && NMECH) { const deep = mechDraw3(n, c.x, g + 10); n.save(); n.translate(c.x, g + 10);
         if (!deep) putTree(n, NMECH, 0, 0, MECH_S);
@@ -1830,7 +1846,7 @@ const SL = (() => {
   function drawFieldsNear(n, x0, x1) {
     if (!FLD) return; const land = tone(.065);
     // build 332: the snag tree is no longer drawn (the first drone bursts ahead of him since build 312; two bare trees stood together at the start)
-    for (const c of COVERS) { if (c.x + 300 < x0 || c.x - 300 > x1) continue; const g = bankY(c.x) + 4 + (c.dy || 0);
+    for (const c of COVERS) { const mg = c.kind === 'barn' ? 900 : 300; if (c.x + mg < x0 || c.x - mg > x1) continue; const g = bankY(c.x) + 4 + (c.dy || 0);      /* build 1166 (owner: "Shed flickers into view instead of being there to begin with"): its far wall and roof show long before its front does; at 300 they came in at once */
       if (c === COVERS[0] && CTREES[c.seed] && !CTREES[c.seed].n && BUSHPIC.before && BUSHPIC.after) { const code = CTREES[c.seed]; CTREES_B[c.seed] = bushBake('after', code, tone(.05)); CTREES[c.seed] = bushBake('before', code, tone(.06)); BUSHPTS = null; }      // build 529: the painted pair, once both are in
       if (c.kind === 'tree' && CTREES[c.seed]) { putTree(n, (FLD.bush && FLD.bush.c === c && CTREES_B[c.seed]) || CTREES[c.seed], c.x, g, c.s); { const hit = FLD.bush && FLD.bush.c === c; if (!hit) c.burnT = null; else if (c.burnT == null) c.burnT = G.t; const la = hit ? 1 - clamp((G.t - c.burnT) / 70) : 1; if (FSUN && la > .01) { n.save(); if (hit) { n.beginPath(); const cut = lerp(0, 900, 1 - la); n.rect(-1e5, -1e5, 1e5 + c.x - cut, 2e5); n.rect(c.x + cut, -1e5, 1e5, 2e5); n.clip(); n.globalAlpha = .4 + .6 * la; }      /* build 795 (owner: "what happens to fibre optic cables when drone explodes on bush?": they went out in one frame): the strike burns them away from the bush outward in a little over a second */
         drapeLines(n, CTREES[c.seed], 400 + c.seed, c.x, g, c.s, .3, FSUN.x, FSUN.col, FSUN.disc, 0, null, 1.3); n.restore(); } } if (FLD.bush && FLD.bush.c === c) bushFlames(n, x => x, y => y, 1); }
@@ -2455,7 +2471,7 @@ const SL = (() => {
     // the water (or, over the plain, the far fields): pale under the mist at the horizon, deeper toward us
     { const g = ctx.createLinearGradient(0, hor, 0, VH); g.addColorStop(0, css(tone(.95))); g.addColorStop(.3, css(tone(lerp(.84, .9, look.mist))));
       g.addColorStop(1, css(tone(lerp(.5, .66, look.mist)))); ctx.fillStyle = g; ctx.fillRect(0, hor, VW, VH - hor); }
-    V3 = F3.on && F3.ready(BACK); if (V3) { F3.ground(ctx, V3C(), HOME0 + 10, false, lerp(.5, .62, look.mist)); }
+    F3.DITCH[2] = WY2 ? 1 : 0; V3 = F3.on && F3.ready(BACK); if (V3) { F3.ground(ctx, V3C(), HOME0 + 10, false, lerp(.5, .62, look.mist)); }
     glow(ctx, discX, 2 * hor - discY + 30, 150, lightCol, .4 * disc);
     if (warmth > .3) { ctx.globalCompositeOperation = 'soft-light'; glow(ctx, discX, hor + 40, 520, GLD, lerp(.5, .15, EGD) * warmth); ctx.globalCompositeOperation = 'source-over'; }
     // far shore, and the ghost trees, each with a short reflection
@@ -2750,7 +2766,7 @@ const SL = (() => {
       else if (lift && NEWR()) { RCLIP = clipHelp(HX + MIR * HAUL_SPLIT); const hf = Math.min(HAUL_END, Math.floor(lt)), kb = 1 / gHaul(hf), bf = lerp(KNEEL_K / RGK, 1, smooth(50, 72, hf)) / kb;      /* build 775 (owner: he enlarges at the very end as he leans over and puts his arm out): measured (heads at drawn size), the haul's boatman was drawn .83 while the kneel ended at .91, so he shrank 12% at the join, then swelled 20% as he stood (.82 to 1.0, pictures 56 to 70). Now the kneel's .91 carries through the pull and eases to 1.0 only as he stands, pictures 50 to 72 */      /* build 753: it starts where the bigger kneel left him and eases to its own size */      /* build 700 (owner: "the boatman increases in size by maybe 10% in the reaching"): the haul's picture of him is about 9% bigger than the kneel's, so at the join he swelled; drawn smaller there, easing to its own size by picture 60, about his hand so the two hands stay joined */ FIG_S = kb * bf; figure(n, 'lift', HAUL[hf], META.res, HX + MIR * kb * (1 - bf) * HAND[0], kb * (1 - bf) * HAND[1], MIR, fig, false, mixIn); FIG_S = 1; RCLIP = null; haulLate = Math.min(HAUL_END, Math.floor(lt)); }
       else if (lift) { const lf = at(LIFT_SRC, lt); MREC = 'L'; FIG_WET = liftWet(lf); figure(n, 'lift', LIFT[lf], META.lift, HX, HY(), 1, fig, true, mixIn); MREC = null; FIG_WET = null; }
       chrLate = 0;
-      if (!lift || mixIn < 1) { if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) chrLate = 1 - mixIn; else if (WY2 && inDitch() && low() > .5) WY.fig = fig; else { TALKM = C2.reach > 0 ? null : talkC; if (WY2 && WY.wet && ph === 'plain') FIG_WET = { D: 92, a: .5 }; drawChr(n, fig, 1 - mixIn); TALKM = null; if (WY2) FIG_WET = null; } }
+      if (!lift || mixIn < 1) { if (['fall', 'pli', 'back', 'backtalk', 'wade', 'stuck', 'help'].includes(ph)) chrLate = 1 - mixIn; else if (WY2 && (V3 ? wyDz() < -.5 : inDitch() && low() > .5)) WY.fig = fig; else { TALKM = C2.reach > 0 ? null : talkC; if (WY2 && WY.wet && ph === 'plain') FIG_WET = { D: 92, a: .5 }; const dz = wyDz(); if (dz) { n.save(); dzT(n, S); } drawChr(n, fig, 1 - mixIn); if (dz) n.restore(); TALKM = null; if (WY2) FIG_WET = null; } }
     }
     if (ph === 'plain') drawFieldsFront(n, x0, x1);      // build 299: the sheds' walls in front of him
     // build 65: the boat's hull in front of whoever is in it (it hides their legs below the gunwale, as a boat's side does)
@@ -2864,10 +2880,11 @@ const SL = (() => {
     const keep3 = () => { if (!GND3 || GND3.width !== cv.width || GND3.height !== cv.height) GND3 = mk(cv.width, cv.height); const k = GND3.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'copy'; k.drawImage(cv, 0, 0); return k; };
     const soles3 = V3 && X(HOME0 + 200) > 0; if (soles3) { const sh = (x, y, rx, ry, a) => { if (x + rx < x0 || x - rx > x1) return; ctx.save(); ctx.translate(X(x), Y(y)); ctx.scale(rx * z, ry * z); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, css(DARK, a)); g.addColorStop(.45, css(DARK, a * .7)); g.addColorStop(1, css(DARK, 0)); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); };
       // what stands on it darkens the ground at its foot, soft and flat (part of the ground, so it lies before and behind the foot alike)
-      if (ph === 'plain') { if (!(WY2 && inDitch()) && C2.y < 4) sh(C2.x + 4, bankY(C2.x) - 4, FLD && FLD.pose ? 170 : 74, 13, .62); for (const c of COVERS) { const g = bankY(c.x) + 2; if (c.kind === 'barn') { sh(c.x, g, SHED_W * .62, 26, .6); sh(c.x, g, SHED_W * .56, 12, .5); } else if (c.kind === 'mech' && NMECH && NMECH.c) sh(c.x - NMECH.c.width / NMECH.k * MECH_S * .06, g + 6, NMECH.c.width / NMECH.k * MECH_S * .52, 34, .6); else if (c.kind === 'tree') { const y = g + (c.dy ? c.dy + 1 : -5); sh(c.x - 30, y + 1, 150, 17, .42); sh(c.x, y, 58, 9, .75); } } for (const q of POSTS) if (q.g < 0) { sh(q.bx - 5, q.g - 5, 30, 6, .5); sh(q.bx, q.g - 5, 13, 4, .75); } }
+      if (ph === 'plain') { if (!(WY2 && inDitch() && low() > 6) && C2.y < 4 + low()) { const p = dzP(); sh(dzX(C2.x + 4, p), dzY(bankY(C2.x) - 4, p), (FLD && FLD.pose ? 170 : 74) * p, 13 * p, .62); } for (const c of COVERS) { const g = bankY(c.x) + 2; if (c.kind === 'barn') { sh(c.x, g, SHED_W * .62, 26, .6); sh(c.x, g, SHED_W * .56, 12, .5); } else if (c.kind === 'mech' && NMECH && NMECH.c) sh(c.x - NMECH.c.width / NMECH.k * MECH_S * .06, g + 6, NMECH.c.width / NMECH.k * MECH_S * .52, 34, .6); else if (c.kind === 'tree') { const y = g + (c.dy ? c.dy + 1 : -5); sh(c.x - 30, y + 1, 150, 17, .42); sh(c.x, y, 58, 9, .75); } } for (const q of POSTS) if (q.g < 0) { sh(q.bx - 5, q.g - 5, 30, 6, .5); sh(q.bx, q.g - 5, 13, 4, .75); } }
       keep3(); }
     ctx.drawImage(nearC, 0, 0, VW, VH);
     if (soles3) { ctx.save(); ctx.beginPath(); ctx.moveTo(0, VH); for (let x = x0; x <= x1; x += 5 / z) ctx.lineTo(X(x), Y(bankY(x) - 1.2 - 1.6 * bankN(x * .09, 2))); ctx.lineTo(VW, VH); ctx.closePath(); ctx.clip(); ctx.drawImage(GND3, 0, 0, VW, VH); ctx.restore(); }
+    if (V3 && WY2 && ph === 'plain') ditch3(S);
     if (V3 && ph === 'plain') F3.crops(ctx, V3C(), true);      /* build 1164 (owner: "Wheat should extend all the way to viewer"): the wheat, and the fence, between him and us */
     // GROUND FOG IN THE DRONE FIELDS (build 299, owner: "put a layer of fog on the ground so he blends in well and explains why drone doesn't see
     // him"): a low layer of mist lying on the fields, about knee high, drifting; standing he is in it to the knee, lying flat he is hidden in it
@@ -3063,7 +3080,7 @@ const SL = (() => {
     if (FP > .01) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); const B = darkMist().band, bw = 1200, bh = 110, off = (((-cx * .12 - G.t * .1) % bw) + bw) % bw;      /* build 789 (owner: "the mist parallaxes when we zoom out when boat shows up"): it was laid from the picture's left edge at the near pace and the camera's zoom, so the pull-back slid it some 220 across the scene; far mist now: its own size, a slow drift, barely moved by the camera */      // build 381: a low band of dark mist lying flat across the mire behind him (drawn before the figures, so never over him)
       ctx.globalAlpha = Math.min(1, .85 * FP) * DARK_K; tiles(ctx, B, off - bw, bw, wl - 190 * z, bh); ctx.restore(); }
     if (pliIn) { TALKM = talkMove(YM); pliMire(ctx); TALKM = null; }
-    if (WY2) drawDitch(X, Y, z, wl, land, S);
+    if (WY2 && !V3) drawDitch(X, Y, z, wl, land, S);
     if (haulLate >= 0 && BOARD.ready && lift) { const bf = Math.min(BOARD.length - 1, Math.floor(lift.t / HAUL_END * (BOARD.length - 1))); figure(ctx, 'board', BOARD[bf], BOARD_META, HX, 0, 1, fig, false, clamp(lift.t / 3.2)); }      /* build 339: both men, as filmed with the boat. build 776 (owner: "if the boat gets a reflection then they should, when they meet"): the two men are mirrored under the water line like the hull, faint */
     else if (haulLate >= 0) { const f = haulLate, a = clamp(lift ? lift.t / 3.2 : 1), bk = 1 - smooth(31, 36, f); FIG_S = 1 / gHaul(f);
       // build 337 (owner: "when pilgrim climbs into boat he interacts with side in funny way and his feet are clipped off"): he is cut by the near
