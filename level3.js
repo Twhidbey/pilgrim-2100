@@ -33,6 +33,10 @@ const L3 = (() => {
     drop: [[ST, 'Well. This is as far as I go. Just up the track, to the gate. And do be sure to tell them who sent you.']],
     // Scene 4: under the mountain
     heavy: [[PG, 'It\'s heavier.']], wrong: [[PG, 'This isn\'t right.']],
+    // TURN BACK (build 1148, the owner's yes Dec 31 2026): a choice of his own on the walk up; Phillip stands on the path below
+    turn: [[PG, 'No. Not this way.']],
+    turned: [[PH, 'You turned around.'], [PG, 'It got heavier. Every step.'], [PH, 'Nobody ever left that house lighter.'], [PG, 'Will they still let me in?'], [PH, 'The gate is open to anyone who knocks.'],
+             [PH, 'But that wall is no way down. There are two bikes by the house. Take one.'], [PH, 'And don\'t knock.']],
     // Scene 5: Phillip at the door
     phil: [[PH, 'What are you doing here, son?'], [PH, 'Didn\'t I show you the way?']],
     ask4: [[[PG, 'A man told me there was an easier way.'], [PH, 'There is always a man with an easier way.']],
@@ -696,6 +700,12 @@ const L3 = (() => {
   const PT3_SP = .7;      // build 811: the turn, about a second (35 pictures)
   function standStill() { P.vx = 0; if (!P.stand) P.stand = { t: 0, st: 0 }; P.sp = null; }
   // ---------- the far booms of the mountain (natural; no shake: only sound, steam and ash) ----------
+  // TURN BACK (build 1148): at "This isn't right." he stops: a ring on the lodge, a ring on the path down. The lodge: all as before. The path: he turns by his filmed turn, the mountain rumbles, and Phillip is standing below on the path (he has no filmed walk, so he waits there); then
+  // he goes up for a bike only, and nobody meets him at the door (L.turned, pp-l3-turned for later levels)
+  const TB_PH = 2215, TB_STOP = 2345;
+  function turnAsk() { ringAsk('turn', 'Go on, or turn back. Touch one.', () => { const z = monZoom(), b = zAt(P.x - 300, sy(P.x - 300) - 6); return [[821, 238, true], [Math.max(40, b[0]), b[1] - 30, false]]; }); }
+  function turnBack() { L.turned = 1; remember('turned', '1'); talk(L3_WORDS.turn, () => { ph = 'turnback'; G.state = 'wait'; boom(.8); Object.assign(phl, { x: TB_PH, face: 1, a: 1, to: 1 }); }); }
+  function turnMeet() { ph = 'turnmet'; standStill(); G.state = 'wait'; wait(30, () => talk(L3_WORDS.turned, () => { ph = 'track'; play(); holdMsg(); })); }
   function phComes() { phl.x = PH_SOUTH; phl.face = 1; phl.to = 1; wait(40, () => talk(sentAway() ? L3_WORDS.phil2 : L3_WORDS.phil, () => ringAsk('ask4', 'Answer him, or look back down the road. Touch one.', () => { const a = zAt(phl.x, sy(WALL_X) - 92), b = zAt(phl.x - 300, sy(WALL_X) - 74); return [[a[0], a[1], true, [a[0] - 24, a[1] - 40, a[0] + 24, a[1] + 60]], [Math.max(34, b[0]), b[1], null]]; }, 900))); }
   function boom(k = 1) { if (!audio()) return; sweep(52, 24, 2.6, .09 * k, false); sweep(40, 22, 3.6, .06 * k, false, .3); hiss(110, .6, .08 * k, 3.4, 'lowpass'); hiss(240, .7, .03 * k, 1.4, 'lowpass', .1); ash.k = Math.min(1, ash.k + .15 * k); }
   // ---------- the ride's own scenery (build 293; owner, Dec 9: "a mountain like rainier you're not really riding down the sides of mt
@@ -1563,7 +1573,7 @@ const L3 = (() => {
     document.getElementById('title').style.display = 'none'; document.getElementById('endc').className = 'card';
     document.body.classList.add('playing'); document.body.classList.remove('slough'); G.opening = null; hush();
     Object.assign(G, { t: 0, state: 'play', capQ: [], cap: 0, hint: null, act: null, actT: 0, ring: null, auto: null, guard: 0, autoT: 0, taps: [], ended: false, choiceKind: null });
-    downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; RG = RGP = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = 0;
+    downs.clear(); keys.r = keys.push = false; G.calm = 0; L.asking = null; RG = RGP = null; timer = null; way = null; booms = [1800, 2400, 2950, 3300]; heavyK = 1; L.kept = L.heavy = L.wrong = L.turned = 0;
     Object.assign(car, { x: -700, v: 0, face: 1, on: false, a: 1, spin: 0, gone: false, goAway: false, leave: null, sink: 0, far: null, rear: null });
     Object.assign(stg, { a: 0, to: 0, x: ST_X, face: -1, mode: 'stand', anim: 0, g: 0, turnT: 0, behind: false, then: null }); const toRide = /[?&]at=ride\b/.test(location.search); if (!toRide) { strangerPacks(); colourPacks(); }      /* the link straight to the ride fetches none of the road east: not the professor, not its paintings (owner: "Taking a long time to load") */
     Object.assign(phl, { a: 0, to: 0, x: PH_ROAD, face: -1, st: 0 });
@@ -1572,6 +1582,7 @@ const L3 = (() => {
     FIG_TINT = hex('#6b6966'); ph = 'walk'; if (!toRide) setPlace('road', 170);
     holdMsg();
     if (/[?&]at=bikes\b/.test(location.search)) { jumpMon(DOOR_STOP); ph = 'door'; phl.x = PH_SOUTH; phl.face = 1; phl.a = phl.to = 1; P.face = -1; standStill(); clearHint('l3'); bikeAsk(); }      // build 682 (owner: "link ... right after you are given choice of bikes"): ?level=3&at=bikes starts at the door with Phillip there and the bike choice waiting
+    else if (/[?&]at=turn\b/.test(location.search)) jumpMon(2480);      /* ?level=3&at=turn: just before he stops and can turn back */
     else if (/[?&]at=ride\b/.test(location.search)) jumpRide('d2', RIDE_FROM);      /* owner, Dec 30 2026: "Link to ride down": ?level=3&at=ride starts on the bike at the top of the ride */
     else if (/[?&]at=climb\b/.test(location.search)) L.jumpClimb();      /* ?level=3&at=climb: the foot of the cliff */
     else if (/[?&]at=mon\b/.test(location.search)) jumpMon(1650);     // build 651 (owner: "give me link to selection of bike or dirtbike"): ?level=3&at=mon starts at the monastery, a short walk from the door and the choice
@@ -1632,6 +1643,7 @@ const L3 = (() => {
       else talk(L3_WORDS.ask2[2].map(l => [l[0], l[1], null, () => stLater(20, -1, 'invite')]), () => { ph = 'choose'; play(); hint('l3', 'Touch the professor to go with him, or walk on.'); });
       return;
     }
+    if (k === 'turn') { if (i === 1) turnBack(); else play(); return; }
     if (k === 'ask4') { const then = () => talk(L3_WORDS.door, bikeAsk); i === 1 ? (G.state = 'wait', wait(110, () => talk(L3_WORDS.ask4[1], then))) : talk(L3_WORDS.ask4[i === 0 ? 0 : 2], then); return; }
     if (k === 'ask5') {      // the ride down is still to come (steps 2 and 3): under a veil he is back on the road east
       remember('bike', i === 0 ? 'dirt' : 'bicycle');      // (two ways only: a third answer cannot come)
@@ -1643,7 +1655,7 @@ const L3 = (() => {
   function finish(title) {
     G.state = 'end'; G.ended = false; ph = 'end';
     const c = document.getElementById('endc'); c.querySelector('h1').textContent = title;
-    const ps = c.querySelectorAll('p'); ps[0].textContent = way === 'road' ? 'The game remembers he kept to the road.' : 'He went the easier way, and came back.'; ps[1].textContent = '';
+    const ps = c.querySelectorAll('p'); ps[0].textContent = way === 'road' ? 'The game remembers he kept to the road.' : L.turned ? 'He turned back on his own.' : 'He went the easier way, and came back.'; ps[1].textContent = '';
     document.getElementById('on2').style.display = '';      /* on to the gate, the same night: a quick cut, no line (the clock, build 926) */
   }
   function update() {
@@ -1688,14 +1700,16 @@ const L3 = (() => {
         ash.k = Math.max(ash.k, .2 + .6 * clamp((P.x - DROP_X) / (DOOR_STOP - DROP_X)));
         if (booms.length && P.x > booms[0]) { booms.shift(); boom(.7 + .3 * Math.random()); }
         if (P.x >= HEAVY_X && !L.heavy) { L.heavy = 1; caption(L3_WORDS.heavy); }
-        if (P.x >= WRONG_X && !L.wrong) { L.wrong = 1; caption(L3_WORDS.wrong); }
-        if (P.x >= DOOR_STOP - .5 && G.state === 'play' && !G.capQ.length && G.cap <= 0) { ph = 'door'; standStill(); G.state = 'wait'; boom(.9); wait(150, () => { boom(.6); P.face = -1; wait(60, phComes); }); } }      // build 696 (owner: "flee, no knock"; in the book he never reaches the house): the mountain rumbles as he nears the door, he turns away, and Phillip comes
+        if (P.x >= WRONG_X && !L.wrong && G.state === 'play' && !G.capQ.length && G.cap <= 0) { L.wrong = 1; standStill(); G.state = 'wait'; talk(L3_WORDS.wrong, turnAsk); }
+        if (L.turned && P.x > TB_PH + 1000) phl.to = 0;
+        if (P.x >= DOOR_STOP - .5 && G.state === 'play' && !G.capQ.length && G.cap <= 0) { ph = 'door'; standStill(); G.state = 'wait'; boom(.9); if (L.turned) wait(70, bikeAsk); else wait(150, () => { boom(.6); P.face = -1; wait(60, phComes); }); } }      // build 696 (owner: "flee, no knock"; in the book he never reaches the house): the mountain rumbles as he nears the door, he turns away, and Phillip comes
       if (ph !== 'drive' && ph !== 'arrive' && G.t % 540 === 270 && P.x > 3000) boom(.6);
     }
     let dir = want ? (P.face < 0 && ph === 'door' ? 0 : 1) : 0, wlo = 30;
     {      /* build 811 (owner: "should he be able to walk backwards in entire game"): in the calm stretches (the road before the professor, the walk up to the lodge, the road on past Phillip) a hold on the left fifth or the left arrow turns him by his own filmed turn (PTN, mirrored) and walks him back, no further than where the stretch began; forward again turns him round the same way; never in a story moment, the flight or the ride */
       const bkLo = RIDING() || G.state !== 'play' ? null : place === 'south' && ph === 'track' ? DROP_X - 50 : place === 'road' && ph === 'walk' ? 40 : place === 'road' && ph === 'on' ? PH_STOP + 20 : null, canTurn = !!(SWAP && PTN3.ready);
-      if (P.ptn) { dir = 0; P.ptn.t += PT3_SP; if (P.ptn.t >= PTN.length - 1 || !canTurn) { P.face = P.ptn.d; P.ptn = null; } }
+      if (ph === 'turnback') { dir = 0; if (P.ptn && canTurn) { P.ptn.t += PT3_SP; if (P.ptn.t >= PTN.length - 1) { P.face = -1; P.ptn = null; } } else if (P.face > 0) { if (canTurn) { if (P.stand) P.ptn = { t: 0, d: -1 }; } else P.face = -1; } else if (P.x > TB_STOP + 1) { dir = -1; wlo = TB_STOP; } else turnMeet(); }
+      else if (P.ptn) { dir = 0; P.ptn.t += PT3_SP; if (P.ptn.t >= PTN.length - 1 || !canTurn) { P.face = P.ptn.d; P.ptn = null; } }
       else if (bkLo != null && canTurn) {
         const hb = heldBack(), wf = want && !hb;
         if (hb) { if (P.face > 0) { dir = 0; if (P.stand) P.ptn = { t: 0, d: -1 }; } else if (P.x > bkLo + .5) { dir = -1; wlo = bkLo; } else dir = 0; }
@@ -2000,6 +2014,7 @@ const L3 = (() => {
     const u = VW / 960, FY = fx => flankY(fx * VW);
     c.save(); c.globalAlpha = a0;
     if (ext > 0) { const g0 = c.createLinearGradient(0, -ext - 20, 0, 0); g0.addColorStop(0, '#202028'); g0.addColorStop(1, '#2b2b34'); c.fillStyle = g0; c.fillRect(-10, -ext - 20, VW + 20, ext + 24); }      // the opened sky, matching the far layer's top
+    if (hillPic('sky')) { if (ext > 0) { const g1 = c.createLinearGradient(0, 0, 0, 280); for (let i = 0; i <= 8; i++) { const q = i / 8; g1.addColorStop(q, `rgba(43,43,52,${1 - q * q * (3 - 2 * q)})`); } c.fillStyle = g1; c.fillRect(-10, 4, VW + 20, 280); } c.restore(); return; }      /* build 1148: the old code flank is not drawn behind the painted sky: half faded in, its straight skyline showed as a pale slant across the sky just where Phillip meets him */
     c.beginPath(); c.moveTo(-10, GY + 8); for (let x = -10; x <= VW + 10; x += 8) c.lineTo(x, FY(Math.max(0, x / VW))); c.lineTo(VW + 10, GY + 8); c.closePath();
     let g = c.createLinearGradient(0, GY - .9 * VW, 0, GY); g.addColorStop(0, '#74748a'); g.addColorStop(.55, '#918e9c'); g.addColorStop(1, '#a6a0a6'); c.fillStyle = g; c.fill();      // nearly one flat colour, paler low in the haze
     c.save(); c.clip();
@@ -2077,13 +2092,13 @@ const L3 = (() => {
       if (R.dis) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.pow(1 - R.dis.t / 36, 1.5); c.drawImage(R.dis.cv, 0, 0); c.restore(); } return; }      // the ride (build 293)
     if (place === 'south') {      // phase 2: the track up to Paradise on its slope; the shelter and Phillip on the level meadow at its top
       if (ext > 0) { const D = 40 + 340 * smooth(0, 220, ext), g = c.createLinearGradient(0, -ext, 0, D), k = ext / (ext + D); g.addColorStop(0, '#24242c'); g.addColorStop(k * .99, 'rgba(43,43,52,.97)'); g.addColorStop(k + (1 - k) * .45, `rgba(92,80,72,${.2 + .35 * smooth(0, 220, ext)})`); g.addColorStop(1, 'rgba(120,104,90,0)');      /* build 570: warming below the land's top line toward the road east's dusk */ c.save(); c.globalAlpha = 1 - .92 * lahmLandA(); c.fillStyle = g; c.fillRect(0, -ext - 2, VW, ext + D + 2); c.restore(); }      // (build 693: faded out where the new land stands, which supplies its own sky) drawn back for the monastery: the dark smoke of the mountain over the sky the bakes never painted, veiling their top edge; build 488 (owner: "there's like a haze that just appears kind of out of nowhere. Maybe have that fade in"): it reaches down over the hillside only as the camera draws back (D), never all at once
-      if (ext > 0) { const fA = lahmLandA(); c.save(); if (fA > .01) { c.beginPath(); c.moveTo(-10, -ext - 30); c.lineTo(VW + 10, -ext - 30); for (let x = VW + 10; x >= -10; x -= 10) c.lineTo(x, flankY(x) + (1 - fA) * 900); c.closePath(); c.clip(); } cloudBand(c, smooth(0, 160, ext) * (hillPic('sky') ? 1 - hillRise() * hillRise() : 1)); c.restore(); }      /* the old code cloud bank gives way to the painted storm sky as it gathers */      // build 711: the cloud bank lies only over the sky, never across the flank climbing through it
+      if (ext > 0) { const fA = lahmLandA(); c.save(); if (fA > .01 && !hillPic('sky')) { c.beginPath(); c.moveTo(-10, -ext - 30); c.lineTo(VW + 10, -ext - 30); for (let x = VW + 10; x >= -10; x -= 10) c.lineTo(x, flankY(x) + (1 - fA) * 900); c.closePath(); c.clip(); } cloudBand(c, smooth(0, 160, ext) * (hillPic('sky') ? 1 - hillRise() * hillRise() : 1)); c.restore(); }      /* the old code cloud bank gives way to the painted storm sky as it gathers */      // build 711: the cloud bank lies only over the sky, never across the flank climbing through it
       lahmDraw(c);      // build 693: the ash front, behind the lodge      // build 562 (owner: "Can we have a cloud layer that blends line of transition"): a drifting bank of cloud over the line where the painted land ends and the opened sky begins
       const dy = sy(WALL_X) - GY; c.save(); c.translate(0, dy); drawHill(c); c.restore();      // build 711: the lodge on its hillside, a far layer, the lahar behind it
       drawRoadDown(c);
       c.save(); c.translate(0, dy); drawDoor(c); c.restore(); monAsh(c, 0, dy); monAsh(c, 1, dy);
       if (car.on && car.a > 0) { const cx = car.x + TRUCK.len / 2 - cam, a = Math.atan(slopeAt(car.x + TRUCK.len / 2)) * .9; c.save(); c.translate(cx, sy(car.x + TRUCK.len / 2)); c.rotate(a); c.translate(-cx, -GY); drawCar(c, car.x - cam); c.restore(); }
-      c.save(); c.translate(0, dy); drawStranger(c); drawPhillip(c); c.restore();
+      c.save(); c.translate(0, dy); drawStranger(c); if (!L.turned) drawPhillip(c); c.restore(); if (L.turned) { c.save(); c.translate(0, sy(phl.x) - GY); drawPhillip(c); c.restore(); }      /* on the slope of the path */
       if (!(ph === 'drive' || ph === 'arrive' || ph === 'veil')) drawChristian(P.x - cam, sy(P.x), P.face, 1);
       c.save(); c.translate(0, dy); drawForeground(c); c.restore();      // build 729: the dark foreground strip, at the stop only
       monAsh(c, 2, dy); lahmDim(c); return;      // build 543: the torn flakes in place of the old pale squares
