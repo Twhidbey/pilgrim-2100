@@ -1372,7 +1372,7 @@ const SL = (() => {
   let BACK = null, SKYP = null, backGone = false;
   // LEVEL 2 IN 3D (fields3d.js, build 1149), only with ?view=3d: V3 is true once its pictures are in. Then every thing stands where its pace says (GF, GQ: a thing at pace p has its foot at p of the way from the
   // horizon to his own ground line), on one true ground. V3C is the view it is drawn with.
-  let V3 = false; const GF = () => V3 ? 1 : .55, GQ = p => V3 ? p : (p - .3) / .7, V3C = () => ({ cx: cam.cx, z: cam.z, hor: cam.wl - 140 * cam.z, vw: VW, vh: VH, S: DPR, A: DARK, B: LIGHT, t: G.t });
+  let V3 = false, GND3 = null; const GF = () => V3 ? 1 : .55, GQ = p => V3 ? p : (p - .3) / .7, V3C = () => ({ cx: cam.cx, z: cam.z, hor: cam.wl - 140 * cam.z, vw: VW, vh: VH, S: DPR, A: DARK, B: LIGHT, t: G.t });
   const BK = { ridge: [0, 0, 2752, 133], barn: [0, 340, 1088, 645], bridge: [0, 140, 1710, 158], p0: [1100, 340, 155, 587], p1: [1260, 340, 155, 587], p2: [1420, 340, 155, 587], p3: [1580, 340, 155, 587], p4: [1740, 340, 155, 587], q0: [1960, 340, 27, 91], q1: [2020, 340, 31, 114], q2: [2080, 340, 28, 104], q3: [2140, 340, 31, 119], q4: [2200, 340, 35, 108], q5: [2260, 340, 30, 118], field: [0, 990, 2752, 290], bank: [0, 1285, 1120, 151] }, PLEAN = [-.02, .03, .05, -.03, .02];
   const bk = (c, n, x, y, w, h) => { const b = BK[n]; c.drawImage(BACK, b[0], b[1], b[2], b[3], x, y, w, h); };
   const bkPole = (c, i, k) => bk(c, 'p' + i, -70.2 / .748 * k, -587 / .748 * k, 155 / .748 * k, 587 / .748 * k);      // its foot at 0, 0
@@ -2485,7 +2485,7 @@ const SL = (() => {
         ctx.fill(); } ctx.restore(); }
     // the fibre-optic lines over the far fields (FIBRE, see build()): each at its depth q, sliding with the rows there
     { const P = [], aFib = (1 - ONEW) * (1 - inV(.35, .9));      /* build 787 (owner: "remove these dark fine lines in water"): these lie on the fields only; they fade as the land gives way to the flood */
-      if (aFib > .01) for (const f of FIBRE) { const q0 = f.q, p = .3 + .7 * q0, sx0 = (f.pts[0][0] - cx * p) * z + VW / 2, sx1 = (f.pts[f.pts.length - 1][0] - cx * p) * z + VW / 2;
+      if (aFib > .01) for (const f of FIBRE) { if (V3 && f.q > .4) continue;      /* in 3D none lies as a bright line at his feet */ const q0 = f.q, p = .3 + .7 * q0, sx0 = (f.pts[0][0] - cx * p) * z + VW / 2, sx1 = (f.pts[f.pts.length - 1][0] - cx * p) * z + VW / 2;
         if (sx1 < -10 || sx0 > VW + 10) continue; const pts = [];
         for (const [x, w] of f.pts) { const q = clamp(q0 + f.amp * w + f.tilt * (x - f.pts[0][0]), .01, 1); pts.push([(x - cx * p) * z + VW / 2, hor + (wl - hor) * q, x]); }
         const b = Math.round(q0 * 4) / 4; P.push({ pts, w: (.3 + .7 * b) * z, base: css(tone(lerp(.6, .34, b)), .14 + .3 * b), g: .35 + .65 * q0, sd: f.sd }); }
@@ -2498,7 +2498,7 @@ const SL = (() => {
       const dk = g.pl ? 1 - inV(.35, .8) : 1 - inV(.45, .9);
       if (g.pl) { if (dk > .01) { ctx.globalAlpha = dk; putTree(ctx, g.d, gx, gy, s); drapeLines(ctx, g.d, 7, gx, gy, s, .74 - g.p * .42, discX, lightCol, disc, cx); ctx.globalAlpha = 1; } continue; }
       if (dk > .99) continue;
-      ctx.globalAlpha = 1 - dk; putTree(ctx, g.b, gx, gy, s); drapeLines(ctx, g.b, (g.x & 255) + 3, gx, gy, s, g.tn, discX, lightCol, disc, cx); ctx.globalAlpha = .3 * (1 - dk); putTree(ctx, g.b, gx, gy, s, -s * .7); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1 - dk; putTree(ctx, g.b, gx, gy, s); drapeLines(ctx, g.b, (g.x & 255) + 3, gx, gy, s, g.tn, discX, lightCol, disc, cx); ctx.globalAlpha = V3 ? 0 : .3 * (1 - dk); putTree(ctx, g.b, gx, gy, s, -s * .7); ctx.globalAlpha = 1;
     }
     // BUILD 265, THE DROWNED VALLEY (owner: "Yes go ahead with all of it": the flood should say farm valley; the episode is the Snoqualmie
     // Valley farmland, Duvall to Carnation, in flood): far, pale, quiet shapes standing out of the water, each at its own depth like the
@@ -2548,11 +2548,11 @@ const SL = (() => {
           ctx.stroke(); ctx.restore(); } }
     } }
     // build 9: the diffuse mist over the far things' feet: two layers drifting against each other
-    { const M = farMist(), w = VW * 1.5, h = 120 * z, y = hor - 62 * z; ctx.globalAlpha = .55 + .3 * look.mist;
+    { const M = V3 ? (F3.fm || (F3.fm = (() => { const c = mk(512, 96), k = c.getContext('2d'); k.drawImage(farMist(), 0, 0); k.globalCompositeOperation = 'destination-in'; const g = k.createLinearGradient(0, 0, 0, 96); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, '#000'); g.addColorStop(.5, '#000'); g.addColorStop(.75, 'rgba(0,0,0,.4)'); g.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = g; k.fillRect(0, 0, 512, 96); return c; })())) : farMist(), w = VW * 1.5, h = 120 * z, y = hor - 62 * z; ctx.globalAlpha = .55 + .3 * look.mist;
       for (const [sp, pp, dy] of [[.012, .16, 0], [-.008, .3, 22]]) { let x0 = (((G.t * sp - cx * pp * .3) % w) + w) % w - w; tiles(ctx, M, x0, w, y + dy * z, h); }
       ctx.globalAlpha = 1; }
     // mist lying on the far water, hiding the horizon
-    { const g = ctx.createLinearGradient(0, hor - 90, 0, wl + 20); g.addColorStop(0, css(LIGHT, 0)); g.addColorStop(.5, css(LIGHT, .3 + .45 * look.mist)); g.addColorStop(.75, css(LIGHT, .22 + .38 * look.mist)); g.addColorStop(1, css(LIGHT, 0));
+    { const g = ctx.createLinearGradient(0, hor - 90, 0, wl + 20); g.addColorStop(0, css(LIGHT, 0)); g.addColorStop(.5, css(LIGHT, .3 + .45 * look.mist)); if (V3) { const m0 = .22 + .38 * look.mist; g.addColorStop(.7, css(LIGHT, m0)); g.addColorStop(.8, css(LIGHT, m0 * .62)); g.addColorStop(.9, css(LIGHT, m0 * .2)); g.addColorStop(.95, css(LIGHT, m0 * .06)); } else g.addColorStop(.75, css(LIGHT, .22 + .38 * look.mist)); g.addColorStop(1, css(LIGHT, 0));
       ctx.fillStyle = g; ctx.fillRect(0, hor - 90, VW, wl + 110 - hor); }
     // build 395: the horizon back as one soft pale line across the mire (it had melted into the mist, so sky and mud were one grey)
     if (ph !== 'plain') { const h0 = hor - 5 * z, g = ctx.createLinearGradient(0, h0, 0, h0 + 12 * z), k = .28 * look.mist; g.addColorStop(0, css(LIGHT, 0)); g.addColorStop(.5, css(LIGHT, k)); g.addColorStop(1, css(LIGHT, 0)); ctx.fillStyle = g; ctx.fillRect(0, h0, VW, 12 * z); }
@@ -2792,7 +2792,7 @@ const SL = (() => {
         if (x + r < 0 || x - r > VW) continue;
         ctx.globalAlpha = Math.min(1, a * k); ctx.drawImage(puff, x - r, y - r * e, 2 * r, 2 * r * e); }
       ctx.globalAlpha = 1; };
-    for (const st of steps) { const c = st.lit || 0; bank(st.x - 70 + c * 90, st.x + 70 + c * 90, 12, 10, 120, (1 - smooth(0, 1, c)) * (.55 + .3 * look.mist) * (ph === 'look' || ph === 'onway' || ph === 'on' ? 1 : fogS), 6, 11 + st.i, true); }
+    if (!(V3 && ph === 'plain')) for (const st of steps) { const c = st.lit || 0; bank(st.x - 70 + c * 90, st.x + 70 + c * 90, 12, 10, 120, (1 - smooth(0, 1, c)) * (.55 + .3 * look.mist) * (ph === 'look' || ph === 'onway' || ph === 'on' ? 1 : fogS), 6, 11 + st.i, true); }
     // RIPPLES GO ROUND THEM (build 130, owner: "how do we make circles go around them?"). Each ripple was drawn whole, on top
     // of everything, in front of the body, so it lay before him like a hoop on the ground. Now its FAR half is drawn
     // here, before the near picture (the body hides its middle), and its NEAR half later, in front of him: the ripple
@@ -2850,10 +2850,15 @@ const SL = (() => {
       else if (pli && pli.mode === 'climb' && !pli.out) low(pli.x + (META.climb.ax - META.climb.c0) * CHR_K * (1 - .6 * smooth(.25, .7, (pli.ct || 0) / 119)), (pli.wk ?? 1) * (1 - smooth(.6, .85, (pli.ct || 0) / 119))); }
     { const vm = HWA > .01 ? HWA * inV(.7, 1) : 0; if (vm > .01) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); const mg = ctx.createLinearGradient(0, hor - 16 * z, 0, hor + 34 * z); mg.addColorStop(0, css(LIGHT, 0)); mg.addColorStop(.5, css(LIGHT, .26 * vm)); mg.addColorStop(1, css(LIGHT, 0)); ctx.fillStyle = mg; ctx.fillRect(0, hor - 16 * z, VW, 50 * z); ctx.restore(); } }      /* build 753 (owner: the thin fog layer goes over the boatman's upper body as he stands: put it behind him) */
     if (WY2) drawWayRock(x0, x1);
+    // IN 3D THE GROUND IS ONE PICTURE (build 1151, owner: "Why do rows beyond him not match row between us and him - why isn't this just one layer?"): it was drawn a second time over his soles, without the
+    // mist that lay on the first, so it stepped at his feet. Now the finished ground itself is kept a moment (GND3) and laid back over the soles, the very same pixels; never draw the ground twice
+    const keep3 = () => { if (!GND3 || GND3.width !== cv.width || GND3.height !== cv.height) GND3 = mk(cv.width, cv.height); const k = GND3.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'copy'; k.drawImage(cv, 0, 0); return k; };
+    const soles3 = V3 && X(HOME0 + 200) > 0; if (soles3) { const sh = (x, y, rx, ry, a) => { if (x + rx < x0 || x - rx > x1) return; ctx.save(); ctx.translate(X(x), Y(y)); ctx.scale(rx * z, ry * z); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, css(DARK, a)); g.addColorStop(.45, css(DARK, a * .7)); g.addColorStop(1, css(DARK, 0)); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); };
+      // what stands on it darkens the ground at its foot, soft and flat (part of the ground, so it lies before and behind the foot alike)
+      if (ph === 'plain') { if (!(WY2 && inDitch()) && C2.y < 4) sh(C2.x + 4, bankY(C2.x) - 1, FLD && FLD.pose ? 170 : 74, 13, .62); for (const c of COVERS) { const g = bankY(c.x) + 2; if (c.kind === 'barn') { sh(c.x, g, SHED_W * .62, 26, .6); sh(c.x, g, SHED_W * .56, 12, .5); } else if (c.kind === 'mech' && NMECH && NMECH.c) sh(c.x - NMECH.c.width / NMECH.k * MECH_S * .06, g + 6, NMECH.c.width / NMECH.k * MECH_S * .52, 34, .6); else if (c.kind === 'tree') sh(c.x, g, 90, 12, .5); } }
+      keep3(); }
     ctx.drawImage(nearC, 0, 0, VW, VH);
-    // in 3D: the field again over the soles of his boots and all that stands on it, under the mist and the dusk; and once more past the water's edge, over the mirror there (below)
-    const front3 = from => { if (X(HOME0 + 200) < 0) return; ctx.save(); ctx.beginPath(); ctx.moveTo(from, VH); for (let x = Math.max(x0, (from - VW / 2) / z + cx); x <= x1; x += 5 / z) ctx.lineTo(X(x), Y(cx < 1500 && !from ? bankY(x) - 1.2 - 1.6 * bankN(x * .09, 2) : 0)); ctx.lineTo(VW, VH); ctx.closePath(); ctx.clip(); F3.ground(ctx, V3C(), HOME0 + 10, true, .5); ctx.restore(); };
-    if (V3) front3(0);
+    if (soles3) { ctx.save(); ctx.beginPath(); ctx.moveTo(0, VH); for (let x = x0; x <= x1; x += 5 / z) ctx.lineTo(X(x), Y(bankY(x) - 1.2 - 1.6 * bankN(x * .09, 2))); ctx.lineTo(VW, VH); ctx.closePath(); ctx.clip(); ctx.drawImage(GND3, 0, 0, VW, VH); ctx.restore(); }
     // GROUND FOG IN THE DRONE FIELDS (build 299, owner: "put a layer of fog on the ground so he blends in well and explains why drone doesn't see
     // him"): a low layer of mist lying on the fields, about knee high, drifting; standing he is in it to the knee, lying flat he is hidden in it
     // build 306 (owner: "can remove the haze (it's make ground layer be a strip i don't like"): no ground haze; lying flat he still takes its tone (GFOG)
@@ -2862,7 +2867,7 @@ const SL = (() => {
     // blend base of mech and cabin into ground and also hide pilgrim slightly when he dives down"): in front of everything near the ground,
     // a soft mist in the ground's own dark tone, thickest at the ground and gone by about a man's height lying flat; two drifting layers of
     // its texture over the gradient keep its top uneven, never a straight strip (build 305's even band was turned down)
-    if (ph === 'plain') { const fa = (V3 ? .22 : 1) * (1 - smooth(-2750, -1550, C2.x)); if (fa > .01) {
+    if (ph === 'plain') { const fa = (V3 ? 0 : 1) * (1 - smooth(-2750, -1550, C2.x)); if (fa > .01) {
         if (!MISTDK) { const c = mk(1024, 192), k = c.getContext('2d'); k.drawImage(farMist(), 0, 0, 512, 96, 0, 0, 1024, 192); k.globalCompositeOperation = 'source-in'; k.fillStyle = css(tone(.1)); k.fillRect(0, 0, 1024, 192); MISTDK = c; }
         // build 789 (owner: "mud layers should not go over big harvester shadow legs"): near the harvester the dark ground mist is put together on its own canvas and the far legs are cut out of it, so it lies behind them
         const mc = COVERS.find(q => q.kind === 'mech'), legs = NMECH && M3.gl && Math.abs(cam.cx - mc.x) < 1900, L = legs ? (MISTL && MISTL.width === cv.width && MISTL.height === cv.height ? MISTL : (MISTL = mk(cv.width, cv.height))) : null, ct = legs ? L.getContext('2d') : ctx;
@@ -2917,6 +2922,8 @@ const SL = (() => {
       else if (la > .01) trailDraw(ctx, D.tr, X, Y, null, null, lineCol(), la, Math.max(.8, 1.1 * k)); }
     // --- the mirror: the near picture upside down under the water line, in thin strips that wander more the nearer they are ---
     const wx0 = Math.max(0, X(WATER_L));
+    // the mirror below is laid over all past WATER_L; where that is still field, the ground as it now stands is kept, cut to the land's own shape, and put back after it
+    const LAND3 = V3 && wx0 < VW && X(HOME0 + 500) > 0; if (LAND3) { const k = keep3(); k.setTransform(DPR, 0, 0, DPR, 0, 0); k.globalCompositeOperation = 'destination-in'; F3.ground(k, V3C(), HOME0 + 10, true, .5); k.globalCompositeOperation = 'destination-out'; k.fillStyle = '#000'; k.fillRect(0, 0, VW, wl); }
     if (wx0 < VW) {
       // build 260: strips one picture-pixel high (they were two, each upright inside, so every slanting edge of the oak's
       // reflection came out as a staircase)
@@ -2979,7 +2986,7 @@ const SL = (() => {
     // over the plain the near ground is land, not water: it ends in a soft edge where the bog begins
     // build 279: as the valley comes in it greys toward the flood's own tone and melts into it over a long soft edge (it was near
     // black, faded over 140, and stood as a dark block against the pale water)
-    if (V3) { if (wx0 < VW) front3(Math.max(.01, wx0)); }
+    if (V3) { if (LAND3) { ctx.drawImage(GND3, 0, 0, VW, VH); } }
     else if (wx0 > 0) { const fg = mix(land, tone(lerp(.4, .5, look.mist)), .6 * VALE), e = lerp(140, 420, VALE) * z, g = ctx.createLinearGradient(wx0 - 10, 0, wx0 + e, 0);
       g.addColorStop(0, css(fg)); g.addColorStop(.5, css(fg, .45)); g.addColorStop(1, css(fg, 0)); ctx.fillStyle = g; ctx.fillRect(0, wl - 1, Math.min(VW, wx0 + e), VH - wl + 1); fieldEarth(X, wl, z, wx0, e, 1 - VALE);
       if (VALE > .02) { const g2 = ctx.createLinearGradient(wx0 - 200 * z, 0, wx0 + 20 * z, 0); g2.addColorStop(0, css(land)); g2.addColorStop(1, css(land, 0)); ctx.fillStyle = g2; for (let i = 0; i < 16; i++) { const u = 1 - i / 16; ctx.globalAlpha = VALE * u * u; ctx.fillRect(0, wl - 1 + i * 5 * z, Math.min(VW, wx0 + 20 * z), 5 * z + .5); } ctx.globalAlpha = 1; } }      /* build 813 (review): the field's dark goes down into the grey softly; it ended in a hard straight line */

@@ -2,7 +2,7 @@
 // horizon, in place of the stacked flat bands: ploughed rows running to the level's one vanishing point, standing water in the furrows, the edge of the flood running back into the
 // distance, the flood itself; the barn a solid with a long side and an arched roof; and the boulder in the flood. Only with ?view=3d (the boulder also with ?play=ways). Free: code, and
 // paint we own (assets/l2-back.webp, l2-rock.webp). Units are the level's own (136 a metre); the eye is 140 above his ground line, D0 from it; a thing at pace p stands D0 / p away.
-const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0: 2200, E: 140 };
+const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0: 2200, E: 140, NEAR: (/[?&]near=([\d.,]+)/.exec(location.search) || [0, '.045,.2,1.55'])[1].split(',').map(Number) };
 (() => {
   const VS = `#version 300 es
   in vec3 p; in vec3 n; in vec3 t; uniform vec4 C; uniform vec3 V; uniform vec4 O; uniform float flip; out vec3 q, m, u; out vec2 s; out float k;
@@ -38,7 +38,6 @@ const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0
     float v = mix(.235, .105, smoothstep(.75, 1.75, pp)); v = mix(v, .60, pow(far, 1.55)); v += (big - .5) * .11 * (.4 + far);
     float side = sin(f * 6.2832);      /* the ridge's lit and shaded sides */
     v += fr * (.030 * side + .018 * wv) * (1. + 1.6 * far) + grit * .17 * (.35 + .65 * smoothstep(.2, 1., pp)) * (1. - .5 * smoothstep(1., 1.9, pp)) + fine * .05;
-    v = max(v, .062);
     // cut stalks standing along the ridges: each a short upright stroke, found by looking at the few that stand nearer than this point
     if (px > .32) { float cz = floor(Z / 46.); for (int j = 0; j < 7; j++) { float c0 = cz - float(j), zb = c0 * 46. + 20. * h1(vec2(c0, 3.)), pb = 2200. / (2200. + zb); if (zb < -1500.) break; float yb = C.z + 120. * C.y * pb, Xb = (P.x - V.x * .5) / (pb * C.y) + C.x;
         for (int e = 0; e < 2; e++) { float ce = floor(Xb / 26. + float(e) - .5), rr = h1(vec2(ce, c0 * 1.7)), xs = (ce + .2 + .6 * h1(vec2(c0, ce))) * 26., rw = cos((xs / row + .10 * (vn(vec2(xs * .004, zb * .0016)) - .5) * 4.) * 6.2832); if (rr > .40 * smoothstep(-.1, .8, rw)) continue;
@@ -50,7 +49,10 @@ const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0
     float w1 = fb(vec2(X * .0045 + tm * .02, Z * .0105 - tm * .05)) - .5, w2 = fb(vec2(X * .016 - tm * .03, Z * .040 + tm * .08)) - .5, w3 = vn(vec2(X * .05, Z * .16 - tm * .3)) - .5;
     float sw = w1 * .55 * smoothstep(.0, .25, pp) + w2 * .5 * smoothstep(.05, .5, dz * 26.) + w3 * .22 * smoothstep(.2, .9, dz * 6.);
     float wv2 = mix(.93, V2.x, smoothstep(.0, 1.9, pp)) + sw * .30; wv2 += .09 * smoothstep(.17, .30, sw);
+    wv2 -= .26 * smoothstep(1.0, 1.5, pp) * (1. - smoothstep(0., 700., X - shore));      /* the near tip of the flood is no bright wedge */
     if (land > .5) wv2 = v;
+    // THE DARK NEAR US (build 1151, owner: "can we darken picture where it's close to us to match dark of foreground before", "Maybe a gradient"): one long gradient in the ground itself, from the middle distance to the foot of the picture
+    { float b0 = mix(mix(.235, .105, smoothstep(.75, 1.75, pp)), .60, pow(far, 1.55)), g = smoothstep(W.y, W.z, pp); v = mix(b0, W.x, g) + (v - b0) * mix(1., .45, g); v = max(v, 0.); }      /* an art director's: the base goes down to W.x and the rows quieten with it */
     float edge = smoothstep(0., .5, wt) * (1. - smoothstep(.5, 1., wt)); v *= 1. - .18 * bankS * (1. - far); float t = mix(v, wv2, wt) - .10 * edge * (1. - far);
     t = mix(t, .94, hz * .92); float a = land > .5 ? 1. - wt : 1.; a *= al; o = vec4(tone(t) * a, a); }`;
   const mk = (gl, t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
@@ -80,12 +82,12 @@ const F3 = { on: /[?&]view=3d\b/.test(location.search), bad: false, gl: null, D0
   F3.ready = back => { if (F3.bad || !back) return false; if (!F3.gl) { F3.load(); if (!F3.stone.ok) return false; init(back); } return !!F3.gl; };
   F3.free = () => { const g = F3.gl; F3.gl = null; if (g) { const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } if (F3.cv) F3.cv.width = F3.cv.height = 1; F3.cv = F3.stone = null; };
   // c: the view { cx, z, hor, vw, vh, S, A, B (the dark and the light, 0 to 255), t }
-  const begin = c => { F3.last = null; c.S = Math.min(c.S, 2); const { gl, cv, u } = F3, w = Math.round(c.vw * c.S), h = Math.round(c.vh * c.S); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform3f(u.V, c.vw, c.vh, c.S); gl.uniform3f(u.A, ...c.A.map(v => v / 255)); gl.uniform3f(u.B, ...c.B.map(v => v / 255)); gl.uniform1f(u.tm, c.t / 60); gl.uniform1f(u.land, 0); gl.uniform1f(u.al, 1); gl.uniform1f(u.flip, 1); };
+  const begin = c => { c.S = Math.min(c.S, 2); const { gl, cv, u } = F3, w = Math.round(c.vw * c.S), h = Math.round(c.vh * c.S); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform3f(u.V, c.vw, c.vh, c.S); gl.uniform3f(u.A, ...c.A.map(v => v / 255)); gl.uniform3f(u.B, ...c.B.map(v => v / 255)); gl.uniform1f(u.tm, c.t / 60); gl.uniform1f(u.land, 0); gl.uniform1f(u.al, 1); gl.uniform1f(u.flip, 1); };
   const part = (n, dep) => { const { gl } = F3; gl[dep ? 'enable' : 'disable'](gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, ...F3.at[n]); };
   // the ground whole (land: only the field, clear where the flood is)
-  F3.ground = (n, c, shore, land, deep) => { const { gl, u } = F3, key = [c.cx, c.z, c.hor, c.t].join(); if (land && F3.last === key && shore - 900 > c.cx + c.vw / c.z * 2) { n.drawImage(F3.cv, 0, 0, c.vw, c.vh); return; }      /* no water in view: the same picture again, not drawn twice */
-    begin(c); gl.uniform4f(u.C, c.cx, c.z, c.hor, -1); gl.uniform4f(u.W, 0, 0, 0, shore); gl.uniform4f(u.V2, deep, 0, 0, 0); gl.uniform1f(u.land, land ? 1 : 0); part('ground', false);
-    F3.last = land ? null : key; n.drawImage(F3.cv, 0, 0, c.vw, c.vh); };
+  F3.ground = (n, c, shore, land, deep) => { const { gl, u } = F3;
+    begin(c); gl.uniform4f(u.C, c.cx, c.z, c.hor, -1); gl.uniform4f(u.W, ...F3.NEAR, shore); gl.uniform4f(u.V2, deep, 0, 0, 0); gl.uniform1f(u.land, land ? 1 : 0); part('ground', false);
+    n.drawImage(F3.cv, 0, 0, c.vw, c.vh); };
   // the barn standing in the flood, mirrored under itself: { x, p (its pace), s (units a painting's pixel), tn, mist, a }
   F3.barn = (n, c, bn) => { const { gl, u } = F3; if (bn.a <= .01) return; begin(c);
     { gl.bindTexture(gl.TEXTURE_2D, F3.tb); gl.uniform4f(u.C, c.cx, c.z, c.hor, 1); gl.uniform4f(u.O, bn.x, 0, F3.D0 / bn.p - F3.D0, bn.s); gl.uniform4f(u.W, bn.tn, .93, bn.mist, 0); for (const f of [-1, 1]) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(u.flip, f); gl.uniform1f(u.al, bn.a); part('barn', true); } }
