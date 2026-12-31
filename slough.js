@@ -2868,6 +2868,7 @@ const SL = (() => {
       keep3(); }
     ctx.drawImage(nearC, 0, 0, VW, VH);
     if (soles3) { ctx.save(); ctx.beginPath(); ctx.moveTo(0, VH); for (let x = x0; x <= x1; x += 5 / z) ctx.lineTo(X(x), Y(bankY(x) - 1.2 - 1.6 * bankN(x * .09, 2))); ctx.lineTo(VW, VH); ctx.closePath(); ctx.clip(); ctx.drawImage(GND3, 0, 0, VW, VH); ctx.restore(); }
+    if (V3 && ph === 'plain') F3.crops(ctx, V3C(), true);      /* build 1164 (owner: "Wheat should extend all the way to viewer"): the wheat, and the fence, between him and us */
     // GROUND FOG IN THE DRONE FIELDS (build 299, owner: "put a layer of fog on the ground so he blends in well and explains why drone doesn't see
     // him"): a low layer of mist lying on the fields, about knee high, drifting; standing he is in it to the knee, lying flat he is hidden in it
     // build 306 (owner: "can remove the haze (it's make ground layer be a strip i don't like"): no ground haze; lying flat he still takes its tone (GFOG)
