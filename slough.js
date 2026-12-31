@@ -1820,6 +1820,13 @@ const SL = (() => {
   function drawFarMech(n, x0, x1) { if (!FLD) return;
     if (FMECH) { const xw = FAR_MECH_X, dxm = cam.cx - xw, xx = xw + dxm * .64; if (xx > x0 - 1500 && xx < x1 + 1500) { n.save(); n.globalAlpha = FAR_A * smooth(-7450, -6850, cam.cx);      /* build 752 (owner: not to be seen in the bush scene, fog over it; it comes up as he walks on) */ n.translate(xx, FAR_MECH_Y); putTree(n, FMECH, 0, 0, MECH_S * .085); { const fw = FMECH.c.width / FMECH.k * MECH_S * .085, fh = FMECH.c.height / FMECH.k * MECH_S * .085; n.globalAlpha = 1; feetFog(n, 0, 2, fw * .78, fh * .2); }      /* build 753 (owner: more fog at the far harvesters' feet to blend them in) */ n.restore(); } }
   }
+  // WHERE A TREE OR A POST GOES INTO THE GROUND, in 3D (build 1161, owner: "Tree is floating over its shadow"): the trunk ended in a flat cut, and the first bush stood 26 units above its own shadow. Now the
+  // trunk spreads a little into roots with dry grass before it, behind him; its shadow lies right at its foot (in draw, soles3); the same grass at the road's posts
+  function feet3(n, x0, x1) { n.save(); n.lineCap = 'round';
+    const tuft = (x, y, w, k, h) => { const R = rngS(Math.abs(Math.round(x)) + 5); for (let i = 0; i < k; i++) { const u = R() + R() - 1, gx = x + u * w, hh = h * (.4 + .6 * R()) * (1 - .4 * Math.abs(u)), le = (R() - .5) * 8 + u * 5; n.strokeStyle = css(tone(.05 + .09 * R()), .9); n.lineWidth = .7 + .5 * R(); n.beginPath(); n.moveTo(gx, y + 1); n.quadraticCurveTo(gx + le * .3, y - hh * .6, gx + le, y - hh); n.stroke(); } };
+    for (const c of COVERS) if (c.kind === 'tree' && c.x > x0 - 100 && c.x < x1 + 100) { const y = bankY(c.x) + (c.dy ? c.dy + 4 : 0), w = 7.5 * c.s / .58; n.fillStyle = css(tone(.05)); if (!c.dy) { n.beginPath(); n.moveTo(c.x - w * .5, y - w * 2.4); n.bezierCurveTo(c.x - w * .95, y - w * .9, c.x - w * 1.3, y - w * .25, c.x - w * 2.2, y + 1); n.lineTo(c.x + w * 2, y + 1); n.bezierCurveTo(c.x + w * 1.25, y - w * .25, c.x + w * .95, y - w * .9, c.x + w * .5, y - w * 2.4); n.closePath(); n.fill(); }      /* the painted first bush has roots of its own */ tuft(c.x, y, w * 4.6, 30, 12); }
+    for (const q of POSTS) if (q.g < 0 && q.bx > x0 && q.bx < x1) tuft(q.bx, bankY(q.bx), 12, 9, 10);
+    n.restore(); }
   function drawFieldsNear(n, x0, x1) {
     if (!FLD) return; const land = tone(.065);
     // build 332: the snag tree is no longer drawn (the first drone bursts ahead of him since build 312; two bare trees stood together at the start)
@@ -2666,7 +2673,8 @@ const SL = (() => {
     for (const q of POSTS) { if (q.bx < x0 - 20 || q.bx > x1 + 20) continue; n.save(); n.translate(q.bx, q.g); n.rotate(q.lean); if (BACK) bk(n, 'q' + Math.abs(Math.round(q.bx / 37)) % 6, -4.2, -q.h, 8.4, q.h); n.restore(); }
     if (ph === 'plain') drawFarMech(n, x0, x1);
     if (ph === 'plain') { n.save(); n.setTransform(S, 0, 0, S, 0, 0); drawBlasts(n, X, Y, z, 'far0'); n.restore(); }      /* build 781 (owner: the explosion should be IN FRONT of the distant harvester, and behind the pilgrim): the far strikes' smoke goes on the near layer right after the fields (the far harvester is drawn there) and before him */
-    if (ph === 'plain') drawFieldsNear(n, x0, x1);      // build 276: the drone fields
+    if (ph === 'plain') drawFieldsNear(n, x0, x1);
+    if (V3 && ph === 'plain') feet3(n, x0, x1);      // build 276: the drone fields
     // Pliable. In the mire he is drawn later, straight onto the screen (pliMire): never mirrored, and after the mud
     // surface so its collar and strings lie on him (build 143)
     const pliIn = pli && PLIC.length && pli.mode === 'climb' && !pli.out;
@@ -2855,7 +2863,7 @@ const SL = (() => {
     const keep3 = () => { if (!GND3 || GND3.width !== cv.width || GND3.height !== cv.height) GND3 = mk(cv.width, cv.height); const k = GND3.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'copy'; k.drawImage(cv, 0, 0); return k; };
     const soles3 = V3 && X(HOME0 + 200) > 0; if (soles3) { const sh = (x, y, rx, ry, a) => { if (x + rx < x0 || x - rx > x1) return; ctx.save(); ctx.translate(X(x), Y(y)); ctx.scale(rx * z, ry * z); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, css(DARK, a)); g.addColorStop(.45, css(DARK, a * .7)); g.addColorStop(1, css(DARK, 0)); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); };
       // what stands on it darkens the ground at its foot, soft and flat (part of the ground, so it lies before and behind the foot alike)
-      if (ph === 'plain') { if (!(WY2 && inDitch()) && C2.y < 4) sh(C2.x + 4, bankY(C2.x) - 1, FLD && FLD.pose ? 170 : 74, 13, .62); for (const c of COVERS) { const g = bankY(c.x) + 2; if (c.kind === 'barn') { sh(c.x, g, SHED_W * .62, 26, .6); sh(c.x, g, SHED_W * .56, 12, .5); } else if (c.kind === 'mech' && NMECH && NMECH.c) sh(c.x - NMECH.c.width / NMECH.k * MECH_S * .06, g + 6, NMECH.c.width / NMECH.k * MECH_S * .52, 34, .6); else if (c.kind === 'tree') sh(c.x, g, 90, 12, .5); } }
+      if (ph === 'plain') { if (!(WY2 && inDitch()) && C2.y < 4) sh(C2.x + 4, bankY(C2.x) - 4, FLD && FLD.pose ? 170 : 74, 13, .62); for (const c of COVERS) { const g = bankY(c.x) + 2; if (c.kind === 'barn') { sh(c.x, g, SHED_W * .62, 26, .6); sh(c.x, g, SHED_W * .56, 12, .5); } else if (c.kind === 'mech' && NMECH && NMECH.c) sh(c.x - NMECH.c.width / NMECH.k * MECH_S * .06, g + 6, NMECH.c.width / NMECH.k * MECH_S * .52, 34, .6); else if (c.kind === 'tree') { const y = g + (c.dy ? c.dy + 1 : -5); sh(c.x - 30, y + 1, 150, 17, .42); sh(c.x, y, 58, 9, .75); } } for (const q of POSTS) if (q.g < 0) { sh(q.bx - 5, q.g - 5, 30, 6, .5); sh(q.bx, q.g - 5, 13, 4, .75); } }
       keep3(); }
     ctx.drawImage(nearC, 0, 0, VW, VH);
     if (soles3) { ctx.save(); ctx.beginPath(); ctx.moveTo(0, VH); for (let x = x0; x <= x1; x += 5 / z) ctx.lineTo(X(x), Y(bankY(x) - 1.2 - 1.6 * bankN(x * .09, 2))); ctx.lineTo(VW, VH); ctx.closePath(); ctx.clip(); ctx.drawImage(GND3, 0, 0, VW, VH); ctx.restore(); }
