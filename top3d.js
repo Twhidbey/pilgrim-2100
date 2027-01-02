@@ -89,7 +89,7 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     const footE = off(foot, [0, E, E, E]);      // the back edge (his line) stays where it is
     const vnz = (x, y) => { const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
     const inE = (x, d) => { for (let i = 0; i < 4; i++) { const a = footE[i], b = footE[(i + 1) % 4]; if ((b[0] - a[0]) * (d - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0) return false; } return true; };
-    const rad = (x, d) => 1.5 + 1.9 * vnz(x * .12 + 3.1, d * .12 - 1.7);      /* FEWER AND BIGGER (owner, on build 1139: "reduce number of columns but make sure the gaps and incongruences are small") */      // how far apart the columns stand here: thin and packed, or thick
+    const rad = (x, d) => 2.2 + .8 * vnz(x * .12 + 3.1, d * .12 - 1.7);      /* FEWER AND BIGGER (owner, on build 1139: "reduce number of columns but make sure the gaps and incongruences are small") */      // how far apart the columns stand here: thin and packed, or thick
     let seeds = []; { const xs0 = Math.min(...footE.map(v => v[0])), xs1 = Math.max(...footE.map(v => v[0])), ds1 = Math.max(...footE.map(v => v[1]));
       for (let t = 0; t < 6000 && seeds.length < 400; t++) { const sx = xs0 + (xs1 - xs0) * r(), sd = ds1 * r(); if (!inE(sx, sd)) continue; const rr = rad(sx, sd); if (seeds.some(q => (q[0] - sx) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; seeds.push([sx, sd]); } }
     const foot0E = footE.map(q => q.slice()); foot.splice(0, 4, ...footE);      // the cells are cut to the larger outline; foot0's line still says where the axe head's edge was
@@ -128,13 +128,13 @@ function tp3Field() {      // the rock: X columns by rows along each slice's out
     const surf = (X, d) => { const e = Math.max(0, d - dB(X)); return crestF(Math.min(X, X1 - .5)) - TS * d - Q2 * e * e };
     // how long a slab is along the ridge for its width: about two to one on the shoulder (the painting's long shingles), rounder among the boulders at
     // the far left, and round at the edge and down the face
-    const asp = (x, s) => 1 + 1.2 * sm(1, 6, -s) * (.4 + .6 * sm(-26, -14, x));
+    const asp = (x, s) => 1 + .35 * sm(1, 6, -s) * (.4 + .6 * sm(-26, -14, x));      /* ALL MEDIUM (owner, on build 1142: "The right side is quite fine ... while the left is coarse ... can we even out and make it all medium"): the slabs only a little longer along the ridge, and the same size as the block's and the front's columns */
     const us = [];
     // first a rim of slabs close round the summit block (a metre out from its whole columns, three or four metres apart), so the shoulder meets the block
     // all the way round: left to chance, the nearest slab was often some metres off, and the block's wall stood bare in the gap
     for (const k of [1, 2, 3]) { const a = F0[k], b = F0[(k + 1) % 4], ex = b[0] - a[0], ed = b[1] - a[1], l = Math.hypot(ex, ed); for (let t = 1.2 + r(); t < l - .8; t += 2.6 + 1.4 * r()) { const x = a[0] + ex * t / l + ed / l, d = a[1] + ed * t / l - ex / l; if (d > SL0 + .3) us.push([x, d]); } }
     for (let t = 0; t < 40000 && us.length < 700; t++) { const sx = XL + (XRt - XL) * r(), sd = SL0 + (44 - SL0) * r(); if (inE(sx, sd)) continue; const e = edgeAt(sx, sd); if (e.s > SMAX) continue;
-      const a = asp(sx, e.s), rr = e.s < 0 ? 2.8 + 2.2 * vnz(sx * .07 + 7.7, sd * .13 - 4.1) : 2.6 + 2.6 * vnz(sx * .12 - 5.3, sd * .12 + 2.9);
+      const a = asp(sx, e.s), rr = e.s < 0 ? 2.3 + .8 * vnz(sx * .07 + 7.7, sd * .13 - 4.1) : 2.3 + .8 * vnz(sx * .12 - 5.3, sd * .12 + 2.9);
       if (us.some(q => ((q[0] - sx) / a) ** 2 + (q[1] - sd) ** 2 < rr * rr)) continue; us.push([sx, sd]); }
     const rect0 = [[XL - 5, SL0], [XRt + 2, SL0], [XRt + 2, 48], [XL - 5, 48]];
     for (let i = 0; i < us.length; i++) { let poly = rect0.map(q => q.slice()); const [ax, ad] = us[i];
